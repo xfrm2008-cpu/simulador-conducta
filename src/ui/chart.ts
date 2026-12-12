@@ -1,3 +1,4 @@
+import { canvasSize } from './canvasSize';
 /**
  * Minimal Canvas 2D line chart for associative strength over trials.
  * No chart library: keeps the bundle small for low-end machines.
@@ -14,8 +15,8 @@ const PAD = { left: 40, right: 10, top: 10, bottom: 28 };
 
 export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[]): void {
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+  const { w, h } = canvasSize(canvas);
+  if (w === 0 || h === 0) return;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -108,8 +109,8 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
  */
 export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], color: string): void {
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+  const { w, h } = canvasSize(canvas);
+  if (w === 0 || h === 0) return;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -184,8 +185,8 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
 
 function setupCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; w: number; h: number } | null {
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+  const { w, h } = canvasSize(canvas);
+  if (w === 0 || h === 0) return null;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);

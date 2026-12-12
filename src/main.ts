@@ -23,6 +23,7 @@ const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
+import { onCanvasResize } from './ui/canvasSize';
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
@@ -296,14 +297,40 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
   dirty = true;
 };
 
+// A chart that appears (tab opened) or changes size is drawn again.
+onCanvasResize(() => {
+  dirty = true;
+});
+
 let lastFrame = performance.now();
 
+/**
+ * Text and charts are redrawn at most 10 times per second while the
+ * simulation runs (every frame when paused): the data arrives ~30 times per
+ * second, and redrawing it all each time costs slow computers their frame
+ * rate. The boxes keep animating every frame; if frames still come slowly
+ * (below ~45 per second) with several boxes, they are drawn every other frame.
+ */
+const VIEW_RENDER_MS = 100;
+let lastViewRender = 0;
+let frameMs = 16;
+let odd = false;
+let boxDt = 0;
+
 function render(now: number): void {
-  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  const elapsed = now - lastFrame;
+  const dt = Math.min(0.1, elapsed / 1000);
   lastFrame = now;
-  if (tab === 'caja') for (const v of views) v.box.draw(dt);
-  if (dirty) {
+  frameMs = 0.9 * frameMs + 0.1 * Math.min(elapsed, 200);
+  odd = !odd;
+  boxDt += dt;
+  if (tab === 'caja' && !(views.length > 2 && frameMs > 22 && odd)) {
+    for (const v of views) v.box.draw(Math.min(0.1, boxDt));
+    boxDt = 0;
+  }
+  if (dirty && (!playing || now - lastViewRender >= VIEW_RENDER_MS)) {
     dirty = false;
+    lastViewRender = now;
     for (const v of views) v.render();
     if (tab === 'comparacion') figure?.render(views.map((v) => v.table()));
   }

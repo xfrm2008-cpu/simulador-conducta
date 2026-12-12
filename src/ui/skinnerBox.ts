@@ -7,6 +7,7 @@
  * randomness (where the rat wanders) uses Math.random because it never
  * affects the simulation results.
  */
+import { canvasSize } from './canvasSize';
 import type { BehaviorSnapshot, RatActivity, StimulusDef } from '../engine';
 
 /** What the box needs to know each update; both session kinds provide it. */
@@ -127,8 +128,8 @@ export class SkinnerBoxView {
     this.timeS += dt;
     this.animate(dt);
     const dpr = window.devicePixelRatio || 1;
-    const cw = this.canvas.clientWidth;
-    const ch = this.canvas.clientHeight;
+    const { w: cw, h: ch } = canvasSize(this.canvas);
+    if (cw === 0 || ch === 0) return;
     if (this.canvas.width !== Math.round(cw * dpr) || this.canvas.height !== Math.round(ch * dpr)) {
       this.canvas.width = Math.round(cw * dpr);
       this.canvas.height = Math.round(ch * dpr);
