@@ -26,7 +26,7 @@ Cada práctica sigue cuatro momentos, que conviene respetar:
 
 ## El simulador en cinco minutos
 
-El simulador se instala como cualquier programa (en Windows, el archivo `…x64-setup.exe`; en Mac, el `.dmg`) y luego funciona sin internet. Si Windows muestra «Windows protegió su PC», pulse **Más información** y **Ejecutar de todas formas**. A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque necesitan laberintos, personas u otros aparatos) aparecen igual, marcados «para leer en el libro».
+El simulador funciona en el navegador, sin instalar nada: abra **https://xfrm2008-cpu.github.io/simulador-conducta/** (conviene guardarla en favoritos). A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque necesitan laberintos, personas u otros aparatos) aparecen igual, marcados «para leer en el libro».
 
 :::figura captura:tour-indice.jpg | El índice del libro a la izquierda y la ficha del experimento a la derecha.
 :::

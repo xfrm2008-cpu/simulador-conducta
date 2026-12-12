@@ -1,5 +1,7 @@
 # Versión de escritorio
 
+> **En pausa (diciembre de 2026).** En Windows 11 con *Control inteligente de aplicaciones* activado, el sistema bloquea el instalador y el desinstalador por no tener firma digital, sin opción para continuar. Mientras no se firme el instalador, la forma recomendada de usar el simulador es la versión web: https://xfrm2008-cpu.github.io/simulador-conducta/
+
 El simulador también se puede instalar como un programa de escritorio para Windows, macOS y Linux. Es el mismo simulador de la página web, con los mismos experimentos, guía, laboratorio libre y exportación a CSV, pero no necesita internet ni un navegador abierto.
 
 ## Cómo obtener los instaladores (docente)

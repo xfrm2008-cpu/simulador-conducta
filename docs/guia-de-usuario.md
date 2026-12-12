@@ -2,15 +2,11 @@
 
 Esta guía es para estudiantes y docentes que usan el simulador por primera vez. No hace falta saber programar.
 
-## 0. Instalar el simulador
+## 0. Abrir el simulador
 
-El simulador se instala como cualquier programa, y luego funciona sin internet.
+Abra esta dirección en el navegador (Chrome, Edge, Firefox o Safari), en computadora o tableta: **https://xfrm2008-cpu.github.io/simulador-conducta/**
 
-- **Windows 10 u 11**: abra el archivo `…x64-setup.exe` que le dio su docente. Si aparece *"Windows protegió su PC"*, pulse **Más información** y luego **Ejecutar de todas formas** (el aviso sale porque el programa no tiene una firma comercial). Siga el instalador; no pide contraseña de administrador. Después ábralo desde el menú Inicio: **Simulador de Conducta**.
-- **Mac**: abra el archivo `.dmg` y arrastre *Simulador de Conducta* a **Aplicaciones**. La primera vez, haga clic derecho sobre la app, elija **Abrir** y confirme (o vaya a *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*).
-- **Linux**: instale el `.deb` con el instalador de software.
-
-Si su docente le da un enlace web en lugar de un instalador, el simulador funciona igual en el navegador.
+No hay que instalar nada ni crear una cuenta. Le conviene guardarla en favoritos.
 
 La primera vez que abra el simulador aparecerá una **guía paso a paso** que señala cada parte de la pantalla. Puede volver a verla cuando quiera con el botón **"? Cómo se usa"**, arriba a la derecha.
 
@@ -40,12 +36,12 @@ Arriba aparece la ficha del experimento:
 
 ### Dejarlo a medias y continuar otro día
 
-El simulador guarda solo, en el equipo, el punto al que llegó cada experimento sin terminar (también los del laboratorio libre y el moldeamiento, con las bolitas que usted dio). Al volver a abrir ese experimento aparece el aviso **"Dejó este experimento a medio hacer"** con dos botones:
+El simulador guarda solo, en el navegador, el punto al que llegó cada experimento sin terminar (también los del laboratorio libre y el moldeamiento, con las bolitas que usted dio). Al volver a abrir ese experimento aparece el aviso **"Dejó este experimento a medio hacer"** con dos botones:
 
 - **▶ Continuar donde lo dejé**: reconstruye el experimento exactamente como estaba, con sus gráficas, y queda en pausa para seguir.
 - **Empezar de nuevo**: borra lo guardado.
 
-Lo guardado queda en ese equipo (no hay cuentas): en el programa instalado, o en el navegador si usa la versión web. Se guardan hasta 12 experimentos a medio hacer, y se borran solos al terminar. Si inicia el experimento otra vez sin pulsar "Continuar", lo nuevo reemplaza a lo guardado.
+Lo guardado queda en ese navegador y en ese equipo (no hay cuentas). Si abre el simulador en otra computadora o en otro navegador, no verá lo guardado. Se guardan hasta 12 experimentos a medio hacer, y se borran solos al terminar. Si inicia el experimento otra vez sin pulsar "Continuar", lo nuevo reemplaza a lo guardado.
 
 ## 4. Mirar los resultados
 
@@ -65,7 +61,7 @@ Las gráficas se calculan aunque su pestaña esté cerrada. Al pulsar **"⏭ Has
 
 En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puede empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Además de los diseños pavlovianos y operantes, puede empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
 
-El borrador se guarda solo en el equipo, y con **💾 Guardar en un archivo** obtiene un archivo para abrirlo otro día o compartirlo con la clase.
+El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtiene un archivo para abrirlo otro día o compartirlo con la clase.
 
 ## Sugerencias para clase
 
@@ -75,7 +71,7 @@ El borrador se guarda solo en el equipo, y con **💾 Guardar en un archivo** ob
 
 ## Si algo no funciona
 
-- Si Windows no deja abrir el instalador, revise el paso 0: pulse **Más información → Ejecutar de todas formas**.
+- Use un navegador actual (Chrome, Edge, Firefox o Safari).
 - Los archivos que descarga el simulador (datos CSV, experimentos guardados) quedan en la carpeta **Descargas**.
-- En la versión web, use un navegador actual (Chrome, Edge, Firefox o Safari).
+- Si borra los datos de navegación, se borran también los experimentos a medio hacer.
 - Si la página va lenta, use **⏭ Hasta el final** en lugar de mirar todo el experimento en tiempo real.
