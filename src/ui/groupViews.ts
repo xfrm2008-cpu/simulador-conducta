@@ -182,6 +182,7 @@ class PavlovianView implements GroupView {
   private readonly attention?: HTMLCanvasElement;
   private readonly goal?: HTMLCanvasElement;
   private readonly search?: HTMLCanvasElement;
+  private readonly parts?: HTMLCanvasElement;
   private readonly byType?: HTMLCanvasElement;
   private readonly byTypeLegend?: HTMLElement;
   private readonly form?: HTMLElement;
@@ -254,6 +255,12 @@ class PavlovianView implements GroupView {
       legend.innerHTML = `<span style="color:${COLORS[1]}">━ búsqueda focal (entradas al comedero)</span> &nbsp; <span style="color:${COLORS[3]}">━ búsqueda general (recorridos de la caja)</span>`;
       root.append(el('h3', undefined, `Por minuto de EC, menos antes del EC, en bloques de ${GOAL_BLOCK} ensayos (fig. 5.19)`), this.search, legend);
     }
+    if (protocol.delayTiming) {
+      this.parts = chartCanvas(`Razón de supresión en cada quinto del EC, ${name}`);
+      const legend = el('div', 'status');
+      legend.innerHTML = `<span style="color:${COLORS[2]}">━ primeros ensayos (3 a 6)</span> &nbsp; <span style="color:${COLORS[1]}">━ últimos ${DELAY_LAST_TRIALS} ensayos</span>`;
+      root.append(el('h3', undefined, 'Razón de supresión en cada quinto del EC (fig. 8.29A)'), this.parts, legend);
+    }
     if (protocol.baseline) {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
@@ -323,6 +330,21 @@ class PavlovianView implements GroupView {
       this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
     }
     if (this.form) renderResponseForm(this.form, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
+    if (this.parts) {
+      const early = this.records.slice(2, 6);
+      const late = this.records.length >= 6 + DELAY_LAST_TRIALS ? this.records.slice(-DELAY_LAST_TRIALS) : [];
+      drawLines(
+        this.parts,
+        [
+          { label: 'Primeros ensayos', color: COLORS[2] as string, values: csPartMeans(early) },
+          { label: 'Últimos ensayos', color: COLORS[1] as string, values: csPartMeans(late) },
+        ],
+        'Proporción del EC transcurrida',
+        0.5,
+        (v) => v.toFixed(2),
+        { minPoints: 5, xTicks: ['0.2', '0.4', '0.6', '0.8', '1.0'] },
+      );
+    }
     if (this.search) {
       const blocks = searchBlocks(this.records);
       drawLines(
@@ -410,6 +432,18 @@ export function goalBlocks(records: readonly TrialRecord[]): { cs: number; pre: 
 }
 
 /** Focal (food-cup entries) and general (crossings) search per minute of CS, minus pre-CS, in blocks of trials. */
+/** Trials averaged for the end-of-training curve of inhibition of delay. */
+export const DELAY_LAST_TRIALS = 10;
+
+/** Mean suppression ratio in each part of the CS over some trials (null where undefined). */
+export function csPartMeans(records: readonly TrialRecord[]): (number | null)[] {
+  const n = Math.max(0, ...records.map((r) => r.csPartRatios?.length ?? 0));
+  return Array.from({ length: n }, (_, k) => {
+    const v = records.map((r) => r.csPartRatios?.[k]).filter((x): x is number => typeof x === 'number');
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  });
+}
+
 export function searchBlocks(records: readonly TrialRecord[]): { focal: number; general: number }[] {
   const rows = records.filter((r) => r.csCrossings !== undefined);
   const out: { focal: number; general: number }[] = [];

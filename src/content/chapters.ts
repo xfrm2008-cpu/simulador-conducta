@@ -225,7 +225,7 @@ export const CHAPTERS: BookChapter[] = [
         title: 'Inhibición condicionada (procedimiento de Pavlov L+/LN−)',
         pages: '97-98',
         status: 'available',
-        templates: ['inhibicion-condicionada'],
+        templates: ['inhibicion-condicionada', 'inhibicion-demora'],
       },
       {
         title: 'Pruebas de sumación y de retardo',
@@ -564,6 +564,13 @@ export const CHAPTERS: BookChapter[] = [
         status: 'available',
         figures: '8.28',
         templates: ['procedimiento-pico', 'biseccion-temporal'],
+      },
+      {
+        title: 'Inhibición de la demora (superposición en la supresión condicionada)',
+        pages: '338-339',
+        status: 'available',
+        figures: '8.29A',
+        templates: ['inhibicion-demora'],
       },
     ],
     summary: 'Control de estímulos y cognición animal: generalización, memoria y temporización.',

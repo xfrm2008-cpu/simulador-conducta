@@ -117,6 +117,23 @@ export interface BehaviorSystemDef {
   gainCrossingsPerMin: number;
 }
 
+/**
+ * Inhibition of delay (Bouton, 2016, pp. 98 and 338-339, fig. 8.29A; Rosas
+ * and Alonso, 1996): with many trials of a long CS that ends in the US, the
+ * rat learns when the US comes and responds only late in the CS. On each
+ * trial the rat starts to respond at a remembered fraction of the CS-US
+ * interval, with scalar noise; before that, the fear is reduced by a timing
+ * weight that grows with the reinforced trials.
+ */
+export interface DelayTimingDef {
+  /** Mean fraction of the CS-US interval at which responding starts. */
+  startFraction: number;
+  /** Coefficient of variation of that start (scalar property). */
+  cv: number;
+  /** Growth of the timing weight per reinforced trial (0..1). */
+  learningRate: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -136,6 +153,8 @@ export interface PavlovianProtocol {
   goalTracking?: GoalTrackingDef;
   /** Focal vs. general search during the CS (needs `goalTracking`). */
   behaviorSystem?: BehaviorSystemDef;
+  /** Inhibition of delay: responding moves to the end of a long CS (needs `baseline`). */
+  delayTiming?: DelayTimingDef;
   /**
    * How extinction works. Absent = Rescorla-Wagner (extinction erases).
    * 'retrieval' = Bouton's context-dependent extinction (see associativeModel.ts).
@@ -239,6 +258,13 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(b.focalWindowS > 0)) fail('la ventana de búsqueda focal debe ser mayor que 0 s');
     if (!(b.baseCrossingsPerMin >= 0 && b.baseCrossingsPerMin <= 60 && b.gainCrossingsPerMin >= 0 && b.gainCrossingsPerMin <= 120))
       fail('las tasas de recorridos deben estar entre 0 y 60 (base) y entre 0 y 120 (ganancia) por minuto');
+  }
+  if (p.delayTiming) {
+    const d = p.delayTiming;
+    if (!p.baseline) fail('la inhibición de la demora necesita la línea base de presiones');
+    if (!(d.startFraction > 0 && d.startFraction < 1)) fail('la fracción del intervalo en que empieza la respuesta debe estar entre 0 y 1');
+    if (!(d.cv >= 0 && d.cv <= 1)) fail('el coeficiente de variación debe estar entre 0 y 1');
+    if (!(d.learningRate >= 0 && d.learningRate <= 1)) fail('la tasa de aprendizaje temporal debe estar entre 0 y 1');
   }
   if (p.extinction) {
     const x = p.extinction;

@@ -673,3 +673,52 @@ export class DrinkFigure {
     });
   }
 }
+
+/** Mean of the `supresion_quinto_k` columns over the last `last` rows of a table. */
+export function csPartsFromTable(table: DataTable, last = 10): (number | null)[] {
+  const cols = table.columns.filter((c) => c.startsWith('supresion_quinto_'));
+  const rows = table.rows.slice(-last);
+  return cols.map((c) => {
+    const v = rows.map((r) => r[c]).filter((x): x is number => typeof x === 'number');
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  });
+}
+
+/** Inhibition of delay (fig. 8.29A): suppression by relative time in the CS, every group. */
+export class DelayInhibitionFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly minTrials: number,
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Razón de supresión según la proporción del EC, todos los grupos');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos: razón de supresión según la proporción del EC transcurrida, últimos 10 ensayos (fig. 8.29A)'),
+      this.canvas,
+      legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    drawLines(
+      this.canvas,
+      tables.map((t, i) => ({
+        label: this.names[i] ?? '',
+        color: this.colors[i % this.colors.length] as string,
+        values: t.rows.length >= this.minTrials ? csPartsFromTable(t) : [],
+      })),
+      'Proporción del EC transcurrida',
+      0.5,
+      (v) => v.toFixed(2),
+      { minPoints: 5, xTicks: ['0.2', '0.4', '0.6', '0.8', '1.0'] },
+    );
+  }
+}

@@ -392,6 +392,18 @@ Notas:
 - Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
 - La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
 
+## Inhibición de la demora (`delayTiming` en `src/engine/pavlovianSession.ts`, entrega 32)
+
+Bouton (2016, p. 98 y pp. 338-339, fig. 8.29A); Rosas y Alonso (1996). En cada ensayo con EC, la rata empieza a temer en el instante f · T del EC (T = duración del EC), con f = `startFraction` · (1 + `cv` · z) y z normal estándar. Antes de ese instante el miedo se multiplica por 1 − w, con w = 1 − (1 − `learningRate`)^n y n = ensayos reforzados previos. La razón de supresión se calcula en cada quinto del EC contra un quinto de las presiones previas al EC.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `startFraction` | 0.55 | proporción del EC en que empieza el miedo | En la fig. 8.29A la supresión aumenta sobre todo en la segunda mitad del EC. Ilustrativo. |
+| `cv` | 0.35 | variabilidad del inicio, proporcional a T | Propiedad escalar (Gibbon y Church, 1984); da curvas suaves que se superponen. Ilustrativo. |
+| `learningRate` | 0.08 por ensayo reforzado | rapidez con que aparece la inhibición de la demora | El libro dice que requiere muchos ensayos (p. 98). Ilustrativo. |
+| α del tono | 0.8 | el miedo se adquiere en pocos ensayos, antes que el control temporal | Ilustrativo. |
+| Ensayos | 30, tonos de 50, 100, 150 y 200 s; IEE uniforme alrededor de 2.5 × T | | Ilustrativo; el IEE deja una ventana previa al EC del mismo largo que el EC. |
+
 ## Estimación temporal (`src/engine/timingSession.ts`, entrega 28)
 
 Teoría de la expectativa escalar en su versión de procesamiento de información (Gibbon y Church, 1984; Church, Meck y Gibbon, 1994; Bouton, 2016, fig. 8.30). En el procedimiento de pico, en cada ensayo la rata recupera un intervalo recordado T* = T_mem · (1 + cv · z) y presiona a tasa alta entre un punto de inicio y uno de parada, fracciones fijas de T* con su propio ruido. Como todo el ruido es proporcional a T*, las curvas se superponen en tiempo relativo. En la bisección, la rata dice "larga" si d*² > S* · L*, es decir, compara razones.

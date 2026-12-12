@@ -123,6 +123,10 @@ Para la fig. 7.16 (entrega 30) la rata elige cada día el paquete de dos reforza
 
 Para la aversión al sabor (entrega 31) se añadió un tipo de sesión aparte en que la medida es la tasa de lametones, como en los experimentos originales, en lugar de la palanca. La preparación (Garcia y Koelling) se modela como en el libro: la α de cada estímulo se multiplica por su "relevancia" con la consecuencia (1 si sabor-malestar o luz y sonido-choque, 0.1 si no), y por lo que queda de su huella cuando llega la consecuencia, que dura horas para el malestar y segundos para el choque. Las esperas de horas o días se comprimen en la animación (unos segundos), pero el reloj muestra el tiempo real que representan. La extinción usa el modelo de recuperación del recuerdo de la entrega 8, con un olvido más lento que en el miedo, para que la recuperación espontánea a los 28 días sea parcial.
 
+## 6s. Inhibición de la demora dentro de la sesión pavloviana
+
+La inhibición de la demora (entrega 32) es una opción del protocolo pavloviano (`delayTiming`) y no un tipo de sesión nuevo, porque usa la misma supresión condicionada de la entrega 1. Rescorla-Wagner aprende cuánto miedo produce el tono; la estimación del tiempo decide cuándo aparece dentro del tono. En cada ensayo la rata empieza a temer en una fracción recordada del intervalo EC-EI, con ruido proporcional (propiedad escalar, como en la entrega 28); antes de ese momento el miedo se reduce según un peso temporal que crece con los ensayos reforzados. Así se reproduce que al comienzo del entrenamiento la supresión es pareja y que solo después se concentra al final. El azar de esta opción usa una semilla aparte, de modo que los demás experimentos dan los mismos resultados que antes.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.
