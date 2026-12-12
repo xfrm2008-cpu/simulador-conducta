@@ -196,8 +196,8 @@ export class PigeonBoxView {
         ctx.arc(W - 30, 40, 5 * i + 2 * Math.sin(this.timeS * 6), Math.PI * 0.75, Math.PI * 1.25);
         ctx.stroke();
       }
-      ctx.fillStyle = "#6f6656";
-      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillStyle = "#5b5d78";
+      ctx.font = "10px Montserrat, system-ui, sans-serif";
       ctx.fillText("Tono", W - 46, 62);
     }
     // Hopper opening; grain visible when raised.
@@ -226,8 +226,8 @@ export class PigeonBoxView {
     ctx.fill();
     ctx.fillStyle = "#a58d63";
     ctx.fillRect(WALL_X, FLOOR_Y, W - WALL_X - 12, 6);
-    ctx.fillStyle = "#6f6656";
-    ctx.font = "10px system-ui, sans-serif";
+    ctx.fillStyle = "#5b5d78";
+    ctx.font = "10px Montserrat, system-ui, sans-serif";
     ctx.fillText(
       list.length > 1 ? "Teclas" : "Tecla",
       WALL_X + 14,

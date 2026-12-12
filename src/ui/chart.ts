@@ -44,8 +44,8 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   const x = (i: number) => PAD.left + (plotW * i) / n;
   const y = (v: number) => PAD.top + plotH * (1 - (v - yMin) / (yMax - yMin));
 
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = '#6f6656';
+  ctx.font = '11px Montserrat, system-ui, sans-serif';
+  ctx.fillStyle = '#5b5d78';
   ctx.strokeStyle = '#ece4d4';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
@@ -129,8 +129,8 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
   const x = (i: number) => PAD.left + (plotW * i) / n;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
 
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = '#6f6656';
+  ctx.font = '11px Montserrat, system-ui, sans-serif';
+  ctx.fillStyle = '#5b5d78';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -194,7 +194,7 @@ function setupCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.font = '11px system-ui, sans-serif';
+  ctx.font = '11px Montserrat, system-ui, sans-serif';
   return { ctx, w, h };
 }
 
@@ -229,7 +229,7 @@ export function drawCumulativeRecord(
   ctx.fillRect(PAD.left, PAD.top, plotW, plotH);
   ctx.strokeStyle = '#ece4d4';
   ctx.lineWidth = 1;
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let n = 0; n <= resetAt; n += 100) {
@@ -296,7 +296,7 @@ export function drawCumulativeRecord(
   ctx.lineTo(x(lastTick), y(count));
   ctx.stroke();
   // Reinforcer ticks: short diagonal deflections, as in fig. 7.8.
-  ctx.strokeStyle = '#8a5a35';
+  ctx.strokeStyle = '#5b5d78';
   ctx.lineWidth = 1.2;
   for (const [mx, my] of marks) {
     ctx.beginPath();
@@ -326,7 +326,7 @@ export function drawRateChart(
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
 
   ctx.strokeStyle = '#ece4d4';
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   const step = yMax / 4;
@@ -341,7 +341,7 @@ export function drawRateChart(
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
     ctx.fillRect(PAD.left + i * bw + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
   });
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 14);
@@ -371,7 +371,7 @@ export function drawDistributionChart(
   const y = (v: number) => pad.top + plotH * (1 - v);
 
   ctx.strokeStyle = '#ece4d4';
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let v = 0; v <= 1 + 1e-9; v += 0.25) {
@@ -389,14 +389,14 @@ export function drawDistributionChart(
     ctx.fillStyle = color;
     const v = current[i] as number;
     ctx.fillRect(pad.left + i * bw + 4, y(v), bw - 8, y(0) - y(v));
-    ctx.strokeStyle = '#8a5a35';
+    ctx.strokeStyle = '#5b5d78';
     ctx.setLineDash([3, 2]);
     ctx.strokeRect(pad.left + i * bw + 4, y(initial[i] as number), bw - 8, y(0) - y(initial[i] as number));
     ctx.setLineDash([]);
-    ctx.fillStyle = '#6f6656';
+    ctx.fillStyle = '#5b5d78';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.font = '10px system-ui, sans-serif';
+    ctx.font = '10px Montserrat, system-ui, sans-serif';
     const words = (labels[i] as string).split(' ');
     ctx.fillText(words[0] as string, pad.left + (i + 0.5) * bw, y(0) + 4);
     if (words.length > 1) ctx.fillText(words.slice(1).join(' '), pad.left + (i + 0.5) * bw, y(0) + 16);
@@ -426,7 +426,7 @@ export function drawLines(
   const x = (i: number) => PAD.left + (plotW * (i + 0.5)) / n;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let k = 0; k <= 4; k++) {
@@ -491,7 +491,7 @@ export function drawScatter(
   const x = (v: number) => PAD.left + (plotW * v) / xMax;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
-  ctx.fillStyle = '#6f6656';
+  ctx.fillStyle = '#5b5d78';
   for (let k = 0; k <= 4; k++) {
     const vy = (yMax * k) / 4;
     ctx.beginPath();
@@ -516,7 +516,7 @@ export function drawScatter(
   ctx.fillText(yLabel, 0, 0);
   ctx.restore();
   if (curve) {
-    ctx.strokeStyle = '#6f6656';
+    ctx.strokeStyle = '#5b5d78';
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
