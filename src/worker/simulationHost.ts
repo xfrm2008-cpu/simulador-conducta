@@ -8,6 +8,8 @@ import {
   DelayChoiceSession,
   FixedStepRunner,
   isAversive,
+  isPeriodic,
+  PeriodicSession,
   isChoice,
   isDelayChoice,
   isOperant,
@@ -28,7 +30,7 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
@@ -36,6 +38,7 @@ export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isChoice(protocol)) return new ChoiceSession(protocol, seed);
   if (isDelayChoice(protocol)) return new DelayChoiceSession(protocol, seed);
   if (isAversive(protocol)) return new AversiveSession(protocol, seed);
+  if (isPeriodic(protocol)) return new PeriodicSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -114,6 +117,7 @@ export class SimulationHost {
         newDelayChoices: [],
         newAversiveTrials: [],
         newAversiveMinutes: [],
+        newPeriodicMinutes: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -123,6 +127,7 @@ export class SimulationHost {
         else if (e.type === 'choice_trial') update.newDelayChoices.push(e.record);
         else if (e.type === 'aversive_trial') update.newAversiveTrials.push(e.record);
         else if (e.type === 'aversive_minute') update.newAversiveMinutes.push(e.record);
+        else if (e.type === 'periodic_minute') update.newPeriodicMinutes.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);

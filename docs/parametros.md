@@ -275,6 +275,24 @@ Notas:
 - En la sesión de dos palancas, cada palanca da un resultado distinto con su propio valor (`outcomeValues`) y su propio hábito. Esa sesión no tiene extinción de la fuerza de respuesta, así que en la prueba la tasa total no baja con los minutos como en la fig. 10.17B; solo cambia el reparto entre palancas.
 - No se modela el aprendizaje de incentivo (Balleine; fig. 10.19): la rata conoce el nuevo valor sin volver a probar el reforzador.
 
+## Comida periódica y "superstición" (`src/engine/periodicSession.ts`, entrega 19)
+
+Las bolitas caen en tiempo fijo (TF) o variable (TV), haga lo que haga la rata. La caja tiene un comedero, un bebedero y una rueda. El modelo sigue la idea de sistemas de conducta (Timberlake; Bouton, pp. 437-440): cada actividad tiene un peso que depende de x = tiempo desde la comida / intervalo esperado. La rata elige una actividad en episodios de 1.5 s de media, con probabilidades proporcionales a los pesos.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Comedero (terminal) en TF | T·(0.1 + 2.4·x³) | sube al acercarse la comida | Búsqueda focal: la conducta terminal llega al máximo al final del intervalo (Staddon y Ayres, 1975; fig. 10.13B). |
+| Comedero en TV | T·0.6, constante | sin pico terminal | Con tiempos impredecibles, la comida es igual de probable en cualquier momento. |
+| Beber (interina) | I·2.2·gauss(x; 0.22, 0.12) | justo después de comer | Polidipsia inducida por el programa (Falk, 1961); en la fig. 10.13B beber es lo primero tras la bolita. |
+| Rueda (interina) | I·1.4·gauss(x; 0.5, 0.16) | a mitad del intervalo | En la fig. 10.13B, correr ocupa la parte media del intervalo. |
+| Otras conductas | 0.3 | peso constante | Ilustrativo. |
+| `terminalRate`, `interimRate` | 0.05 y 0.03 por bolita | T e I crecen desde 0.15 hacia 1 | El patrón aparece con la experiencia (Staddon y Simmelhag, 1971). |
+| Intervalo esperado | media móvil (0.2) del intervalo observado, con ruido escalar CV 0.15 | ubica a la rata dentro del intervalo | Temporización escalar (cap. 8). Al principio la rata espera el doble del intervalo. |
+| `eatDurationS` | 3 s | tiempo comiendo cada bolita | Igual que en las sesiones operantes. |
+
+Notas:
+- La fig. 10.13A (palomas, TF 12 s) queda para la fase 2. La explicación de Skinner por reforzamiento accidental no se simula como mecanismo: la plantilla muestra que el patrón ordenado se explica mejor por la anticipación de la comida.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

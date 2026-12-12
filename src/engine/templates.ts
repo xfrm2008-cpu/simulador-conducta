@@ -27,11 +27,19 @@ import {
   type DelayChoiceProtocol,
 } from './delayChoiceSession';
 import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
+import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
-export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol;
+export type AnyProtocol =
+  | PavlovianProtocol
+  | OperantProtocol
+  | ShapingProtocol
+  | ChoiceProtocol
+  | DelayChoiceProtocol
+  | AversiveProtocol
+  | PeriodicProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -53,8 +61,12 @@ export function isAversive(p: AnyProtocol): p is AversiveProtocol {
   return (p as AversiveProtocol).kind === 'aversive';
 }
 
+export function isPeriodic(p: AnyProtocol): p is PeriodicProtocol {
+  return (p as PeriodicProtocol).kind === 'periodic';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -63,6 +75,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isChoice(p)) validateChoiceProtocol(p);
   else if (isDelayChoice(p)) validateDelayChoiceProtocol(p);
   else if (isAversive(p)) validateAversiveProtocol(p);
+  else if (isPeriodic(p)) validatePeriodicProtocol(p);
   else validateProtocol(p);
 }
 
@@ -1134,6 +1147,30 @@ const HABIT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const periodic = (name: string, schedule: 'FT' | 'VT'): PeriodicProtocol => ({
+  version: 1,
+  kind: 'periodic',
+  name,
+  params: { ...DEFAULT_PERIODIC_PARAMS },
+  phases: [1, 2, 3].map((n) => ({ name: `Sesión ${n}`, schedule, intervalS: 30, durationS: 1800 })),
+});
+
+const SUPERSTITION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'supersticion',
+    title: '"Superstición": conductas terminales e interinas (Staddon y Ayres)',
+    summary:
+      'Una bolita cae cada 30 s, haga lo que haga la rata (tiempo fijo, TF 30 s): nada de lo que hace la produce. La caja tiene un comedero, un bebedero y una rueda para correr. Se registra qué hace la rata según el tiempo transcurrido desde la última bolita, en tres sesiones de 30 min. El segundo grupo recibe la comida cada 30 s en promedio, en momentos impredecibles (tiempo variable, TV 30 s).',
+    expected:
+      'Skinner (1948) pensaba que la comida reforzaría por accidente cualquier conducta que coincidiera con ella. Con TF aparece, en cambio, un patrón ordenado (fig. 10.13B). Justo después de comer, la rata bebe y luego corre en la rueda (conductas interinas o adjuntivas). Al acercarse la siguiente bolita se queda en el comedero (conducta terminal, una búsqueda focal de comida). Con TV no hay momento previsible para la comida: la rata ya pasa tiempo en el comedero desde poco después de comer, y no hay un pico final tan marcado.',
+    source: { chapter: 10, pages: '437-440', figures: '10.13' },
+    groups: [
+      { name: 'Tiempo fijo 30 s', protocol: periodic('Superstición: TF 30 s', 'FT') },
+      { name: 'Tiempo variable 30 s', protocol: periodic('Superstición: TV 30 s', 'VT') },
+    ],
+  },
+];
+
 /** A protocol learned with Wagner's SOP model in real time. */
 function sop(p: PavlovianProtocol): PavlovianProtocol {
   return { ...p, timing: { model: 'sop' } };
@@ -1545,6 +1582,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...PUNISHMENT_TEMPLATES,
   ...AVOIDANCE_TEMPLATES,
   ...HABIT_TEMPLATES,
+  ...SUPERSTITION_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {
