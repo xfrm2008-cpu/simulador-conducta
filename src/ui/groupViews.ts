@@ -152,6 +152,7 @@ class PavlovianView implements GroupView {
   private readonly testPhases: Set<number>;
   private readonly testBox?: HTMLElement;
   private readonly attention?: HTMLCanvasElement;
+  private readonly goal?: HTMLCanvasElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
     this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false ? [i] : [])));
@@ -167,7 +168,7 @@ class PavlovianView implements GroupView {
       lampsRow.append(lamp);
       this.lamps.set(c.id, lamp);
     });
-    const usLamp = el('span', 'lamp us', 'EI (choque)');
+    const usLamp = el('span', 'lamp us', protocol.goalTracking ? 'EI (comida)' : 'EI (choque)');
     lampsRow.append(usLamp);
     this.lamps.set('__US__', usLamp);
     const legend = el('div', 'status');
@@ -196,6 +197,12 @@ class PavlovianView implements GroupView {
         ? 'Prueba (sin aprendizaje): respuesta predicha ΣV, contexto incluido'
         : 'Prueba (sin aprendizaje): respuesta predicha ΣV';
       root.append(el('h3', undefined, title), this.testBox);
+    }
+    if (protocol.goalTracking) {
+      this.goal = chartCanvas(`Entradas al comedero durante el EC y antes del EC, ${name}`);
+      const goalLegend = el('div', 'status');
+      goalLegend.innerHTML = `<span style="color:${COLORS[1]}">━ durante el EC</span> &nbsp; <span style="color:${COLORS[2]}">━ antes del EC (mismo tiempo)</span>`;
+      root.append(el('h3', undefined, `Entradas al comedero por ensayo, en bloques de ${GOAL_BLOCK} ensayos con EC (fig. 3.8B)`), this.goal, goalLegend);
     }
     if (protocol.baseline) {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
@@ -229,7 +236,9 @@ class PavlovianView implements GroupView {
       for (let i = this.records.length - 1; i >= 0 && !last; i--) {
         if (this.records[i]!.suppressionRatio !== undefined) last = this.records[i];
       }
-      const parts = [`Rata: ${ACTIVITY_LABEL[s.rat.activity]}`, `miedo ${s.rat.fear.toFixed(2)}`];
+      const parts = [`Rata: ${ACTIVITY_LABEL[s.rat.activity]}`];
+      if (s.usKind === 'food') parts.push(`entradas al comedero ${s.entries ?? 0}`);
+      else parts.push(`miedo ${s.rat.fear.toFixed(2)}`);
       if (this.suppression) {
         parts.push(`presiones ${s.rat.presses}`, `bolitas de comida ${s.rat.pellets}`);
         if (last) {
@@ -253,7 +262,37 @@ class PavlovianView implements GroupView {
       );
     }
     if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!);
+    if (this.goal) {
+      const blocks = goalBlocks(this.records);
+      drawLines(
+        this.goal,
+        [
+          { label: 'Durante el EC', color: COLORS[1] as string, values: blocks.map((b) => b.cs) },
+          { label: 'Antes del EC', color: COLORS[2] as string, values: blocks.map((b) => b.pre) },
+        ],
+        `Bloques de ${GOAL_BLOCK} ensayos`,
+        4,
+        (v) => v.toFixed(1),
+      );
+    }
   }
+}
+
+/** Trials per block in the food-cup entry chart. */
+const GOAL_BLOCK = 10;
+
+/** Mean food-cup entries per trial during and before the CS, in blocks of trials with a CS. */
+export function goalBlocks(records: readonly TrialRecord[]): { cs: number; pre: number }[] {
+  const rows = records.filter((r) => r.csEntries !== undefined);
+  const out: { cs: number; pre: number }[] = [];
+  for (let i = 0; i < rows.length; i += GOAL_BLOCK) {
+    const chunk = rows.slice(i, i + GOAL_BLOCK);
+    out.push({
+      cs: chunk.reduce((a, r) => a + (r.csEntries ?? 0), 0) / chunk.length,
+      pre: chunk.reduce((a, r) => a + (r.preCsEntries ?? 0), 0) / chunk.length,
+    });
+  }
+  return out;
 }
 
 /** One bar per test trial: ΣV of what was presented (context included), on a 0-1+ scale. */

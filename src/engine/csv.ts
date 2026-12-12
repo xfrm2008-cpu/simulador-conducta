@@ -59,6 +59,7 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
   const hasBaseline = records.some((r) => r.csPresses !== undefined);
   if (hasBehavior) columns.push('congelamiento_pct');
   if (hasBaseline) columns.push('presiones_pre_EC', 'presiones_EC', 'razon_supresion');
+  if (records.some((r) => r.csEntries !== undefined)) columns.push('entradas_comedero_pre_EC', 'entradas_comedero_EC');
   const rows = records.map((r) => {
     const row: Record<string, Cell> = {
       ensayo: r.trial,
@@ -73,6 +74,8 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
       presiones_pre_EC: r.preCsPresses,
       presiones_EC: r.csPresses,
       razon_supresion: r.suppressionRatio,
+      entradas_comedero_pre_EC: r.preCsEntries,
+      entradas_comedero_EC: r.csEntries,
     };
     cueIds.forEach((id, i) => (row[vCols[i] as string] = r.strengths[id]));
     for (const c of eCols) row[c] = r.excitation?.[c.slice(2, -1)];

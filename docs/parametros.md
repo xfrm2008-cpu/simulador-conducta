@@ -315,6 +315,25 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Entrada al comedero (`goalTracking` en `src/engine/pavlovianSession.ts`, entrega 22)
+
+En el condicionamiento apetitivo con ratas, la medida es cuántas veces la rata mete el hocico en el comedero (seguimiento de la meta; Bouton, p. 89, fig. 3.8). El EI es una bolita de comida en vez de un choque, y el EC no produce miedo sino entradas al comedero. Las entradas siguen un proceso de Poisson cuya tasa depende de la comida que anuncian los estímulos presentes (ΣV, contexto incluido):
+
+tasa = base + ganancia · max(0, ΣV) entradas por minuto.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `baseEntriesPerMin` | 3 | entradas cuando nada anuncia comida | La rata también entra un poco entre ensayos (respuesta "pre-EC" de la fig. 3.8B). |
+| `gainEntriesPerMin` | 60 | entradas extra por unidad de ΣV | Con V ≈ 0.85 da unas 10 entradas en un EC de 10 s, del orden de la fig. 3.8B (Harris, 2011). |
+| `eatDurationS` | 3 s | la rata come y no cuenta entradas | Igual que en las sesiones operantes. |
+| β+ / β− | 0.2 / 0.1 | aprendizaje más lento que en el miedo | "La respuesta condicionada se desarrolla en unos 30 ensayos" (p. 89). |
+| EC | 10 s, intervalo entre ensayos de 60 s ± 50 % | | "La duración típica del EC es de 10 o 30 segundos" (p. 89). |
+
+Notas:
+- La medida se toma como en el libro: entradas durante el EC frente a entradas en un periodo igual justo antes del EC.
+- En el grupo no emparejado la caja se asocia con las bolitas sueltas y el tono se vuelve inhibidor, así que hay más entradas antes del tono que durante el tono.
+- Las entradas usan su propio generador aleatorio, así que los protocolos sin entrada al comedero dan exactamente los mismos números que antes.
+
 ## Habituación y sensibilización (`src/engine/habituationSession.ts`, entrega 21)
 
 Un estímulo que provoca una respuesta incondicionada (un ruido que sobresalta a la rata, una luz a la que se orienta) se presenta muchas veces. El modelo sigue la teoría de los dos procesos de Groves y Thompson (1970; Bouton, pp. 49-50), con la habituación a corto y largo plazo de Davis (1970; pp. 403-404) y la explicación de Wagner por la memoria a corto plazo (pp. 147-149):

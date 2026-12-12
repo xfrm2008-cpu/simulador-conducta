@@ -86,6 +86,16 @@ export interface OperantBaselineDef {
   fearGain: number;
 }
 
+/** Food-cup entries: a Poisson rate that grows with the food the cues present predict. */
+export interface GoalTrackingDef {
+  /** Entries per minute when nothing predicts food. */
+  baseEntriesPerMin: number;
+  /** Extra entries per minute per unit of predicted food (ΣV). */
+  gainEntriesPerMin: number;
+  /** Seconds spent eating each pellet. */
+  eatDurationS: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -98,6 +108,11 @@ export interface PavlovianProtocol {
   phases: PhaseDef[];
   /** Optional lever-press baseline; enables the suppression ratio measure. */
   baseline?: OperantBaselineDef;
+  /**
+   * Appetitive conditioning with food-cup entries (goal tracking; Bouton,
+   * 2016, p. 89, fig. 3.8). The US is a food pellet instead of a shock.
+   */
+  goalTracking?: GoalTrackingDef;
   /**
    * How extinction works. Absent = Rescorla-Wagner (extinction erases).
    * 'retrieval' = Bouton's context-dependent extinction (see associativeModel.ts).
@@ -138,6 +153,13 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(b.viMeanS > 0)) fail('el programa IV debe tener una media mayor que 0');
     if (!(b.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
     if (!(b.fearGain >= 0)) fail('la ganancia del miedo no puede ser negativa');
+  }
+  if (p.goalTracking) {
+    const g = p.goalTracking;
+    if (!(g.baseEntriesPerMin >= 0 && g.baseEntriesPerMin <= 120)) fail('la tasa base de entradas al comedero debe estar entre 0 y 120 por minuto');
+    if (!(g.gainEntriesPerMin >= 0 && g.gainEntriesPerMin <= 300)) fail('la ganancia de entradas al comedero debe estar entre 0 y 300 por minuto');
+    if (!(g.eatDurationS > 0)) fail('el tiempo de consumo de la bolita debe ser mayor que 0');
+    if (p.baseline) fail('no se puede combinar la entrada al comedero con la línea base de presiones');
   }
   if (p.extinction) {
     const x = p.extinction;
