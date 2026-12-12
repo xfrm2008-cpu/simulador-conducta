@@ -405,3 +405,144 @@ export class BehaviorSystemFigure {
     });
   }
 }
+
+/** Peak procedure: mean presses per minute per bin of the empty trials in the second half, from a timing table. */
+export function peakRates(table: DataTable): { binS: number; rates: number[] } | null {
+  const rows = table.rows.filter((r) => r['tarea'] === 'pico');
+  if (rows.length === 0) return null;
+  const maxTrial = Math.max(...rows.map((r) => Number(r['ensayo'])));
+  const probes = rows.filter((r) => Number(r['ensayo_vacio']) === 1 && Number(r['ensayo']) > maxTrial / 2);
+  if (probes.length === 0) return null;
+  const binS = Number(probes[0]?.['ancho_bin_s']);
+  const sums = new Map<number, { n: number; sum: number }>();
+  for (const r of probes) {
+    const b = Math.round(Number(r['tiempo_s']) / binS - 0.5);
+    const cur = sums.get(b) ?? { n: 0, sum: 0 };
+    cur.n++;
+    cur.sum += Number(r['respuestas']);
+    sums.set(b, cur);
+  }
+  const bins = Math.max(...sums.keys()) + 1;
+  const rates = Array.from({ length: bins }, (_, b) => {
+    const c = sums.get(b);
+    return c ? (c.sum / c.n / binS) * 60 : 0;
+  });
+  return { binS, rates };
+}
+
+/** Peak procedure (fig. 8.28): every group on absolute time, and on time as a proportion of its interval. */
+export class PeakFigure {
+  private readonly absolute = el('canvas');
+  private readonly relative = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    this.absolute.setAttribute('role', 'img');
+    this.absolute.setAttribute('aria-label', 'Tasa de presiones según el tiempo, todos los grupos');
+    this.relative.setAttribute('role', 'img');
+    this.relative.setAttribute('aria-label', 'Tasa de presiones según la proporción del intervalo, todos los grupos');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos: ensayos vacíos'),
+      el('h3', undefined, 'Presiones por minuto según los segundos desde que se enciende la luz (fig. 8.28, arriba)'),
+      this.absolute,
+      el('h3', undefined, 'Las mismas curvas según la proporción del intervalo reforzado: se superponen (fig. 8.28, abajo)'),
+      this.relative,
+      legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const curves = tables.map((t) => peakRates(t));
+    const valid = curves.filter((c): c is { binS: number; rates: number[] } => c !== null);
+    if (valid.length === 0) return;
+    // Absolute time: resample every curve on the finest grid.
+    const step = Math.min(...valid.map((c) => c.binS));
+    const span = Math.max(...valid.map((c) => c.binS * c.rates.length));
+    const points = Math.round(span / step);
+    const series = curves.map((c, i) => ({
+      label: this.names[i] ?? '',
+      color: this.colors[i % this.colors.length] as string,
+      values: Array.from({ length: points }, (_, k) => {
+        if (!c) return null;
+        const b = Math.floor((k * step) / c.binS);
+        return b < c.rates.length ? (c.rates[b] as number) : null;
+      }),
+    }));
+    drawLines(this.absolute, series, 'Segundos desde que se enciende la luz', 30, (v) => v.toFixed(0), {
+      minPoints: points,
+      xTicks: Array.from({ length: points }, (_, k) => (Math.round(k * step) % 20 === 0 ? String(Math.round(k * step)) : '')),
+    });
+    // Relative time: the same number of bins per interval in every group.
+    const bins = Math.max(...valid.map((c) => c.rates.length));
+    drawLines(
+      this.relative,
+      curves.map((c, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: c ? c.rates : [] })),
+      'Proporción del intervalo reforzado',
+      30,
+      (v) => v.toFixed(0),
+      { minPoints: bins, xTicks: Array.from({ length: bins }, (_, b) => (b % 5 === 0 ? (b / 10).toFixed(1) : '')) },
+    );
+  }
+}
+
+/** Bisection: share of "long" choices per test duration in the last phase, from a timing table. */
+export function bisectionPoints(table: DataTable): { durationS: number; long: number }[] {
+  const rows = table.rows.filter((r) => r['tarea'] === 'biseccion');
+  const lastPhase = rows.at(-1)?.['fase'];
+  const by = new Map<number, { n: number; long: number }>();
+  for (const r of rows.filter((x) => x['fase'] === lastPhase)) {
+    const d = Number(r['duracion_s']);
+    const cur = by.get(d) ?? { n: 0, long: 0 };
+    cur.n++;
+    if (r['eleccion'] === 'larga') cur.long++;
+    by.set(d, cur);
+  }
+  return [...by].sort((a, b) => a[0] - b[0]).map(([durationS, c]) => ({ durationS, long: c.long / c.n }));
+}
+
+/** Bisection: every group on a relative scale (duration / short duration). */
+export class BisectionFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Elecciones de larga según la duración relativa, todos los grupos');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos: prueba'),
+      el('h3', undefined, 'Elecciones de "larga" según la duración, como múltiplo de la señal corta (la media geométrica es ×2)'),
+      this.canvas,
+      legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const curves = tables.map((t) => bisectionPoints(t));
+    const n = Math.max(0, ...curves.map((c) => c.length));
+    if (n === 0) return;
+    const ref = curves.find((c) => c.length === n) ?? [];
+    const short = ref[0]?.durationS ?? 1;
+    drawLines(
+      this.canvas,
+      curves.map((c, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: c.map((p) => p.long) })),
+      'Duración / duración corta',
+      1,
+      (v) => `${Math.round(v * 100)} %`,
+      { minPoints: n, xTicks: ref.map((p) => `×${(p.durationS / short).toFixed(1)}`) },
+    );
+  }
+}
