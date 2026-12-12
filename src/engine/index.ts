@@ -29,3 +29,4 @@ export * from './economySession';
 export * from './drinkSession';
 export * from './generalizationSession';
 export * from './dmtsSession';
+export * from './categorySession';

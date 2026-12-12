@@ -10,7 +10,14 @@ import {
   isGeneralization,
   keyComponentsTable,
   isDmts,
+  isCategory,
   dmtsTrialsTable,
+  categoryTrialsTable,
+  CATEGORY_ICONS,
+  CATEGORY_NAMES,
+  type CategoryProtocol,
+  type CategorySnapshot,
+  type CategoryTrial,
   type DmtsProtocol,
   type DmtsSnapshot,
   type DmtsTrial,
@@ -106,7 +113,7 @@ import {
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
 import { PIGEON_ACTIVITY_LABEL, PigeonBoxView, wavelengthColor } from './pigeonBox';
-import { blockPhasesText, habituationBlocks, phaseSuppression } from './figures';
+import { blockPhasesText, habituationBlocks, phaseSuppression, renderCategoryTransfer, renderChoiceBars } from './figures';
 
 // Samay palette: navy, orange, clinical blue, plus teal and plum for more groups (see styles.css).
 export const COLORS = ['#251777', '#f07800', '#5b6ee8', '#b23a7a', '#1f9e8a'];
@@ -176,6 +183,7 @@ export function createGroupView(
   if (isDrink(p)) return new DrinkView(article, group.name, p);
   if (isGeneralization(p)) return new GeneralizationView(article, group.name, p);
   if (isDmts(p)) return new DmtsView(article, group.name, p);
+  if (isCategory(p)) return new CategoryView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1711,6 +1719,95 @@ class DmtsView implements GroupView {
   }
 }
 
+/** Sessions per point of the categorization acquisition curve (fig. 8.4A). */
+const CATEGORY_BLOCK = 5;
+const CATEGORY_STAGE: Record<CategorySnapshot['stage'], string> = {
+  iti: 'intervalo entre ensayos',
+  picture: 'imagen en la pantalla',
+  reward: 'acertó: grano',
+  timeout: 'eligió otra tecla',
+  done: 'sesión terminada',
+};
+const CATEGORY_KEY_COLORS = ['#e9c46a', '#8ecae6', '#f4a3c4', '#b7e4a1'];
+
+/** % correct per block of training sessions. */
+export function categoryBlocks(records: readonly CategoryTrial[], block = CATEGORY_BLOCK): number[] {
+  const by: { n: number; ok: number }[] = [];
+  for (const r of records) {
+    if (r.test) continue;
+    const b = Math.floor((r.session - 1) / block);
+    const cur = (by[b] ??= { n: 0, ok: 0 });
+    cur.n++;
+    if (r.correct) cur.ok++;
+  }
+  return by.filter(Boolean).map((x) => (100 * x.ok) / x.n);
+}
+
+/** Transfer test: % correct with old (training) and new pictures. */
+export function categoryTransfer(records: readonly CategoryTrial[]): { old: number | null; fresh: number | null } {
+  const pct = (xs: readonly CategoryTrial[]) => (xs.length ? (100 * xs.filter((r) => r.correct).length) / xs.length : null);
+  const test = records.filter((r) => r.test);
+  return { old: pct(test.filter((r) => !r.isNew)), fresh: pct(test.filter((r) => r.isNew)) };
+}
+
+/** Pigeons sorting pictures into four categories (figs. 8.3-8.5). */
+class CategoryView implements GroupView {
+  readonly box: PigeonBoxView;
+  private readonly records: CategoryTrial[] = [];
+  private snapshot?: CategorySnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+  private readonly transfer = el('div', 'test-results');
+
+  constructor(root: HTMLElement, name: string, private readonly protocol: CategoryProtocol) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Porcentaje de aciertos en el entrenamiento, ${name}`);
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, `Aciertos en el entrenamiento, bloques de ${CATEGORY_BLOCK} sesiones (25 % = azar; fig. 8.4A)`),
+      this.chart,
+      el('h3', undefined, 'Prueba de transferencia: aciertos con imágenes viejas y nuevas (fig. 8.5)'),
+      this.transfer,
+    );
+    this.box = new PigeonBoxView(bc, []);
+  }
+
+  update(run: RunUpdate): void {
+    this.records.push(...run.newCategoryTrials);
+    const s = run.snapshot as CategorySnapshot;
+    this.snapshot = s;
+    const picture = s.category === null ? null : (CATEGORY_ICONS[s.category] ?? null);
+    this.box.update({
+      activeCues: [],
+      hopperUp: s.stage === 'reward',
+      activity: s.stage === 'reward' ? 'eat' : s.pecking ? 'peck' : s.stage === 'iti' || s.stage === 'done' ? 'away' : 'near',
+      pecks: s.pecks,
+      picture,
+      keyLooks: CATEGORY_KEY_COLORS.map((color, i) => (s.stage === 'picture' || s.chosen === i ? { color } : null)),
+    });
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      const what = s.category === null ? '' : ` · ${CATEGORY_NAMES[s.category]}${s.isNew ? ' (imagen nueva)' : ''}`;
+      this.status.textContent = `${s.phaseName} · sesión ${s.session} · ensayo ${s.trial}/${s.totalTrials} · ${CATEGORY_STAGE[s.stage]}${what}`;
+      const n = this.records.length;
+      this.counters.textContent = `Paloma: ${s.stage === 'reward' ? PIGEON_ACTIVITY_LABEL.eat : s.pecking ? PIGEON_ACTIVITY_LABEL.peck : 'atenta a la pantalla'} · ${this.protocol.picturesPerCategory} ${this.protocol.picturesPerCategory === 1 ? 'imagen' : 'imágenes'} por categoría · aciertos ${s.correctSoFar}/${n}${n ? ` (${Math.round((100 * s.correctSoFar) / n)} %)` : ''} · teclas: ${CATEGORY_NAMES.map((c, i) => `${CATEGORY_ICONS[i]} ${c}`).join(', ')}`;
+    }
+    const blocks = categoryBlocks(this.records);
+    if (blocks.length > 0) drawLines(this.chart, [{ label: 'Aciertos', color: COLORS[0] as string, values: blocks }], `Bloques de ${CATEGORY_BLOCK} sesiones`, 100, (v) => `${Math.round(v)} %`, { minPoints: Math.max(2, blocks.length) });
+    renderCategoryTransfer(this.transfer, categoryTransfer(this.records), COLORS[0] as string);
+  }
+
+  table(): DataTable {
+    return categoryTrialsTable(this.records);
+  }
+}
+
 /** Components of each kind per point in the training chart of generalization experiments. */
 const KEY_BLOCK = 10;
 
@@ -1718,12 +1815,26 @@ const KEY_BLOCK = 10;
 export function generalizationGradient(records: readonly KeyComponentRecord[]): { value: number; label: string; pecks: number }[] {
   const by = new Map<number, { label: string; pecks: number }>();
   for (const r of records) {
-    if (!r.test || r.value === null) continue;
+    if (!r.test || r.value === null || r.versus !== undefined) continue;
     const cur = by.get(r.value) ?? { label: r.label, pecks: 0 };
     cur.pecks += r.pecks;
     by.set(r.value, cur);
   }
   return [...by].sort((a, b) => a[0] - b[0]).map(([value, v]) => ({ value, ...v }));
+}
+
+/** Choice tests (transposition): % of choices of the first key of each pair, by its value. */
+export function choicePairs(records: readonly KeyComponentRecord[]): { label: string; pct: number; n: number }[] {
+  const by = new Map<string, { chosen: number; n: number; value: number }>();
+  for (const r of records) {
+    if (r.versus === undefined) continue;
+    const key = `${r.label} frente a ${r.versusLabel ?? r.versus}`;
+    const cur = by.get(key) ?? { chosen: 0, n: 0, value: r.value ?? 0 };
+    cur.n++;
+    if (r.chosen === r.stimulus) cur.chosen++;
+    by.set(key, cur);
+  }
+  return [...by].sort((a, b) => a[1].value - b[1].value).map(([label, v]) => ({ label, pct: (100 * v.chosen) / v.n, n: v.n }));
 }
 
 /** Pigeons pecking keys that vary along a dimension (figs. 8.8-8.12). */
@@ -1736,6 +1847,7 @@ class GeneralizationView implements GroupView {
   private readonly training: HTMLCanvasElement;
   private readonly gradient: HTMLCanvasElement;
   private readonly trainLegend = el('div', 'status');
+  private readonly choice = el('div', 'test-results');
 
   constructor(
     root: HTMLElement,
@@ -1756,6 +1868,9 @@ class GeneralizationView implements GroupView {
       el('h3', undefined, `Prueba en extinción: picotazos totales según ${d.label.toLowerCase()} (${d.unit})`),
       this.gradient,
     );
+    if (protocol.phases.some((ph) => ph.components.some((c) => c.versus !== undefined))) {
+      root.append(el('h3', undefined, 'Prueba de elección con dos teclas: % de veces que eligió la primera'), this.choice);
+    }
     this.box = new PigeonBoxView(bc, []);
   }
 
@@ -1763,6 +1878,12 @@ class GeneralizationView implements GroupView {
     const st = id === null ? undefined : this.protocol.stimuli.find((x) => x.id === id);
     if (!st) return null;
     const d = this.protocol.dimension;
+    if (d.unit === 'nivel' && st.value !== null) {
+      // Brightness: from a dark grey key to a bright white one.
+      const f = Math.max(0, Math.min(1, (st.value - d.min) / (d.max - d.min)));
+      const c = Math.round(40 + 215 * f);
+      return { color: `rgb(${c}, ${c}, ${Math.round(c * 0.97)})` };
+    }
     if (d.unit === 'nm' && st.value !== null) return { color: wavelengthColor(st.value) };
     if (d.scale === 'circular180') return st.value === null ? { color: '#fbfaf5' } : { color: '#fbfaf5', barDeg: st.value };
     return { color: '#fbfaf5', tone: st.value !== null };
@@ -1777,7 +1898,7 @@ class GeneralizationView implements GroupView {
       hopperUp: s.hopperUp,
       activity: s.hopperUp ? 'eat' : s.pecking ? 'peck' : s.stimulus ? 'near' : 'away',
       pecks: s.pecks,
-      keyLook: this.look(s.stimulus),
+      ...(s.versus ? { keyLooks: [this.look(s.stimulus), this.look(s.versus)] } : { keyLook: this.look(s.stimulus) }),
     });
   }
 
@@ -1785,7 +1906,10 @@ class GeneralizationView implements GroupView {
     const s = this.snapshot;
     if (s) {
       const st = this.protocol.stimuli.find((x) => x.id === s.stimulus);
-      this.status.textContent = `${s.phaseName} · componente ${s.component}/${s.totalComponents} · ${st ? `tecla: ${st.label}` : 'tecla apagada'}${s.done ? ' · sesión terminada' : ''}`;
+      const vs = s.versus ? this.protocol.stimuli.find((x) => x.id === s.versus) : undefined;
+      const ch = s.chosen ? this.protocol.stimuli.find((x) => x.id === s.chosen) : undefined;
+      const keys = st ? (vs ? `teclas: ${st.label} y ${vs.label}${ch ? ` · elige ${ch.label}` : ''}` : `tecla: ${st.label}`) : 'tecla apagada';
+      this.status.textContent = `${s.phaseName} · componente ${s.component}/${s.totalComponents} · ${keys}${s.done ? ' · sesión terminada' : ''}`;
       this.counters.textContent = `Paloma: ${s.hopperUp ? PIGEON_ACTIVITY_LABEL.eat : s.pecking ? PIGEON_ACTIVITY_LABEL.peck : st ? 'frente a la tecla' : 'esperando'} · picotazos ${s.pecks} · reforzadores ${s.reinforcers}`;
     }
     const train = this.records.filter((r) => !r.test);
@@ -1801,6 +1925,7 @@ class GeneralizationView implements GroupView {
     });
     drawLines(this.training, series, `Bloques de ${KEY_BLOCK} componentes`, 60, (v) => String(Math.round(v)));
     this.trainLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+    if (this.choice.isConnected) renderChoiceBars(this.choice, choicePairs(this.records), COLORS[0] as string);
     const g = generalizationGradient(this.records);
     if (g.length > 0) {
       drawLines(this.gradient, [{ label: 'Picotazos', color: COLORS[0] as string, values: g.map((p) => p.pecks) }], `${this.protocol.dimension.label} (${this.protocol.dimension.unit})`, 50, (v) => String(Math.round(v)), {

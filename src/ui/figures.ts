@@ -819,10 +819,132 @@ export function gradientFromTable(table: DataTable): { value: number; pecks: num
   const by = new Map<number, number>();
   for (const r of table.rows) {
     const v = r[col];
-    if (r['prueba'] !== true || typeof v !== 'number') continue;
+    if (r['prueba'] !== true || typeof v !== 'number' || r['frente_a']) continue;
     by.set(v, (by.get(v) ?? 0) + Number(r['picotazos']));
   }
   return [...by].sort((a, b) => a[0] - b[0]).map(([value, pecks]) => ({ value, pecks }));
+}
+
+/** Horizontal bars with the % of choices of the first key of each pair. */
+export function renderChoiceBars(box: HTMLElement, pairs: readonly { label: string; pct: number }[], color: string): void {
+  box.innerHTML = '';
+  if (pairs.length === 0) {
+    box.textContent = 'La prueba de elección llega al final.';
+    return;
+  }
+  for (const p of pairs) {
+    const row = el('div', 'test-row wide');
+    const track = el('span', 'test-track');
+    const bar = el('span', 'test-bar');
+    bar.style.width = `${p.pct}%`;
+    bar.style.background = color;
+    track.append(bar);
+    row.append(el('span', 'test-label', p.label), track, el('span', 'test-value', `${Math.round(p.pct)} %`));
+    box.append(row);
+  }
+}
+
+/** Old vs new pictures in a categorization transfer test (fig. 8.5). */
+export function renderCategoryTransfer(box: HTMLElement, t: { old: number | null; fresh: number | null }, color: string): void {
+  box.innerHTML = '';
+  if (t.old === null && t.fresh === null) {
+    box.textContent = 'La prueba de transferencia llega al final.';
+    return;
+  }
+  for (const [label, v] of [
+    ['Imágenes del entrenamiento', t.old],
+    ['Imágenes nuevas', t.fresh],
+  ] as const) {
+    const row = el('div', 'test-row wide');
+    const track = el('span', 'test-track');
+    const bar = el('span', 'test-bar');
+    bar.style.width = `${v ?? 0}%`;
+    bar.style.background = color;
+    track.append(bar);
+    row.append(el('span', 'test-label', label), track, el('span', 'test-value', v === null ? '—' : `${Math.round(v)} %`));
+    box.append(row);
+  }
+}
+
+/** Categorization transfer from a trials table: % correct with old and new pictures. */
+export function categoryTransferFromTable(table: DataTable): { old: number | null; fresh: number | null } {
+  const test = table.rows.filter((r) => r['prueba'] === true);
+  const pct = (rows: typeof test) => (rows.length ? (100 * rows.filter((r) => r['acierto'] === true).length) / rows.length : null);
+  return { old: pct(test.filter((r) => r['imagen_nueva'] !== true)), fresh: pct(test.filter((r) => r['imagen_nueva'] === true)) };
+}
+
+/** Categorization after training with categories of different sizes (fig. 8.5): old vs new pictures, every group. */
+export class CategorizationFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Aciertos con imágenes viejas y nuevas según el tamaño de la categoría');
+    this.legend.innerHTML = `<span style="color:${colors[0]}">━ Imágenes del entrenamiento</span> &nbsp; <span style="color:${colors[1]}">━ Imágenes nuevas</span> &nbsp; <span class="muted">25 % = azar</span>`;
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: aciertos en la prueba de transferencia según el tamaño de la categoría (fig. 8.5)'), this.canvas, this.legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const t = tables.map((x) => categoryTransferFromTable(x));
+    if (t.some((x) => x.old === null)) return;
+    drawLines(
+      this.canvas,
+      [
+        { label: 'Imágenes del entrenamiento', color: this.colors[0] as string, values: t.map((x) => x.old ?? 0) },
+        { label: 'Imágenes nuevas', color: this.colors[1] as string, values: t.map((x) => x.fresh ?? 0) },
+      ],
+      'Imágenes por categoría en el entrenamiento',
+      100,
+      (v) => `${Math.round(v)} %`,
+      { minPoints: this.names.length, xTicks: this.names.map((n) => n.split(' ')[0] ?? n) },
+    );
+  }
+}
+
+/** Choice tests from a key-components table: % of choices of the first key of each pair. */
+export function choiceFromTable(table: DataTable): { label: string; pct: number }[] {
+  const col = table.columns.find((c) => c.startsWith('valor_'));
+  const by = new Map<string, { chosen: number; n: number; value: number }>();
+  for (const r of table.rows) {
+    if (!r['frente_a']) continue;
+    const key = `${String(r['estimulo'])} frente a ${String(r['frente_a'])}`;
+    const cur = by.get(key) ?? { chosen: 0, n: 0, value: col ? Number(r[col]) : 0 };
+    cur.n++;
+    if (r['eligio'] === r['estimulo']) cur.chosen++;
+    by.set(key, cur);
+  }
+  return [...by].sort((a, b) => a[1].value - b[1].value).map(([label, v]) => ({ label, pct: (100 * v.chosen) / v.n }));
+}
+
+/** Transposition (fig. 8.13): choices between two lit keys, every group. */
+export class TranspositionFigure {
+  private readonly boxes: HTMLElement[];
+
+  constructor(
+    parent: HTMLElement,
+    names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: % de veces que la paloma eligió la primera tecla de cada par (fig. 8.13)'));
+    this.boxes = names.map((n) => {
+      const box = el('div', 'test-results');
+      panel.append(el('h3', undefined, n), box);
+      return box;
+    });
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    tables.forEach((t, i) => renderChoiceBars(this.boxes[i] as HTMLElement, choiceFromTable(t), this.colors[i % this.colors.length] as string));
+  }
 }
 
 /** Generalization gradients of every group (figs. 8.8-8.12), in pecks or in % of each group's total. */

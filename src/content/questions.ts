@@ -679,4 +679,20 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
       "¿Por qué la habituación de corto plazo y la de largo plazo pueden ir en direcciones opuestas?",
     tryIt: "Relacione con el espaciamiento en el estudio.",
   },
+  transposicion: {
+    predict:
+      "Si la paloma aprendió que la tecla de brillo 6 da comida y la de brillo 4 no, ¿cuál elegirá entre 6 y 8? ¿Y entre 8 y 10?",
+    reflect:
+      "La paloma con discriminación prefiere 8 a 6 sin haber aprendido ninguna relación. ¿Cómo lo explica Spence con los gradientes de excitación e inhibición de la fig. 8.13? ¿Por qué falla la preferencia entre 10 y 8?",
+    tryIt:
+      'Compare el gradiente de la prueba de generalización con las elecciones: ¿coincide el brillo con más picotazos con la tecla que más se elige? ¿Qué resultado le haría pensar que la paloma sí aprende la relación "más claro"?',
+  },
+  "categorizacion-palomas": {
+    predict:
+      "¿Qué grupo aprenderá más rápido, el de 1 imagen o el de 12 imágenes por categoría? ¿Y cuál acertará más con imágenes que nunca vio?",
+    reflect:
+      "Según la teoría de rasgos con Rescorla-Wagner, ¿por qué entrenar con muchos ejemplos hace más lento el aprendizaje pero mejora la transferencia a imágenes nuevas?",
+    tryIt:
+      "Piense en sus estudiantes: si quiere que apliquen un concepto a casos nuevos, ¿conviene enseñarlo con un ejemplo muy bien aprendido o con muchos ejemplos variados? Relaciónelo con la fig. 8.5.",
+  },
 };

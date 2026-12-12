@@ -37,6 +37,7 @@ import {
 } from './habituationSession';
 import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkProtocol } from './drinkSession';
 import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
+import { DEFAULT_CATEGORY_PARAMS, validateCategoryProtocol, type CategoryProtocol } from './categorySession';
 import { DEFAULT_GENERALIZATION_PARAMS, validateGeneralizationProtocol, type DimensionDef, type GeneralizationParams, type GeneralizationProtocol, type KeyElementDef, type KeyPhaseDef, type KeyStimulusDef } from './generalizationSession';
 import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation, type EconomyProtocol } from './economySession';
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
@@ -60,6 +61,7 @@ export type AnyProtocol =
   | EconomyProtocol
   | GeneralizationProtocol
   | DmtsProtocol
+  | CategoryProtocol
   | DrinkProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
@@ -102,6 +104,10 @@ export function isDmts(p: AnyProtocol): p is DmtsProtocol {
   return (p as DmtsProtocol).kind === 'dmts';
 }
 
+export function isCategory(p: AnyProtocol): p is CategoryProtocol {
+  return (p as CategoryProtocol).kind === 'category';
+}
+
 export function isGeneralization(p: AnyProtocol): p is GeneralizationProtocol {
   return (p as GeneralizationProtocol).kind === 'generalization';
 }
@@ -115,7 +121,7 @@ export function isDrink(p: AnyProtocol): p is DrinkProtocol {
 }
 
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p) && !isCategory(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -131,6 +137,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isEconomy(p)) validateEconomyProtocol(p);
   else if (isGeneralization(p)) validateGeneralizationProtocol(p);
   else if (isDmts(p)) validateDmtsProtocol(p);
+  else if (isCategory(p)) validateCategoryProtocol(p);
   else if (isDrink(p)) validateDrinkProtocol(p);
   else validateProtocol(p);
 }
@@ -151,7 +158,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2228,6 +2235,20 @@ const generalization = (name: string, dimension: DimensionDef, elements: KeyElem
   params: { ...DEFAULT_GENERALIZATION_PARAMS, ...params },
   phases,
 });
+/** Brightness of the key in arbitrary levels, 0 = dark (see docs/parametros.md). */
+const BRIGHTNESS: DimensionDef = { label: 'Brillo de la tecla', unit: 'nivel', scale: 'linear', min: 0, max: 12, units: 49, sigma: 2, alpha: 0.5 };
+const brightStimuli: KeyStimulusDef[] = range(2, 11, 1).map((v) => ({ id: `b${v}`, label: `Brillo ${v}`, value: v, elements: [] }));
+const TRANSPOSITION_PAIRS: [number, number][] = [
+  [6, 4],
+  [8, 6],
+  [10, 8],
+];
+const choiceTest = (count: number): KeyPhaseDef => ({
+  name: 'Prueba de elección con dos teclas (extinción)',
+  componentS: 10,
+  learning: false,
+  components: TRANSPOSITION_PAIRS.map(([a, b]) => ({ stimulus: `b${a}`, versus: `b${b}`, reinforced: false, count })),
+});
 const GK_TESTS = range(530, 640, 10);
 const HANSON_TESTS = range(480, 620, 10);
 const JH_TESTS = [300, 450, 670, 1000, 1500, 2250, 3500];
@@ -2244,6 +2265,37 @@ const dmts = (name: string, samplePecks: number, delaysS: number[], itiS: number
   params: DEFAULT_DMTS_PARAMS,
   phases: [{ name: `Prueba: muestra con ${samplePecks} picotazo${samplePecks > 1 ? 's' : ''}, demoras mezcladas`, trialsPerDelay, delaysS, samplePecks, itiS }],
 });
+
+const category = (name: string, picturesPerCategory: number): CategoryProtocol => ({
+  version: 1,
+  kind: 'category',
+  name,
+  picturesPerCategory,
+  params: { ...DEFAULT_CATEGORY_PARAMS },
+  phases: [
+    // About 48 trials per session whatever the category size (12 per category).
+    { name: 'Entrenamiento: cada imagen con su tecla', sessions: 30, trialsPerPicture: Math.max(1, Math.round(12 / picturesPerCategory)) },
+    { name: 'Prueba de transferencia: imágenes viejas y nuevas', sessions: 1, trialsPerPicture: 2, test: { newPictures: 12 } },
+  ],
+});
+
+export const CATEGORY_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'categorizacion-palomas',
+    title: 'Categorización: autos, sillas, flores y gatos (Bhatt, 1988)',
+    summary:
+      'En la pantalla aparece una imagen y la paloma debe picotear una de cuatro teclas según lo que muestra: auto, silla, flor o gato. Solo la tecla correcta da grano. Tres grupos aprenden con 1, 4 o 12 imágenes distintas de cada categoría durante 30 sesiones. Al final se prueban las imágenes del entrenamiento y 12 imágenes nuevas de cada categoría, sin comida.',
+    expected:
+      'Con una sola imagen por categoría la tarea se aprende enseguida, pero con imágenes nuevas la paloma apenas supera el azar (25 %). Con 12 imágenes por categoría el aprendizaje es más lento y las imágenes viejas se aciertan un poco menos, pero las nuevas se aciertan mucho mejor (fig. 8.5). El modelo es la teoría de rasgos con Rescorla-Wagner: con pocas imágenes se aprenden también sus detalles particulares; con muchas, solo los rasgos típicos de cada categoría predicen la comida.',
+    source: { chapter: 8, pages: '295-305', figures: '8.4-8.5' },
+    figure: 'categorization',
+    groups: [
+      { name: '1 imagen por categoría', protocol: category('Categorización: 1 imagen', 1) },
+      { name: '4 imágenes por categoría', protocol: category('Categorización: 4 imágenes', 4) },
+      { name: '12 imágenes por categoría', protocol: category('Categorización: 12 imágenes', 12) },
+    ],
+  },
+];
 
 export const DMTS_TEMPLATES: ExperimentTemplate[] = [
   {
@@ -2345,6 +2397,26 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
       name,
       protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 6)]),
     })),
+  },
+  {
+    id: 'transposicion',
+    title: 'Transposición: ¿elige la tecla "más clara"? (Spence)',
+    summary:
+      'Un grupo de palomas recibe comida por picotear una tecla de brillo 6 (S+) y no la recibe con una tecla más oscura, de brillo 4 (S−). El control solo ve la tecla de brillo 6. Después se prueban brillos de 2 a 11 en extinción y, por último, se encienden dos teclas a la vez para que la paloma elija: 6 frente a 4, 8 frente a 6 y 10 frente a 8.',
+    expected:
+      'Las palomas con discriminación eligen 6 frente a 4 casi siempre, y también prefieren la tecla 8 a la 6, aunque la 6 fue la reforzada: parecen haber aprendido "elegir la más clara" (transposición). Pero el modelo no aprende relaciones: solo suma la excitación generalizada alrededor de 6 y la inhibición alrededor de 4, y la diferencia es mayor en 8 (fig. 8.13). Por eso, lejos del entrenamiento (10 frente a 8) la preferencia se invierte. El control prefiere la tecla 6.',
+    source: { chapter: 8, pages: '311-312', figures: '8.13' },
+    figure: 'transposition',
+    groups: [
+      {
+        name: 'Discriminación: 6 con comida, 4 sin comida',
+        protocol: generalization('Transposición: discriminación', BRIGHTNESS, [], brightStimuli, [keyTrain('Entrenamiento: brillo 6 reforzado, brillo 4 sin comida', 'b6', 'b4', 100), keyTest(brightStimuli.map((s) => s.id), 4), choiceTest(30)]),
+      },
+      {
+        name: 'Control: solo el brillo 6, con comida',
+        protocol: generalization('Transposición: control', BRIGHTNESS, [], brightStimuli, [keyTrain('Entrenamiento: brillo 6 reforzado', 'b6', null, 100), keyTest(brightStimuli.map((s) => s.id), 4), choiceTest(30)]),
+      },
+    ],
   },
 ];
 
@@ -2801,6 +2873,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...PIGEON_TEMPLATES,
   ...GENERALIZATION_TEMPLATES,
   ...DMTS_TEMPLATES,
+  ...CATEGORY_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,

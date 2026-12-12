@@ -18,6 +18,8 @@ export interface PigeonBoxSnapshot {
   keyLook?: { color: string; barDeg?: number; tone?: boolean } | null;
   /** Matching-to-sample: several keys, top to bottom (null = dark). */
   keyLooks?: ({ color: string } | null)[];
+  /** Categorization: the picture on the screen (an emoji), or null when the screen is dark. */
+  picture?: string | null;
 }
 
 /** Approximate colour of a wavelength of light (nm), for drawing the key. */
@@ -234,6 +236,27 @@ export class PigeonBoxView {
       KEY_Y - 16 - (list.length - 1) * 15,
     );
     ctx.fillText("Comedero (grano)", WALL_X + 16, HOPPER_Y + 22);
+    if (s?.picture !== undefined) {
+      // Screen with the picture, beside the keys.
+      const sx = WALL_X + 44;
+      const sy = 24;
+      ctx.fillStyle = s.picture ? "#fbfaf5" : "#4a4438";
+      ctx.strokeStyle = "#5e5546";
+      ctx.lineWidth = 2;
+      ctx.fillRect(sx, sy, 46, 38);
+      ctx.strokeRect(sx, sy, 46, 38);
+      if (s.picture) {
+        ctx.font = "24px system-ui, 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.picture, sx + 23, sy + 20);
+        ctx.textAlign = "start";
+        ctx.textBaseline = "alphabetic";
+      }
+      ctx.fillStyle = "#5b5d78";
+      ctx.font = "10px Montserrat, system-ui, sans-serif";
+      ctx.fillText("Pantalla", sx + 4, sy + 50);
+    }
   }
 
   private drawPigeon(ctx: CanvasRenderingContext2D): void {

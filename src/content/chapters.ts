@@ -528,8 +528,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Categorización en palomas',
         pages: '295-305',
-        status: 'reading',
+        status: 'available',
         figures: '8.2-8.7',
+        templates: ['categorizacion-palomas'],
       },
       {
         title: 'Gradiente de generalización (longitud de onda)',
@@ -549,8 +550,8 @@ export const CHAPTERS: BookChapter[] = [
         title: 'Desplazamiento del máximo (peak shift) y transposición',
         pages: '309-313',
         status: 'available',
-        figures: '8.11-8.12',
-        templates: ['desplazamiento-maximo'],
+        figures: '8.11-8.13',
+        templates: ['desplazamiento-maximo', 'transposicion'],
       },
       {
         title: 'Igualación a la muestra demorada (memoria de trabajo)',

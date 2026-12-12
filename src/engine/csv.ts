@@ -16,6 +16,7 @@ import type { EconomyDay } from './economySession';
 import type { DrinkRecord } from './drinkSession';
 import type { KeyComponentRecord } from './generalizationSession';
 import type { DmtsTrial } from './dmtsSession';
+import { CATEGORY_NAMES, type CategoryTrial } from './categorySession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -265,9 +266,28 @@ export function dmtsTrialsTable(records: readonly DmtsTrial[]): DataTable {
   return { columns, rows };
 }
 
+/** One row per categorization trial. */
+export function categoryTrialsTable(records: readonly CategoryTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'sesion', 'categoria', 'imagen', 'imagen_nueva', 'prueba', 'tecla_elegida', 'acierto', 'p_acierto'];
+  const rows = records.map((r) => ({
+    ensayo: r.trial,
+    fase: r.phaseName,
+    sesion: r.session,
+    categoria: CATEGORY_NAMES[r.category] ?? '',
+    imagen: r.picture,
+    imagen_nueva: r.isNew,
+    prueba: r.test,
+    tecla_elegida: CATEGORY_NAMES[r.chosen] ?? '',
+    acierto: r.correct,
+    p_acierto: r.pCorrect,
+  }));
+  return { columns, rows };
+}
+
 /** One row per key component of a pigeon generalization experiment. */
 export function keyComponentsTable(records: readonly KeyComponentRecord[], unit: string): DataTable {
-  const columns = ['componente', 'fase', 'estimulo', `valor_${unit}`, 'reforzado', 'prueba', 'picotazos', 'duracion_s', 'picotazos_por_min', 'reforzadores', 'V'];
+  const choice = records.some((r) => r.versus !== undefined);
+  const columns = ['componente', 'fase', 'estimulo', `valor_${unit}`, 'reforzado', 'prueba', 'picotazos', 'duracion_s', 'picotazos_por_min', 'reforzadores', 'V', ...(choice ? ['frente_a', 'V_frente_a', 'eligio'] : [])];
   const rows = records.map((r) => ({
     componente: r.component,
     fase: r.phaseName,
@@ -280,6 +300,7 @@ export function keyComponentsTable(records: readonly KeyComponentRecord[], unit:
     picotazos_por_min: (60 * r.pecks) / r.durationS,
     reforzadores: r.reinforcers,
     V: r.strength,
+    ...(choice ? { frente_a: r.versusLabel ?? '', V_frente_a: r.versusStrength ?? null, eligio: r.chosenLabel ?? '' } : {}),
   }));
   return { columns, rows };
 }
