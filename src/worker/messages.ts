@@ -4,12 +4,22 @@ import type { AnyProtocol, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, K
 export type Speed = 1 | 10 | 100;
 
 export type ToWorker =
-  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number }
+  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number; resume?: RunProgress; loadId?: number }
   | { type: 'play'; speed: Speed }
   | { type: 'pause' }
   | { type: 'runToEnd' }
   /** Shaping: the student delivers a pellet to the rat of run `run`. */
   | { type: 'reinforce'; run: number };
+
+/**
+ * Where a saved experiment was left: ticks run by each group and, for
+ * shaping, the tick at which each pellet was given. Replaying them with the
+ * same seed rebuilds exactly the same experiment (the engine is deterministic).
+ */
+export interface RunProgress {
+  steps: number[];
+  pellets: number[][];
+}
 
 export interface RunUpdate {
   name: string;
@@ -50,5 +60,5 @@ export interface RunUpdate {
 }
 
 export type FromWorker =
-  | { type: 'update'; runs: RunUpdate[]; playing: boolean }
+  | { type: 'update'; runs: RunUpdate[]; playing: boolean; progress: RunProgress; done: boolean; loadId: number }
   | { type: 'error'; message: string };

@@ -13,7 +13,9 @@ import { Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
 import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
-import type { FromWorker, Speed, ToWorker } from './worker/messages';
+import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
+import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
+import { TICK_MS } from './engine/fixedStep';
 
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -89,7 +91,69 @@ function select(id: string): void {
   load();
 }
 
-function load(): void {
+let loadId = 0;
+let lastSave = 0;
+let pending: { progress: RunProgress; done: boolean } | null = null;
+/** The experiment the worker is running now (currentId may already point elsewhere). */
+let running: { key: string; template: ExperimentTemplate; seed: number } | null = null;
+
+/** Keep (or drop, once finished) the current experiment's progress in the browser. */
+function saveProgress(): void {
+  if (!running || !pending) return;
+  const { key, template: t, seed } = running;
+  const { progress, done } = pending;
+  pending = null;
+  if (done) {
+    forgetRun(localStorage, key);
+    return;
+  }
+  const maxSteps = Math.max(0, ...progress.steps);
+  if (maxSteps === 0) return;
+  lastSave = Date.now();
+  saveRun(localStorage, {
+    key,
+    title: t.title,
+    seed,
+    progress,
+    simSeconds: (maxSteps * TICK_MS) / 1000,
+    savedAt: lastSave,
+    ...(key === LAB_ID ? { lab: t } : {}),
+  });
+}
+
+/** Offer to continue an unfinished run of this experiment. */
+function resumeBanner(t: ExperimentTemplate): HTMLElement | null {
+  const saved = findSaved(localStorage, currentId);
+  if (!saved || (saved.lab && !sameExperiment(saved.lab, t))) return null;
+  const box = document.createElement('div');
+  box.className = 'resume-banner';
+  const when = new Date(saved.savedAt).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const text = document.createElement('p');
+  text.textContent = `Dejó este experimento a medio hacer: llegó a ${simTimeLabel(saved.simSeconds)} de sesión con la semilla ${saved.seed} (guardado: ${when}).`;
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'primary';
+  go.textContent = '▶ Continuar donde lo dejé';
+  go.addEventListener('click', () => {
+    seedInput.value = String(saved.seed);
+    load(saved.progress);
+  });
+  const fresh = document.createElement('button');
+  fresh.type = 'button';
+  fresh.textContent = 'Empezar de nuevo';
+  fresh.addEventListener('click', () => {
+    forgetRun(localStorage, currentId);
+    box.remove();
+  });
+  box.append(text, go, fresh);
+  return box;
+}
+
+function load(resume?: RunProgress): void {
+  saveProgress();
+  pending = null;
+  running = null;
+  loadId++;
   const t = currentTemplate();
   infoBox.innerHTML = '';
   groupsBox.innerHTML = '';
@@ -119,6 +183,8 @@ function load(): void {
       : `Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`,
     'source',
   );
+  const banner = resume ? null : resumeBanner(t);
+  if (banner) infoBox.append(banner);
   p(t.summary);
   p(`Qué esperar: ${t.expected}`, 'expected');
   const q = QUESTIONS[t.id];
@@ -200,7 +266,8 @@ function load(): void {
   showTab(tab);
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;
-  send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed });
+  running = { key: currentId, template: t, seed };
+  send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed, loadId, ...(resume ? { resume } : {}) });
 }
 
 function setPlaying(value: boolean): void {
@@ -218,6 +285,10 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
   }
   msg.runs.forEach((run, i) => views[i]?.update(run));
   if (!msg.playing) setPlaying(false);
+  if (msg.loadId === loadId) {
+    pending = { progress: msg.progress, done: msg.done };
+    if (msg.done || !msg.playing || Date.now() - lastSave > 4000) saveProgress();
+  }
   dirty = true;
 };
 
@@ -236,8 +307,13 @@ function render(now: number): void {
 }
 
 window.addEventListener('hashchange', () => select(location.hash.slice(1)));
-seedInput.addEventListener('change', load);
-$('reset').addEventListener('click', load);
+seedInput.addEventListener('change', () => load());
+$('reset').addEventListener('click', () => load());
+// Save when the student leaves or hides the page (closing the tab, switching apps).
+addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveProgress();
+});
 $('end').addEventListener('click', () => {
   send({ type: 'runToEnd' });
   showTab(tabAfterEnd(figure !== null));

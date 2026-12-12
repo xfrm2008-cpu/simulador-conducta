@@ -18,6 +18,8 @@ export interface Steppable {
 
 export class FixedStepRunner {
   private accumulatorMs = 0;
+  /** Ticks executed so far (used to save a run and replay it later). */
+  steps = 0;
 
   constructor(
     private readonly sim: Steppable,
@@ -37,6 +39,7 @@ export class FixedStepRunner {
       this.sim.step();
       this.accumulatorMs -= TICK_MS;
       steps++;
+      this.steps++;
     }
     // If we hit the cap, drop the backlog instead of spiralling.
     if (steps >= this.maxStepsPerAdvance) this.accumulatorMs = 0;
@@ -50,7 +53,15 @@ export class FixedStepRunner {
       this.sim.step();
       steps++;
     }
+    this.steps += steps;
     return steps;
+  }
+
+  /** Execute exactly one tick (unless the simulation already finished). */
+  stepOnce(): void {
+    if (this.sim.done) return;
+    this.sim.step();
+    this.steps++;
   }
 }
 

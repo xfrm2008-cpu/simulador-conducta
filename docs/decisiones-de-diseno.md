@@ -160,3 +160,10 @@ Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de er
 - Las vistas de cada grupo no cambiaron: `splitGroupCard` (`src/ui/viewTabs.ts`) mueve a un contenedor `.charts` todo lo que viene desde el primer título de gráfica (`h3`). Lo que queda arriba (luces, caja, estado, contadores, botones) es el "escenario". Una prueba con Playwright sobre los 95 experimentos confirmó que ninguna gráfica queda fuera de ese contenedor.
 - Rendimiento: la caja solo se anima si su pestaña está abierta, y la figura de comparación solo se dibuja en la suya. Al cambiar de pestaña se redibuja todo, porque un lienzo oculto se dibuja con ancho cero.
 - "Hasta el final" abre la pestaña de resultados (comparación si existe; si no, las gráficas de cada grupo).
+
+## 11. Guardar y continuar un experimento sin terminar
+
+- No se guarda el estado interno del motor (sería grande y frágil ante cambios de versión). Se guarda solo la semilla, los pasos de simulación que llevó cada grupo y, en el moldeamiento, el paso en que el estudiante dio cada bolita (`src/ui/progressStore.ts`, en `localStorage`).
+- Al continuar, el worker vuelve a simular esos pasos con la misma semilla y entrega las bolitas en los mismos pasos (`replay` en `simulationHost.ts`). Como el motor es determinista, el resultado es idéntico al de no haber parado; `test/resume.test.ts` lo comprueba con el bloqueo y con el moldeamiento. Rehacer los pasos cuesta lo mismo que "Hasta el final" hasta ese punto.
+- Se guarda cada 4 segundos mientras corre, al pausar y al cerrar u ocultar la página. Un experimento terminado se borra. Hay una entrada por experimento, con un máximo de 12. Las del laboratorio libre guardan además el diseño y solo se ofrecen si el laboratorio tiene el mismo experimento.
+- Cada carga lleva un número (`loadId`) que el worker repite en sus mensajes, para no guardar por error datos de un experimento anterior.
