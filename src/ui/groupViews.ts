@@ -109,8 +109,12 @@ class PavlovianView implements GroupView {
   private readonly suppression?: HTMLCanvasElement;
   private readonly lamps = new Map<string, HTMLElement>();
   private readonly series: Series[] = [];
+  /** Phases without learning (tests): their trials are listed with the predicted response ΣV. */
+  private readonly testPhases: Set<number>;
+  private readonly testBox?: HTMLElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
+    this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false ? [i] : [])));
     const lampsRow = el('div', 'lamps');
     const cues = protocol.stimuli.map((s) => ({ id: s.id, label: s.label }));
     if (protocol.context.enabled) cues.push({ id: CONTEXT_CUE, label: 'Contexto' });
@@ -133,6 +137,13 @@ class PavlovianView implements GroupView {
     const bc = boxCanvas(name);
     this.canvas = chartCanvas(`Fuerza asociativa por ensayo, ${name}`);
     root.append(lampsRow, this.status, bc, this.counters, el('h3', undefined, 'Fuerza asociativa (V)'), this.canvas, legend);
+    if (this.testPhases.size > 0) {
+      this.testBox = el('div', 'test-results');
+      const title = protocol.context.enabled
+        ? 'Prueba (sin aprendizaje): respuesta predicha ΣV, contexto incluido'
+        : 'Prueba (sin aprendizaje): respuesta predicha ΣV';
+      root.append(el('h3', undefined, title), this.testBox);
+    }
     if (protocol.baseline) {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
@@ -142,6 +153,10 @@ class PavlovianView implements GroupView {
 
   table(): DataTable {
     return trialsTable(this.records);
+  }
+
+  private renderTests(box: HTMLElement): void {
+    renderTestBars(box, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
   }
 
   update(run: RunUpdate): void {
@@ -170,7 +185,28 @@ class PavlovianView implements GroupView {
       this.counters.textContent = parts.join(' · ');
     }
     drawStrengthChart(this.canvas, this.records, this.series);
+    if (this.testBox) this.renderTests(this.testBox);
     if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!);
+  }
+}
+
+/** One bar per test trial: ΣV of what was presented (context included), on a 0-1+ scale. */
+function renderTestBars(box: HTMLElement, tests: readonly TrialRecord[]): void {
+  if (tests.length === 0) {
+    box.textContent = 'La prueba llega al final de la sesión.';
+    return;
+  }
+  const max = Math.max(1, ...tests.map((r) => r.prediction));
+  box.innerHTML = '';
+  for (const r of tests) {
+    const row = el('div', 'test-row');
+    const bar = el('span', 'test-bar');
+    const v = r.prediction;
+    bar.style.width = `${(Math.max(0, v) / max) * 100}%`;
+    const track = el('span', 'test-track');
+    track.append(bar);
+    row.append(el('span', 'test-label', r.label.replace(/[−+]$/, '')), track, el('span', 'test-value', v.toFixed(2)));
+    box.append(row);
   }
 }
 

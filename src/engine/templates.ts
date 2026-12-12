@@ -55,6 +55,12 @@ export interface ExperimentTemplate {
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
 const LIGHT: StimulusDef = { id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 };
 const NOISE: StimulusDef = { id: 'N', label: 'Ruido', kind: 'noise', alpha: 0.3 };
+/** Relative validity: A (light) and B (noise) are the alternative predictors, X (tone) the common cue. */
+const RV_STIMULI: StimulusDef[] = [
+  { id: 'A', label: 'Luz', kind: 'light', alpha: 0.2 },
+  { id: 'B', label: 'Ruido', kind: 'noise', alpha: 0.2 },
+  { id: 'X', label: 'Tono', kind: 'tone', alpha: 0.2 },
+];
 
 /** Typical rat fear-conditioning timing: 10 s CS, 0.5 s shock, ~2 min ITI. */
 function phase(name: string, trials: TrialTypeDef[], extra: Partial<PhaseDef> = {}): PhaseDef {
@@ -81,6 +87,19 @@ function protocol(
   context: PavlovianProtocol['context'] = { enabled: false, alpha: 0.1 },
 ): PavlovianProtocol {
   return { version: 1, name, stimuli, context, rw: { betaReinforced: 0.5, betaNonreinforced: 0.5 }, phases };
+}
+
+/**
+ * Relative validity (Wagner et al., 1968). With equal saliences, RW predicts
+ * V(X) = 1/3 in the correlated group whatever β is (ΔX = ΔA + ΔB on every
+ * trial), while in the uncorrelated group V(X) = (2/3)·β+/(β+ + β−). The
+ * effect therefore needs β+ > β− (reinforced trials teach more than
+ * nonreinforced ones), the usual assumption of Rescorla and Wagner (1972).
+ */
+function relativeValidity(name: string, trials: TrialTypeDef[]): PavlovianProtocol {
+  const p = protocol(name, RV_STIMULI, [phase('Entrenamiento', trials), test(['X'])]);
+  p.rw = { betaReinforced: 0.5, betaNonreinforced: 0.1 };
+  return p;
 }
 
 /**
@@ -380,6 +399,190 @@ export const TEMPLATES: ExperimentTemplate[] = [
         `Contingencia ${name.toLowerCase()}`,
         [{ ...TONE, alpha: 0.1 }],
         [phase('Condicionamiento', [...trials], { itiMeanS: 60 })],
+        { enabled: true, alpha: 0.2 },
+      ),
+    })),
+  },
+  {
+    id: 'magnitud-ei',
+    title: 'Magnitud del EI (λ)',
+    summary:
+      'Tres grupos reciben los mismos emparejamientos tono-choque; solo cambia la intensidad del choque. En el modelo de Rescorla-Wagner, la intensidad del EI fija λ: cuánta fuerza asociativa puede llegar a sostener.',
+    expected: 'Las tres curvas suben con forma negativamente acelerada, pero cada una se estabiliza en su propio λ: el choque más fuerte produce más condicionamiento.',
+    source: { chapter: 3, pages: '94-95 (también cap. 2, pp. 69-70; modelo: 114-117)', figures: '4.2' },
+    groups: (
+      [
+        ['Choque débil (λ = 0,5)', 0.5],
+        ['Choque moderado (λ = 1)', 1],
+        ['Choque fuerte (λ = 1,5)', 1.5],
+      ] as const
+    ).map(([name, lambda]) => ({
+      name,
+      protocol: protocol(`Magnitud del EI: ${name}`, [TONE], [phase('Condicionamiento', [{ cues: ['T'], us: true, count: 30, usMagnitude: lambda }])]),
+    })),
+  },
+  {
+    id: 'intensidad-ec',
+    title: 'Intensidad del EC (α)',
+    summary:
+      'Un tono suave y un tono fuerte se emparejan con el mismo choque. La intensidad (saliencia) del EC corresponde a α en el modelo de Rescorla-Wagner: cambia la velocidad del aprendizaje, no su límite.',
+    expected: 'El tono fuerte se condiciona más rápido, pero con suficientes ensayos ambos llegan cerca del mismo nivel (λ = 1).',
+    source: { chapter: 3, pages: '94-95 (modelo: 114-117)', figures: '4.2' },
+    groups: (
+      [
+        ['Tono suave (α = 0,1)', 0.1],
+        ['Tono fuerte (α = 0,5)', 0.5],
+      ] as const
+    ).map(([name, alpha]) => ({
+      name,
+      protocol: protocol(`Intensidad del EC: ${name}`, [{ ...TONE, alpha }], [phase('Condicionamiento', [plus(['T'], 30)])]),
+    })),
+  },
+  {
+    id: 'desbloqueo',
+    title: 'Desbloqueo (Kamin)',
+    summary:
+      'Como en el bloqueo, el ruido se condiciona primero. Pero en el grupo de desbloqueo, al añadir la luz el choque se vuelve más intenso: el EI es sorprendente otra vez y la luz sí se condiciona.',
+    expected: 'En la prueba, V(L) es casi 0 en el grupo de bloqueo, alta en el de desbloqueo y también alta en el control sin fase 1.',
+    source: { chapter: 3, pages: '105-106 (modelo: 117-119)', figures: '3.16' },
+    groups: [
+      {
+        name: 'Bloqueo',
+        protocol: protocol('Desbloqueo: grupo de bloqueo', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['N'], 16)]),
+          phase('Fase 2', [plus(['L', 'N'], 8)]),
+          test(['L']),
+        ]),
+      },
+      {
+        name: 'Desbloqueo (choque doble en la fase 2)',
+        protocol: protocol('Desbloqueo: grupo de desbloqueo', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['N'], 16)]),
+          phase('Fase 2', [{ cues: ['L', 'N'], us: true, count: 8, usMagnitude: 2 }]),
+          test(['L']),
+        ]),
+      },
+      {
+        name: 'Control',
+        protocol: protocol('Desbloqueo: grupo control', [LIGHT, NOISE], [phase('Fase 2', [plus(['L', 'N'], 8)]), test(['L'])]),
+      },
+    ],
+  },
+  {
+    id: 'validez-relativa',
+    title: 'Validez relativa (Wagner y colaboradores)',
+    summary:
+      'Ambos grupos reciben el estímulo X (un tono) emparejado con el EI en la mitad de los ensayos. En el grupo correlacionado, la luz (A) acompaña a X cuando hay EI y el ruido (B) cuando no lo hay: A es mejor predictor que X. En el grupo no correlacionado, A y B no predicen mejor que X.',
+    expected: 'Con los mismos emparejamientos X-EI, V(X) queda baja en el grupo correlacionado (A se lleva la fuerza) y más alta en el no correlacionado.',
+    source: { chapter: 3, pages: '106-108 (modelo: 119)', figures: '3.17' },
+    groups: [
+      {
+        name: 'Correlacionado (AX+ / BX−)',
+        protocol: relativeValidity('Validez relativa: correlacionado', [plus(['A', 'X'], 40), minus(['B', 'X'], 40)]),
+      },
+      {
+        name: 'No correlacionado (AX± / BX±)',
+        protocol: relativeValidity('Validez relativa: no correlacionado', [
+          plus(['A', 'X'], 20),
+          minus(['A', 'X'], 20),
+          plus(['B', 'X'], 20),
+          minus(['B', 'X'], 20),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'prueba-sumacion',
+    title: 'Prueba de sumación',
+    summary:
+      'Primero la luz se vuelve excitadora (L+) y el ruido inhibidor (LN−); el tono solo se presenta sin choque. En la prueba, sin aprendizaje, se presenta la luz sola, la luz con el ruido y la luz con el tono. Un inhibidor resta miedo cuando se combina con un excitador; un estímulo neutro no.',
+    expected: 'En la prueba, la respuesta predicha (ΣV) a LN es mucho menor que a L sola, mientras que LT queda casi igual que L: el ruido pasa la prueba de sumación y el tono no.',
+    source: { chapter: 3, pages: '98-99 (modelo: 119-122)', figures: '3.12' },
+    groups: [
+      {
+        name: 'Grupo único',
+        protocol: protocol('Prueba de sumación', [LIGHT, NOISE, TONE], [
+          phase('Excitación de la luz', [plus(['L'], 10)]),
+          phase('Inhibición del ruido', [plus(['L'], 15), minus(['L', 'N'], 15), minus(['T'], 15)]),
+          phase('Prueba', [minus(['L'], 1), minus(['L', 'N'], 1), minus(['L', 'T'], 1)], { learning: false, order: 'sequential' }),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'prueba-retardo',
+    title: 'Prueba de retardo de la adquisición',
+    summary:
+      'Un grupo convierte el ruido en inhibidor (L+, LN−); el otro solo recibe la luz. Después, en ambos grupos, el ruido se empareja directamente con el choque. Un inhibidor tarda más en volverse excitador porque primero tiene que "remontar" su fuerza negativa.',
+    expected: 'En la fase de retardo, V(N) parte de un valor negativo en el grupo inhibidor y tarda más en subir que en el control.',
+    source: { chapter: 3, pages: '99-100 (modelo: 119-122)', figures: '3.13' },
+    groups: [
+      {
+        name: 'Ruido inhibidor',
+        protocol: protocol('Retardo: grupo inhibidor', [LIGHT, NOISE], [
+          phase('Excitación de la luz', [plus(['L'], 10)]),
+          phase('Inhibición del ruido', [plus(['L'], 15), minus(['L', 'N'], 15)]),
+          phase('Retardo: N+', [plus(['N'], 12)]),
+        ]),
+      },
+      {
+        name: 'Control (ruido nuevo)',
+        protocol: protocol('Retardo: grupo control', [LIGHT, NOISE], [
+          phase('Excitación de la luz', [plus(['L'], 10)]),
+          phase('Solo luz', [plus(['L'], 15)]),
+          phase('Retardo: N+', [plus(['N'], 12)]),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'preexposicion-ei',
+    title: 'Preexposición al EI',
+    summary:
+      'Un grupo recibe primero choques solos en la caja; el control pasa el mismo tiempo en la caja sin choques. Luego ambos reciben emparejamientos tono-choque. Según Rescorla-Wagner, el contexto se condiciona durante la preexposición y después bloquea al tono.',
+    expected: 'V(contexto) sube en la fase 1 del grupo preexpuesto y V(T) crece más despacio y menos que en el control.',
+    source: { chapter: 3, pages: '93-94 (modelo: 125-127)' },
+    groups: [
+      {
+        name: 'Preexposición al EI',
+        protocol: protocol(
+          'Preexposición al EI: grupo experimental',
+          [TONE],
+          [phase('Choques solos', [plus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)])],
+          { enabled: true, alpha: 0.2 },
+        ),
+      },
+      {
+        name: 'Control (solo la caja)',
+        protocol: protocol(
+          'Preexposición al EI: grupo control',
+          [TONE],
+          [phase('Tiempo en la caja', [minus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)])],
+          { enabled: true, alpha: 0.2 },
+        ),
+      },
+    ],
+  },
+  {
+    id: 'controles-pseudocondicionamiento',
+    title: 'Controles: pseudocondicionamiento y sensibilización',
+    summary:
+      'Para saber si la respuesta al tono se debe a la asociación tono-choque, se compara el grupo emparejado con grupos que reciben los mismos estímulos sin emparejar: tono y choque en momentos distintos (no emparejado explícito), solo tonos o solo choques. Todos terminan con una prueba del tono.',
+    expected: 'Solo el grupo emparejado llega a una V(T) alta. Solo EC y solo EI quedan en 0; en el no emparejado explícito el tono predice la ausencia del choque y se vuelve algo inhibidor (V negativa). En la prueba, el grupo Solo EI también responde al tono, pero solo porque la caja (el contexto) quedó asociada al choque: así se ve en el modelo un miedo que parece pseudocondicionamiento sin que el tono haya aprendido nada.',
+    source: { chapter: 3, pages: '95-97', figures: '3.11' },
+    groups: (
+      [
+        ['Emparejado', [plus(['T'], 20), minus([], 20)]],
+        ['No emparejado explícito', [minus(['T'], 20), plus([], 20)]],
+        ['Solo EC', [minus(['T'], 20), minus([], 20)]],
+        ['Solo EI', [plus([], 20), minus([], 20)]],
+      ] as const
+    ).map(([name, trials]) => ({
+      name,
+      protocol: protocol(
+        `Controles: ${name.toLowerCase()}`,
+        [TONE],
+        [phase('Entrenamiento', [...trials], { itiMeanS: 60 }), test(['T'])],
         { enabled: true, alpha: 0.2 },
       ),
     })),

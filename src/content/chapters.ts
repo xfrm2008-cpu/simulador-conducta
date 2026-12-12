@@ -101,8 +101,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Magnitud del EI / reforzador (λ)',
         pages: '69-70',
-        status: 'planned',
+        status: 'available',
         figures: '2.17-2.18',
+        templates: ['magnitud-ei'],
       },
       {
         title: 'Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque)',
@@ -136,7 +137,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '80-81',
         status: 'available',
         figures: '3.1',
-        templates: ['adquisicion-extincion'],
+        templates: ['adquisicion-extincion', 'magnitud-ei', 'intensidad-ec'],
       },
       {
         title: 'Revaluación del EI (Rescorla, 1973)',
@@ -194,17 +195,20 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Novedad del EI (preexposición al EI)',
         pages: '93-94',
-        status: 'planned',
+        status: 'available',
+        templates: ['preexposicion-ei'],
       },
       {
         title: 'Intensidad del EC y del EI',
         pages: '94-95',
-        status: 'planned',
+        status: 'available',
+        templates: ['intensidad-ec', 'magnitud-ei'],
       },
       {
         title: 'Pseudocondicionamiento y sensibilización (controles)',
         pages: '95-97',
-        status: 'planned',
+        status: 'available',
+        templates: ['controles-pseudocondicionamiento'],
       },
       {
         title: 'Inhibición condicionada (procedimiento de Pavlov L+/LN−)',
@@ -215,8 +219,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Pruebas de sumación y de retardo',
         pages: '98-100',
-        status: 'planned',
+        status: 'available',
         figures: '3.12-3.13',
+        templates: ['prueba-sumacion', 'prueba-retardo'],
       },
       {
         title: 'Contingencia EC-EI (Rescorla)',
@@ -235,8 +240,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Desbloqueo',
         pages: '105-106',
-        status: 'planned',
+        status: 'available',
         figures: '3.16',
+        templates: ['desbloqueo'],
       },
       {
         title: 'Ensombrecimiento',
@@ -247,8 +253,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Validez relativa (Wagner et al.)',
         pages: '106-108',
-        status: 'planned',
+        status: 'available',
         figures: '3.17',
+        templates: ['validez-relativa'],
       },
     ],
     summary: 'El núcleo del condicionamiento pavloviano: cómo se mide y qué variables lo afectan.',
@@ -269,7 +276,7 @@ export const CHAPTERS: BookChapter[] = [
         title: 'Bloqueo y desbloqueo según RW',
         pages: '117-119',
         status: 'available',
-        templates: ['bloqueo-kamin'],
+        templates: ['bloqueo-kamin', 'desbloqueo'],
       },
       {
         title: 'Extinción e inhibición según RW',

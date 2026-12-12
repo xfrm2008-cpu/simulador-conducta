@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: sexta entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y doce experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. La extinción dependiente del contexto llega en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
+> Estado: séptima entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y veinte experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, bloqueo y desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI, controles de pseudocondicionamiento, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. La extinción dependiente del contexto llega en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
 
 ## Uso
 
@@ -29,6 +29,14 @@ En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simul
 | Supresión condicionada (respuesta emocional condicionada) | cap. 3, pp. 86-87, fig. 3.6 |
 | Adquisición y extinción | cap. 4, pp. 114-119, fig. 4.1 y 4.3 |
 | Bloqueo (Kamin) | cap. 3, pp. 103-106, fig. 3.15 |
+| Desbloqueo (Kamin) | cap. 3, pp. 105-106, fig. 3.16 |
+| Validez relativa (Wagner y colaboradores) | cap. 3, pp. 106-108, fig. 3.17 |
+| Prueba de sumación | cap. 3, pp. 98-99, fig. 3.12 |
+| Prueba de retardo de la adquisición | cap. 3, pp. 99-100, fig. 3.13 |
+| Preexposición al EI | cap. 3, pp. 93-94 |
+| Intensidad del EC (α) | cap. 3, pp. 94-95 |
+| Magnitud del EI (λ) | cap. 3, pp. 94-95; cap. 2, pp. 69-70 |
+| Controles: pseudocondicionamiento y sensibilización | cap. 3, pp. 95-97, fig. 3.11 |
 | Ensombrecimiento | cap. 3, p. 106 |
 | Inhibición condicionada | cap. 3, pp. 97-100; cap. 4, fig. 4.4 |
 | Sobreexpectativa (Kremer) | cap. 4, pp. 122-124, fig. 4.5 |
