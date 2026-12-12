@@ -6,5 +6,6 @@ export * from './rng';
 export * from './fixedStep';
 export * from './rescorlaWagner';
 export * from './protocol';
+export * from './ratBehavior';
 export * from './pavlovianSession';
 export * from './templates';

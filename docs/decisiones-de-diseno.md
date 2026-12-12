@@ -30,10 +30,17 @@
 - Una fase con `learning: false` presenta ensayos de prueba sin modificar las fuerzas asociativas.
 - Un ensayo sin estímulos con EI es un EI no señalado; sin EI, es una exposición al contexto solo (solo válido si el contexto está activo como estímulo).
 
-## 6. Pocas dependencias
+## 6. La conducta la decide el motor; la interfaz solo la anima
+
+- `RatBehavior` (`src/engine/ratBehavior.ts`) decide en cada paso qué hace la rata: explorar, presionar, comer, congelarse o sobresaltarse con el choque. Esas son las respuestas que se miden (presiones, congelamiento, razón de supresión) y deben ser reproducibles.
+- La caja 2D (`src/ui/skinnerBox.ts`) solo traduce ese estado a una escena: dónde está la rata, su postura y el estado de la palanca, el comedero, las luces, el altavoz y la rejilla. El vagabundeo de la rata por la caja usa `Math.random()` porque es decorativo y no afecta a ningún dato.
+- A x10 y x100 la escena muestra el estado más reciente en cada actualización; los contadores y las gráficas muestran todos los datos.
+- La caja se dibuja con Canvas 2D, con figuras simples (elipses y rectángulos) y sin imágenes, para que la carga siga siendo liviana y el dibujo barato en gráficos integrados.
+
+## 7. Pocas dependencias
 
 Solo dependencias de desarrollo: Vite, TypeScript y Vitest. La gráfica usa Canvas 2D directamente, sin librerías. La compilación actual pesa menos de 10 kB de JavaScript comprimido con gzip.
 
-## 7. Idiomas
+## 8. Idiomas
 
 Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de error para el usuario y documentación en español.

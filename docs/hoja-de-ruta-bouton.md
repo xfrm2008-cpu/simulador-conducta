@@ -14,6 +14,7 @@ Las páginas son las del libro impreso (no las del PDF; en el PDF del proyecto, 
   - **Temporal**: un modelo en tiempo real (p. ej. SOP de Wagner o un modelo de diferencias temporales) para efectos de intervalo EC-EI, huella, ensayos espaciados y momento de la respuesta.
   - **Recuperación**: extinción dependiente del contexto (Bouton) para renovación, recuperación espontánea y restablecimiento.
   - **Operante**: generador de respuestas (ley del efecto, programas de reforzamiento, ley de igualación).
+  - **Línea base**: presiones de palanca mantenidas por un programa IV de comida, que el miedo suprime (implementado; ver `docs/parametros.md`).
 - **Plantilla**: identificador de la plantilla en el simulador cuando ya existe.
 
 ---
@@ -25,7 +26,7 @@ Capítulo histórico y conceptual. No exige simulaciones propias, pero introduce
 | Tema | Páginas | Uso en el simulador | Estado |
 |---|---|---|---|
 | El experimento de condicionamiento (Pavlov, Thorndike y la caja problema) | 12-14 | Texto de introducción; la caja de Thorndike como antecedente de la caja operante | 🟡 (texto) |
-| Skinner y la caja operante | 17-20 | Escena principal de la caja de Skinner | 🟡 |
+| Skinner y la caja operante | 17-20 | Escena principal de la caja de Skinner | ✅ caja 2D con la rata (palanca, comedero, luz, altavoz, rejilla) |
 | Relaciones E-R-C (S, R, O) | 33-35 | Vocabulario común de la interfaz (EC, EI, R, reforzador) | 🟡 (texto) |
 
 ## Capítulo 2. Learning and Adaptation (pp. 41-77)
@@ -54,7 +55,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Experimento de Pavlov y terminología EC/EI/RC/RI | 80-81, fig. 3.1 | — | ✅ (vocabulario de la interfaz) |
 | Revaluación del EI (Rescorla, 1973) | 81-83, fig. 3.3 | RW + representación del EI | 🟡 |
 | Condicionamiento de segundo orden y precondicionamiento sensorial | 83-84, fig. 3.4 | Requiere asociaciones EC-EC | 🟡 |
-| **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + generador de presiones de palanca | 🟡 **prioritario**: es la medida que usará el simulador |
+| **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + línea base | ✅ `supresion-condicionada` (grupo tono-choque y control tono solo, con extinción) |
 | Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
 | Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + conducta de aproximación | 🟡 |
 | Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
@@ -67,7 +68,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | **Inhibición condicionada** (procedimiento de Pavlov L+/LN−) | 97-98 | RW | ✅ `inhibicion-condicionada` |
 | Pruebas de sumación y de retardo | 98-100, fig. 3.12-3.13 | RW | 🟡 (añadir fases de prueba en plantilla) |
 | **Contingencia EC-EI** (Rescorla) | 101-103, fig. 3.14 | RW+ctx | ✅ `contingencia-rescorla` |
-| **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` |
+| **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` · 🟡 medirlo con razón de supresión (EC de 3 min como Kamin) |
 | Desbloqueo | 105-106, fig. 3.16 | RW (aumento de λ) | 🟡 |
 | **Ensombrecimiento** | 106 | RW (α) | ✅ `ensombrecimiento` |
 | Validez relativa (Wagner et al.) | 106-108, fig. 3.17 | RW | 🟡 |
@@ -180,15 +181,25 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 
 Cada entrega es un PR pequeño con pruebas del motor.
 
-1. **Esta entrega**: andamiaje, motor determinista con paso fijo y Web Worker, Rescorla-Wagner, plantillas de los caps. 3-4 (adquisición/extinción, bloqueo, ensombrecimiento, inhibición condicionada, sobreexpectativa, contingencia).
-2. **Caja de Skinner 2D y rata animada** + generador de presiones de palanca + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en conducta observable y en razón de supresión.
-3. **Programas de reforzamiento** RF, RV, IF, IV, extinción operante y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 64-66).
-4. **Moldeamiento manual** (cap. 2, pp. 52-54) y **estímulos discriminativos** (cap. 7, pp. 252-254).
-5. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento (cap. 5, pp. 166-172).
-6. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente (caps. 3-4).
-7. **Motivación**: privación, magnitud, demora del reforzador; PREE (cap. 9).
-8. **Editor de protocolos por fases**, guardado/carga en JSON, exportación a CSV.
-9. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento (caps. 2-4).
-10. Evitación, castigo y desamparo con la rejilla (cap. 10). Después, fase 2 con palomas (caps. 3 y 8).
+1. ✅ **Entrega 1**: andamiaje, motor determinista con paso fijo y Web Worker, Rescorla-Wagner, plantillas de los caps. 3-4 (adquisición/extinción, bloqueo, ensombrecimiento, inhibición condicionada, sobreexpectativa, contingencia).
+2. ✅ **Entrega 2**: **caja de Skinner 2D y rata animada** + línea base de presiones de palanca (IV 60 s) + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en congelamiento, en supresión de las presiones y en razón de supresión. La rata aparece en todos los experimentos; en los que no tienen línea base solo se observa el congelamiento.
+3. **Estilo visual "naturaleza"** y recorrido por capítulos: paleta cálida (verdes de hoja, tierra, crema, madera), esquinas redondeadas, tipografía amable e ilustraciones simples; la caja deja de parecer un laboratorio frío (madera clara, viruta, una rata más expresiva). La página se organiza como un índice del libro: capítulo → experimentos → "leer en el libro" (páginas y figura) → simular.
+4. **Programas de reforzamiento** RF, RV, IF, IV, extinción operante y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 64-66); "superstición" con tiempo fijo (cap. 10, pp. 437-440).
+5. **Moldeamiento manual** (cap. 2, pp. 52-54), **estímulos discriminativos** (cap. 7, pp. 252-254), reforzamiento condicionado y cadenas (cap. 7, pp. 254-257).
+6. **Laboratorio libre (experimentos personalizados)**: editor por formularios, sin programar, donde el estudiante elige estímulos, saliencias, magnitud del EI, número y tipo de ensayos, fases (línea base, entrenamiento, extinción, prueba), programa de reforzamiento y parámetros de motivación; puede partir de cualquier plantilla, comparar grupos, guardar y cargar el experimento en JSON y exportar los datos a CSV.
+7. **Más experimentos pavlovianos de los caps. 2-4**: habituación, desbloqueo, validez relativa, pruebas de sumación y retardo, entrada condicionada al comedero, preexposición al EI, controles de pseudocondicionamiento, condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI.
+8. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento, olvido y claves recordatorias (cap. 5, pp. 160-172).
+9. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente, Hall y Pearce (1979), Mackintosh y Turner (caps. 3-4), con comparación de modelos sobre el mismo protocolo.
+10. **Motivación**: privación, magnitud, demora del reforzador y del castigo, aprendizaje de incentivo, contraste sucesivo negativo, PREE y transferencia pavloviano-instrumental (caps. 2 y 9).
+11. **Elección**: dos palancas, ley de igualación con IV IV concurrentes, hipérbola de Herrnstein, autocontrol y descuento por demora, curvas de demanda (cap. 7, pp. 260-276).
+12. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento, condicionamiento hacia atrás, procedimiento de pico (caps. 2-4 y 8).
+13. **Rejilla y conducta aversiva**: evitación señalada y de Sidman, castigo, desamparo aprendido (cap. 10); devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
+14. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
-El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja.
+El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
+
+## Criterios generales del producto
+
+- **Recorrer el libro a la par**: cada capítulo tiene su lista de experimentos en el orden en que aparecen, con páginas y figura, una explicación breve y la predicción del modelo.
+- **Estilo**: simple, cálido e inspirado en la naturaleza, pensado para estudiantes; nada de estética de laboratorio frío. Debe seguir siendo liviano para equipos de gama media-baja.
+- **Experimentos personalizados**: todo lo que hace una plantilla debe poder construirse y modificarse desde el laboratorio libre.

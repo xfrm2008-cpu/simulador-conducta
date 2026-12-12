@@ -10,7 +10,7 @@
  * the model's qualitative prediction visible; they are not fitted to data.
  * See docs/parametros.md for the rationale of every default.
  */
-import type { PavlovianProtocol, PhaseDef, StimulusDef, TrialTypeDef } from './protocol';
+import type { OperantBaselineDef, PavlovianProtocol, PhaseDef, StimulusDef, TrialTypeDef } from './protocol';
 
 export interface ExperimentGroup {
   name: string;
@@ -60,9 +60,56 @@ function protocol(
   return { version: 1, name, stimuli, context, rw: { betaReinforced: 0.5, betaNonreinforced: 0.5 }, phases };
 }
 
+/**
+ * Lever pressing on a VI 60 s food schedule, as in the conditioned suppression
+ * procedure (Bouton, 2016, pp. 86-87). Values are illustrative; see
+ * docs/parametros.md.
+ */
+export const CER_BASELINE: OperantBaselineDef = {
+  pressRatePerMin: 15,
+  viMeanS: 60,
+  eatDurationS: 3,
+  fearGain: 1,
+};
+
+/** CER timing: 60 s CS (the book gives 30 s to 3 min), 0.5 s shock, ~4 min ITI. */
+const cerPhase = (name: string, trials: TrialTypeDef[]) =>
+  phase(name, trials, { csDurationS: 60, itiMeanS: 240, order: 'sequential' });
+
 const test = (cues: string[]) => phase('Prueba', [minus(cues, 1)], { learning: false });
 
 export const TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'supresion-condicionada',
+    title: 'Supresión condicionada (respuesta emocional condicionada)',
+    summary:
+      'La rata presiona la palanca para obtener comida en un programa de intervalo variable. Un tono de 60 s se empareja con un choque breve en la rejilla. El tono llega a suprimir las presiones porque provoca congelamiento. La medida es la razón de supresión: presiones durante el EC / (presiones antes del EC + presiones durante el EC).',
+    expected:
+      'Grupo emparejado: la razón baja de 0.5 hacia 0 en pocos ensayos y vuelve hacia 0.5 en la extinción. Grupo control (tono sin choque): la razón se mantiene cerca de 0.5.',
+    source: { chapter: 3, pages: '86-87', figures: '3.6' },
+    groups: [
+      {
+        name: 'Tono-choque',
+        protocol: {
+          ...protocol('Supresión condicionada: tono-choque', [{ ...TONE, alpha: 0.5 }], [
+            cerPhase('Condicionamiento', [plus(['T'], 12)]),
+            cerPhase('Extinción', [minus(['T'], 12)]),
+          ]),
+          baseline: CER_BASELINE,
+        },
+      },
+      {
+        name: 'Control: tono solo',
+        protocol: {
+          ...protocol('Supresión condicionada: control', [{ ...TONE, alpha: 0.5 }], [
+            cerPhase('Condicionamiento', [minus(['T'], 12)]),
+            cerPhase('Extinción', [minus(['T'], 12)]),
+          ]),
+          baseline: CER_BASELINE,
+        },
+      },
+    ],
+  },
   {
     id: 'adquisicion-extincion',
     title: 'Adquisición y extinción',
