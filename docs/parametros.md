@@ -196,6 +196,24 @@ Ensayos discretos: intervalo entre ensayos de 20 s, salen las palancas, la rata 
 | `satiation` (por fase) | 60 bolitas en la plantilla | hambre efectiva = hambre de la fase × max(0.005, 1 − bolitas comidas en la fase / saciedad). Cada fase es un día: al empezar la siguiente, la rata vuelve a tener hambre. | En una economía cerrada, el consumo a precio bajo queda limitado por la saciedad (Q0 de la demanda; Hursh, 1980). El valor es ilustrativo, unas 60 bolitas de 45 mg en una sesión. |
 | Pausa en RF según el deseo | pausa ÷ hambre efectiva | con poca hambre (saciada, o un reforzador de lujo), la pausa posrefuerzo crece y el consumo cae antes al subir el precio | Elasticidad de la demanda (fig. 7.15): las necesidades son inelásticas y los lujos elásticos (Hursh y Natelson, 1981). Con hambre 1 frente a 0.3, el consumo de RF 1 a RF 30 conserva más del 60 % en la comida y menos del 50 % en el lujo, con varias semillas. |
 
+## Modelo SOP de Wagner (`src/engine/sopModel.ts`, entrega 15)
+
+Versión determinista de campo medio: para cada estímulo se sigue la proporción de elementos en A1 y en A2 con pasos de 0.05 s. El paso por el ensayo usa los tiempos reales de EC y EI. Entre ensayos, los primeros 30 s se integran (las huellas siguen aprendiendo mientras decaen) y el resto se calcula con la solución exacta del decaimiento.
+
+| Parámetro | Valor | Fuente / justificación |
+|---|---|---|
+| EC: I → A1 | 1 × α por s | La saliencia α del estímulo fija la rapidez con que entra en A1. |
+| EC: A1 → A2, A2 → I | 0.15 y 0.02 por s | A1 dura unos 7 s y A2 unos 50 s. Con esto, una huella de 10 s deja parte del EC en A1 y una de 30 s casi nada (fig. 2.16A y 4.15B). |
+| EI: I → A1 | 6 por s | Un choque intenso entra en A1 casi de inmediato. |
+| EI: A1 → A2, A2 → I | 1 y 0.05 por s | El EI es breve: su A1 dura cerca de 1 s y su A2 unos 20 s. Eso permite la inhibición en el condicionamiento hacia atrás con 10 s de separación (p. 147). |
+| Recuperación del EI | 3 × Σ max(0, V)·A1(EC) por s | Un EC asociado lleva el EI a A2. Un EI esperado no puede llegar a A1, lo que da la asíntota y el bloqueo (p. 145). |
+| Aprendizaje L+ y L− | 1.5 y 0.005 por s de activación conjunta (con β = 0.5) | ΔV+ = L+·A1(EC)·A1(EI)·(1 − V+) y ΔV− = L−·A1(EC)·A2(EI)·(1 − V−). Wagner (1981) también usa L− mucho menor que L+. Con una L− mayor, la inhibición posterior a cada EI borraba el aprendizaje excitatorio. El tope (1 − V) es una simplificación para que V quede entre −1 y 1. |
+
+Limitaciones conocidas, por eso esas filas siguen pendientes en la hoja de ruta:
+- Con estos parámetros, SOP da un condicionamiento simultáneo más fuerte que el de demora.
+- No reproduce de forma fiable la ventaja de los ensayos espaciados.
+- No incluye el contexto como estímulo.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

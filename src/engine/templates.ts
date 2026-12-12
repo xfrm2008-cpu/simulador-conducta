@@ -866,6 +866,56 @@ const DEMAND_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** A protocol learned with Wagner's SOP model in real time. */
+function sop(p: PavlovianProtocol): PavlovianProtocol {
+  return { ...p, timing: { model: 'sop' } };
+}
+
+const TIMING_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'intervalo-huella',
+    title: 'Intervalo de huella: cuanto más separados, menos condicionamiento',
+    summary:
+      'Tres grupos reciben un tono de 10 s y un choque breve. En el primero el choque llega al terminar el tono (demora). En los otros dos llega 10 s o 30 s después de que el tono se apaga (huella). El aprendizaje se simula con el modelo SOP de Wagner, que sigue en tiempo real cuánto del tono y del choque está activo en la memoria.',
+    expected:
+      'El condicionamiento es mejor cuanto menor es el intervalo entre el EC y el EI (fig. 2.16A). Con 10 s de huella hay menos aprendizaje, y con 30 s casi nada: la "huella" del tono en la memoria (A1) se ha desvanecido antes de que llegue el choque (fig. 4.15B).',
+    source: { chapter: 2, pages: '68 (también cap. 3, pp. 91-92; modelo: cap. 4, pp. 144-147)', figures: '2.16, 4.15' },
+    groups: ([0, 10, 30] as const).map((trace) => ({
+      name: trace === 0 ? 'Demora (sin huella)' : `Huella de ${trace} s`,
+      protocol: sop(protocol(`Intervalo de huella: ${trace} s`, [TONE], [phase('Condicionamiento', [plus(['T'], 20)], { traceIntervalS: trace })])),
+    })),
+  },
+  {
+    id: 'arreglos-temporales',
+    title: 'Arreglos temporales: demora, huella y hacia atrás',
+    summary:
+      'Tres maneras de ordenar en el tiempo un tono de 10 s y un choque breve (fig. 3.9). Demora: el choque llega al final del tono. Huella: llega 10 s después de que el tono termina. Hacia atrás: el choque llega primero y el tono empieza 10 s después. Modelo SOP.',
+    expected:
+      'Regla práctica: el condicionamiento funciona mejor cuando el EC anuncia el EI (p. 91). La demora da el mejor condicionamiento y la huella, menos. Hacia atrás, el tono llega cuando el recuerdo del choque está en A2: se vuelve un inhibidor condicionado, con fuerza negativa (pp. 92 y 147).',
+    source: { chapter: 3, pages: '91-92 (modelo: cap. 4, pp. 144-148)', figures: '3.9, 4.15' },
+    groups: [
+      { name: 'Demora', protocol: sop(protocol('Arreglo: demora', [TONE], [phase('Condicionamiento', [plus(['T'], 20)])])) },
+      { name: 'Huella (10 s)', protocol: sop(protocol('Arreglo: huella', [TONE], [phase('Condicionamiento', [plus(['T'], 20)], { traceIntervalS: 10 })])) },
+      { name: 'Hacia atrás (10 s)', protocol: sop(protocol('Arreglo: hacia atrás', [TONE], [phase('Condicionamiento', [plus(['T'], 20)], { backwardGapS: 10 })])) },
+    ],
+  },
+  {
+    id: 'sop-hacia-atras',
+    title: 'SOP: en el condicionamiento hacia atrás, el tiempo lo es (casi) todo',
+    summary:
+      'Tres grupos de condicionamiento hacia atrás: primero el choque y después un tono de 10 s. Solo cambia el intervalo entre el final del choque y el comienzo del tono: 0 s, 10 s o 5 minutos.',
+    expected:
+      'Según SOP (p. 147): si el tono sigue de inmediato al choque, el recuerdo del choque aún está en A1 y se aprende excitación. Con 10 s, el choque está en A2 cuando el tono entra en A1, y el tono se vuelve inhibidor. Con 5 minutos, el choque ya está inactivo y no se aprende nada.',
+    source: { chapter: 4, pages: '144-148', figures: '4.14, 4.15C' },
+    groups: ([0, 10, 300] as const).map((gap) => ({
+      name: gap === 0 ? 'Tono justo después del choque' : gap === 10 ? 'Tono 10 s después' : 'Tono 5 min después',
+      protocol: sop(
+        protocol(`SOP hacia atrás: ${gap} s`, [TONE], [phase('Condicionamiento hacia atrás', [plus(['T'], 20)], { backwardGapS: gap, itiMeanS: Math.max(120, gap + 120) })]),
+      ),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1223,6 +1273,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...REINFORCEMENT_TEMPLATES,
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
+  ...TIMING_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

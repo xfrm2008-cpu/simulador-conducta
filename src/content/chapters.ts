@@ -96,8 +96,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Intervalo EC-EI (contigüidad temporal)',
         pages: '68',
-        status: 'planned',
+        status: 'available',
         figures: '2.16',
+        templates: ['intervalo-huella'],
       },
       {
         title: 'Magnitud del EI / reforzador (λ)',
@@ -179,8 +180,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Arreglos temporales: demora, huella, simultáneo, hacia atrás',
         pages: '91-92',
-        status: 'planned',
+        status: 'available',
         figures: '3.9',
+        templates: ['arreglos-temporales'],
       },
       {
         title: 'Espaciamiento de ensayos (IEE)',
@@ -330,8 +332,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'SOP de Wagner: demora, huella y condicionamiento hacia atrás',
         pages: '144-148',
-        status: 'planned',
+        status: 'available',
         figures: '4.14-4.15',
+        templates: ['sop-hacia-atras', 'intervalo-huella'],
       },
       {
         title: 'Configural vs. elemental; patrón negativo',

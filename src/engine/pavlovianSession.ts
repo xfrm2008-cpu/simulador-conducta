@@ -14,6 +14,7 @@ import { trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } f
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
+import { SOPModel, type TrialTimeline } from './sopModel';
 import { Rng } from './rng';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
@@ -133,7 +134,9 @@ export class PavlovianSession implements Steppable {
       betaNonreinforced: protocol.rw.betaNonreinforced,
       contextAlpha: protocol.context.enabled ? protocol.context.alpha : null,
     };
-    this.model = protocol.extinction
+    this.model = protocol.timing
+      ? new SOPModel(setup)
+      : protocol.extinction
       ? new RetrievalModel(setup, protocol.extinction)
       : protocol.attention
         ? new AttentionModel(setup, protocol.attention)
@@ -256,7 +259,11 @@ export class PavlovianSession implements Steppable {
     const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
     const box = phase.box ?? DEFAULT_BOX;
     const prediction =
-      phase.learning === false ? this.model.predict(trial.cues, box) : this.model.trial(trial.cues, trial.lambda, box);
+      phase.learning === false
+        ? this.model.predict(trial.cues, box)
+        : this.model instanceof SOPModel
+          ? this.model.trialTimed(trial.cues, timelineOf(trial), box, trial.lambda)
+          : this.model.trial(trial.cues, trial.lambda, box);
     const record: TrialRecord = {
       trial: this.records.length + 1,
       phaseIndex: trial.phaseIndex,
@@ -315,10 +322,18 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
       const hasCs = t.cues.length > 0;
       const trace = phase.traceIntervalS ?? 0;
       const segments: Segment[] = [{ kind: 'iti', ticks: secondsToTicks(drawIti(phase, rng)) }];
-      if (hasCs) segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
-      if (t.us) {
-        if (hasCs && trace > 0) segments.push({ kind: 'trace', ticks: secondsToTicks(trace) });
+      const backward = phase.backwardGapS !== undefined && t.us && hasCs;
+      if (backward) {
+        // US first, then a gap, then the CS (fig. 3.9D).
         segments.push({ kind: 'us', ticks: secondsToTicks(phase.usDurationS) });
+        if ((phase.backwardGapS as number) > 0) segments.push({ kind: 'trace', ticks: secondsToTicks(phase.backwardGapS as number) });
+        segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
+      } else {
+        if (hasCs) segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
+        if (t.us) {
+          if (hasCs && trace > 0) segments.push({ kind: 'trace', ticks: secondsToTicks(trace) });
+          segments.push({ kind: 'us', ticks: secondsToTicks(phase.usDurationS) });
+        }
       }
       out.push({
         phaseIndex,
@@ -327,10 +342,33 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
         us: t.us,
         lambda: t.lambda,
         label: t.label,
-        csOverlapsUs: hasCs && t.us && trace === 0,
+        csOverlapsUs: hasCs && t.us && trace === 0 && !backward,
         segments,
       });
     });
   });
+  return out;
+}
+
+/** Times of CS and US within a trial, for real-time models (seconds from the end of the ITI). */
+function timelineOf(trial: ScheduledTrial): TrialTimeline {
+  const out: TrialTimeline = { itiS: 0 };
+  let t = 0;
+  for (const seg of trial.segments) {
+    const d = (seg.ticks * TICK_MS) / 1000;
+    if (seg.kind === 'iti') out.itiS = d;
+    else {
+      if (seg.kind === 'cs') {
+        out.csOn = t;
+        out.csOff = t + d;
+      } else if (seg.kind === 'us') {
+        out.usOn = t;
+        out.usOff = t + d;
+        // Delay conditioning: the CS stays on during the US.
+        if (trial.csOverlapsUs) out.csOff = t + d;
+      }
+      t += d;
+    }
+  }
   return out;
 }

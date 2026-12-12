@@ -55,6 +55,10 @@
 
 `PavlovianSession` no usa Rescorla-Wagner directamente sino `AssociativeModel` (`src/engine/associativeModel.ts`), con tres implementaciones: `RWModel` (la de siempre), `RetrievalModel` (extinción dependiente del contexto, cap. 5) y `AttentionModel` (Pearce-Hall o Mackintosh, cap. 4). Así las plantillas de los caps. 3-4 siguen dando exactamente los mismos números, cada protocolo elige su modelo y el modelo temporal podrá añadirse igual. Las plantillas de atención usan esto para comparar modelos sobre el mismo protocolo, un grupo por modelo. Las cajas (A, B, C) y los días de descanso son datos de cada fase.
 
+## 6c-bis. Un modelo en tiempo real dentro de la sesión por ensayos
+
+SOP necesita saber cuándo ocurre cada cosa, no solo qué ocurre en el ensayo. `PavlovianSession` ya construye cada ensayo como una secuencia de segmentos (intervalo entre ensayos, EC, huella, EI). Con `timing: {model: 'sop'}`, al terminar cada ensayo se pasa esa línea de tiempo a `SOPModel.trialTimed`, que integra la activación de los nodos. Así no hace falta una segunda sesión y la rata, la caja y las gráficas funcionan igual.
+
 ## 6d. Sesiones de elección
 
 La elección entre dos palancas es un tipo de sesión propio (`ChoiceSession`, protocolo `kind: "choice"`) en lugar de una opción de `OperantSession`: tiene dos programas a la vez, demora de cambio y otra tabla de datos (presiones y reforzadores por palanca y minuto). Comparte con la sesión operante los parámetros de la rata (`DEFAULT_OPERANT_PARAMS`) y la ley del efecto para la tasa total. La caja dibuja una segunda palanca en la pared derecha solo en estos experimentos.

@@ -40,7 +40,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | ✅ `moldeamiento` (manual con el botón "Dar bolita", ayudante automático y control) |
 | Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · ✅ operante (`extincion-operante`, con estallido inicial) |
 | Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | ✅ reforzador · 🟡 castigo (entrega 16) |
-| Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | 🟡 |
+| Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | ✅ (SOP) |
 | Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano y operante |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
@@ -59,8 +59,8 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
 | Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + conducta de aproximación | 🟡 |
 | Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
-| Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | 🟡 (el motor ya presenta demora y huella; falta un modelo que distinga su efecto) |
-| Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | Temporal | 🟡 (IEE fijo, uniforme o exponencial ya implementado) |
+| Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | ✅ demora, huella y hacia atrás (SOP) · 🟡 simultáneo |
+| Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | Temporal | 🟡 (con los parámetros actuales, SOP no da un efecto de espaciamiento fiable; ver parametros.md) |
 | Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall, Mackintosh) | ✅ |
 | Novedad del EI (preexposición al EI) | 93-94 | RW+ctx | ✅ |
 | Intensidad del EC y del EI | 94-95 | RW (α, λ) | ✅ plantillas |
@@ -88,7 +88,7 @@ Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lad
 | Modelo de Mackintosh | 130-132 | Atención | ✅ |
 | Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | ✅ |
 | Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ⛔ por ahora |
-| SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | 🟡 (fase posterior) |
+| SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | ✅ |
 | Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce configural | 🟡 (fase posterior) |
 
 ## Capítulo 5. Whatever Happened to Behavior Anyway? (pp. 159-203)
@@ -197,7 +197,8 @@ Cada entrega es un PR pequeño con pruebas del motor.
 13. ✅ **Entrega 13**: **impulsividad y autocontrol** (cap. 7, pp. 266-271). Un nuevo tipo de sesión con ensayos discretos de elección entre una recompensa pequeña y pronta y otra grande y demorada. El valor de cada palanca se descuenta de forma hiperbólica (V = m/(1 + k·D)) y se aprende con la experiencia. Plantilla: diseño de Green et al. (1981), con la inversión de preferencias de Ainslie-Rachlin; un segundo grupo con una recompensa demorada mayor.
 14. ✅ **Entrega 14**: **curvas de demanda** (cap. 7, pp. 272-274). Economía cerrada: el hambre baja a medida que la rata come en la sesión (`satiation`), y la pausa posrefuerzo en RF crece cuando la rata desea menos la siguiente bolita. Plantilla: demanda inelástica de comida con hambre y demanda elástica de un lujo, a seis precios, con una figura común. El laboratorio libre permite fijar la saciedad.
 14b. **Pendiente del cap. 7**: sustitutos, independientes y complementos (fig. 7.16), que necesitan dos reforzadores distintos.
-15. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento, condicionamiento hacia atrás, procedimiento de pico (caps. 2-4 y 8).
+15. ✅ **Entrega 15**: **modelo temporal SOP de Wagner** (caps. 2-4). Es una versión determinista de campo medio, con nodos I/A1/A2 que se integran en tiempo real dentro de cada ensayo y entre ensayos. Hay condicionamiento hacia atrás en el protocolo (`backwardGapS`). Plantillas: intervalo de huella (fig. 2.16), arreglos temporales (fig. 3.9) y el tiempo en el condicionamiento hacia atrás según SOP (p. 147). El laboratorio libre permite elegir SOP y el orden hacia atrás.
+15b. **Pendientes temporales**: condicionamiento simultáneo, espaciamiento de ensayos (fig. 3.10, la razón entre intervalo entre ensayos y duración del EC de Gibbon y Balsam) y procedimiento de pico (cap. 8), que piden un modelo de temporización (p. ej., SET o diferencias temporales).
 16. **Rejilla y conducta aversiva**: evitación señalada y de Sidman, castigo, desamparo aprendido (cap. 10); devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
 17. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
