@@ -29,6 +29,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { DEFAULT_OPERANT_PARAMS, scheduleLabel, type OperantParams, type ScheduleDef } from './operantSession';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
+import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
 import { Rng } from './rng';
 
 export type Side = 0 | 1;
@@ -41,6 +42,8 @@ export interface ChoicePhaseDef {
   durationS: number;
   /** Changeover delay (s). Default 2. */
   changeoverDelayS?: number;
+  /** Punishment of the presses on one lever (Bolles et al., 1980; ch. 10, pp. 442-445). */
+  punishment?: PunishmentDef & { side: Side };
 }
 
 export interface ChoiceParams {
@@ -71,6 +74,8 @@ export interface ChoiceMinute {
   phaseName: string;
   pressesBySide: [number, number];
   reinforcersBySide: [number, number];
+  /** Punishment: shocks received during the minute. */
+  shocks?: number;
 }
 
 export interface ChoiceSnapshot {
@@ -90,6 +95,9 @@ export interface ChoiceSnapshot {
   /** Probability that the next press goes to the left lever. */
   pLeft: number;
   strength: number;
+  /** Punishment: shocks so far, context fear (S-O) and response-shock association of each lever (R-O). */
+  shocks?: number;
+  punishment?: { fear: number; ro: [number, number] };
 }
 
 export type ChoiceEvent =
@@ -126,6 +134,11 @@ export function validateChoiceProtocol(p: ChoiceProtocol): void {
       }
       if ((s.type === 'FI' || s.type === 'VI') && !((s.value ?? 0) > 0)) fail(`el intervalo de ${s.type} en "${ph.name}" debe ser mayor que 0`);
     }
+    if (ph.punishment) {
+      const err = punishmentError(ph.punishment);
+      if (err) fail(`${err} ("${ph.name}")`);
+      if (ph.punishment.side !== 0 && ph.punishment.side !== 1) fail(`palanca castigada desconocida en "${ph.name}"`);
+    }
   }
 }
 
@@ -158,6 +171,9 @@ export class ChoiceSession implements Steppable {
   private pressShownUntil = -1;
   private minutePresses: [number, number] = [0, 0];
   private minuteReinforcers: [number, number] = [0, 0];
+  /** Punishment learning; null when no phase punishes (keeps the random sequence of other protocols). */
+  private readonly punisher: PunishmentLearner | null;
+  private minuteShocks = 0;
 
   constructor(protocol: ChoiceProtocol, seed: number) {
     validateChoiceProtocol(protocol);
@@ -166,6 +182,7 @@ export class ChoiceSession implements Steppable {
     this.p = { ...DEFAULT_OPERANT_PARAMS, ...DEFAULT_CHOICE_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
     this.strength = this.p.initialStrength;
+    this.punisher = protocol.phases.some((ph) => ph.punishment) ? new PunishmentLearner(2, new Rng(seed ^ 0x5bd1e995)) : null;
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
     this.enterPhase(0);
@@ -192,8 +209,9 @@ export class ChoiceSession implements Steppable {
   /** Probability that a press goes to the left lever (generalized matching on obtained reinforcers). */
   pLeft(): number {
     const s = this.p.sensitivity;
-    const l = this.obtained[0] ** s;
-    const r = this.obtained[1] ** s;
+    // A punished lever loses value in proportion to its response-shock association.
+    const l = this.obtained[0] ** s * (this.punisher?.factor(0) ?? 1);
+    const r = this.obtained[1] ** s * (this.punisher?.factor(1) ?? 1);
     return Math.min(1 - MIN_SIDE_P, Math.max(MIN_SIDE_P, l / (l + r)));
   }
 
@@ -204,6 +222,7 @@ export class ChoiceSession implements Steppable {
     const decay = Math.exp(-TICK_MS / 1000 / this.p.memoryS);
     this.obtained[0] *= decay;
     this.obtained[1] *= decay;
+    if (this.punisher?.step(this.tick)) this.minuteShocks++;
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
     if (this.tick >= (this.phaseEnds[this.phaseIdx] as number)) {
@@ -226,25 +245,37 @@ export class ChoiceSession implements Steppable {
       phaseName: this.phase.name,
       schedules: [scheduleLabel(this.phase.schedules[0]), scheduleLabel(this.phase.schedules[1])],
       activeCues: [],
-      usOn: false,
-      rat: { activity: this.activity(), presses: this.pressTicks.length, pellets: this.reinforcerTicks.length, fear: 0 },
+      usOn: this.punisher?.shockOn(this.tick) ?? false,
+      rat: { activity: this.activity(), presses: this.pressTicks.length, pellets: this.reinforcerTicks.length, fear: this.punisher?.fear ?? 0 },
       side: this.side,
       pLeft: this.pLeft(),
       strength: this.strength,
+      ...(this.punisher
+        ? {
+            shocks: this.punisher.shocks,
+            punishment: { fear: this.punisher.fear, ro: [this.punisher.ro[0] as number, this.punisher.ro[1] as number] as [number, number] },
+          }
+        : {}),
     };
   }
 
   private activity(): RatActivity {
+    if (this.punisher?.shockOn(this.tick)) return 'shock';
     if (this.tick < this.eatUntil) return 'eat';
+    if (this.punisher?.frozen(this.tick)) return 'freeze';
     if (this.tick < this.pressShownUntil) return 'press';
     return 'explore';
   }
 
   private behave(): void {
     if (this.tick < this.eatUntil) return;
+    // Shocked or freezing with fear of the box: no pressing.
+    if (this.punisher && (this.punisher.shockOn(this.tick) || this.punisher.frozen(this.tick))) return;
     const ratio = this.phase.schedules.every((s) => s.type === 'FR' || s.type === 'VR');
     const base = ratio ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
-    const rate = Math.max(base * this.strength, base * this.p.operantLevel);
+    let rate = Math.max(base * this.strength, base * this.p.operantLevel);
+    // Working on a punished lever is slower too.
+    if (this.punisher) rate *= this.punisher.factor(this.side);
     if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
 
     // The rat works in bouts: most presses stay on the current lever; now and
@@ -257,6 +288,7 @@ export class ChoiceSession implements Steppable {
     this.pressTicks.push(this.tick);
     this.minutePresses[side]++;
     this.count[side]++;
+    this.punisher?.respond(this.tick, side, this.phase.punishment?.side ?? 0);
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     if (this.tick >= this.codUntil && this.isReinforced(side)) this.reinforce(side);
   }
@@ -305,6 +337,7 @@ export class ChoiceSession implements Steppable {
       this.count[side] = 0;
       this.arm(side, this.tick);
     }
+    this.punisher?.setPhase(this.phase.punishment, this.tick);
   }
 
   private closeMinute(): void {
@@ -315,6 +348,8 @@ export class ChoiceSession implements Steppable {
       pressesBySide: this.minutePresses,
       reinforcersBySide: this.minuteReinforcers,
     };
+    if (this.punisher) record.shocks = this.minuteShocks;
+    this.minuteShocks = 0;
     this.minutes.push(record);
     this.events.push({ type: 'minute', tick: this.tick, record });
     this.minutePresses = [0, 0];

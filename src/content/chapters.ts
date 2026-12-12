@@ -91,7 +91,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '66-68',
         status: 'available',
         figures: '2.15',
-        templates: ['demora-reforzador'],
+        templates: ['demora-reforzador', 'demora-castigo'],
       },
       {
         title: 'Intervalo EC-EI (contigüidad temporal)',
@@ -105,7 +105,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '69-70',
         status: 'available',
         figures: '2.17-2.18',
-        templates: ['magnitud-ei', 'magnitud-reforzador'],
+        templates: ['magnitud-ei', 'magnitud-reforzador', 'intensidad-castigo'],
       },
       {
         title: 'Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque)',
@@ -640,8 +640,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Castigo',
         pages: '442-445',
-        status: 'planned',
+        status: 'available',
         figures: '10.14-10.15',
+        templates: ['castigo-dos-palancas', 'intensidad-castigo', 'demora-castigo'],
       },
       {
         title: 'Devaluación del reforzador',

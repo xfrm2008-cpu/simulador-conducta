@@ -48,6 +48,7 @@ import {
   type Series,
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
+import { phaseSuppression } from './figures';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
 export const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d', '#b08a2e'];
@@ -329,6 +330,11 @@ class OperantView implements GroupView {
       this.chainLegend = el('div', 'status');
       root.append(el('h3', undefined, 'Presiones por minuto en cada eslabón (bloques de 5 min)'), this.chain, this.chainLegend);
     }
+    if (protocol.phases.some((ph) => ph.punishment)) {
+      this.suppression = chartCanvas(`Razón de supresión en cada fase, ${name}`);
+      this.suppressionTicks = protocol.phases.slice(1).map((_, i) => String(i + 2));
+      root.append(el('h3', undefined, 'Razón de supresión de cada fase respecto de la fase 1 (0.5 = sin supresión)'), this.suppression);
+    }
     if (this.multiple) {
       this.discrimination = chartCanvas(`Presiones con y sin el estímulo discriminativo, ${name}`);
       this.legend = el('div', 'status');
@@ -344,6 +350,8 @@ class OperantView implements GroupView {
   private linkLabels: string[] = [];
   private discrimination?: HTMLCanvasElement;
   private legend?: HTMLElement;
+  private suppression?: HTMLCanvasElement;
+  private suppressionTicks: string[] = [];
 
   private windowToggle(): HTMLElement {
     const row = el('div', 'toggle');
@@ -390,6 +398,9 @@ class OperantView implements GroupView {
         `bolitas de comida ${s.reinforcers}`,
         lastMin ? `último minuto: ${lastMin.presses} presiones` : '',
         `fuerza de la respuesta ${s.strength.toFixed(2)}`,
+        s.punishment
+          ? `choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${s.punishment.fear.toFixed(2)} · asociación presión-choque (R-C) ${s.punishment.ro.toFixed(2)}`
+          : '',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -416,6 +427,13 @@ class OperantView implements GroupView {
       drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#8a5a35']);
     } else {
       drawRateChart(this.rate, this.minutes, this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
+    }
+    if (this.suppression) {
+      const values = phaseSuppression(operantMinutesTable(this.minutes));
+      drawLines(this.suppression, [{ label: 'Razón de supresión', color: this.color, values }], 'Fase', 0.6, (v) => v.toFixed(2), {
+        minPoints: this.suppressionTicks.length,
+        xTicks: this.suppressionTicks,
+      });
     }
     if (this.lamps && s) {
       for (const lamp of this.lamps.children) {
@@ -605,7 +623,12 @@ class ChoiceView implements GroupView {
   private readonly bars = el('div', 'test-results');
   private readonly chart: HTMLCanvasElement;
 
-  constructor(root: HTMLElement, name: string, _protocol: ChoiceProtocol) {
+  /** Punishment: presses per minute on each lever in 5-min blocks (fig. 10.14). */
+  private punishChart?: HTMLCanvasElement;
+  private punishLegend?: HTMLElement;
+  private punishedSide: 0 | 1 = 0;
+
+  constructor(root: HTMLElement, name: string, protocol: ChoiceProtocol) {
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Proporción de presiones y de reforzadores en la palanca izquierda, ${name}`);
     const legend = el('div', 'status');
@@ -620,6 +643,13 @@ class ChoiceView implements GroupView {
       this.chart,
       legend,
     );
+    const punished = protocol.phases.find((ph) => ph.punishment);
+    if (punished?.punishment) {
+      this.punishedSide = punished.punishment.side;
+      this.punishChart = chartCanvas(`Presiones por minuto en cada palanca, en bloques de 5 minutos, ${name}`);
+      this.punishLegend = el('div', 'status');
+      root.append(el('h3', undefined, 'Presiones por minuto en cada palanca (bloques de 5 min, fig. 10.14)'), this.punishChart, this.punishLegend);
+    }
     this.box = new SkinnerBoxView(bc, []);
     this.box.twoLevers = true;
   }
@@ -641,7 +671,11 @@ class ChoiceView implements GroupView {
     const r = [total('reinforcersBySide', 0), total('reinforcersBySide', 1)] as const;
     if (s) {
       this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]} · t = ${(s.timeS / 60).toFixed(1)} min`;
-      this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}`;
+      this.counters.textContent =
+        `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}` +
+        (s.punishment
+          ? ` · choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${s.punishment.fear.toFixed(2)} · presión-choque (R-C) izq./der. ${s.punishment.ro[0].toFixed(2)} / ${s.punishment.ro[1].toFixed(2)}`
+          : '');
     }
     this.bars.innerHTML = '';
     for (const [label, value] of [
@@ -675,6 +709,23 @@ class ChoiceView implements GroupView {
       1,
       (v) => `${Math.round(v * 100)} %`,
     );
+    if (this.punishChart && this.punishLegend) {
+      const blocks = Math.ceil(this.minutes.length / CHAIN_BLOCK_MIN);
+      const perSide = (side: 0 | 1) =>
+        Array.from({ length: blocks }, (_, k) => {
+          const w = this.minutes.slice(k * CHAIN_BLOCK_MIN, (k + 1) * CHAIN_BLOCK_MIN);
+          return w.reduce((a, m) => a + m.pressesBySide[side], 0) / w.length;
+        });
+      const sideName = (side: 0 | 1) => (side === 0 ? 'izquierda' : 'derecha');
+      const p = this.punishedSide;
+      const q = (1 - p) as 0 | 1;
+      const series = [
+        { label: `Palanca ${sideName(p)} (castigada)`, color: COLORS[1] as string, values: perSide(p) },
+        { label: `Palanca ${sideName(q)} (sin castigo)`, color: COLORS[0] as string, values: perSide(q) },
+      ];
+      drawLines(this.punishChart, series, 'Bloques de 5 minutos', 10);
+      this.punishLegend.innerHTML = series.map((sr) => `<span style="color:${sr.color}">━ ${sr.label}</span>`).join(' &nbsp; ');
+    }
   }
 }
 

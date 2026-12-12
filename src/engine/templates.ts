@@ -10,7 +10,14 @@
  * the model's qualitative prediction visible; they are not fitted to data.
  * See docs/parametros.md for the rationale of every default.
  */
-import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
+import {
+  DEFAULT_OPERANT_PARAMS,
+  validateOperantProtocol,
+  type OperantParams,
+  type OperantPhaseDef,
+  type OperantProtocol,
+  type ScheduleDef,
+} from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
 import { DEFAULT_CHOICE_PARAMS, validateChoiceProtocol, type ChoiceProtocol, type ChoicePhaseDef } from './choiceSession';
 import {
@@ -69,7 +76,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand';
+  figure?: 'herrnstein' | 'demand' | 'suppression';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -866,6 +873,98 @@ const DEMAND_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+
+/** Punishment sessions (15 min each) on a VI 60 s food baseline. */
+const PUNISH_SESSIONS = 10;
+const VI60 = { type: 'VI', value: 60 } as const;
+const PUNISH_VR10 = { type: 'VR', value: 10 } as const;
+
+function punishmentSessions(name: string, punishment: OperantPhaseDef['punishment']): OperantProtocol {
+  return operant(name, [
+    { name: 'Línea base (IV 60 s)', schedule: { ...VI60 }, durationS: 900 },
+    ...Array.from({ length: PUNISH_SESSIONS }, (_, i) => ({
+      name: punishment ? `Sesión ${i + 1} con castigo` : `Sesión ${i + 1} sin castigo`,
+      schedule: { ...VI60 },
+      durationS: 900,
+      ...(punishment ? { punishment: { ...punishment, schedule: { ...punishment.schedule } } } : {}),
+    })),
+  ]);
+}
+
+const PUNISHMENT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'demora-castigo',
+    title: 'Demora del castigo (Church)',
+    summary:
+      'Tres ratas presionan la palanca por comida en un programa de intervalo variable de 60 s. Tras una sesión de línea base, en cada una de 10 sesiones de 15 min, alrededor de una de cada diez presiones (RV 10) recibe un choque en la rejilla: enseguida, o 5 s después. El control nunca recibe choques. La medida es la razón de supresión de cada sesión respecto de la línea base.',
+    expected:
+      'El castigo inmediato suprime mucho más las presiones que el demorado (fig. 2.15B): con 5 s de demora la rata asocia peor el choque con la presión que lo produjo. Aun así, el castigo demorado suprime algo, porque los choques ocurren en la caja y la caja misma da miedo. El control se mantiene cerca de 0.5.',
+    source: { chapter: 2, pages: '66-68', figures: '2.15B' },
+    figure: 'suppression',
+    groups: (
+      [
+        ['Control (sin choques)', null],
+        ['Castigo con 5 s de demora', 5],
+        ['Castigo inmediato', 0],
+      ] as const
+    ).map(([name, delayS]) => ({
+      name,
+      protocol: punishmentSessions(
+        `Demora del castigo: ${name}`,
+        delayS === null ? undefined : { schedule: { ...PUNISH_VR10 }, intensity: 1, delayS },
+      ),
+    })),
+  },
+  {
+    id: 'intensidad-castigo',
+    title: 'Intensidad del castigo (Camp, Raymond y Church)',
+    summary:
+      'Cinco ratas presionan la palanca por comida (IV 60 s). Tras la línea base, durante 10 sesiones alrededor de una de cada diez presiones (RV 10) produce un choque de distinta intensidad en cada grupo: 0.1, 0.3, 0.5 o 2 miliamperios (mA). El control no recibe choques.',
+    expected:
+      'Cuanto más intenso el choque, más se suprimen las presiones (fig. 2.17B): con 0.1 mA casi nada, con 2 mA la rata casi deja de presionar. Es el equivalente aversivo de la magnitud del reforzador: un O más grande produce más aprendizaje.',
+    source: { chapter: 2, pages: '69-70', figures: '2.17B' },
+    figure: 'suppression',
+    groups: (
+      [
+        ['Control (sin choques)', null],
+        ['0.1 mA', 0.1],
+        ['0.3 mA', 0.5],
+        ['0.5 mA', 1],
+        ['2 mA', 3],
+      ] as const
+    ).map(([name, intensity]) => ({
+      name,
+      protocol: punishmentSessions(
+        `Intensidad del castigo: ${name}`,
+        intensity === null ? undefined : { schedule: { ...PUNISH_VR10 }, intensity },
+      ),
+    })),
+  },
+  {
+    id: 'castigo-dos-palancas',
+    title: 'Castigo: lo que se aprende sobre la caja y sobre la respuesta (Bolles et al.)',
+    summary:
+      'La rata presiona dos palancas, cada una con un programa IV 60 s de comida, y las usa por igual. Luego, en dos sesiones de 45 min, una de cada diez presiones de la palanca izquierda (RV 10) produce un choque; la derecha nunca. En el original las dos respuestas eran empujar y tirar de la misma palanca (fig. 10.14) o presionar y levantar dos palancas (fig. 10.15); aquí son dos palancas. El modelo aprende dos cosas a la vez: que la caja anuncia choques (E-C, pavloviano, rápido) y que la presión izquierda los produce (R-C, instrumental, más lento).',
+    expected:
+      'Al principio bajan las dos palancas: la caja da miedo y la rata se congela (E-C). Con el tiempo, la rata aprende cuál respuesta trae el choque: la palanca derecha vuelve a su nivel, mientras que la izquierda queda baja (R-C). El aprendizaje sobre los estímulos aparece primero y el de la respuesta, después (pp. 443-444).',
+    source: { chapter: 10, pages: '442-445', figures: '10.14-10.15' },
+    groups: [
+      {
+        name: 'Castigo de la palanca izquierda',
+        protocol: choice('Castigo de una de dos palancas', [
+          { name: 'Línea base: concurrente IV 60 s IV 60 s', schedules: [{ ...VI60 }, { ...VI60 }], durationS: 1800 },
+          ...[1, 2].map((n) => ({
+            name: `Sesión ${n}: castigo de la izquierda`,
+            schedules: [{ ...VI60 }, { ...VI60 }] as [ScheduleDef, ScheduleDef],
+            durationS: 2700,
+            punishment: { schedule: { ...PUNISH_VR10 }, intensity: 1, side: 0 as const },
+          })),
+        ]),
+      },
+    ],
+  },
+];
+
 /** A protocol learned with Wagner's SOP model in real time. */
 function sop(p: PavlovianProtocol): PavlovianProtocol {
   return { ...p, timing: { model: 'sop' } };
@@ -1274,6 +1373,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
   ...TIMING_TEMPLATES,
+  ...PUNISHMENT_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

@@ -113,3 +113,67 @@ export class DemandFigure {
       .join(' &nbsp; ');
   }
 }
+
+/**
+ * Suppression ratio of each phase after the first (the baseline), from an
+ * operant minute table: B / (A + B), where A and B are the presses per minute
+ * in the baseline and in the phase (Church, 1969; Camp et al., 1967). 0.5 =
+ * no suppression, 0 = complete suppression.
+ */
+export function phaseSuppression(table: DataTable): (number | null)[] {
+  const presses: number[] = [];
+  const minutes: number[] = [];
+  let current: unknown = undefined;
+  for (const r of table.rows) {
+    if (r['fase'] !== current) {
+      current = r['fase'];
+      presses.push(0);
+      minutes.push(0);
+    }
+    presses[presses.length - 1] = (presses[presses.length - 1] as number) + Number(r['respuestas'] ?? 0);
+    minutes[minutes.length - 1] = (minutes[minutes.length - 1] as number) + 1;
+  }
+  if (presses.length === 0) return [];
+  const a = (presses[0] as number) / (minutes[0] as number);
+  return presses.slice(1).map((p, i) => {
+    const b = p / (minutes[i + 1] as number);
+    return a + b === 0 ? null : b / (a + b);
+  });
+}
+
+/** Punishment (figs. 2.15B and 2.17B): suppression ratio in each session, one line per group. */
+export class SuppressionFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly phaseNames: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Razón de supresión en cada sesión, una línea por rata');
+    panel.append(
+      el('h2', undefined, 'Castigo: todas las ratas juntas'),
+      el('h3', undefined, 'Razón de supresión en cada sesión: presiones de la sesión / (presiones de la línea base + presiones de la sesión)'),
+      this.canvas,
+      this.legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const n = this.phaseNames.length;
+    const series = tables.map((t, i) => ({
+      label: this.names[i] ?? '',
+      color: this.colors[i % this.colors.length] as string,
+      values: phaseSuppression(t).slice(0, n),
+    }));
+    drawLines(this.canvas, series, 'Sesión', 0.6, (v) => v.toFixed(2), { minPoints: n, xTicks: this.phaseNames });
+    this.legend.innerHTML =
+      series.map((s) => `<span style="color:${s.color}">━ ${s.label}</span>`).join(' &nbsp; ') +
+      ' &nbsp; · <span class="muted">0.5 = sin supresión; 0 = la rata dejó de presionar</span>';
+  }
+}

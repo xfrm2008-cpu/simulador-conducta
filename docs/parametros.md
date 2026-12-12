@@ -214,6 +214,30 @@ Limitaciones conocidas, por eso esas filas siguen pendientes en la hoja de ruta:
 - No reproduce de forma fiable la ventaja de los ensayos espaciados.
 - No incluye el contexto como estímulo.
 
+## Castigo (`src/engine/punishment.ts`, entrega 16)
+
+Un choque en la rejilla sigue a algunas presiones (programa de castigo RFC, RF, RV, IF o IV, aparte del programa de comida). Se aprenden dos cosas a la vez, como mostraron Bolles et al. (1980; Bouton, pp. 442-445):
+- **E-C (pavloviano)**: la caja anuncia choques. El miedo a la caja F crece con cada choque como una asociación de Rescorla-Wagner y se apaga con el tiempo sin choques. El miedo hace que la rata se congele, y congelada no presiona ninguna palanca.
+- **R-C (instrumental)**: la respuesta castigada se asocia con el choque. P crece con cada choque, más despacio y solo para esa respuesta. Multiplica su tasa por exp(−gP·P).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `CONTEXT_FEAR_RATE` (aF) | 0.05 por choque | F += aF·(λ − F) | Lo E-C aparece primero en la conducta (Bolles et al., 1980, figs. 10.14-10.15). Ilustrativo. |
+| `CONTEXT_FEAR_DECAY_S` | 600 s | F se extingue con constante de 10 min mientras no hay choques | Extinción del miedo al contexto. Permite que la palanca no castigada se recupere cuando los choques se vuelven raros. |
+| `FEAR_FREEZE_GAIN` (gF) | 1.5 | fracción de tiempo congelada = 1 − exp(−gF·F), en episodios de 2 s de media | Supresión condicionada por congelamiento (cap. 3, pp. 86-87). |
+| `PUNISH_RATE` (aP) | 0.03 por choque | P += aP·d·(λ − P) | Más lento que E-C, como en Bolles et al. (1980). |
+| `PUNISH_EXTINCTION` | 0.004 por presión no castigada | P × (1 − 0.004) | La conducta se recupera cuando el castigo termina. Con RV 10, el equilibrio de P depende del cociente entre aprendizaje y extinción y no de la tasa de presiones. |
+| `PUNISH_DELAY_DISCOUNT` (k) | 0.6 por s | d = 1/(1 + k·demora) | Un choque demorado suprime menos (Church, 1969; fig. 2.15B). El miedo a la caja no se descuenta, porque el choque ocurre en la caja de todos modos. |
+| `PUNISH_GAIN` (gP) | 3 | tasa de la respuesta × exp(−gP·P) | Con λ = 1 y castigo inmediato en RV 10, la razón de supresión baja a cerca de 0.15 (fig. 2.15B y 2.17B, valores aproximados). |
+| Intensidad (λ del choque) | 0.1, 0.5, 1 y 3 para 0.1, 0.3, 0.5 y 2 mA | λ de E-C y R-C | Correspondencia ilustrativa con Camp, Raymond y Church (1967; fig. 2.17B): a más intensidad, más supresión. |
+| `SHOCK_S` | 0.5 s | duración del choque | Choque breve típico. |
+
+Notas:
+- El castigo usa su propia secuencia aleatoria, derivada de la semilla. Así, los protocolos sin castigo producen exactamente los mismos resultados que antes.
+- En las plantillas, el programa de castigo es RV 10, como el "uno de cada diez" de Bolles et al. (1980). Church (1969) y Camp et al. (1967) usaron otros programas; las curvas se comparan solo en su forma.
+- En la sesión de elección, el valor de cada palanca (los reforzadores obtenidos elevados a la sensibilidad s) se multiplica por exp(−gP·P) de esa palanca. En Bolles et al. (1980, fig. 10.14) las dos respuestas eran empujar y tirar de la misma palanca; aquí son dos palancas, más parecido a la fig. 10.15.
+- No se modela la adaptación a un choque suave, que puede recuperar la conducta mientras el castigo sigue (Azrin, 1960). Tampoco se modela la renovación del castigo en otro contexto (Bouton y Schepers, 2015).
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |
