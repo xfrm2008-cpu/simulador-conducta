@@ -7,7 +7,9 @@
  * localStorage so it survives a page reload.
  */
 import {
+  BOXES,
   CER_BASELINE,
+  DEFAULT_RETRIEVAL_PARAMS,
   DEFAULT_OPERANT_PARAMS,
   isOperant,
   isShaping,
@@ -447,6 +449,21 @@ export class Lab {
       model.append(num('α del contexto', () => p.context.alpha, (v) => this.change(() => (p.context.alpha = v)), { min: 0, max: 1, step: 0.05 }));
     }
     model.append(
+      check('La extinción no borra lo aprendido (modelo de Bouton, cap. 5)', () => !!p.extinction, (v) =>
+        this.change(() => {
+          if (v) p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };
+          else delete p.extinction;
+        }, true),
+      ),
+    );
+    if (p.extinction) {
+      const x = p.extinction;
+      model.append(
+        num('Extinción que se generaliza a otra caja (0-1)', () => x.contextSimilarity, (v) => this.change(() => (x.contextSimilarity = v)), { min: 0, max: 1, step: 0.05, hint: '0 = la extinción solo funciona en su caja; 1 = funciona en todas (sin renovación).' }),
+        num('Olvido de la extinción (días)', () => x.forgettingDays, (v) => this.change(() => (x.forgettingDays = v)), { min: 0.5, step: 1, hint: 'Cuanto menor, más recuperación espontánea tras unos días.' }),
+      );
+    }
+    model.append(
       check('La rata presiona la palanca por comida (mide la razón de supresión)', () => !!p.baseline, (v) =>
         this.change(() => {
           if (v) p.baseline = { ...CER_BASELINE };
@@ -486,6 +503,17 @@ export class Lab {
       text('Fase', () => ph.name, (v) => this.change(() => (ph.name = v)), 18),
       select<PhaseDef['order']>('Orden', [['random', 'Aleatorio'], ['sequential', 'En el orden escrito']], () => ph.order, (v) => this.change(() => (ph.order = v))),
       check('Hay aprendizaje (desmarque para una prueba)', () => ph.learning !== false, (v) => this.change(() => (ph.learning = v))),
+      select<string>('Caja (contexto)', BOXES.map((b): [string, string] => [b, `Caja ${b}`]), () => ph.box ?? 'A', (v) =>
+        this.change(() => {
+          if (v === 'A') delete ph.box;
+          else ph.box = v;
+        }),
+      ),
+      num('Días de descanso antes', () => ph.restDaysBefore ?? 0, (v) => this.change(() => (ph.restDaysBefore = Math.max(0, v))), {
+        min: 0,
+        step: 1,
+        hint: 'Días en la jaula hogar antes de esta fase (recuperación espontánea).',
+      }),
     );
     if (pi > 0) head.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as PhaseDef), true), 'small'));
     if (p.phases.length > 1) head.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));

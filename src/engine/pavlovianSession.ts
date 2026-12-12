@@ -10,9 +10,10 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { CONTEXT_CUE, trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
-import { RescorlaWagner, type CueId } from './rescorlaWagner';
+import { DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
+import type { CueId } from './rescorlaWagner';
 import { Rng } from './rng';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
@@ -50,8 +51,12 @@ export interface TrialRecord {
   us: boolean;
   /** ΣV of the cues present (including context if enabled) before the update. */
   prediction: number;
-  /** V of every cue after the trial. */
+  /** V of every cue after the trial (net strength in the trial's box). */
   strengths: Record<CueId, number>;
+  /** Box (context) where the trial took place. */
+  box: string;
+  /** Retrieval model only: the original excitatory learning, untouched by extinction. */
+  excitation?: Record<CueId, number>;
   /** Simulated time (s) at which the trial ended. */
   timeS: number;
   /** Percentage of the CS period the rat spent freezing (trials with a CS only). */
@@ -85,6 +90,8 @@ export interface SessionSnapshot {
   activeCues: string[];
   usOn: boolean;
   strengths: Record<CueId, number>;
+  /** Box (context) of the current phase. */
+  box: string;
   /** What the rat is doing, plus cumulative presses and pellets. */
   rat: BehaviorSnapshot;
 }
@@ -92,7 +99,7 @@ export interface SessionSnapshot {
 export class PavlovianSession implements Steppable {
   readonly protocol: PavlovianProtocol;
   readonly seed: number;
-  private readonly model: RescorlaWagner;
+  private readonly model: AssociativeModel;
   private readonly schedule: ScheduledTrial[];
   private readonly records: TrialRecord[] = [];
   private events: SessionEvent[] = [];
@@ -118,14 +125,13 @@ export class PavlovianSession implements Steppable {
     this.seed = seed;
     const alpha: Record<CueId, number> = {};
     for (const s of protocol.stimuli) alpha[s.id] = s.alpha;
-    if (protocol.context.enabled) alpha[CONTEXT_CUE] = protocol.context.alpha;
-    this.model = new RescorlaWagner({
+    const setup = {
       alpha,
       betaReinforced: protocol.rw.betaReinforced,
       betaNonreinforced: protocol.rw.betaNonreinforced,
-    });
-    // Register every cue at V = 0 so snapshots list them from the start.
-    for (const id of Object.keys(alpha)) this.model.setStrength(id, 0);
+      contextAlpha: protocol.context.enabled ? protocol.context.alpha : null,
+    };
+    this.model = protocol.extinction ? new RetrievalModel(setup, protocol.extinction) : new RWModel(setup);
 
     this.hasBaseline = protocol.baseline !== undefined;
     this.rat = new RatBehavior(protocol.baseline ?? NO_BASELINE, new Rng(seed ^ BEHAVIOR_SEED_SALT));
@@ -195,9 +201,16 @@ export class PavlovianSession implements Steppable {
       activeCues:
         trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs)) ? [...trial.cues] : [],
       usOn: segment === 'us',
-      strengths: this.model.snapshot(),
+      strengths: this.model.snapshot(this.box),
+      box: this.box,
       rat: this.rat.snapshot(this.tick),
     };
+  }
+
+  /** Box of the phase the session is in. */
+  private get box(): string {
+    const trial = this.schedule[this.trialIdx];
+    return this.protocol.phases[trial?.phaseIndex ?? 0]?.box ?? DEFAULT_BOX;
   }
 
   /** Tick of every lever press so far (read-only view). */
@@ -211,6 +224,7 @@ export class PavlovianSession implements Steppable {
     this.trialIdx = index;
     if (!prev || prev.phaseIndex !== next.phaseIndex) {
       const phase = this.protocol.phases[next.phaseIndex] as PhaseDef;
+      if (phase.restDaysBefore) this.model.rest(phase.restDaysBefore);
       this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: next.phaseIndex, name: phase.name });
     }
     this.enterSegment(0);
@@ -227,21 +241,16 @@ export class PavlovianSession implements Steppable {
       this.csFreezeStart = this.rat.freezingTicks;
     }
     const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? trial.cues : [];
-    const cues = this.protocol.context.enabled ? [...present, CONTEXT_CUE] : present;
-    this.fear = fearFromStrength(this.model.predict(cues), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+    this.fear = fearFromStrength(this.model.predict(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
   }
 
   private endTrial(trial: ScheduledTrial): void {
     const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
-    const cues = this.protocol.context.enabled ? [...trial.cues, CONTEXT_CUE] : trial.cues;
-    let prediction: number;
-    if (phase.learning === false) {
-      prediction = this.model.predict(cues);
-    } else {
-      prediction = this.model.trial({ cues, lambda: trial.lambda }).prediction;
-    }
+    const box = phase.box ?? DEFAULT_BOX;
+    const prediction =
+      phase.learning === false ? this.model.predict(trial.cues, box) : this.model.trial(trial.cues, trial.lambda, box);
     const record: TrialRecord = {
       trial: this.records.length + 1,
       phaseIndex: trial.phaseIndex,
@@ -251,9 +260,12 @@ export class PavlovianSession implements Steppable {
       cues: [...trial.cues],
       us: trial.us,
       prediction,
-      strengths: this.model.snapshot(),
+      strengths: this.model.snapshot(box),
+      box,
       timeS: (this.tick * TICK_MS) / 1000,
     };
+    const excitation = this.model.excitation();
+    if (excitation) record.excitation = excitation;
     if (trial.cues.length > 0) {
       record.csFreezingPct = (100 * this.csFreezeTicks) / this.csTicks;
       if (this.hasBaseline) {

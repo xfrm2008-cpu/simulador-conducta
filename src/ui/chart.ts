@@ -30,9 +30,10 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   let yMax = 1;
   for (const r of records) {
     for (const s of series) {
-      const v = r.strengths[s.cue] ?? 0;
-      if (v < yMin) yMin = v;
-      if (v > yMax) yMax = v;
+      for (const v of [r.strengths[s.cue] ?? 0, r.excitation?.[s.cue] ?? 0]) {
+        if (v < yMin) yMin = v;
+        if (v > yMax) yMax = v;
+      }
     }
   }
   yMin = Math.floor(yMin * 5) / 5;
@@ -81,6 +82,23 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     ctx.moveTo(x(0), y(0));
     records.forEach((r, i) => ctx.lineTo(x(i + 1), y(r.strengths[s.cue] ?? 0)));
     ctx.stroke();
+  }
+  // Retrieval model: the original (excitatory) learning as a thin dashed line,
+  // to show that extinction leaves it in place.
+  if (records.some((r) => r.excitation)) {
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    for (const s of series) {
+      if (records[0]?.excitation?.[s.cue] === undefined) continue;
+      ctx.strokeStyle = s.color;
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(0));
+      records.forEach((r, i) => ctx.lineTo(x(i + 1), y(r.excitation?.[s.cue] ?? 0)));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
   }
 }
 

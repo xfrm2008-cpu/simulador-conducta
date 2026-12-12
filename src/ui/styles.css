@@ -155,3 +155,4 @@ button:disabled { opacity: 0.5; cursor: default; }
 .test-track { height: 0.8rem; background: #f1ebde; border-radius: 999px; overflow: hidden; }
 .test-bar { display: block; height: 100%; background: var(--us); border-radius: 999px; }
 .test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.muted { color: var(--muted); }

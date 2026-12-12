@@ -14,7 +14,16 @@ export interface BoxSnapshot {
   activeCues: readonly string[];
   usOn: boolean;
   rat: BehaviorSnapshot;
+  /** Box (context) of the current phase; each one looks different. */
+  box?: string;
 }
+
+/** Each box has its own walls, as in context experiments (different rooms, looks and smells). */
+const BOX_LOOK: Record<string, { top: string; bottom: string; pattern: 'grain' | 'stripes' | 'dots'; ink: string; name: string }> = {
+  A: { top: '#fbf5e6', bottom: '#f3e7cf', pattern: 'grain', ink: 'rgba(160, 112, 63, 0.10)', name: 'Caja A' },
+  B: { top: '#eef5e4', bottom: '#dcebcb', pattern: 'stripes', ink: 'rgba(79, 122, 58, 0.16)', name: 'Caja B' },
+  C: { top: '#eaf2f6', bottom: '#d6e6ee', pattern: 'dots', ink: 'rgba(61, 127, 166, 0.22)', name: 'Caja C' },
+};
 
 /** Logical drawing size; the canvas is scaled to fit its CSS box. */
 const W = 400;
@@ -80,6 +89,8 @@ export class SkinnerBoxView {
   private snapshot?: BoxSnapshot;
   private timeS = 0;
   private labels: [string, number, number][] = [];
+  /** Show which box (context) the rat is in: only for experiments that use several boxes. */
+  showBoxName = false;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -158,20 +169,41 @@ export class SkinnerBoxView {
     const active = new Set(s?.activeCues ?? []);
     const shock = s?.usOn ?? false;
 
-    // Warm, light chamber with a soft wood grain (nature theme, not a cold lab).
+    // Warm, light chamber (nature theme, not a cold lab); box A has a soft
+    // wood grain, B green bamboo stripes, C sky-blue dots.
+    const look = BOX_LOOK[s?.box ?? 'A'] ?? BOX_LOOK.A!;
     const wall = ctx.createLinearGradient(0, 12, 0, FLOOR_Y);
-    wall.addColorStop(0, '#fbf5e6');
-    wall.addColorStop(1, '#f3e7cf');
+    wall.addColorStop(0, look.top);
+    wall.addColorStop(1, look.bottom);
     ctx.fillStyle = wall;
     ctx.fillRect(WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 12);
-    ctx.strokeStyle = 'rgba(160, 112, 63, 0.10)';
-    ctx.lineWidth = 1;
-    for (let y = 26; y < FLOOR_Y; y += 22) {
-      ctx.beginPath();
-      ctx.moveTo(WALL_X, y);
-      ctx.bezierCurveTo(W * 0.35, y - 4, W * 0.65, y + 4, W - 12, y);
-      ctx.stroke();
+    ctx.strokeStyle = look.ink;
+    ctx.fillStyle = look.ink;
+    ctx.lineWidth = look.pattern === 'stripes' ? 5 : 1;
+    if (look.pattern === 'grain') {
+      for (let y = 26; y < FLOOR_Y; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(WALL_X, y);
+        ctx.bezierCurveTo(W * 0.35, y - 4, W * 0.65, y + 4, W - 12, y);
+        ctx.stroke();
+      }
+    } else if (look.pattern === 'stripes') {
+      for (let x = WALL_X + 14; x < W - 14; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.lineTo(x, FLOOR_Y);
+        ctx.stroke();
+      }
+    } else {
+      for (let y = 28; y < FLOOR_Y - 6; y += 18) {
+        for (let x = WALL_X + 12 + ((y / 18) % 2) * 9; x < W - 16; x += 18) {
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
+    if (this.showBoxName) this.labels.push([look.name, WALL_X + 8, 26]);
     // Bedding (wood shavings) under the grid.
     ctx.fillStyle = '#ead6a8';
     ctx.fillRect(WALL_X, FLOOR_Y + 2, W - WALL_X - 12, 9);

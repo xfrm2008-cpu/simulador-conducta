@@ -12,6 +12,7 @@
  */
 import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
+import { DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant or shaping. */
@@ -115,8 +116,8 @@ export const CER_BASELINE: OperantBaselineDef = {
 };
 
 /** CER timing: 60 s CS (the book gives 30 s to 3 min), 0.5 s shock, ~4 min ITI. */
-const cerPhase = (name: string, trials: TrialTypeDef[]) =>
-  phase(name, trials, { csDurationS: 60, itiMeanS: 240, order: 'sequential' });
+const CER_TIMING: Partial<PhaseDef> = { csDurationS: 60, itiMeanS: 240, order: 'sequential' };
+const cerPhase = (name: string, trials: TrialTypeDef[]) => phase(name, trials, CER_TIMING);
 
 const test = (cues: string[]) => phase('Prueba', [minus(cues, 1)], { learning: false });
 
@@ -132,6 +133,192 @@ const shaping = (name: string, trainer: ShapingProtocol['trainer']): ShapingProt
   trainer,
   params: DEFAULT_SHAPING_PARAMS,
 });
+
+/**
+ * Chapter 5 protocols use Bouton's retrieval model of extinction: extinction
+ * is new learning tied to its context (see associativeModel.ts).
+ */
+function retrieval(p: PavlovianProtocol): PavlovianProtocol {
+  return {
+    ...p,
+    extinction: { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS },
+  };
+}
+
+/** A phase in a given box, optionally after some days in the home cage. */
+const inBox = (box: string, name: string, trials: TrialTypeDef[], extra: Partial<PhaseDef> = {}) =>
+  phase(name, trials, { box, ...extra });
+
+const testIn = (box: string, cues: string[], count = 4, extra: Partial<PhaseDef> = {}) =>
+  phase('Prueba', [minus(cues, count)], {
+    box,
+    learning: false,
+    order: 'sequential',
+    ...extra,
+  });
+
+const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'renovacion-aba',
+    title: 'Renovación ABA (Bouton y King, 1983)',
+    summary:
+      'Todas las ratas aprenden tono-choque en la caja A mientras presionan la palanca por comida. Luego el tono se extingue en la misma caja A (Ext-A) o en otra caja B (Ext-B); un grupo no recibe extinción (NE). Al final, todas vuelven a la caja A para la prueba. La línea punteada muestra el aprendizaje original, que la extinción no borra.',
+    expected:
+      'Durante la extinción, Ext-A y Ext-B pierden la supresión al mismo ritmo (cambiar de caja no afecta lo ya aprendido). En la prueba en A, Ext-A sigue sin miedo, pero en Ext-B la supresión se "renueva": vuelve casi toda, aunque algo menos que en NE.',
+    source: { chapter: 5, pages: '166-168', figures: '5.5' },
+    groups: (
+      [
+        ['Ext-A', 'A'],
+        ['Ext-B', 'B'],
+        ['NE (sin extinción)', null],
+      ] as const
+    ).map(([name, extBox]) => ({
+      name,
+      protocol: retrieval({
+        ...protocol(
+          `Renovación: ${name}`,
+          [TONE],
+          [
+            inBox('A', 'Condicionamiento', [plus(['T'], 8)], CER_TIMING),
+            ...(extBox ? [inBox(extBox, 'Extinción', [minus(['T'], 20)], CER_TIMING)] : []),
+            testIn('A', ['T'], 4, CER_TIMING),
+          ],
+        ),
+        baseline: CER_BASELINE,
+      }),
+    })),
+  },
+  {
+    id: 'renovacion-variantes',
+    title: 'Renovación ABA, AAB y ABC',
+    summary:
+      'La renovación no exige volver a la caja del condicionamiento: basta con salir de la caja donde ocurrió la extinción. Los grupos se nombran por las cajas de cada fase: condicionamiento, extinción y prueba. AAA es el control sin cambio de caja. Aquí la caja también actúa como estímulo.',
+    expected:
+      'En la prueba, el miedo vuelve en ABA, AAB y ABC, y no en AAA. ABA muestra la renovación más fuerte porque la caja A, además, quedó asociada al choque.',
+    source: { chapter: 5, pages: '166-168' },
+    groups: (['AAA', 'ABA', 'AAB', 'ABC'] as const).map((design) => {
+      const [acq, ext, tst] = design.split('') as [string, string, string];
+      return {
+        name: design,
+        protocol: retrieval(
+          protocol(
+            `Renovación ${design}`,
+            [TONE],
+            [inBox(acq, 'Condicionamiento', [plus(['T'], 10)]), inBox(ext, 'Extinción', [minus(['T'], 20)]), testIn(tst, ['T'])],
+            { enabled: true, alpha: 0.1 },
+          ),
+        ),
+      };
+    }),
+  },
+  {
+    id: 'recuperacion-espontanea',
+    title: 'Recuperación espontánea',
+    summary:
+      'Tras la extinción, el tono se prueba de inmediato o después de varios días en la jaula hogar. Para Bouton, el paso del tiempo es otro cambio de contexto: la extinción se recupera peor cuanto más lejos queda en el tiempo. El último grupo usa el modelo de Rescorla-Wagner, en el que la extinción borra lo aprendido.',
+    expected:
+      'La prueba inmediata casi no muestra miedo. A los 2 días vuelve un poco y a los 8 días mucho más. Con Rescorla-Wagner no hay recuperación, por largo que sea el descanso: es una de las razones por las que el libro dice que la extinción no es desaprender.',
+    source: { chapter: 5, pages: '169-171', figures: '5.7' },
+    groups: [
+      ...([0, 2, 8] as const).map((days) => ({
+        name: days === 0 ? 'Prueba inmediata' : `Prueba a los ${days} días`,
+        protocol: retrieval(
+          protocol(
+            `Recuperación espontánea: ${days} días`,
+            [TONE],
+            [
+              phase('Condicionamiento', [plus(['T'], 10)]),
+              phase('Extinción', [minus(['T'], 20)]),
+              testIn('A', ['T'], 4, { restDaysBefore: days }),
+            ],
+          ),
+        ),
+      })),
+      {
+        name: 'A los 8 días, según Rescorla-Wagner',
+        protocol: protocol(
+          'Recuperación espontánea según RW',
+          [TONE],
+          [
+            phase('Condicionamiento', [plus(['T'], 10)]),
+            phase('Extinción', [minus(['T'], 20)]),
+            testIn('A', ['T'], 4, { restDaysBefore: 8 }),
+          ],
+        ),
+      },
+    ],
+  },
+  {
+    id: 'restablecimiento',
+    title: 'Restablecimiento (reinstatement)',
+    summary:
+      'Después de extinguir el tono, las ratas reciben algunos choques solos, sin tono, en la caja de la prueba (A) o en otra caja (B); el control solo pasa ese tiempo en la caja. Los choques condicionan la caja donde ocurren, y ese miedo a la caja se suma a la respuesta al tono.',
+    expected:
+      'El miedo al tono vuelve en la prueba solo cuando los choques se dieron en la misma caja de la prueba; en la otra caja casi no hay restablecimiento.',
+    source: { chapter: 5, pages: '171-172' },
+    groups: (
+      [
+        ['Choques en la caja A', 'A', true],
+        ['Choques en la caja B', 'B', true],
+        ['Sin choques', 'A', false],
+      ] as const
+    ).map(([name, box, shocks]) => ({
+      name,
+      protocol: retrieval(
+        protocol(
+          `Restablecimiento: ${name.toLowerCase()}`,
+          [TONE],
+          [
+            phase('Condicionamiento', [plus(['T'], 10)]),
+            phase('Extinción', [minus(['T'], 20)]),
+            inBox(box, shocks ? 'Choques solos' : 'Tiempo en la caja', [shocks ? plus([], 4) : minus([], 4)]),
+            testIn('A', ['T']),
+          ],
+          { enabled: true, alpha: 0.2 },
+        ),
+      ),
+    })),
+  },
+  {
+    id: 'readquisicion-rapida',
+    title: 'Readquisición rápida',
+    summary:
+      'Un tono se condiciona y se extingue; luego vuelve a emparejarse con el choque. Se compara con un grupo que, en esa última fase, aprende con una luz nueva. Como el aprendizaje original sigue ahí, volver a los emparejamientos "devuelve" a la rata al contexto del condicionamiento.',
+    expected:
+      'En la fase de readquisición, V(Tono) sube mucho más rápido que V(Luz) en el grupo control, que aprende desde cero.',
+    source: { chapter: 5, pages: '171-172' },
+    groups: [
+      {
+        name: 'Readquisición del tono',
+        protocol: retrieval(
+          protocol(
+            'Readquisición del tono',
+            [TONE, LIGHT],
+            [
+              phase('Condicionamiento', [plus(['T'], 10)]),
+              phase('Extinción', [minus(['T'], 20)]),
+              phase('Readquisición', [plus(['T'], 10)]),
+            ],
+          ),
+        ),
+      },
+      {
+        name: 'Control: luz nueva',
+        protocol: retrieval(
+          protocol(
+            'Readquisición: control con luz nueva',
+            [TONE, LIGHT],
+            [
+              phase('Condicionamiento', [plus(['T'], 10)]),
+              phase('Extinción', [minus(['T'], 20)]),
+              phase('Readquisición', [plus(['L'], 10)]),
+            ],
+          ),
+        ),
+      },
+    ],
+  },
+];
 
 const OPERANT_TEMPLATES: ExperimentTemplate[] = [
   {
@@ -587,6 +774,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
       ),
     })),
   },
+  ...CONTEXT_TEMPLATES,
   ...OPERANT_TEMPLATES,
 ];
 

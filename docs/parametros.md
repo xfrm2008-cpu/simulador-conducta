@@ -30,6 +30,21 @@ Ecuación (Bouton, 2016, pp. 115-117; Rescorla y Wagner, 1972):
 - **Limitaciones conocidas** (Bouton, pp. 128-129): RW predice que presentar solo un inhibidor lo extingue (no ocurre en los datos), no predice la inhibición latente y no explica todos los resultados de bloqueo de Mackintosh y Turner (1971). Hay una prueba automatizada que documenta la primera limitación. Los modelos de atención (Mackintosh, Pearce-Hall) se añadirán en una entrega posterior.
 - RW es un modelo **por ensayo**: el motor presenta los estímulos en tiempo real, pero la actualización ocurre al final de cada ensayo. La duración del EC, el intervalo de huella y el intervalo entre ensayos todavía **no** cambian el aprendizaje; eso requiere un modelo temporal (Bouton, pp. 144-148, SOP).
 
+## Extinción dependiente del contexto (`src/engine/associativeModel.ts`)
+
+Modelo de recuperación (*retrieval*) de Bouton (2016, cap. 5, pp. 166-172, fig. 5.6). Se activa por protocolo con `extinction: { model: 'retrieval', ... }`; sin ese campo se usa Rescorla-Wagner, donde la extinción borra.
+
+| Parámetro | Valor | Significado | Fuente / justificación |
+|---|---|---|---|
+| Excitación E | aprende con el error de RW solo en ensayos con EI | aprendizaje original; vale en cualquier caja | p. 167: la excitación se transfiere entre contextos |
+| Inhibición I | aprende con el error negativo, ligada a la caja y al día | memoria de extinción | p. 168 y fig. 5.6 |
+| `contextSimilarity` | 0.2 | parte de I que se recupera en otra caja | ilustrativo: renovación casi completa pero menor que el grupo sin extinción (fig. 5.5B) |
+| `forgettingDays` | 8 días | constante de tiempo de la pérdida de recuperación de I: exp(−días/8) | ilustrativo: recuperación parcial a la semana (pp. 169-171) |
+| Contexto (caja) | RW, con piso en 0 | la caja se condiciona con choques pero no se vuelve inhibidora | p. 168 (la caja de extinción no pasa las pruebas de inhibición) |
+
+- Respuesta = E − I recuperada + V(caja). En ensayos con EI y error positivo, E sube y la I que se está recuperando baja (readquisición rápida). Un inhibidor presentado solo no cambia (a diferencia de RW, p. 128).
+- Durante la adquisición y la extinción en una misma caja, el modelo da los mismos valores que RW (hay una prueba automática que lo comprueba).
+
 ## Conducta de la rata y supresión condicionada (`src/engine/ratBehavior.ts`)
 
 Procedimiento de supresión condicionada o respuesta emocional condicionada (Bouton, 2016, pp. 86-87, fig. 3.6; Estes y Skinner, 1941): la rata presiona una palanca por comida a una tasa estable y un EC emparejado con choque llega a suprimir las presiones porque provoca congelamiento.

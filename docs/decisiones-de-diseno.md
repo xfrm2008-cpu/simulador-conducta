@@ -51,6 +51,10 @@
 - La barra lateral es el índice del libro (`src/content/chapters.ts`): cada capítulo lista todos sus experimentos en el orden del libro, con páginas y figura. Los disponibles tienen un botón **Simular**; los demás se marcan como "próximamente", "con palomas, más adelante" o "para leer en el libro".
 - Cada experimento tiene su dirección propia (`#supresion-condicionada`, `#bloqueo-kamin`…), para que un docente pueda compartir el enlace directo.
 
+## 6c. Dos modelos asociativos detrás de una interfaz
+
+`PavlovianSession` no usa Rescorla-Wagner directamente sino `AssociativeModel` (`src/engine/associativeModel.ts`), con dos implementaciones: `RWModel` (la de siempre) y `RetrievalModel` (extinción dependiente del contexto, cap. 5). Así las plantillas de los caps. 3-4 siguen dando exactamente los mismos números, cada protocolo elige su modelo y los modelos de atención y temporales podrán añadirse igual. Las cajas (A, B, C) y los días de descanso son datos de cada fase.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

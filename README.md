@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: séptima entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y veinte experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, bloqueo y desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI, controles de pseudocondicionamiento, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. La extinción dependiente del contexto llega en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
+> Estado: octava entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y veinticinco experimentos clásicos de los capítulos 2, 3, 4, 5 y 7: supresión condicionada, bloqueo y desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI, controles de pseudocondicionamiento, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. Desde la octava entrega, la extinción del capítulo 5 se simula como aprendizaje dependiente del contexto: renovación, recuperación espontánea, restablecimiento y readquisición rápida. Lo que sigue está en la [hoja de ruta](docs/hoja-de-ruta-bouton.md).
 
 ## Uso
 
@@ -41,6 +41,11 @@ En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simul
 | Inhibición condicionada | cap. 3, pp. 97-100; cap. 4, fig. 4.4 |
 | Sobreexpectativa (Kremer) | cap. 4, pp. 122-124, fig. 4.5 |
 | Contingencia EC-EI (Rescorla) | cap. 3, pp. 101-103; cap. 4, pp. 125-127 |
+| Renovación ABA (Bouton y King, 1983) | cap. 5, pp. 166-168, fig. 5.5 |
+| Renovación ABA, AAB y ABC | cap. 5, pp. 166-168 |
+| Recuperación espontánea | cap. 5, pp. 169-171, fig. 5.7 |
+| Restablecimiento (reinstatement) | cap. 5, pp. 171-172 |
+| Readquisición rápida | cap. 5, pp. 171-172 |
 | Control de estímulos: la luz como estímulo discriminativo | cap. 7, pp. 252-254, fig. 7.5 |
 | Programas de reforzamiento: RF, RV, IF e IV | cap. 7, pp. 257-260, fig. 7.7-7.8 |
 
