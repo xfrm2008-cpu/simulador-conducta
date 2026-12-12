@@ -35,6 +35,7 @@
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { StimulusDef } from './protocol';
+import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
@@ -79,6 +80,8 @@ export interface OperantPhaseDef {
    * drops: a conditioned reinforcer that bridges the delay. Default false.
    */
   delayCue?: boolean;
+  /** Punishment: some presses are followed by a shock on the grid (ch. 10, pp. 442-445). */
+  punishment?: PunishmentDef;
 }
 
 export interface OperantParams {
@@ -228,6 +231,10 @@ export function validateOperantProtocol(p: OperantProtocol): void {
     if (!((ph.satiation ?? 1) > 0)) fail(`la saciedad en "${ph.name}" debe ser mayor que 0 bolitas`);
     if (!((ph.magnitude ?? 1) > 0)) fail(`la magnitud del reforzador en "${ph.name}" debe ser mayor que 0`);
     if (!((ph.delayS ?? 0) >= 0)) fail(`la demora del reforzador en "${ph.name}" no puede ser negativa`);
+    if (ph.punishment) {
+      const err = punishmentError(ph.punishment);
+      if (err) fail(`${err} ("${ph.name}")`);
+    }
     const check = (sch: ScheduleDef, nested: boolean): void => {
       const { type, value } = sch;
       if (type === 'FR' || type === 'VR') {
@@ -270,6 +277,8 @@ export interface MinuteRecord {
   linkPresses?: number[];
   /** Chained schedules: seconds spent in each link during the minute. */
   linkSeconds?: number[];
+  /** Punishment: shocks received during the minute. */
+  shocks?: number;
 }
 
 export interface OperantSnapshot {
@@ -286,6 +295,9 @@ export interface OperantSnapshot {
   rat: BehaviorSnapshot;
   strength: number;
   reinforcers: number;
+  /** Punishment: shocks so far, context fear (S-O) and response-shock association (R-O). */
+  shocks?: number;
+  punishment?: { fear: number; ro: number };
 }
 
 export type OperantEvent =
@@ -377,6 +389,9 @@ export class OperantSession implements Steppable {
   private reinforcedFraction = 1;
   /** Tick at which a delayed pellet will drop (-1 = none pending). */
   private pelletDueTick = -1;
+  /** Punishment learning; null when no phase punishes (keeps the random sequence of other protocols). */
+  private readonly punisher: PunishmentLearner | null;
+  private minuteShocks = 0;
 
   constructor(protocol: OperantProtocol, seed: number) {
     validateOperantProtocol(protocol);
@@ -385,6 +400,7 @@ export class OperantSession implements Steppable {
     // Protocols saved before a parameter existed get its default.
     this.p = { ...DEFAULT_OPERANT_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.punisher = protocol.phases.some((ph) => ph.punishment) ? new PunishmentLearner(1, new Rng(seed ^ 0x5bd1e995)) : null;
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
     // One stimulus condition per stimulus used anywhere in the protocol, plus "no stimulus".
@@ -465,6 +481,7 @@ export class OperantSession implements Steppable {
     this.dry[this.slot] = (this.dry[this.slot] as number) + 1;
     if (this.linkTicks.length > this.comp) this.linkTicks[this.comp] = (this.linkTicks[this.comp] as number) + 1;
     if (this.tick === this.pelletDueTick) this.deliverPellet();
+    if (this.punisher?.step(this.tick)) this.minuteShocks++;
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
     if (this.tick >= this.compEndTick) this.nextComponent();
@@ -490,15 +507,18 @@ export class OperantSession implements Steppable {
       phaseName: phase.name,
       schedule: scheduleLabel(this.currentSchedule()),
       activeCues: this.currentStimulus() === null ? [] : [this.currentStimulus() as string],
-      usOn: false,
+      usOn: this.punisher?.shockOn(this.tick) ?? false,
       rat: {
         activity: this.activity(),
         presses: this.pressTicks.length,
         pellets: this.reinforcerTicks.length,
-        fear: 0,
+        fear: this.punisher?.fear ?? 0,
       },
       strength: this.strength,
       reinforcers: this.reinforcerTicks.length,
+      ...(this.punisher
+        ? { shocks: this.punisher.shocks, punishment: { fear: this.punisher.fear, ro: this.punisher.ro[0] as number } }
+        : {}),
     };
   }
 
@@ -521,17 +541,23 @@ export class OperantSession implements Steppable {
       rate *= Math.min(FI_TERMINAL_BOOST, FI_TERMINAL_BOOST * (t / this.timedIntervalS) ** 2);
     }
     // Never below the operant level, so a naive rat still presses now and then.
-    return Math.max(rate, base * this.p.operantLevel * this.satedFactor());
+    rate = Math.max(rate, base * this.p.operantLevel * this.satedFactor());
+    // Punishment: the response-shock association suppresses this response.
+    return this.punisher ? rate * this.punisher.factor(0) : rate;
   }
 
   private activity(): RatActivity {
+    if (this.punisher?.shockOn(this.tick)) return 'shock';
     if (this.tick < this.eatUntil) return 'eat';
+    if (this.punisher?.frozen(this.tick)) return 'freeze';
     if (this.tick < this.pressShownUntil) return 'press';
     return 'explore';
   }
 
   private behave(): void {
     if (this.tick < this.eatUntil || this.tick < this.pauseUntil) return;
+    // Shocked or freezing with fear of the box: no pressing.
+    if (this.punisher && (this.punisher.shockOn(this.tick) || this.punisher.frozen(this.tick))) return;
     const rate = this.currentRatePerMin();
     if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
 
@@ -539,6 +565,7 @@ export class OperantSession implements Steppable {
     this.minutePresses++;
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     this.responsesSinceReinforcer++;
+    this.punisher?.respond(this.tick, 0);
     if (this.linkPresses.length > this.comp) this.linkPresses[this.comp] = (this.linkPresses[this.comp] as number) + 1;
     const reinforced = this.isReinforced();
     if (reinforced && !this.inTerminalLink()) {
@@ -729,6 +756,7 @@ export class OperantSession implements Steppable {
     this.linkPresses = new Array<number>(links).fill(0);
     this.linkTicks = new Array<number>(links).fill(0);
     this.pelletDueTick = -1;
+    this.punisher?.setPhase(phase.punishment, this.tick);
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;
   }
@@ -802,6 +830,7 @@ export class OperantSession implements Steppable {
       reinforcers: this.minuteReinforcers,
       strength: this.strength,
     };
+    if (this.punisher) record.shocks = this.minuteShocks;
     if (phase.schedule.type === 'MULT') {
       record.component = this.comp;
       record.stimulus = this.currentStimulus();
@@ -816,5 +845,6 @@ export class OperantSession implements Steppable {
     this.events.push({ type: 'minute', tick: this.tick, record });
     this.minutePresses = 0;
     this.minuteReinforcers = 0;
+    this.minuteShocks = 0;
   }
 }

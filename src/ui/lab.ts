@@ -16,6 +16,7 @@ import {
   isChoice,
   isDelayChoice,
   isShaping,
+  PUNISHABLE,
   TEMPLATES,
   validateAnyProtocol,
   type ExperimentTemplate,
@@ -642,6 +643,9 @@ export class Lab {
         hint: 'Economía cerrada: el hambre baja a medida que la rata come en la fase, hasta saciarse con este número de bolitas.',
       }),
       check('Clic al presionar (salva la demora)', () => ph.delayCue ?? false, (v) => this.change(() => (ph.delayCue = v || undefined))),
+      check('Castigo con choque', () => ph.punishment !== undefined, (v) =>
+        this.change(() => (ph.punishment = v ? { schedule: { type: 'VR', value: 10 }, intensity: 1 } : undefined), true),
+      ),
     );
     this.scheduleFields(row, ph.schedule, (s) => this.change(() => {
       ph.schedule = s;
@@ -650,6 +654,36 @@ export class Lab {
     if (pi > 0) row.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as OperantPhaseDef), true), 'small'));
     if (p.phases.length > 1) row.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
     box.append(row);
+    if (ph.punishment) {
+      const pun = ph.punishment;
+      const r = el('div', 'lab-row trial');
+      r.append(
+        el('span', 'lab-label', 'Castigo:'),
+        select<ScheduleType>(
+          'Presiones castigadas',
+          SCHEDULES.filter(([t]) => PUNISHABLE.includes(t)),
+          () => pun.schedule.type,
+          (type) => this.change(() => (pun.schedule = { type, value: defaultValue(type) }), true),
+        ),
+      );
+      if (pun.schedule.type === 'FR' || pun.schedule.type === 'VR') {
+        const sch = pun.schedule;
+        r.append(num('Respuestas', () => sch.value ?? 10, (v) => this.change(() => (sch.value = Math.max(1, Math.round(v)))), { min: 1, step: 1 }));
+      } else if (pun.schedule.type === 'FI' || pun.schedule.type === 'VI') {
+        const sch = pun.schedule;
+        r.append(num('Segundos', () => sch.value ?? 30, (v) => this.change(() => (sch.value = v)), { min: 1 }));
+      }
+      r.append(
+        num('Intensidad del choque', () => pun.intensity, (v) => this.change(() => (pun.intensity = v)), {
+          min: 0.1,
+          max: 3,
+          step: 0.1,
+          hint: '1 ≈ 0.5 mA (moderado); 0.1 = muy suave; 3 ≈ 2 mA (intenso).',
+        }),
+        num('Demora del choque (s)', () => pun.delayS ?? 0, (v) => this.change(() => (pun.delayS = v > 0 ? v : undefined)), { min: 0, step: 1 }),
+      );
+      box.append(r);
+    }
     if (ph.schedule.type === 'MULT' || ph.schedule.type === 'CHAIN') {
       const sch = ph.schedule;
       const isChain = sch.type === 'CHAIN';

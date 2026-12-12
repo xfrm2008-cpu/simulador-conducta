@@ -39,9 +39,9 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Ley del efecto y reforzamiento | 51-52, fig. 2.6 | Operante | ✅ `ley-del-efecto` |
 | Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | ✅ `moldeamiento` (manual con el botón "Dar bolita", ayudante automático y control) |
 | Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · ✅ operante (`extincion-operante`, con estallido inicial) |
-| Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | ✅ reforzador · 🟡 castigo (entrega 16) |
+| Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | ✅ reforzador y castigo |
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | ✅ (SOP) |
-| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano y operante |
+| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano, operante e intensidad del castigo (fig. 2.17B) |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
 | Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
@@ -171,7 +171,7 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 | Evitación de Sidman (sin señal) | 416-417, fig. 10.4 | Operante + choque | 🟡 |
 | Desamparo aprendido (diseño triádico) | 431-436, fig. 10.11 | Operante + controlabilidad | 🟡 (fase posterior) |
 | "Superstición" de Skinner y conductas terminales/interinas | 437-440, fig. 10.13 | Operante (tiempo fijo) + sistemas de conducta | 🟡 |
-| Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | 🟡 |
+| Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | ✅ E-C y R-C con dos palancas |
 | Devaluación del reforzador | 446-452, fig. 10.17, 10.19 | Operante con representación R-O | 🟡 (fase posterior) |
 | Formación de hábitos con el sobreentrenamiento | 456-461, fig. 10.23 | Operante R-O vs. E-R | 🟡 (fase posterior) |
 
@@ -199,8 +199,9 @@ Cada entrega es un PR pequeño con pruebas del motor.
 14b. **Pendiente del cap. 7**: sustitutos, independientes y complementos (fig. 7.16), que necesitan dos reforzadores distintos.
 15. ✅ **Entrega 15**: **modelo temporal SOP de Wagner** (caps. 2-4). Es una versión determinista de campo medio, con nodos I/A1/A2 que se integran en tiempo real dentro de cada ensayo y entre ensayos. Hay condicionamiento hacia atrás en el protocolo (`backwardGapS`). Plantillas: intervalo de huella (fig. 2.16), arreglos temporales (fig. 3.9) y el tiempo en el condicionamiento hacia atrás según SOP (p. 147). El laboratorio libre permite elegir SOP y el orden hacia atrás.
 15b. **Pendientes temporales**: condicionamiento simultáneo, espaciamiento de ensayos (fig. 3.10, la razón entre intervalo entre ensayos y duración del EC de Gibbon y Balsam) y procedimiento de pico (cap. 8), que piden un modelo de temporización (p. ej., SET o diferencias temporales).
-16. **Rejilla y conducta aversiva**: evitación señalada y de Sidman, castigo, desamparo aprendido (cap. 10); devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
-17. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
+16. ✅ **Entrega 16**: **castigo** (caps. 2 y 10). Un choque en la rejilla puede seguir a algunas presiones, con su propio programa, intensidad y demora, en la caja de una palanca y en la de dos. El modelo aprende a la vez que la caja anuncia choques (E-C, rápido, produce congelamiento y suprime todo) y que la respuesta castigada los produce (R-C, más lento y específico). Plantillas: demora del castigo (Church, fig. 2.15B), intensidad del castigo (Camp et al., fig. 2.17B) y castigo de una de dos palancas (Bolles et al., figs. 10.14-10.15), con una figura común de razón de supresión. El laboratorio libre permite añadir castigo a cualquier fase operante.
+17. **Evitación y desamparo aprendido** (cap. 10): evitación señalada con la teoría de los dos factores, evitación de Sidman y diseño triádico del desamparo aprendido. Después: devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
+18. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
 

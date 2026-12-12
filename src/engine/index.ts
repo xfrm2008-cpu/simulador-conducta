@@ -17,3 +17,4 @@ export * from './choiceSession';
 export * from './analysis';
 export * from './delayChoiceSession';
 export * from './sopModel';
+export * from './punishment';

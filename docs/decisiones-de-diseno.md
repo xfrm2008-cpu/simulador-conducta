@@ -71,6 +71,10 @@ El autocontrol se estudia con ensayos discretos (las palancas salen, la rata eli
 
 Algunas leyes solo se ven comparando grupos: la hipérbola de Herrnstein es un punto por rata. Una plantilla puede pedir una figura común (`figure: 'herrnstein'`), que se dibuja sobre los paneles de los grupos con los mismos datos que exporta el CSV. El ajuste de la curva (`fitHyperbola` en `src/engine/analysis.ts`) es una función pura y probada.
 
+## 6f. El castigo dentro de las sesiones operantes
+
+El castigo no es un tipo de sesión aparte: es una contingencia más de cada fase (`punishment`), en la sesión de una palanca y en la de dos. Así, cualquier programa de comida se puede combinar con choques, y el laboratorio libre lo ofrece con una casilla. El aprendizaje vive en `PunishmentLearner` (`src/engine/punishment.ts`), que comparten ambas sesiones. Separa lo que se aprende sobre la caja (E-C) de lo que se aprende sobre la respuesta (R-C), porque esa distinción es el punto central del capítulo 10 (pp. 442-445). La figura común de razón de supresión (`figure: 'suppression'`) compara cada sesión con la línea base.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

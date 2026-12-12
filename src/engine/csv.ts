@@ -83,6 +83,8 @@ export function operantMinutesTable(minutes: readonly MinuteRecord[]): DataTable
   const multiple = minutes.some((m) => m.component !== undefined);
   const columns = ['minuto', 'fase', 'respuestas', 'reforzadores', 'fuerza'];
   if (multiple) columns.push('componente', 'estimulo');
+  const punished = minutes.some((m) => m.shocks !== undefined);
+  if (punished) columns.push('choques');
   const links = Math.max(0, ...minutes.map((m) => m.linkPresses?.length ?? 0));
   for (let i = 1; i <= links; i++) columns.push(`presiones_eslabon_${i}`, `segundos_eslabon_${i}`);
   const rows = minutes.map((m) => {
@@ -94,6 +96,7 @@ export function operantMinutesTable(minutes: readonly MinuteRecord[]): DataTable
       fuerza: m.strength,
       componente: m.component === undefined ? undefined : m.component + 1,
       estimulo: m.component === undefined ? undefined : (m.stimulus ?? 'ninguno'),
+      choques: m.shocks,
     };
     for (let i = 0; i < links; i++) {
       row[`presiones_eslabon_${i + 1}`] = m.linkPresses?.[i];
@@ -128,6 +131,7 @@ export function shapingMinutesTable(minutes: readonly ShapingMinute[]): DataTabl
 /** One row per minute of a choice session, with presses and reinforcers on each lever. */
 export function choiceMinutesTable(minutes: readonly ChoiceMinute[]): DataTable {
   const columns = ['minuto', 'fase', 'presiones_izq', 'presiones_der', 'reforzadores_izq', 'reforzadores_der'];
+  if (minutes.some((m) => m.shocks !== undefined)) columns.push('choques');
   const rows = minutes.map((m) => ({
     minuto: m.minute,
     fase: m.phaseName,
@@ -135,6 +139,7 @@ export function choiceMinutesTable(minutes: readonly ChoiceMinute[]): DataTable 
     presiones_der: m.pressesBySide[1],
     reforzadores_izq: m.reinforcersBySide[0],
     reforzadores_der: m.reinforcersBySide[1],
+    choques: m.shocks,
   }));
   return { columns, rows };
 }
