@@ -172,6 +172,11 @@ export class PavlovianSession implements Steppable {
   /** Stimulus-stimulus links from serial compounds: ss[X][Y]. */
   private readonly ss = new Map<CueId, Map<CueId, number>>();
   private usValue = 1;
+  /** Retention: days of home-cage rest so far, last training and reminder (days), and the training box. */
+  private restDays = 0;
+  private trainDay = 0;
+  private reminderDay = Number.NEGATIVE_INFINITY;
+  private trainBox = DEFAULT_BOX;
   /** Occasion setting: stimuli that act as targets (presented alone or second in a serial compound). */
   private readonly targets = new Set<string>();
   /** Goal tracking: entry stream, entry ticks and the current entry rate. */
@@ -322,7 +327,10 @@ export class PavlovianSession implements Steppable {
     this.trialIdx = index;
     if (!prev || prev.phaseIndex !== next.phaseIndex) {
       const phase = this.protocol.phases[next.phaseIndex] as PhaseDef;
-      if (phase.restDaysBefore) this.model.rest(phase.restDaysBefore);
+      if (phase.restDaysBefore) {
+        this.model.rest(phase.restDaysBefore);
+        this.restDays += phase.restDaysBefore;
+      }
       this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: next.phaseIndex, name: phase.name });
     }
     this.enterSegment(0);
@@ -363,6 +371,13 @@ export class PavlovianSession implements Steppable {
     const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
     const box = phase.box ?? DEFAULT_BOX;
     const lambda = trial.lambda * this.usValue;
+    if (this.protocol.retention) {
+      if (phase.reminder) this.reminderDay = this.day;
+      else if (phase.learning !== false) {
+        this.trainDay = this.day;
+        this.trainBox = box;
+      }
+    }
     const os = this.model instanceof OccasionSettingModel ? this.model : null;
     const parts = os
       ? trial.then.length > 0
@@ -456,7 +471,24 @@ export class PavlovianSession implements Steppable {
     return this.mediate(this.model.predict(cues, box), cues, box);
   }
 
+  /** Days since the start of the session, rest included. */
+  private get day(): number {
+    return this.restDays + (this.tick * TICK_MS) / 1000 / 86400;
+  }
+
+  /** How well the memory is retrieved now in this box (1 without `retention`). */
+  retrieval(box: string): number {
+    const r = this.protocol.retention;
+    if (!r) return 1;
+    const sim = box === this.trainBox ? 1 : r.contextSimilarity;
+    const base = sim * (r.floor + (1 - r.floor) * Math.exp(-(this.day - this.trainDay) / r.forgettingDays));
+    const sinceReminder = this.day - this.reminderDay;
+    const reminded = sinceReminder >= 0 ? 1 / (1 + (sinceReminder / r.reminderDays) ** 4) : 0;
+    return Math.max(base, reminded);
+  }
+
   private mediate(raw: number, cues: readonly string[], box: string): number {
+    if (this.protocol.retention) raw *= this.retrieval(box);
     if (this.ss.size === 0 && this.usValue === 1) return raw;
     let total = raw;
     if (this.ss.size > 0) {

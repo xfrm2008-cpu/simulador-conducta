@@ -37,7 +37,7 @@ import {
 } from './habituationSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -215,6 +215,131 @@ const testIn = (box: string, cues: string[], count = 4, extra: Partial<PhaseDef>
     order: 'sequential',
     ...extra,
   });
+
+/**
+ * Retrieval of a fear memory (Bouton, 2016, pp. 160-165): the memory is
+ * intact but harder to retrieve as time passes or in another box, and a
+ * reminder reactivates it for a while. Illustrative values chosen so the
+ * no-reminder group forgets after 4 days, as in Gordon et al. (1979); see
+ * docs/parametros.md.
+ */
+export const RETENTION: RetentionDef = { forgettingDays: 2, floor: 0.2, contextSimilarity: 0.4, reminderDays: 1.5 };
+
+/** Reminder: 15 s of the warning light alone, as in Gordon et al. (1979). */
+const reminderPhase = (box: string, restDaysBefore: number): PhaseDef =>
+  phase('Recordatorio', [minus(['L'], 1)], { box, csDurationS: 15, learning: false, reminder: true, restDaysBefore, order: 'sequential' });
+
+const MINUTE_DAYS = 1 / 1440;
+
+/** Light-shock fear conditioning, rest, optional reminder and a test, with the retention model. */
+function forgetting(name: string, trainBox: string, testBox: string, reminder: { box: string; daysBeforeTest: number } | null, testDay: number): PavlovianProtocol {
+  const phases: PhaseDef[] = [inBox(trainBox, 'Condicionamiento', [plus(['L'], 8)], CER_TIMING)];
+  let elapsed = 0;
+  if (reminder) {
+    const at = testDay - reminder.daysBeforeTest;
+    phases.push(reminderPhase(reminder.box, at));
+    elapsed = at;
+  }
+  phases.push(testIn(testBox, ['L'], 3, { ...CER_TIMING, restDaysBefore: testDay - elapsed }));
+  return { ...protocol(name, [{ ...LIGHT, label: 'Luz intermitente', alpha: 0.5 }], phases), baseline: CER_BASELINE, retention: RETENTION };
+}
+
+/** Shock intensities of Hendersen (1985) and the λ that stands for each. */
+const HENDERSEN_SHOCKS = [
+  ['0.5 mA', 0.25],
+  ['1 mA', 0.55],
+  ['2 mA', 1],
+] as const;
+
+const RETENTION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'retencion-miedo',
+    title: 'Retención del miedo a largo plazo (Hendersen)',
+    summary:
+      'Mientras presionan la palanca por comida, las ratas reciben un tono emparejado con un choque débil, medio o fuerte. Después pasan 1 o 60 días en la jaula hogar y vuelven a la caja para una prueba del tono sin choque. La medida es la razón de supresión de las presiones durante el tono. En el original se medía la supresión de lamer agua.',
+    expected:
+      'Casi no hay olvido: a los 60 días la supresión es igual que al día siguiente (fig. 5.1). Además, las ratas "recuerdan" la intensidad del choque: cuanto más fuerte fue, más suprimen en la prueba, a 1 día y a 60 días.',
+    source: { chapter: 5, pages: '160-161', figures: '5.1' },
+    groups: HENDERSEN_SHOCKS.flatMap(([shock, lambda]) =>
+      ([1, 60] as const).map((days) => ({
+        name: `${shock} · prueba a ${days === 1 ? '1 día' : '60 días'}`,
+        protocol: {
+          ...protocol(`Retención del miedo: ${shock}, ${days} días`, [{ ...TONE, alpha: 0.5 }], [
+            cerPhase('Condicionamiento', [{ ...plus(['T'], 8), usMagnitude: lambda }]),
+            { ...cerPhase('Prueba', [minus(['T'], 3)]), learning: false, restDaysBefore: days },
+          ]),
+          baseline: CER_BASELINE,
+        },
+      })),
+    ),
+  },
+  {
+    id: 'olvido-inhibicion',
+    title: 'La inhibición se olvida antes que la excitación (Hendersen, 1978)',
+    summary:
+      'Un ruido (A) y un tono (B) se emparejan con el choque; el compuesto ruido + luz (AX) nunca va seguido de choque, así que la luz (X) se vuelve un inhibidor condicionado. Después de 1 o 35 días se prueba el tono solo (B) y el tono con la luz (BX). Si la luz todavía inhibe, BX suprime menos que B. Se usa el modelo de recuperación de Bouton: la inhibición, como la extinción, depende del contexto temporal.',
+    expected:
+      'El miedo al tono se conserva igual a 1 y a 35 días (la excitación no se olvida). A 1 día, la luz reduce mucho la supresión del tono; a 35 días casi no la reduce: la inhibición se olvidó (fig. 5.2).',
+    source: { chapter: 5, pages: '161-162', figures: '5.2' },
+    groups: ([1, 35] as const).map((days) => ({
+      name: `Prueba a ${days === 1 ? '1 día' : '35 días'}`,
+      protocol: retrieval({
+        ...protocol(
+          `Olvido de la inhibición: ${days} días`,
+          [
+            { ...NOISE, alpha: 0.5 },
+            { ...TONE, id: 'B', alpha: 0.5 },
+            { ...LIGHT, id: 'X', alpha: 0.5 },
+          ],
+          [
+            phase('Entrenamiento', [plus(['N'], 12), minus(['N', 'X'], 12), plus(['B'], 12)], { ...CER_TIMING, order: 'random' }),
+            { ...cerPhase('Prueba', [minus(['B'], 2), minus(['B', 'X'], 2)]), learning: false, restDaysBefore: days },
+          ],
+        ),
+        baseline: CER_BASELINE,
+      }),
+    })),
+  },
+  {
+    id: 'clave-recordatoria',
+    title: 'Una clave recordatoria reduce el olvido (Gordon, Smith y Katz, 1979)',
+    summary:
+      'Una luz intermitente se empareja con un choque mientras la rata presiona la palanca por comida. Todas las ratas se prueban 4 días después. Antes de la prueba, algunas reciben un recordatorio: 15 s en la caja con la luz encendida, sin choque y sin aprendizaje nuevo, 72 horas, 24 horas o 10 minutos antes. El original era una tarea de evitación y se medía la latencia; aquí se mide el miedo con la razón de supresión. Este modelo supone que, con el tiempo, el recuerdo se vuelve más difícil de recuperar aunque siga guardado.',
+    expected:
+      'Sin recordatorio hay bastante olvido: la luz suprime poco las presiones (razón alta). Un recordatorio 24 horas o 10 minutos antes de la prueba devuelve casi todo el miedo, mientras que uno 72 horas antes ya no sirve: la rata lo olvidó de nuevo (fig. 5.3). El recuerdo no se había borrado; solo no se recuperaba.',
+    source: { chapter: 5, pages: '162-163', figures: '5.3' },
+    groups: (
+      [
+        ['Sin recordatorio', null],
+        ['Recordatorio 72 h antes', 3],
+        ['Recordatorio 24 h antes', 1],
+        ['Recordatorio 10 min antes', 10 * MINUTE_DAYS],
+      ] as const
+    ).map(([name, before]) => ({
+      name,
+      protocol: forgetting(`Clave recordatoria: ${name.toLowerCase()}`, 'A', 'A', before === null ? null : { box: 'A', daysBeforeTest: before }, 4),
+    })),
+  },
+  {
+    id: 'olvido-contexto',
+    title: 'Olvido por cambio de contexto (Gordon et al., 1981)',
+    summary:
+      'Las ratas aprenden que una luz intermitente anuncia un choque en la caja A. Un día después se prueban en la misma caja A o en una caja distinta B. Un tercer grupo, probado en B, recibe antes un recordatorio: 15 s con la luz, sin choque, 10 minutos antes de la prueba. El original era una tarea de evitación en dos cuartos distintos y se medía la latencia; aquí se mide el miedo con la razón de supresión.',
+    expected:
+      'Probadas en la misma caja, las ratas recuerdan bien. En la caja B olvidan buena parte: el contexto ayuda a recuperar el recuerdo. El recordatorio antes de la prueba en B reduce este olvido, igual que reduce el olvido por el paso del tiempo (fig. 5.4).',
+    source: { chapter: 5, pages: '164-165', figures: '5.4' },
+    groups: (
+      [
+        ['Prueba en la misma caja (A)', 'A', false],
+        ['Prueba en otra caja (B)', 'B', false],
+        ['Otra caja (B) con recordatorio', 'B', true],
+      ] as const
+    ).map(([name, testBox, remind]) => ({
+      name,
+      protocol: forgetting(`Olvido por contexto: ${name.toLowerCase()}`, 'A', testBox, remind ? { box: testBox, daysBeforeTest: 10 * MINUTE_DAYS } : null, 1),
+    })),
+  },
+];
 
 const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
   {
@@ -2092,6 +2217,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
     })),
   },
   ...ATTENTION_TEMPLATES,
+  ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
   ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
   ...CONFIGURAL_TEMPLATES,

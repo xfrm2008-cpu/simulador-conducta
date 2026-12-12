@@ -359,14 +359,16 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Olvido del miedo y de la inhibición con el tiempo',
         pages: '160-163',
-        status: 'planned',
+        status: 'available',
         figures: '5.1-5.2',
+        templates: ['retencion-miedo', 'olvido-inhibicion'],
       },
       {
         title: 'Olvido por cambio de contexto; claves recordatorias',
         pages: '163-165',
-        status: 'planned',
+        status: 'available',
         figures: '5.3-5.4',
+        templates: ['clave-recordatoria', 'olvido-contexto'],
       },
       {
         title: 'Renovación ABA (Bouton y King, 1983)',
