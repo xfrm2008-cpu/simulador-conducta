@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: segunda entrega. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y siete experimentos clásicos de los capítulos 3 y 4, entre ellos la supresión condicionada con razón de supresión. Los programas de reforzamiento y el editor de protocolos llegan en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
+> Estado: tercera entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y siete experimentos clásicos de los capítulos 3 y 4, entre ellos la supresión condicionada con razón de supresión. Los programas de reforzamiento y el editor de protocolos llegan en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
 
 ## Uso
 
@@ -15,7 +15,7 @@ npm test         # pruebas del motor
 npm run build    # versión estática en dist/
 ```
 
-En la página: elija un experimento, fije una semilla, pulse **Iniciar** y cambie la velocidad (x1, x10, x100) o vaya **hasta el final**. Cada grupo muestra la caja de Skinner con la rata (palanca, comedero, luz, altavoz y rejilla), qué está haciendo la rata, los estímulos encendidos y la fuerza asociativa (V) de cada estímulo ensayo a ensayo. En la supresión condicionada se ven además las presiones de palanca y la razón de supresión de cada ensayo.
+En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simular** en un experimento, fije una semilla, pulse **Iniciar** y cambie la velocidad (x1, x10, x100) o vaya **hasta el final**. Cada grupo muestra la caja de Skinner con la rata (palanca, comedero, luz, altavoz y rejilla), qué está haciendo la rata, los estímulos encendidos y la fuerza asociativa (V) de cada estímulo ensayo a ensayo. En la supresión condicionada se ven además las presiones de palanca y la razón de supresión de cada ensayo.
 
 ## Experimentos disponibles
 
@@ -40,7 +40,8 @@ En la página: elija un experimento, fije una semilla, pulse **Iniciar** y cambi
 ```
 src/engine/   motor de simulación (sin DOM): RNG con semilla, paso fijo, Rescorla-Wagner, conducta de la rata, sesiones, plantillas
 src/worker/   Web Worker que ejecuta el motor fuera del hilo de la interfaz
-src/ui/       estilos, caja de Skinner y gráficas en Canvas 2D
+src/content/  índice del libro: capítulos y experimentos con sus páginas
+src/ui/       estilos, índice, caja de Skinner y gráficas en Canvas 2D
 test/         pruebas del motor (Vitest)
 docs/         documentación en español
 ```

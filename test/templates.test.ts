@@ -68,3 +68,26 @@ describe('experiment templates', () => {
     }
   });
 });
+
+describe('book chapters catalog', () => {
+  it('covers the 10 chapters of Bouton (2016) in order', async () => {
+    const { CHAPTERS } = await import('../src/content/chapters');
+    expect(CHAPTERS.map((c) => c.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    for (const c of CHAPTERS) expect(c.experiments.length).toBeGreaterThan(0);
+  });
+
+  it('links only to existing templates, and every template appears in the catalog', async () => {
+    const { CHAPTERS } = await import('../src/content/chapters');
+    const linked = new Set<string>();
+    for (const c of CHAPTERS) {
+      for (const e of c.experiments) {
+        expect(e.status === 'available').toBe((e.templates?.length ?? 0) > 0);
+        for (const id of e.templates ?? []) {
+          expect(findTemplate(id), id).toBeDefined();
+          linked.add(id);
+        }
+      }
+    }
+    for (const t of TEMPLATES) expect(linked.has(t.id), t.id).toBe(true);
+  });
+});

@@ -37,10 +37,17 @@
 - A x10 y x100 la escena muestra el estado más reciente en cada actualización; los contadores y las gráficas muestran todos los datos.
 - La caja se dibuja con Canvas 2D, con figuras simples (elipses y rectángulos) y sin imágenes, para que la carga siga siendo liviana y el dibujo barato en gráficos integrados.
 
-## 7. Pocas dependencias
+## 7. Estilo y recorrido por el libro
+
+- Estilo simple, cálido e inspirado en la naturaleza, pensado para estudiantes: fondo color papel, verdes de hoja, tonos tierra y madera, esquinas redondeadas. La caja de la rata es de madera clara con viruta bajo la rejilla, en lugar de acero y gris de laboratorio.
+- Solo fuentes del sistema (títulos con Georgia o similar) y CSS; sin imágenes ni fuentes web, para no aumentar la carga inicial.
+- La barra lateral es el índice del libro (`src/content/chapters.ts`): cada capítulo lista todos sus experimentos en el orden del libro, con páginas y figura. Los disponibles tienen un botón **Simular**; los demás se marcan como "próximamente", "con palomas, más adelante" o "para leer en el libro".
+- Cada experimento tiene su dirección propia (`#supresion-condicionada`, `#bloqueo-kamin`…), para que un docente pueda compartir el enlace directo.
+
+## 8. Pocas dependencias
 
 Solo dependencias de desarrollo: Vite, TypeScript y Vitest. La gráfica usa Canvas 2D directamente, sin librerías. La compilación actual pesa menos de 10 kB de JavaScript comprimido con gzip.
 
-## 8. Idiomas
+## 9. Idiomas
 
 Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de error para el usuario y documentación en español.
