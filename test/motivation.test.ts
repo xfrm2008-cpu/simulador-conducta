@@ -38,7 +38,9 @@ describe('motivation (chapters 2 and 9)', () => {
     const g = run('contraste-negativo');
     const small = inPhase(g['Siempre 1 bolita']!, 1);
     const shifted = inPhase(g['4 bolitas → 1 bolita']!, 1);
-    expect(sum(shifted, 0, 8)).toBeLessThan(0.75 * sum(small, 0, 8));
+    // From minute 2 on: in the first minute or two the shifted rat has not yet
+    // collected (tasted) a 1-pellet reinforcer, so its rate is still high.
+    expect(sum(shifted, 2, 10)).toBeLessThan(0.75 * sum(small, 2, 10));
     expect(sum(shifted, 20)).toBeGreaterThan(0.75 * sum(small, 20));
   });
 
