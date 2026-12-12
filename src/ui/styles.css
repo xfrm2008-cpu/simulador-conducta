@@ -2,13 +2,13 @@
  * Samay theme (brand guide "Samay - Guía Básica de Uso"): navy "autoridad
  * científica" #251777, orange "energía vital" #FA7F00, blue "innovación
  * clínica" #7184F4, light blue "calma terapéutica" #A6B2F6 and neutral
- * #E8E9EE. Titles use Unbounded (a free stand-in for the brand's Benzin
- * Semibold) and text uses Montserrat Medium; both are self-hosted Latin
+ * #E8E9EE. Titles use Krona One (a free stand-in for the brand's Benzin
+ * Semibold: wide and geometric, without Unbounded's ink-trap notches) and text uses Montserrat Medium; both are self-hosted Latin
  * subsets (about 58 kB) under the SIL Open Font License.
  */
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/montserrat-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 600 700; font-display: swap; src: url('../assets/fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 600; font-display: swap; src: url('../assets/fonts/unbounded-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Krona One'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/krona-one-latin-400-normal.woff2') format('woff2'); }
 :root {
   --bg: #f3f4f8;
   --paper: #ffffff;
@@ -40,7 +40,7 @@ body {
     var(--bg);
   min-height: 100vh;
 }
-h1, h2 { font-family: 'Unbounded', 'Montserrat', system-ui, sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+h1, h2 { font-family: 'Krona One', 'Montserrat', system-ui, sans-serif; font-weight: 400; letter-spacing: -0.02em; }
 h3 { font-family: inherit; font-weight: 700; }
 
 /* Header */

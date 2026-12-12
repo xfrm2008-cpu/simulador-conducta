@@ -1,6 +1,6 @@
 [package]
 name = "simulador-conducta"
-version = "1.0.0"
+version = "1.0.1"
 description = "Simulador educativo de análisis experimental de la conducta (versión de escritorio)"
 edition = "2021"
 rust-version = "1.77"

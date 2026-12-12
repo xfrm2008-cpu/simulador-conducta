@@ -1,8 +1,8 @@
 /* Study guide, Samay style: navy #251777, orange #FA7F00, blue #7184F4,
-   light blue #A6B2F6, neutral #E8E9EE; Unbounded for titles, Montserrat for text. */
+   light blue #A6B2F6, neutral #E8E9EE; Krona One for titles, Montserrat for text. */
 @font-face { font-family: 'Montserrat'; font-weight: 500; src: url('../src/assets/fonts/montserrat-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Montserrat'; font-weight: 700; src: url('../src/assets/fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Unbounded'; font-weight: 600; src: url('../src/assets/fonts/unbounded-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Krona One'; font-weight: 400; src: url('../src/assets/fonts/krona-one-latin-400-normal.woff2') format('woff2'); }
 
 @page { size: A4; }
 :root { --navy: #251777; --orange: #fa7f00; --blue: #7184f4; --blue-text: #4a5bd0; --calm: #a6b2f6; --neutral: #e8e9ee; --soft: #eef0fd; --text: #1f1b45; --muted: #5b5d78; }
@@ -10,7 +10,7 @@
 html { font-family: 'Montserrat', 'DejaVu Sans', sans-serif; font-weight: 500; font-size: 10pt; line-height: 1.5; color: var(--text); }
 body { margin: 0; }
 article, nav.toc { padding: 0 17mm; }
-h1, h2, h3 { font-family: 'Unbounded', 'Montserrat', sans-serif; font-weight: 600; color: var(--navy); letter-spacing: -0.01em; line-height: 1.2; }
+h1, h2, h3 { font-family: 'Krona One', 'Montserrat', sans-serif; font-weight: 400; color: var(--navy); letter-spacing: -0.01em; line-height: 1.2; }
 h1 { font-size: 20pt; margin: 0 0 6mm; }
 h3 { font-size: 13pt; margin: 8mm 0 2.5mm; break-after: avoid; }
 h4 { font-size: 11pt; margin: 4mm 0 2mm; color: var(--navy); break-after: avoid; }

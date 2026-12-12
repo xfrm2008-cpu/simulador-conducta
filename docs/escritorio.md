@@ -5,12 +5,12 @@ El simulador también se puede instalar como un programa de escritorio para Wind
 ## Cómo obtener los instaladores (docente)
 
 1. Entre al repositorio en GitHub con su cuenta y abra **Releases** (columna derecha de la página principal del repositorio).
-2. En la versión más reciente (por ejemplo *Simulador de Conducta v1.0.0*), descargue los archivos que necesite:
+2. En la versión más reciente (por ejemplo *Simulador de Conducta v1.0.1*), descargue los archivos que necesite:
 
 | Sistema | Archivo | Tamaño aproximado |
 |---|---|---|
-| Windows 10 u 11 | `Simulador de Conducta_1.0.0_x64-setup.exe` | 1.5 MB |
-| macOS (Intel o Apple) | `Simulador de Conducta_1.0.0_universal.dmg` | 4 MB |
+| Windows 10 u 11 | `Simulador de Conducta_1.0.1_x64-setup.exe` | 1.5 MB |
+| macOS (Intel o Apple) | `Simulador de Conducta_1.0.1_universal.dmg` | 4 MB |
 | Linux | `…_amd64.deb` (Ubuntu, Debian, Mint) o `…_amd64.AppImage` (cualquier distribución; incluye su propio motor web) | 2 MB / 77 MB |
 
 3. Compártalos con los estudiantes como cualquier archivo: Google Drive, una memoria USB, el aula virtual, etc. El repositorio puede seguir siendo privado: los estudiantes no necesitan cuenta de GitHub.
