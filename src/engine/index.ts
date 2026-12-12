@@ -19,3 +19,4 @@ export * from './delayChoiceSession';
 export * from './sopModel';
 export * from './punishment';
 export * from './avoidanceSession';
+export * from './habit';

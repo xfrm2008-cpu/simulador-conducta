@@ -645,6 +645,12 @@ export class Lab {
         hint: 'Economía cerrada: el hambre baja a medida que la rata come en la fase, hasta saciarse con este número de bolitas.',
       }),
       check('Clic al presionar (salva la demora)', () => ph.delayCue ?? false, (v) => this.change(() => (ph.delayCue = v || undefined))),
+      num('Valor del reforzador (1 = normal)', () => ph.outcomeValue ?? 1, (v) => this.change(() => (ph.outcomeValue = v < 1 ? v : undefined)), {
+        min: 0,
+        max: 1,
+        step: 0.1,
+        hint: 'Devaluación: 0.1 = la rata ya no quiere la comida (por ejemplo, tras emparejarla con malestar). Úselo en una prueba en extinción.',
+      }),
       check('Castigo con choque', () => ph.punishment !== undefined, (v) =>
         this.change(() => (ph.punishment = v ? { schedule: { type: 'VR', value: 10 }, intensity: 1 } : undefined), true),
       ),

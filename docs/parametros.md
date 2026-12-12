@@ -260,6 +260,21 @@ Notas:
 - Las cajas de dos compartimentos, la rueda y los perros de los experimentos originales se reemplazan por la palanca y la rata. Las comparaciones son de forma, no de valores.
 - Por simplicidad, no se modelan el sistema de conducta defensiva completo (Bolles y Fanselow), las señales de seguridad ni la teoría cognitiva de la evitación.
 
+## Acciones y hábitos (`src/engine/habit.ts`, entrega 18)
+
+La respuesta operante tiene dos fuentes (Bouton, pp. 446-461). Una es la **acción dirigida a una meta**, que depende de la asociación R-C y de lo que el resultado vale ahora para la rata. La otra es el **hábito E-R**, que no consulta ese valor. La parte de hábito crece con los reforzadores obtenidos.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `HABIT_MAX` | 0.9 | parte máxima de la respuesta que puede volverse hábito | Aun muy entrenada, la rata conserva algo de sensibilidad a la devaluación. Ilustrativo. |
+| `HABIT_SCALE` | 300 reforzadores | h = 0.9·(1 − exp(−n/300)) | Con IV 30 s y sesiones de 15 min: unas 50 bolitas en 2 sesiones (h ≈ 0.14), 130 en 5 (h ≈ 0.32) y 530 en 20 (h ≈ 0.75). Así la devaluación suprime con 2 y 5 sesiones y casi no con 20, como en Holland (2004; fig. 10.23). |
+| `outcomeValue` (por fase) | 0.1 si está devaluado | la respuesta conserva (1 − h)·valor + h de su fuerza | Tras emparejar el reforzador con cloruro de litio, la rata lo rechaza (Colwill y Rescorla, 1985; fig. 10.17). |
+
+Notas:
+- La devaluación ocurre fuera de la caja, así que no es una fase de la sesión: la prueba en extinción declara el nuevo valor del reforzador.
+- En la sesión de dos palancas, cada palanca da un resultado distinto con su propio valor (`outcomeValues`) y su propio hábito. Esa sesión no tiene extinción de la fuerza de respuesta, así que en la prueba la tasa total no baja con los minutos como en la fig. 10.17B; solo cambia el reparto entre palancas.
+- No se modela el aprendizaje de incentivo (Balleine; fig. 10.19): la rata conoce el nuevo valor sin volver a probar el reforzador.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

@@ -82,7 +82,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1072,6 +1072,68 @@ const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Devalued reinforcer: after pairing with illness the rat rejects most of it (Colwill & Rescorla, 1985). */
+const DEVALUED = 0.1;
+const HOLLAND_SESSIONS = [2, 5, 20] as const;
+
+const HABIT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'devaluacion-reforzador',
+    title: 'Devaluación del reforzador (Colwill y Rescorla)',
+    summary:
+      'La rata tiene dos palancas con programas IV 60 s. La izquierda da bolitas y la derecha, agua azucarada (en el original eran una palanca y una cadena). Tras tres sesiones de entrenamiento, fuera de la caja las bolitas se emparejan con un malestar (cloruro de litio) hasta que la rata las rechaza. Al final vuelve a la caja para una prueba en extinción: ninguna palanca da nada.',
+    expected:
+      'En la prueba, la rata presiona menos la palanca cuyo resultado fue devaluado, aunque nunca la presionó después de la devaluación (fig. 10.17). Eso muestra que aprendió qué acción lleva a qué resultado (R-C) y que elige según lo que ese resultado vale ahora.',
+    source: { chapter: 10, pages: '446-448', figures: '10.17' },
+    groups: [
+      {
+        name: 'Bolitas devaluadas (palanca izquierda)',
+        protocol: choice('Devaluación del reforzador', [
+          ...[1, 2, 3].map((n) => ({
+            name: `Entrenamiento ${n}: izq. → bolitas, der. → agua azucarada`,
+            schedules: [{ ...VI60 }, { ...VI60 }] as [ScheduleDef, ScheduleDef],
+            durationS: 1800,
+          })),
+          {
+            name: 'Prueba en extinción (bolitas devaluadas)',
+            schedules: [{ type: 'EXT' }, { type: 'EXT' }],
+            durationS: 1200,
+            outcomeValues: [DEVALUED, 1],
+          },
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'sobreentrenamiento-habito',
+    title: 'Del acto al hábito: sobreentrenamiento y devaluación (Holland)',
+    summary:
+      'Seis ratas sin entrenar aprenden a presionar la palanca por bolitas (IV 30 s) durante 2, 5 o 20 sesiones de 15 min. Después, fuera de la caja, las bolitas se emparejan con malestar en la mitad de las ratas (devaluadas); en la otra mitad, bolitas y malestar van por separado. Al final, una prueba de 10 min en extinción.',
+    expected:
+      'Con 2 o 5 sesiones, las ratas devaluadas presionan mucho menos que las no devaluadas: la presión es todavía una acción dirigida a una meta. Con 20 sesiones casi no hay diferencia (fig. 10.23): la presión se volvió un hábito E-R que ya no consulta el valor de la comida.',
+    source: { chapter: 10, pages: '456-461', figures: '10.23' },
+    figure: 'test-rate',
+    groups: HOLLAND_SESSIONS.flatMap((sessions) =>
+      ([true, false] as const).map((devalued) => ({
+        name: `${sessions} sesiones · ${devalued ? 'devaluada' : 'no devaluada'}`,
+        protocol: operant(
+          `Hábito: ${sessions} sesiones, ${devalued ? 'devaluada' : 'no devaluada'}`,
+          [
+            ...Array.from({ length: sessions }, (_, i) => ({ name: `Sesión ${i + 1} (IV 30 s)`, schedule: { type: 'VI' as const, value: 30 }, durationS: 900 })),
+            {
+              name: devalued ? 'Prueba en extinción (bolitas devaluadas)' : 'Prueba en extinción (bolitas no devaluadas)',
+              schedule: { type: 'EXT' as const },
+              durationS: 600,
+              ...(devalued ? { outcomeValue: DEVALUED } : {}),
+            },
+          ],
+          { initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel },
+        ),
+      })),
+    ),
+  },
+];
+
 /** A protocol learned with Wagner's SOP model in real time. */
 function sop(p: PavlovianProtocol): PavlovianProtocol {
   return { ...p, timing: { model: 'sop' } };
@@ -1482,6 +1544,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...TIMING_TEMPLATES,
   ...PUNISHMENT_TEMPLATES,
   ...AVOIDANCE_TEMPLATES,
+  ...HABIT_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {
