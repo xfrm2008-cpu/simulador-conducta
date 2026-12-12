@@ -8,7 +8,7 @@ import {
   Rng,
   suppressionRatio,
   TICK_MS,
-  validateProtocol,
+  validateAnyProtocol, validateProtocol,
   type PavlovianProtocol,
   type TrialRecord,
 } from '../src/engine';
@@ -23,8 +23,8 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const ratios = (log: readonly TrialRecord[]) => log.map((r) => r.suppressionRatio ?? 0.5);
 
 const cer = findTemplate('supresion-condicionada')!;
-const paired = cer.groups[0]!.protocol;
-const control = cer.groups[1]!.protocol;
+const paired = (cer.groups[0]!.protocol as PavlovianProtocol);
+const control = (cer.groups[1]!.protocol as PavlovianProtocol);
 
 describe('suppression ratio', () => {
   it('follows CS / (pre-CS + CS) (Bouton, 2016, p. 87)', () => {
@@ -83,8 +83,8 @@ describe('RatBehavior', () => {
 describe('conditioned suppression template (Bouton, 2016, pp. 86-87, fig. 3.6)', () => {
   it('is valid and has a baseline', () => {
     for (const g of cer.groups) {
-      validateProtocol(g.protocol);
-      expect(g.protocol.baseline).toBeDefined();
+      validateAnyProtocol(g.protocol);
+      expect((g.protocol as PavlovianProtocol).baseline).toBeDefined();
     }
   });
 

@@ -37,6 +37,12 @@
 - A x10 y x100 la escena muestra el estado más reciente en cada actualización; los contadores y las gráficas muestran todos los datos.
 - La caja se dibuja con Canvas 2D, con figuras simples (elipses y rectángulos) y sin imágenes, para que la carga siga siendo liviana y el dibujo barato en gráficos integrados.
 
+## 6b. Dos tipos de sesión
+
+- `PavlovianSession` (por ensayos) y `OperantSession` (operante libre, por fases con un programa de reforzamiento) comparten el paso fijo, la semilla y la forma de la instantánea que necesita la caja (`activeCues`, `usOn`, `rat`).
+- Las plantillas aceptan cualquiera de los dos protocolos (`AnyProtocol`; los operantes llevan `kind: 'operant'`). El worker crea la sesión adecuada y envía, además de los ensayos, las presiones, los reforzadores y los registros por minuto nuevos, para que la interfaz dibuje el registro acumulativo sin recibir todo el historial en cada mensaje.
+- El registro acumulativo muestra por defecto una tira de 5 minutos que avanza como el papel de un registrador (así se ven las pausas y el festón) y la sesión completa al terminar; el estudiante puede cambiarlo.
+
 ## 7. Estilo y recorrido por el libro
 
 - Estilo simple, cálido e inspirado en la naturaleza, pensado para estudiantes: fondo color papel, verdes de hoja, tonos tierra y madera, esquinas redondeadas. La caja de la rata es de madera clara con viruta bajo la rejilla, en lugar de acero y gris de laboratorio.

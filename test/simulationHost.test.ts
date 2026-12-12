@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTemplate } from '../src/engine';
+import { findTemplate, type PavlovianProtocol } from '../src/engine';
 import type { FromWorker } from '../src/worker/messages';
 import { SimulationHost, groupSeed } from '../src/worker/simulationHost';
 
@@ -41,7 +41,7 @@ describe('SimulationHost (worker core)', () => {
     const messages: FromWorker[] = [];
     const host = new SimulationHost((m) => messages.push(m));
     const bad = structuredClone(runs[0]!);
-    bad.protocol.phases[0]!.trials[0]!.cues = ['Z'];
+    (bad.protocol as PavlovianProtocol).phases[0]!.trials[0]!.cues = ['Z'];
     host.handle({ type: 'load', runs: [bad], seed: 1 });
     expect(messages[0]?.type).toBe('error');
   });

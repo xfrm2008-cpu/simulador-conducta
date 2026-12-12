@@ -57,6 +57,40 @@ razón de supresión = EC / (pre-EC + EC)        esperada: (1 − f) / (2 − f)
 - Cada ensayo con EC registra además el porcentaje del EC que la rata pasó congelada, una medida alternativa útil en las plantillas sin línea base.
 - La conducta usa un generador aleatorio propio (semilla derivada de la de la sesión). Así, añadir la línea base no cambia el orden de los ensayos ni los valores de V; hay una prueba que lo verifica.
 
+## Conducta operante y programas de reforzamiento (`src/engine/operantSession.ts`)
+
+Modelo descriptivo de la presión de palanca en operante libre. No es un modelo cuantitativo ajustado a datos: combina principios reconocidos para que los registros acumulativos típicos (Bouton, 2016, fig. 7.8) y la curva de extinción (fig. 2.14) salgan de la simulación.
+
+```
+tasa = tasa de la clase de programa · S · (1 + frustración) · factor temporal
+S (fuerza de la respuesta):  reforzada  → S += aR · (1 − S)              ley del efecto
+                             sin reforzar y con el reforzador "atrasado" → S −= aN · (S − S0)
+frustración = ganancia · S · min(1, max(0, (t − 1.5·IRI) / IRI))       t = tiempo desde el último reforzador
+```
+
+| Parámetro | Significado | Por defecto | Fuente y justificación |
+|---|---|---|---|
+| `initialStrength` | Fuerza de la respuesta al empezar | 1 (rata entrenada) | Las plantillas de programas parten de ratas ya entrenadas, como los registros de la fig. 7.8. En la plantilla de ley del efecto se usa el nivel operante. |
+| `operantLevel` (S0) | Fuerza de una respuesta no entrenada o extinguida | 0.03 | Da una o dos presiones por minuto: el "nivel operante" previo al reforzamiento. |
+| `ratioRatePerMin` | Tasa de carrera en programas de razón con S = 1 | 80 | Bouton (p. 259; Catania et al., 1977): las tasas en programas de razón son mayores que en los de intervalo. Valor ilustrativo. |
+| `intervalRatePerMin` | Tasa en programas de intervalo y RFC con S = 1 | 40 | Del orden de la fig. 2.14A (unas 40 presiones por minuto al final de la adquisición). |
+| `reinforcedRate` (aR) | Aprendizaje por cada respuesta reforzada | 0.03 | Ley del efecto (pp. 51-52). Con RFC, la rata ingenua alcanza su tasa estable en pocos minutos. |
+| `extinctionRate` (aN) | Debilitamiento por cada respuesta no reforzada cuando el reforzador ya está atrasado | 0.004 | Con 40 presiones por minuto, la tasa cae a menos de un tercio en unos 40 minutos de extinción (fig. 2.14A muestra la caída a lo largo de sesiones). |
+| Criterio de "atrasado" | El reforzador cuenta como omitido tras 3 veces el intervalo esperado (IRI) | 3 × IRI | En un IV, un intervalo supera 3 veces su media solo el 5 % de las veces, así que el entrenamiento casi no extingue; en extinción real el atraso se detecta pronto. |
+| IRI esperado | Intervalo entre reforzadores que la rata espera | Se aprende: media móvil (peso 0.2) de los intervalos observados | Al empezar se usa el intervalo nominal del primer programa. |
+| `frustrationGain` | Aumento máximo de la tasa cuando falta el reforzador esperado | 0.6 (+60 %) | Frustración de Amsel (Bouton, pp. 380-382): la omisión de una recompensa esperada activa la conducta. Produce el estallido inicial de la extinción, que se apaga a medida que baja S. |
+| `pausePerResponseS` | Pausa posrefuerzo en RF por cada respuesta exigida | 0.25 s | Bouton (p. 258): las pausas aparecen y crecen a medida que el programa se hace más exigente. Variabilidad lognormal (σ = 0.4). En RV la pausa es breve (exponencial de 1 s de media). |
+| `timingCv` | Variabilidad de la estimación del intervalo en IF | 0.2 | Temporización escalar (cap. 8, pp. 336-340): el error es proporcional al intervalo. |
+| Festón en IF | Factor temporal = min(1.5, 1.5 · (t / T̂)²) | — | Bouton (p. 259): pocas respuestas tras el reforzador y aceleración al acercarse el final del intervalo. |
+| `eatDurationS` | Tiempo comiendo cada bolita | 3 s | Valor ilustrativo; limita la tasa máxima en RFC. |
+
+### Notas
+
+- En IV, el programa de reforzamiento usa intervalos exponenciales. En IF y RF el temporizador o el contador empiezan cuando la rata termina de comer (en IF, desde la entrega del reforzador).
+- La extinción mantiene la clase de tasa (razón o intervalo) del último programa reforzado.
+- Cada minuto se registra el número de presiones, de reforzadores y la fuerza S; son los datos de la gráfica de tasa y los que se exportarán a CSV.
+- Limitaciones: el modelo no produce todavía el efecto del reforzamiento parcial en la extinción (PREE) con su tamaño real, la recuperación espontánea ni la renovación; están previstos en las entregas de extinción y motivación.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

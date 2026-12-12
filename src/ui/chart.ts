@@ -163,3 +163,162 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
     ctx.fill();
   });
 }
+
+function setupCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; w: number; h: number } | null {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = '11px system-ui, sans-serif';
+  return { ctx, w, h };
+}
+
+/**
+ * Cumulative record (Bouton, 2016, fig. 7.7-7.8): each press steps the pen up,
+ * time runs to the right, and each reinforcer leaves a short downward tick.
+ * Like a real cumulative recorder, the pen resets to the bottom when it
+ * reaches the top of the paper (`resetAt` responses).
+ */
+export function drawCumulativeRecord(
+  canvas: HTMLCanvasElement,
+  pressTicks: readonly number[],
+  reinforcerTicks: readonly number[],
+  view: { fromTick: number; toTick: number },
+  phaseStartTicks: readonly number[],
+  ticksPerMinute: number,
+  color: string,
+  resetAt = 500,
+): void {
+  const { fromTick, toTick } = view;
+  const span = Math.max(1, toTick - fromTick);
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
+  const plotW = w - PAD.left - PAD.right;
+  const plotH = h - PAD.top - PAD.bottom;
+  const x = (tick: number) => PAD.left + (plotW * (tick - fromTick)) / span;
+  const y = (n: number) => PAD.top + plotH * (1 - n / resetAt);
+
+  // Paper with a faint grid every 100 responses and every 5 minutes.
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(PAD.left, PAD.top, plotW, plotH);
+  ctx.strokeStyle = '#ece4d4';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#6f6656';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let n = 0; n <= resetAt; n += 100) {
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y(n));
+    ctx.lineTo(w - PAD.right, y(n));
+    ctx.stroke();
+    ctx.fillText(String(n), PAD.left - 4, y(n));
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const fromMin = fromTick / ticksPerMinute;
+  const spanMin = span / ticksPerMinute;
+  const stepMin = spanMin > 40 ? 10 : spanMin > 12 ? 5 : 1;
+  for (let m = Math.ceil(fromMin / stepMin - 1e-9) * stepMin; m <= fromMin + spanMin + 1e-9; m += stepMin) {
+    const xx = x(m * ticksPerMinute);
+    ctx.beginPath();
+    ctx.moveTo(xx, PAD.top);
+    ctx.lineTo(xx, PAD.top + plotH);
+    ctx.stroke();
+    ctx.fillText(String(m), xx, PAD.top + plotH + 3);
+  }
+  ctx.fillText('Minutos', PAD.left + plotW / 2, h - 14);
+
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = '#b8ab94';
+  for (const t of phaseStartTicks) {
+    if (t <= fromTick || t >= toTick) continue;
+    ctx.beginPath();
+    ctx.moveTo(x(t), PAD.top);
+    ctx.lineTo(x(t), PAD.top + plotH);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Pen trace.
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x(fromTick), y(0));
+  let count = 0;
+  let r = 0;
+  const marks: [number, number][] = [];
+  let lastTick = fromTick;
+  for (const t of pressTicks) {
+    if (t <= fromTick) continue;
+    lastTick = t;
+    while (r < reinforcerTicks.length && (reinforcerTicks[r] as number) <= t) r++;
+    ctx.lineTo(x(t), y(count));
+    count++;
+    if (count > resetAt) {
+      count = 1;
+      ctx.lineTo(x(t), y(0));
+    }
+    ctx.lineTo(x(t), y(count));
+    if (r > 0 && reinforcerTicks[r - 1] === t) marks.push([x(t), y(count)]);
+  }
+  ctx.lineTo(x(lastTick), y(count));
+  ctx.stroke();
+  // Reinforcer ticks: short diagonal deflections, as in fig. 7.8.
+  ctx.strokeStyle = '#8a5a35';
+  ctx.lineWidth = 1.2;
+  for (const [mx, my] of marks) {
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.lineTo(mx + 4, my + 5);
+    ctx.stroke();
+  }
+}
+
+/** Presses per minute as bars, with phase boundaries (e.g. fig. 2.14). */
+export function drawRateChart(
+  canvas: HTMLCanvasElement,
+  minutes: readonly { presses: number; phaseIndex: number }[],
+  totalMinutes: number,
+  colors: readonly string[],
+): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
+  const plotW = w - PAD.left - PAD.right;
+  const plotH = h - PAD.top - PAD.bottom;
+  let yMax = 20;
+  for (const m of minutes) if (m.presses > yMax) yMax = m.presses;
+  yMax = Math.ceil(yMax / 20) * 20;
+  const n = Math.max(1, Math.ceil(totalMinutes));
+  const bw = plotW / n;
+  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+
+  ctx.strokeStyle = '#ece4d4';
+  ctx.fillStyle = '#6f6656';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  const step = yMax / 4;
+  for (let v = 0; v <= yMax + 1e-9; v += step) {
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y(v));
+    ctx.lineTo(w - PAD.right, y(v));
+    ctx.stroke();
+    ctx.fillText(String(Math.round(v)), PAD.left - 4, y(v));
+  }
+  minutes.forEach((m, i) => {
+    ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
+    ctx.fillRect(PAD.left + i * bw + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
+  });
+  ctx.fillStyle = '#6f6656';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 14);
+}

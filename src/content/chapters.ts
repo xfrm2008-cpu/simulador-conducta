@@ -68,8 +68,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Ley del efecto y reforzamiento',
         pages: '51-52',
-        status: 'planned',
+        status: 'available',
         figures: '2.6',
+        templates: ['ley-del-efecto'],
       },
       {
         title: 'Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca)',
@@ -82,7 +83,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '64-66',
         status: 'available',
         figures: '2.14',
-        templates: ['adquisicion-extincion'],
+        templates: ['adquisicion-extincion', 'extincion-operante'],
       },
       {
         title: 'Demora del reforzador y del castigo',
@@ -435,14 +436,16 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Registro acumulativo',
         pages: '257-258',
-        status: 'planned',
+        status: 'available',
         figures: '7.7',
+        templates: ['programas-reforzamiento'],
       },
       {
         title: 'Programas RF, RV, IF, IV y sus registros típicos (pausa posrefuerzo, festón)',
         pages: '257-260',
-        status: 'planned',
+        status: 'available',
         figures: '7.8',
+        templates: ['programas-reforzamiento'],
       },
       {
         title: 'Ley de igualación con programas concurrentes IV IV',

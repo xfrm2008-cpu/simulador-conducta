@@ -7,7 +7,14 @@
  * randomness (where the rat wanders) uses Math.random because it never
  * affects the simulation results.
  */
-import type { RatActivity, SessionSnapshot, StimulusDef } from '../engine';
+import type { BehaviorSnapshot, RatActivity, StimulusDef } from '../engine';
+
+/** What the box needs to know each update; both session kinds provide it. */
+export interface BoxSnapshot {
+  activeCues: readonly string[];
+  usOn: boolean;
+  rat: BehaviorSnapshot;
+}
 
 /** Logical drawing size; the canvas is scaled to fit its CSS box. */
 const W = 400;
@@ -63,7 +70,7 @@ export class SkinnerBoxView {
     leverDown: 0,
     jump: 0,
   };
-  private snapshot?: SessionSnapshot;
+  private snapshot?: BoxSnapshot;
   private timeS = 0;
   private labels: [string, number, number][] = [];
 
@@ -74,7 +81,7 @@ export class SkinnerBoxView {
     this.ctx = canvas.getContext('2d');
   }
 
-  update(snapshot: SessionSnapshot): void {
+  update(snapshot: BoxSnapshot): void {
     this.snapshot = snapshot;
   }
 
