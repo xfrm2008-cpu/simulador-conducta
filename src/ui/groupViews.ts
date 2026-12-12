@@ -5,6 +5,12 @@
  * record and presses per minute.
  */
 import {
+  isHabituation,
+  habituationBoxStimuli,
+  habituationTrialsTable,
+  type HabituationProtocol,
+  type HabituationSnapshot,
+  type HabituationTrial,
   isPeriodic,
   periodicMinutesTable,
   PERIODIC_ACTIVITIES,
@@ -65,7 +71,7 @@ import {
   type Series,
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
-import { phaseSuppression } from './figures';
+import { blockPhasesText, habituationBlocks, phaseSuppression } from './figures';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
 export const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d', '#b08a2e'];
@@ -128,6 +134,7 @@ export function createGroupView(
   if (isDelayChoice(p)) return new DelayChoiceView(article, group.name, p);
   if (isAversive(p)) return new AversiveView(article, group.name, p);
   if (isPeriodic(p)) return new PeriodicView(article, group.name, p);
+  if (isHabituation(p)) return new HabituationView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1037,6 +1044,91 @@ class PeriodicView implements GroupView {
       1,
       (v) => `${Math.round(v * 100)} %`,
       { minPoints: this.bins, xTicks: Array.from({ length: this.bins }, (_, b) => (b % 5 === 0 ? String(b * PROFILE_BIN_S) : '')) },
+    );
+  }
+}
+
+/**
+ * Habituation panel (fig. 2.3): the box with the stimulus and the rat's
+ * startle or orienting response, the responses per block, and the three
+ * processes of the dual-process model.
+ */
+class HabituationView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly trials: HabituationTrial[] = [];
+  private snapshot?: HabituationSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly curve: HTMLCanvasElement;
+  private readonly phases = el('div', 'status');
+  private readonly processes: HTMLCanvasElement;
+  private readonly responseLabel: string;
+
+  constructor(root: HTMLElement, name: string, protocol: HabituationProtocol) {
+    const bc = boxCanvas(name);
+    this.responseLabel = protocol.stimuli.every((s) => s.response === 'orient') ? 'orientación' : 'sobresalto';
+    this.curve = chartCanvas(`Respuestas por bloque, ${name}`);
+    this.processes = chartCanvas(`Habituación a corto y largo plazo y sensibilización, ${name}`);
+    const legend = el('div', 'status');
+    legend.innerHTML = `<span style="color:${COLORS[0]}">━ Respuestas observadas</span> &nbsp; <span style="color:${COLORS[1]}">━ Probabilidad según el modelo</span>`;
+    const legend2 = el('div', 'status');
+    legend2.innerHTML = `<span style="color:${COLORS[2]}">━ Habituación a corto plazo</span> &nbsp; <span style="color:${COLORS[3]}">━ Habituación a largo plazo</span> &nbsp; <span style="color:${COLORS[4]}">━ Sensibilización</span>`;
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, `Porcentaje de ensayos con ${this.responseLabel}, por bloque de ${protocol.blockSize} (fig. 2.3)`),
+      this.curve,
+      legend,
+      this.phases,
+      el('h3', undefined, 'Los dos procesos (Groves y Thompson): estado al presentar el estímulo'),
+      this.processes,
+      legend2,
+    );
+    this.box = new SkinnerBoxView(bc, habituationBoxStimuli(protocol));
+  }
+
+  table(): DataTable {
+    return habituationTrialsTable(this.trials);
+  }
+
+  update(run: RunUpdate): void {
+    this.trials.push(...run.newHabituationTrials);
+    this.snapshot = run.snapshot as HabituationSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const hours = s.timeS / 3600;
+    const clock = hours >= 24 ? `día ${Math.floor(hours / 24) + 1}` : hours >= 1 ? `${hours.toFixed(1)} h` : `${(s.timeS / 60).toFixed(1)} min`;
+    this.status.textContent = `${s.phaseName} · presentación ${s.trial}/${s.totalTrials} · ${clock}${s.done ? ' · sesión terminada' : ''}`;
+    const responses = this.trials.filter((t) => t.responded).length;
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · respuestas ${responses} de ${this.trials.length} · probabilidad ahora ${Math.round(s.probability * 100)} %`;
+    const blocks = habituationBlocks(this.table());
+    const pct = (v: number) => `${Math.round(v * 100)} %`;
+    drawLines(
+      this.curve,
+      [
+        { label: 'Respuestas observadas', color: COLORS[0] as string, values: blocks.map((b) => b.responded) },
+        { label: 'Probabilidad según el modelo', color: COLORS[1] as string, values: blocks.map((b) => b.probability) },
+      ],
+      'Bloques',
+      1,
+      pct,
+    );
+    this.phases.textContent = blockPhasesText(blocks);
+    drawLines(
+      this.processes,
+      [
+        { label: 'Habituación a corto plazo', color: COLORS[2] as string, values: this.trials.map((t) => t.shortTerm) },
+        { label: 'Habituación a largo plazo', color: COLORS[3] as string, values: this.trials.map((t) => t.longTerm) },
+        { label: 'Sensibilización', color: COLORS[4] as string, values: this.trials.map((t) => t.arousal) },
+      ],
+      'Presentaciones',
+      1,
+      (v) => v.toFixed(1),
     );
   }
 }

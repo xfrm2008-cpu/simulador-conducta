@@ -65,6 +65,8 @@ export const ACTIVITY_LABEL: Record<RatActivity, string> = {
   drink: 'bebiendo en el bebedero',
   wheel: 'corriendo en la rueda',
   feeder: 'esperando en el comedero',
+  startle: 'sobresalto',
+  orient: 'erguida, mirando hacia la luz',
 };
 
 /** Where the rat stands for each approximation to the lever press (shaping). */
@@ -149,7 +151,7 @@ export class SkinnerBoxView {
       this.pressedSide = s.side ?? 0;
     }
     a.leverDown = Math.max(0, a.leverDown - dt);
-    a.jump = activity === 'shock' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
+    a.jump = activity === 'shock' || activity === 'startle' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
 
     if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
     else if (activity === 'eat') a.targetX = RAT_X.cup;
@@ -166,14 +168,15 @@ export class SkinnerBoxView {
       }
     }
     // Freezing and shock: the rat stays where it is.
-    const moving = activity !== 'freeze' && activity !== 'shock';
+    const moving = activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && activity !== 'orient';
     if (moving) {
       const dx = a.targetX - a.x;
       const step = Math.sign(dx) * Math.min(Math.abs(dx), 160 * dt);
       a.x += step;
       if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
     }
-    if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && Math.abs(a.targetX - a.x) <= 2) {
+    if (activity === 'orient') a.facing = -1;
+    else if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && Math.abs(a.targetX - a.x) <= 2) {
       a.facing = (activity === 'press' && this.twoLevers && s?.side === 1) || activity === 'drink' ? 1 : -1;
     }
   }
@@ -413,7 +416,7 @@ export class SkinnerBoxView {
   private drawRat(ctx: CanvasRenderingContext2D): void {
     const a = this.anim;
     const activity = this.snapshot?.rat.activity ?? 'explore';
-    const walking = Math.abs(a.targetX - a.x) > 2 && activity !== 'freeze' && activity !== 'shock';
+    const walking = Math.abs(a.targetX - a.x) > 2 && activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && activity !== 'orient';
     const bob = walking ? Math.sin(this.timeS * 18) * 1.2 : 0;
     // Freezing: crouched and still, only slow breathing.
     const breathe = activity === 'freeze' ? Math.sin(this.timeS * 4) * 0.4 : 0;
@@ -430,10 +433,10 @@ export class SkinnerBoxView {
     // Pose: rearing at the lever, head down at the cup.
     let tilt = 0;
     // Positive tilt raises the head (the rat faces left before mirroring).
-    if (activity === 'press' || activity === 'touch' || activity === 'rear') tilt = 0.8;
+    if (activity === 'press' || activity === 'touch' || activity === 'rear' || activity === 'orient') tilt = 0.8;
     else if (activity === 'sniff') tilt = 0.15;
     else if (activity === 'eat') tilt = -0.08;
-    else if (activity === 'shock') tilt = 0.3;
+    else if (activity === 'shock' || activity === 'startle') tilt = 0.3;
     // Tail stays on the floor; only the body rotates, around the hindquarters.
     ctx.strokeStyle = '#c9a7a0';
     ctx.lineWidth = 2.2;

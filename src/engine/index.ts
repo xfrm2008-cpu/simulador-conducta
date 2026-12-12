@@ -21,3 +21,4 @@ export * from './punishment';
 export * from './avoidanceSession';
 export * from './habit';
 export * from './periodicSession';
+export * from './habituationSession';

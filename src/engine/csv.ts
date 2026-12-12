@@ -10,6 +10,7 @@ import type { ChoiceMinute } from './choiceSession';
 import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
+import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
 export type Cell = string | number | boolean | null | undefined;
@@ -205,5 +206,24 @@ export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTa
     PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
     return row;
   });
+  return { columns, rows };
+}
+
+/** One row per presentation of a habituation session. */
+export function habituationTrialsTable(trials: readonly HabituationTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'ensayo_fase', 'bloque', 'estimulo', 'responde', 'probabilidad', 'habituacion_corto_plazo', 'habituacion_largo_plazo', 'sensibilizacion', 'tiempo_s'];
+  const rows = trials.map((t) => ({
+    ensayo: t.trial,
+    fase: t.phaseName,
+    ensayo_fase: t.trialInPhase,
+    bloque: t.block,
+    estimulo: t.stimulus,
+    responde: t.responded ? 1 : 0,
+    probabilidad: t.probability,
+    habituacion_corto_plazo: t.shortTerm,
+    habituacion_largo_plazo: t.longTerm,
+    sensibilizacion: t.arousal,
+    tiempo_s: t.timeS,
+  }));
   return { columns, rows };
 }

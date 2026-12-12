@@ -87,6 +87,10 @@ La devaluación del reforzador (emparejarlo con malestar en la jaula hogar) no o
 
 El segundo orden, el precondicionamiento sensorial y la revaluación del EI no se explican con la fuerza asociativa de Rescorla-Wagner sola. En vez de cambiar los cuatro modelos asociativos (RW, recuperación, atención, SOP), la sesión pavloviana guarda aparte los enlaces E-E entre estímulos y el valor actual del EI, y los combina con la fuerza del modelo para producir la respuesta (miedo y congelamiento). Así funcionan con RW, con el modelo de recuperación y con los modelos de atención. SOP no admite compuestos seriales. Si un protocolo no usa compuestos seriales ni habituación al EI, el resultado es idéntico al de antes.
 
+## 6j. Habituación como sesión propia
+
+La habituación no tiene EC ni EI ni reforzadores: solo un estímulo que se repite y una respuesta incondicionada que cambia. Por eso tiene su propio tipo de sesión (`HabituationSession`, `kind: "habituation"`), con un registro por presentación, en vez de forzar la sesión pavloviana. Los descansos entre sesiones, de una hora o de un día, se aplican de una vez, sin simular el tiempo en la jaula hogar. La figura común (`figure: 'habituation'`) compara la probabilidad de respuesta por bloque en todos los grupos. Por ahora no se edita en el laboratorio libre.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

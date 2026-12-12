@@ -315,6 +315,30 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Habituación y sensibilización (`src/engine/habituationSession.ts`, entrega 21)
+
+Un estímulo que provoca una respuesta incondicionada (un ruido que sobresalta a la rata, una luz a la que se orienta) se presenta muchas veces. El modelo sigue la teoría de los dos procesos de Groves y Thompson (1970; Bouton, pp. 49-50), con la habituación a corto y largo plazo de Davis (1970; pp. 403-404) y la explicación de Wagner por la memoria a corto plazo (pp. 147-149):
+
+P(respuesta) = R0 · (1 − corto) · (1 − largo) + ganancia · sensibilización, con R0 = respuesta base × intensidad (máximo 1).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `baseResponse` | 0.45 | P de sobresalto ante un ruido moderado en una rata sin experiencia | Fig. 2.3C: cerca de 45 % al empezar (Marlin y Miller, 1981). En la orientación a la luz se usa 0.65 (fig. 2.3B: unos 5 de 8 ensayos el primer día). |
+| `shortTermRate` | 0.3 por presentación | corto ← corto + 0.3·(1 − corto) | Habituación a corto plazo: se forma mejor con ensayos masivos (Davis, 1970). |
+| `shortTermDecayS` | 15 s | se disipa en segundos o minutos | Con estímulos cada 2 s queda alta (≈ 0.7); cada 16 s queda baja (≈ 0.15). Ilustrativo. |
+| `longTermRate` | 0.01 por presentación (0.006 en la plantilla de sobresalto, 0.06 en la de orientación) | largo ← largo + tasa·(1 − corto)·(1 − largo) | Un estímulo que sigue en la memoria a corto plazo sorprende menos y se procesa menos (Wagner; pp. 147-149): por eso los ensayos espaciados producen más habituación duradera (Davis, 1970). |
+| `longTermForgetDays` | 3 días (10 en la orientación) | la habituación a largo plazo se olvida despacio | Recuperación espontánea parcial tras el descanso (fig. 2.3C). |
+| `sensitizationRate` | 0.25 × (intensidad − 1) | solo los estímulos intensos activan | Teoría de los dos procesos: la sensibilización es un estado general de activación (p. 50). |
+| `sensitizationDecayS` | 60 s | la activación dura poco | Ilustrativo. |
+| `sensitizationGain` | 0.6 | suma la activación a la respuesta a cualquier estímulo | Explica el aumento inicial con estímulos intensos (fig. 2.5B) y la deshabituación. |
+| Intensidad | las tasas de habituación se dividen por la intensidad (si es mayor que 1) | los estímulos intensos se habitúan más despacio | Thompson y Spencer (1966); Groves y Thompson (1970). |
+| `STIMULUS_S` | 1 s | duración visible del estímulo | En los experimentos de sobresalto el ruido dura milisegundos; se alarga para que se vea en la caja. |
+
+Notas:
+- La habituación es específica del estímulo: cada estímulo tiene su propia habituación y no se generaliza a otros. La deshabituación viene de la sensibilización que produce un estímulo nuevo e intenso.
+- Los descansos entre sesiones (`restBeforeS`) no se simulan instante a instante: los procesos decaen de una vez según el tiempo que pasó.
+- Bouton ilustra la especificidad con la comida en personas (figs. 2.4-2.5). Aquí el mismo principio se muestra con el sobresalto en la rata.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |
