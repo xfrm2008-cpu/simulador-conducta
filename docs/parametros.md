@@ -315,6 +315,30 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Bebedero y aversión al sabor (`src/engine/drinkSession.ts`, entrega 31)
+
+La rata lame un bebedero; la medida son los lametones por minuto = base × máx(piso, 1 − V), donde V es la suma de las fuerzas asociativas de lo que tiene el agua (Bouton, 2016, pp. 68-73 y 208-211). El aprendizaje es Rescorla-Wagner con el modelo de recuperación del recuerdo (entrega 8), y la α efectiva de cada estímulo en cada ensayo es α × relevancia × huella.
+
+- Huella = 1 / (1 + (demora / semivida)³).
+- Relevancia = 1 si sabor con malestar o luz y clic con choque; si no, `mismatchRelevance`.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `baseLicksPerMin` | 300 | lametones por minuto sin aversión | Del orden de los registros de lametones en la rata (unos 6 por segundo mientras bebe, con pausas). Ilustrativo. |
+| `lickFloor` | 0.03 | tasa mínima (la rata siempre prueba un poco) | Ilustrativo. |
+| α del sabor y de la luz y clic | 0.9 | aprendizaje en un solo ensayo | El libro destaca que basta un emparejamiento (p. 208). |
+| `betaReinforced` / `betaNonreinforced` | 1 / 0.3 | rapidez de la adquisición y de la extinción | La extinción tarda varios días (fig. 6.1). Ilustrativo. |
+| `mismatchRelevance` | 0.1 | saliencia de un par que "no corresponde" | Garcia y Koelling (1966), fig. 2.19. |
+| `illnessHalfDelayS` | 9 h | demora a la que queda la mitad de la huella del sabor | Smith y Roll (1967), fig. 2.16C: aversión fuerte hasta 6 h, algo a 12 h, casi nada a 24 h. |
+| `shockHalfDelayS` | 10 s | lo mismo para el choque | Ilustrativo: en el condicionamiento con choques unos segundos de demora ya impiden aprender. |
+| Olvido de la extinción | 30 días | recuperación espontánea parcial a los 28 días | Rosas y Bouton (1996), fig. 6.1. Ilustrativo. |
+| Bebidas | 10 min (5 min por botella en la prueba de Garcia y Koelling) | | Ilustrativo. |
+| Demoras de las plantillas | malestar 30 min después (Garcia y Koelling), 5 min (un ensayo), 1-24 h (demoras) | | Según los procedimientos citados en el libro. |
+
+Notas:
+- En la prueba de Garcia y Koelling las dos botellas se ofrecen por separado, con 3 h entre ellas, para que una no afecte a la otra.
+- Entre ensayos pasa un día; `restDaysBefore` añade días en la jaula antes de una fase.
+
 ## Dos reforzadores: sustitutos, independientes y complementos (`src/engine/economySession.ts`, entrega 30)
 
 Economía conductual (Rachlin et al., 1976; Hursh, 1980; Bouton, 2016, pp. 274-275). Cada día la rata elige el paquete (qA, qB) que maximiza U(qA, qB) − c · (pA · qA + pB · qB) con el tiempo de la sesión, y luego trabaja por él en tiempo real.

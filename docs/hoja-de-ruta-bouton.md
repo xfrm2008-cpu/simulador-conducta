@@ -42,7 +42,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | ✅ reforzador y castigo |
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | ✅ (SOP) |
 | Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano, operante e intensidad del castigo (fig. 2.17B) |
-| Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
+| Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | ✅ entrega 31 (`garcia-koelling`) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
 | Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
 
@@ -58,7 +58,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + línea base | ✅ `supresion-condicionada` (grupo tono-choque y control tono solo, con extinción) |
 | Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
 | Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + entradas al comedero (Poisson) | ✅ |
-| Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
+| Aversión condicionada al sabor | 90 | Bebedero, malestar con demora de horas | ✅ entrega 31 (`aversion-demora`) |
 | Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | ✅ demora, huella y hacia atrás (SOP) · 🟡 simultáneo |
 | Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | RW con la regla de la razón C/T (Gibbon y Balsam) | ✅ (SOP no da un efecto de espaciamiento fiable; ver parametros.md) |
 | Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall, Mackintosh) | ✅ |
@@ -112,7 +112,7 @@ Mayormente aversión al sabor, abejas y humanos. Interesa sobre todo para mostra
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Aprendizaje de un ensayo y con demoras largas (aversión al sabor) | 208-211, fig. 6.1-6.2 | — | ⛔ (requiere bebedero y malestar) |
+| Aprendizaje de un ensayo y con demoras largas (aversión al sabor) | 208-211, fig. 6.1-6.2 | Bebedero, recuperación del recuerdo | ✅ entrega 31 (`aversion-un-ensayo`, `aversion-demora`) |
 | Seguridad aprendida, potenciación por sabor | 211-220, fig. 6.3-6.5 | — | ⛔ |
 | Validez relativa en conejos, humanos y abejas | 222-223, fig. 6.6 | RW | 🟡 (la versión con ratas del cap. 3 basta) |
 | Bloqueo hacia atrás | 233-235, fig. 6.12-6.13 | RW modificado (Van Hamme y Wasserman) | ⛔ por ahora |
@@ -213,8 +213,9 @@ Cada entrega es un PR pequeño con pruebas del motor.
 26c. ✅ **Entrega 27**: **sistemas de conducta** (cap. 5, pp. 193-197). Un EC de comida reparte la respuesta entre la búsqueda focal (entradas al comedero), cuando la comida está cerca, y la búsqueda general (recorrer la caja), cuando todavía falta. Plantilla: EC de 10 s frente a EC de 2 min y un control no emparejado, versión con ratas de Akins et al. (1994), fig. 5.19.
 26d. ✅ **Entrega 28**: **estimación temporal** (cap. 8, pp. 336-340), con la teoría de la expectativa escalar. Plantillas: procedimiento de pico con 20 y 40 s y la superposición en tiempo relativo (Roberts, fig. 8.28), y bisección temporal con 2/8 s y 4/16 s (Church y Deluty, 1977).
 26e. ✅ **Entrega 29**: **aprendizaje de incentivo y transferencia pavloviano-instrumental** (caps. 9 y 10). El hambre motiva solo a través del valor que la rata aprendió para las bolitas en ese estado (Balleine, 1992, fig. 9.4A y B); la devaluación con ondansetrón (fig. 10.19); y la PIT específica y general con tres estímulos y dos palancas, con y sin hambre (Corbit, Janak y Balleine, 2007, fig. 9.16).
-26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); inhibición de la demora (fig. 8.29A).
+26b. **Otros pendientes**: inhibición de la demora (fig. 8.29A).
 26f. ✅ **Entrega 30**: **sustitutos, independientes y complementos** (cap. 7, pp. 274-275). Economía cerrada con dos palancas y dos reforzadores; el precio de A sube y se observa qué pasa con B (fig. 7.16).
+26g. ✅ **Entrega 31**: **bebedero y aversión al sabor** (caps. 2 y 6). Nuevo tipo de sesión en que la rata lame un bebedero; el agua puede tener sabor o encender una luz y un clic, y después llega malestar (con horas de demora) o un choque. Plantillas: preparación de Garcia y Koelling (fig. 2.19), aversión en un ensayo con extinción y recuperación espontánea (fig. 6.1) y demoras de 1 a 24 h (fig. 2.16C).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

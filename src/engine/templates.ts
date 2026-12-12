@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkProtocol } from './drinkSession';
 import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation, type EconomyProtocol } from './economySession';
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
@@ -54,7 +55,8 @@ export type AnyProtocol =
   | HabituationProtocol
   | TimingProtocol
   | PitProtocol
-  | EconomyProtocol;
+  | EconomyProtocol
+  | DrinkProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -96,8 +98,12 @@ export function isEconomy(p: AnyProtocol): p is EconomyProtocol {
   return (p as EconomyProtocol).kind === 'economy';
 }
 
+export function isDrink(p: AnyProtocol): p is DrinkProtocol {
+  return (p as DrinkProtocol).kind === 'drink';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -111,6 +117,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isTiming(p)) validateTimingProtocol(p);
   else if (isPit(p)) validatePitProtocol(p);
   else if (isEconomy(p)) validateEconomyProtocol(p);
+  else if (isDrink(p)) validateDrinkProtocol(p);
   else validateProtocol(p);
 }
 
@@ -130,7 +137,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2139,6 +2146,86 @@ const ECONOMY_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const SACCHARIN: DrinkCueDef = { id: 'S', label: 'Sabor (sacarina)', kind: 'taste', alpha: 0.9 };
+const BRIGHT_NOISY: DrinkCueDef = { id: 'AV', label: 'Luz y clic al lamer', kind: 'audiovisual', alpha: 0.9 };
+
+const drinkProtocol = (name: string, cues: DrinkCueDef[], phases: DrinkPhaseDef[], extinction?: 'retrieval'): DrinkProtocol => ({
+  version: 1,
+  kind: 'drink',
+  name,
+  cues,
+  params: DEFAULT_DRINK_PARAMS,
+  ...(extinction ? { extinction } : {}),
+  phases,
+});
+
+const HOUR_S = 3600;
+
+const DRINK_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'garcia-koelling',
+    title: 'Preparación: sabor o luz y sonido, malestar o choque (Garcia y Koelling, 1966)',
+    summary:
+      'La rata bebe de un bebedero agua con sabor a sacarina que además es "luminosa y ruidosa": cada lametón enciende una luz y produce un clic. En un grupo, después de beber recibe una inyección que le produce malestar; en el otro, recibe un choque en las patas mientras bebe. Tras tres días de condicionamiento se prueban por separado el agua con sabor (sin luz ni clic) y el agua luminosa y ruidosa (sin sabor). Menos lametones por minuto indican más aversión.',
+    expected:
+      'Las ratas que sintieron malestar rechazan el agua con sabor pero beben casi normal el agua luminosa y ruidosa. Las que recibieron choques hacen lo contrario: evitan el agua luminosa y ruidosa, no la del sabor (fig. 2.19). La evolución "preparó" a la rata para asociar sabores con malestar, y luces y sonidos con dolor. En el modelo, la saliencia de cada estímulo depende de la consecuencia con la que se empareja.',
+    source: { chapter: 2, pages: '70-73', figures: '2.19' },
+    figure: 'drink-bars',
+    groups: (
+      [
+        ['Malestar', 'illness', 30 * 60],
+        ['Choque', 'shock', 0],
+      ] as const
+    ).map(([name, outcome, delayS]) => ({
+      name,
+      protocol: drinkProtocol(`Garcia y Koelling: ${name.toLowerCase()}`, [SACCHARIN, BRIGHT_NOISY], [
+        { name: `Condicionamiento: agua con sabor, luz y clic → ${name.toLowerCase()}`, trials: 3, drinks: [{ cues: ['S', 'AV'], durationS: 600 }], outcome, delayS },
+        { name: 'Prueba: sabor solo y luz y clic solos', trials: 1, drinks: [{ cues: ['S'], durationS: 300 }, { cues: ['AV'], durationS: 300 }], gapS: 3 * HOUR_S },
+      ]),
+    })),
+  },
+  {
+    id: 'aversion-un-ensayo',
+    title: 'Aversión al sabor en un solo ensayo, extinción y recuperación espontánea (Rosas y Bouton, 1996)',
+    summary:
+      'Las ratas beben por primera vez agua con sacarina y enseguida reciben una inyección de cloruro de litio, que les produce malestar. Después, durante tres días, vuelven a recibir la sacarina sin malestar (extinción). Un grupo se prueba al día siguiente y el otro 28 días después.',
+    expected:
+      'Un solo emparejamiento basta: al día siguiente casi no beben sacarina. Con la extinción vuelven a beber poco a poco. A los 28 días la aversión se recupera en parte (recuperación espontánea), comparada con el grupo probado al día siguiente (fig. 6.1). La aversión al sabor se aprende rápido, pero se extingue y se recupera como cualquier otro condicionamiento.',
+    source: { chapter: 6, pages: '208-209', figures: '6.1' },
+    figure: 'drink-lines',
+    groups: ([0, 27] as const).map((rest) => ({
+      name: rest === 0 ? 'Prueba 1 día después' : 'Prueba 28 días después',
+      protocol: drinkProtocol(
+        `Aversión en un ensayo: prueba a ${rest + 1} días`,
+        [SACCHARIN],
+        [
+          { name: 'Condicionamiento: sacarina → malestar', trials: 1, drinks: [{ cues: ['S'], durationS: 600 }], outcome: 'illness', delayS: 5 * 60 },
+          { name: 'Extinción: sacarina sola', trials: 3, drinks: [{ cues: ['S'], durationS: 600 }] },
+          { name: 'Prueba', trials: 3, drinks: [{ cues: ['S'], durationS: 600 }], restDaysBefore: rest },
+        ],
+        'retrieval',
+      ),
+    })),
+  },
+  {
+    id: 'aversion-demora',
+    title: 'Aversión al sabor con demoras de horas (Smith y Roll, 1967)',
+    summary:
+      'Las ratas beben agua con sacarina y, según el grupo, reciben radiación que las enferma entre 1 y 24 horas después. El grupo control bebe sacarina sin enfermar. Al día siguiente se mide cuánto beben de la sacarina.',
+    expected:
+      'La aversión es casi completa aunque el malestar llegue 3 o 6 horas después del sabor; todavía hay algo de aversión con 12 horas y casi nada con 24 (fig. 2.16C). En otros condicionamientos, unos segundos de demora ya impiden aprender: el intervalo que permite aprender depende de lo que se aprende.',
+    source: { chapter: 2, pages: '68-69 (también cap. 6, pp. 209-211)', figures: '2.16C' },
+    figure: 'drink-bars',
+    groups: ([null, 1, 3, 6, 12, 24] as const).map((hours) => ({
+      name: hours === null ? 'Control (sin malestar)' : `Malestar ${hours} h después`,
+      protocol: drinkProtocol(`Demora de ${hours ?? 'sin'} h`, [SACCHARIN], [
+        { name: hours === null ? 'Sacarina sin malestar' : `Sacarina → malestar ${hours} h después`, trials: 1, drinks: [{ cues: ['S'], durationS: 600 }], ...(hours === null ? {} : { outcome: 'illness' as const, delayS: hours * HOUR_S }) },
+        { name: 'Prueba', trials: 1, drinks: [{ cues: ['S'], durationS: 600 }] },
+      ]),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -2489,6 +2576,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
       ),
     })),
   },
+  ...DRINK_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,

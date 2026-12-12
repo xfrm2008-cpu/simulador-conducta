@@ -13,6 +13,7 @@ import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
 import type { TimingTrial } from './timingSession';
 import type { PitTrial } from './pitSession';
 import type { EconomyDay } from './economySession';
+import type { DrinkRecord } from './drinkSession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -216,6 +217,23 @@ export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTa
     PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
     return row;
   });
+  return { columns, rows };
+}
+
+/** One row per drink: what was in the water and how much the rat licked. */
+export function drinkRecordsTable(records: readonly DrinkRecord[], label: (id: string) => string = (id) => id): DataTable {
+  const columns = ['bebida', 'fase', 'ensayo_en_fase', 'agua', 'lametones', 'lametones_por_min', 'aversion_V', 'consecuencia', 'reloj_h'];
+  const rows = records.map((r) => ({
+    bebida: r.trial,
+    fase: r.phaseName,
+    ensayo_en_fase: r.trialInPhase,
+    agua: r.cues.length ? r.cues.map(label).join(' + ') : 'agua sola',
+    lametones: r.licks,
+    lametones_por_min: r.licksPerMin,
+    aversion_V: r.aversion,
+    consecuencia: r.outcome === 'illness' ? 'malestar' : r.outcome === 'shock' ? 'choque' : '',
+    reloj_h: r.clockS / 3600,
+  }));
   return { columns, rows };
 }
 
