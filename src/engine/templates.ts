@@ -69,7 +69,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein';
+  figure?: 'herrnstein' | 'demand';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -838,6 +838,34 @@ const SELF_CONTROL_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Prices (fixed ratios) of the demand curve, one daily session each. */
+export const DEMAND_PRICES = [1, 3, 10, 30, 100, 300] as const;
+
+const DEMAND_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'curva-demanda',
+    title: 'Curvas de demanda: necesidades y lujos',
+    summary:
+      'Economía cerrada: la rata obtiene en la caja todo lo que consume en el día. Cada sesión de 60 min es un día con un "precio" distinto: el número de presiones que cuesta cada bolita (RF 1, 3, 10, 30, 100 y 300). La primera rata trabaja por comida y tiene hambre: es una necesidad. La segunda trabaja por agua azucarada sin tener hambre: es un lujo, como la estimulación cerebral en el estudio de Hursh y Natelson (1981). Ambas se sacian con unas 60 bolitas.',
+    expected:
+      'El consumo baja a medida que sube el precio (fig. 7.15). La demanda de comida es inelástica: la rata sigue comiendo casi lo mismo aunque el precio se multiplique por 30, y solo cae cuando ya no le alcanza el tiempo. La demanda del lujo es elástica: cae en cuanto el precio sube un poco.',
+    source: { chapter: 7, pages: '272-274', figures: '7.15' },
+    figure: 'demand',
+    groups: (
+      [
+        ['Comida con hambre (necesidad)', 1],
+        ['Agua azucarada sin hambre (lujo)', 0.3],
+      ] as const
+    ).map(([name, drive]) => ({
+      name,
+      protocol: operant(
+        `Curva de demanda: ${name}`,
+        DEMAND_PRICES.map((value) => ({ name: `Precio RF ${value}`, schedule: { type: 'FR', value }, durationS: 3600, drive, satiation: 60 })),
+      ),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1194,6 +1222,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,
   ...SELF_CONTROL_TEMPLATES,
+  ...DEMAND_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

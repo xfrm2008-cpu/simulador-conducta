@@ -410,6 +410,7 @@ export function drawLines(
   xLabel: string,
   yMaxMin = 1,
   yFormat: (v: number) => string = (v) => String(Math.round(v)),
+  opts: { minPoints?: number; xTicks?: string[] } = {},
 ): void {
   const c = setupCanvas(canvas);
   if (!c) return;
@@ -417,7 +418,7 @@ export function drawLines(
   const plotW = w - PAD.left - PAD.right;
   const plotH = h - PAD.top - PAD.bottom;
   let yMax = yMaxMin;
-  let n = 10;
+  let n = opts.minPoints ?? 10;
   for (const s of series) {
     n = Math.max(n, s.values.length);
     for (const v of s.values) if (v !== null && v > yMax) yMax = v;
@@ -439,6 +440,7 @@ export function drawLines(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillText(xLabel, PAD.left + plotW / 2, h - 14);
+  opts.xTicks?.forEach((label, i) => ctx.fillText(label, x(i), h - PAD.bottom + 2));
   for (const s of series) {
     ctx.strokeStyle = s.color;
     ctx.fillStyle = s.color;

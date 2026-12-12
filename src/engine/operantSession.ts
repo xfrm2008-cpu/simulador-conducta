@@ -66,6 +66,12 @@ export interface OperantPhaseDef {
   drive?: number;
   /** Pellets per reinforcer. Default 1. */
   magnitude?: number;
+  /**
+   * Closed economy: pellets that sate the rat within the phase (one daily
+   * session). Hunger falls as it eats: drive × (1 − pellets eaten / satiation).
+   * Default: none (open economy, hunger stays constant).
+   */
+  satiation?: number;
   /** Delay between the reinforced response and the pellet (s). Default 0. */
   delayS?: number;
   /**
@@ -167,6 +173,8 @@ export function herrnsteinFactor(reinforcersPerMin: number, re: number): number 
 const CRF_EXTINCTION_BOOST = 3;
 /** Hunger levels are kept away from 0 so that a sated rat still presses now and then. */
 const MIN_DRIVE = 0.1;
+/** A sated rat (closed economy) still presses very rarely. */
+const MIN_SATED = 0.005;
 
 /** Incentive factor of an expected reinforcer size I: 1 for one pellet, saturating for big ones. */
 export const incentiveFactor = (i: number) => (2 * i) / (i + 1);
@@ -217,6 +225,7 @@ export function validateOperantProtocol(p: OperantProtocol): void {
   for (const ph of p.phases) {
     if (!(ph.durationS > 0)) fail(`la duración de "${ph.name}" debe ser mayor que 0`);
     if (!((ph.drive ?? 1) >= 0 && (ph.drive ?? 1) <= 2)) fail(`el hambre en "${ph.name}" debe estar entre 0 y 2`);
+    if (!((ph.satiation ?? 1) > 0)) fail(`la saciedad en "${ph.name}" debe ser mayor que 0 bolitas`);
     if (!((ph.magnitude ?? 1) > 0)) fail(`la magnitud del reforzador en "${ph.name}" debe ser mayor que 0`);
     if (!((ph.delayS ?? 0) >= 0)) fail(`la demora del reforzador en "${ph.name}" no puede ser negativa`);
     const check = (sch: ScheduleDef, nested: boolean): void => {
@@ -336,6 +345,8 @@ export class OperantSession implements Steppable {
   private readonly cv: number[] = [];
   /** Stimulus (null = none) → index of its stimulus condition. */
   private readonly slotOf = new Map<string | null, number>();
+  /** Pellets eaten in the current phase (closed economy). */
+  private phasePellets = 0;
   /** Whether a pellet arrived in the current visit to a multiple-schedule component. */
   private foodThisVisit = false;
   /** Chained schedules: presses and ticks in each link during the current minute. */
@@ -496,8 +507,7 @@ export class OperantSession implements Steppable {
     if (this.tick < this.eatUntil || this.tick < this.pauseUntil) return 0;
     const schedule = this.currentSchedule();
     const base = this.rateClass === 'ratio' ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
-    const phase = this.protocol.phases[this.phaseIdx] as OperantPhaseDef;
-    const drive = Math.max(MIN_DRIVE, phase.drive ?? 1);
+    const drive = this.effectiveDrive();
     const contrast = 1 - this.p.contrastGain * this.disappointment;
     let rate = base * this.strength * drive * incentiveFactor(this.incentive) * contrast * (1 + this.frustration());
     if (this.rateClass === 'interval') rate *= herrnsteinFactor(60 / this.expectedIriS, this.p.extraneousReinforcersPerMin);
@@ -511,7 +521,7 @@ export class OperantSession implements Steppable {
       rate *= Math.min(FI_TERMINAL_BOOST, FI_TERMINAL_BOOST * (t / this.timedIntervalS) ** 2);
     }
     // Never below the operant level, so a naive rat still presses now and then.
-    return Math.max(rate, base * this.p.operantLevel);
+    return Math.max(rate, base * this.p.operantLevel * this.satedFactor());
   }
 
   private activity(): RatActivity {
@@ -545,8 +555,7 @@ export class OperantSession implements Steppable {
       // more slowly when nonreinforcement was common in training (PREE) and
       // when the rat is hungry (fig. 9.1).
       const novelty = 1 + CRF_EXTINCTION_BOOST * this.reinforcedFraction;
-      const drive = Math.max(MIN_DRIVE, (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).drive ?? 1);
-      const rate = Math.min(1, (this.p.extinctionRate * novelty) / drive);
+      const rate = Math.min(1, (this.p.extinctionRate * novelty) / this.effectiveDrive());
       this.adjustStrength(-rate * (this.strength - this.p.operantLevel));
     }
   }
@@ -607,6 +616,7 @@ export class OperantSession implements Steppable {
     this.dry[this.slot] = 0;
     this.reinforcerTicks.push(t);
     this.foodThisVisit = true;
+    this.phasePellets += magnitude;
     this.minuteReinforcers++;
     // Law of effect, scaled by the size of the reinforcer and discounted by its
     // delay, unless a click bridged the delay (a conditioned reinforcer at once).
@@ -631,6 +641,18 @@ export class OperantSession implements Steppable {
 
   private inChain(): boolean {
     return (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule.type === 'CHAIN';
+  }
+
+  /** Hunger now: the phase's drive, reduced by what the rat has eaten in a closed economy. */
+  private effectiveDrive(): number {
+    const phase = this.protocol.phases[this.phaseIdx] as OperantPhaseDef;
+    return Math.max(MIN_DRIVE, phase.drive ?? 1) * this.satedFactor();
+  }
+
+  /** 1 while hungry; falls to almost 0 as the rat eats its fill in a closed economy. */
+  private satedFactor(): number {
+    const phase = this.protocol.phases[this.phaseIdx] as OperantPhaseDef;
+    return phase.satiation ? Math.max(MIN_SATED, 1 - this.phasePellets / phase.satiation) : 1;
   }
 
   /** True unless the rat is in an early link of a chained schedule. */
@@ -671,8 +693,9 @@ export class OperantSession implements Steppable {
       case 'FR':
         this.requirement = value;
         // Pause grows with the ratio; lognormal-ish variability between reinforcers.
+        // ...and with how little the rat wants the next pellet (sated or a luxury).
         this.pauseUntil =
-          fromTick + secondsToTicks(this.p.pausePerResponseS * value * Math.exp(0.4 * this.gaussian()));
+          fromTick + secondsToTicks((this.p.pausePerResponseS * value * Math.exp(0.4 * this.gaussian())) / this.effectiveDrive());
         break;
       case 'VR':
         this.requirement = this.rng.int(1, 2 * value - 1);
@@ -701,6 +724,7 @@ export class OperantSession implements Steppable {
     this.comp = 0;
     this.compEndTick = phase.schedule.type === 'MULT' ? this.tick + secondsToTicks(phase.schedule.componentS ?? 60) : Infinity;
     this.foodThisVisit = false;
+    this.phasePellets = 0;
     const links = phase.schedule.type === 'CHAIN' ? (phase.schedule.components ?? []).length : 0;
     this.linkPresses = new Array<number>(links).fill(0);
     this.linkTicks = new Array<number>(links).fill(0);

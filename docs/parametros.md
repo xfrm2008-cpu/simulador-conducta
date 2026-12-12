@@ -189,6 +189,13 @@ Ensayos discretos: intervalo entre ensayos de 20 s, salen las palancas, la rata 
 | `sensitivity` (s) | 4 | P(grande) = V_g^s/(V_p^s + V_g^s) | regla de igualación afinada: con s = 1 las preferencias quedarían cerca del 50 %. Con 4, la rata pasa de casi nunca elegir la grande a elegirla en unos dos tercios de los ensayos, el rango de la fig. 7.14. |
 | `valueLearningRate` | 0.3 | Q ← Q + 0.3·(V − Q); la primera recompensa de cada bloque fija Q directamente | la rata aprende el valor de cada palanca por experiencia, no por cálculo |
 
+## Economía cerrada y curvas de demanda (`src/engine/operantSession.ts`, entrega 14)
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `satiation` (por fase) | 60 bolitas en la plantilla | hambre efectiva = hambre de la fase × max(0.005, 1 − bolitas comidas en la fase / saciedad). Cada fase es un día: al empezar la siguiente, la rata vuelve a tener hambre. | En una economía cerrada, el consumo a precio bajo queda limitado por la saciedad (Q0 de la demanda; Hursh, 1980). El valor es ilustrativo, unas 60 bolitas de 45 mg en una sesión. |
+| Pausa en RF según el deseo | pausa ÷ hambre efectiva | con poca hambre (saciada, o un reforzador de lujo), la pausa posrefuerzo crece y el consumo cae antes al subir el precio | Elasticidad de la demanda (fig. 7.15): las necesidades son inelásticas y los lujos elásticos (Hursh y Natelson, 1981). Con hambre 1 frente a 0.3, el consumo de RF 1 a RF 30 conserva más del 60 % en la comida y menos del 50 % en el lujo, con varias semillas. |
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

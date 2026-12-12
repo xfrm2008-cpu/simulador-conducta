@@ -489,8 +489,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Economía conductual: curvas de demanda',
         pages: '272-276',
-        status: 'planned',
+        status: 'available',
         figures: '7.15-7.16',
+        templates: ['curva-demanda'],
       },
       {
         title: 'Principio de Premack y regulación conductual',
