@@ -44,7 +44,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano, operante e intensidad del castigo (fig. 2.17B) |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | ✅ entrega 31 (`garcia-koelling`) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
-| Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
+| Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | RW + acercamiento a la tecla | ✅ entrega 33 (`seguimiento-senales`) |
 
 ## Capítulo 3. The Nuts and Bolts of Classical Conditioning (pp. 79-111)
 
@@ -56,7 +56,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Revaluación del EI (Rescorla, 1973) | 81-83, fig. 3.3 | RW + valor del EI habituable | ✅ |
 | Condicionamiento de segundo orden y precondicionamiento sensorial | 83-84, fig. 3.4 | RW + compuestos seriales y enlaces E-E | ✅ |
 | **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + línea base | ✅ `supresion-condicionada` (grupo tono-choque y control tono solo, con extinción) |
-| Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
+| Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas con umbral de picoteo | ✅ entrega 33 (`automoldeamiento`) |
 | Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + entradas al comedero (Poisson) | ✅ |
 | Aversión condicionada al sabor | 90 | Bebedero, malestar con demora de horas | ✅ entrega 31 (`aversion-demora`) |
 | Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | ✅ demora, huella y hacia atrás (SOP) · 🟡 simultáneo |
@@ -217,6 +217,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 26f. ✅ **Entrega 30**: **sustitutos, independientes y complementos** (cap. 7, pp. 274-275). Economía cerrada con dos palancas y dos reforzadores; el precio de A sube y se observa qué pasa con B (fig. 7.16).
 26g. ✅ **Entrega 31**: **bebedero y aversión al sabor** (caps. 2 y 6). Nuevo tipo de sesión en que la rata lame un bebedero; el agua puede tener sabor o encender una luz y un clic, y después llega malestar (con horas de demora) o un choque. Plantillas: preparación de Garcia y Koelling (fig. 2.19), aversión en un ensayo con extinción y recuperación espontánea (fig. 6.1) y demoras de 1 a 24 h (fig. 2.16C).
 26h. ✅ **Entrega 32**: **inhibición de la demora** (cap. 8, fig. 8.29A; cap. 3, p. 98). Supresión condicionada con tonos de 50 a 200 s que terminan en choque; con el entrenamiento la supresión se concentra al final del tono y las curvas en tiempo relativo se superponen.
+27a. ✅ **Entrega 33** (primera de la fase 2): **caja de palomas** con teclas iluminadas y comedero de grano. Automoldeamiento (fig. 3.7) y seguimiento de señales positivo, negativo y aleatorio (fig. 2.13).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

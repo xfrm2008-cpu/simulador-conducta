@@ -96,7 +96,7 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol) && !isAversive(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isDrink(g.protocol)),
+  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol) && !isAversive(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isDrink(g.protocol) && !(g.protocol as { signTracking?: unknown }).signTracking),
 );
 
 function draftFromTemplate(t: ExperimentTemplate): LabDraft {

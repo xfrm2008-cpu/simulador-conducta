@@ -41,7 +41,7 @@ import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pit
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type SignTrackingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -137,7 +137,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2183,6 +2183,48 @@ const drinkProtocol = (name: string, cues: DrinkCueDef[], phases: DrinkPhaseDef[
   phases,
 });
 
+/** Pigeons (phase 2): see docs/parametros.md. */
+export const SIGN_TRACKING: SignTrackingDef = { nearBase: 0.2, approachGain: 0.75, maxPecksPerMin: 60, peckThreshold: 0.45 };
+const KEY: StimulusDef = { id: 'K', label: 'Tecla iluminada', kind: 'key', color: '#e9c46a', alpha: 0.15 };
+const GRAIN = { usDurationS: 4 };
+const pigeonProtocol = (name: string, phases: PhaseDef[], context = false): PavlovianProtocol => ({
+  ...protocol(name, [KEY], phases, { enabled: context, alpha: 0.05 }),
+  rw: { betaReinforced: 0.15, betaNonreinforced: 0.15 },
+  signTracking: SIGN_TRACKING,
+});
+
+export const PIGEON_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'automoldeamiento',
+    title: 'Automoldeamiento en palomas (Brown y Jenkins, 1968)',
+    summary:
+      'Una tecla de la pared se ilumina durante 8 s y enseguida se ofrece grano en el comedero durante 4 s, haga lo que haga la paloma. Nadie le enseña a picotear la tecla: el procedimiento es pavloviano. Se registran los picotazos a la tecla iluminada, en bloques de 20 ensayos.',
+    expected:
+      'En los primeros ensayos la paloma casi no picotea. Después de unos 40 emparejamientos empieza a acercarse a la tecla y a picotearla cuando se enciende, y la tasa sube hasta cerca de un picotazo por segundo (fig. 3.7B). El picoteo se "moldea solo": la paloma sigue la señal de la comida (seguimiento de señales).',
+    source: { chapter: 3, pages: '87-89', figures: '3.7' },
+    figure: 'autoshaping',
+    groups: [
+      { name: 'Tecla → grano', protocol: pigeonProtocol('Automoldeamiento', [phase('Tecla iluminada → grano', [plus(['K'], 400)], { csDurationS: 8, itiMeanS: 40, ...GRAIN })]) },
+      { name: 'Control aleatorio: tecla y grano sin relación', protocol: pigeonProtocol('Automoldeamiento: control aleatorio', [phase('Tecla y grano al azar', [plus(['K'], 100), minus(['K'], 200), plus([], 100), minus([], 200)], { csDurationS: 8, itiMeanS: 20, ...GRAIN })], true) },
+    ],
+  },
+  {
+    id: 'seguimiento-senales',
+    title: 'Seguimiento de señales: acercarse o alejarse de la tecla (Hearst y Franklin, 1977)',
+    summary:
+      'Tres grupos de palomas ven la misma tecla iluminada durante 8 s. En el grupo positivo la tecla anuncia el grano. En el negativo el grano llega solo cuando la tecla está apagada, así que la tecla anuncia que no habrá comida. En el aleatorio, tecla y grano no tienen relación. Se mide el tiempo que la paloma pasa junto a la tecla mientras está encendida, comparado con el mismo tiempo antes.',
+    expected:
+      'Las palomas del grupo positivo se acercan a la tecla y la picotean; las del negativo se alejan de ella; las del aleatorio no cambian (fig. 2.13). Los animales se acercan a las señales de algo bueno y se alejan de las señales de que algo bueno no llegará.',
+    source: { chapter: 2, pages: '63-64 (también cap. 3, pp. 87-89)', figures: '2.13' },
+    figure: 'sign-tracking',
+    groups: [
+      { name: 'Positivo: tecla → grano', protocol: pigeonProtocol('Seguimiento de señales: positivo', [phase('Tecla → grano', [plus(['K'], 120)], { csDurationS: 8, itiMeanS: 40, ...GRAIN })], true) },
+      { name: 'Negativo: grano solo sin tecla', protocol: pigeonProtocol('Seguimiento de señales: negativo', [phase('Tecla sola; grano con la tecla apagada', [minus(['K'], 120), plus([], 120)], { csDurationS: 8, itiMeanS: 20, ...GRAIN })], true) },
+      { name: 'Aleatorio', protocol: pigeonProtocol('Seguimiento de señales: aleatorio', [phase('Tecla y grano al azar', [plus(['K'], 40), minus(['K'], 80), plus([], 40), minus([], 80)], { csDurationS: 8, itiMeanS: 20, ...GRAIN })], true) },
+    ],
+  },
+];
+
 const HOUR_S = 3600;
 
 const DRINK_TEMPLATES: ExperimentTemplate[] = [
@@ -2601,6 +2643,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
     })),
   },
   ...DRINK_TEMPLATES,
+  ...PIGEON_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,

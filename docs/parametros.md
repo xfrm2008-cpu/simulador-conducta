@@ -392,6 +392,21 @@ Notas:
 - Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
 - La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
 
+## Palomas: automoldeamiento y seguimiento de señales (`signTracking` en `src/engine/pavlovianSession.ts`, entrega 33)
+
+Bouton (2016, pp. 63-64 y 87-89); Brown y Jenkins (1968); Hearst y Franklin (1977). Cada segundo, con probabilidad 0.5, la paloma vuelve a decidir si está junto a la tecla: P(junto) = `nearBase` + `approachGain` · V (V de la tecla si está encendida; 0 si está apagada), limitada a [0, 1]. Junto a la tecla encendida picotea a `maxPecksPerMin` · (V − umbral) / (1 − umbral) si V supera el umbral.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `nearBase` | 0.2 | tiempo junto a la tecla cuando no significa nada | Ilustrativo. |
+| `approachGain` | 0.75 | acercamiento (V > 0) o alejamiento (V < 0) | Fig. 2.13: acercarse a señales de comida y alejarse de señales de su ausencia. Ilustrativo. |
+| `maxPecksPerMin` | 60 | tasa máxima de picoteo | Fig. 3.7B: cerca de 1 picotazo por segundo al final. |
+| `peckThreshold` | 0.45 | el picoteo aparece tarde | El automoldeamiento aparece tras unos 40 emparejamientos (p. 89). |
+| α de la tecla, β | 0.15, 0.15 | adquisición lenta | Junto con el umbral, da el inicio del picoteo hacia el bloque 2-3 de 20 ensayos. Ilustrativo. |
+| α del contexto | 0.05 | permite que la tecla negativa se vuelva inhibitoria | Ilustrativo. |
+| EC, EI e IEE | tecla 8 s, grano 4 s, IEE 40 s (20 s en los grupos con grano suelto) | | Brown y Jenkins (1968): tecla de 8 s seguida de comida. |
+| Grupos aleatorio y negativo | aleatorio: la probabilidad de grano es la misma con la tecla encendida y apagada (1/3); negativo: el grano llega solo con la tecla apagada | | Hearst y Franklin (1977); Rescorla (1968). |
+
 ## Inhibición de la demora (`delayTiming` en `src/engine/pavlovianSession.ts`, entrega 32)
 
 Bouton (2016, p. 98 y pp. 338-339, fig. 8.29A); Rosas y Alonso (1996). En cada ensayo con EC, la rata empieza a temer en el instante f · T del EC (T = duración del EC), con f = `startFraction` · (1 + `cv` · z) y z normal estándar. Antes de ese instante el miedo se multiplica por 1 − w, con w = 1 − (1 − `learningRate`)^n y n = ensayos reforzados previos. La razón de supresión se calcula en cada quinto del EC contra un quinto de las presiones previas al EC.

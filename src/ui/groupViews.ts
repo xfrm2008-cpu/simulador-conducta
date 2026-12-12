@@ -95,6 +95,7 @@ import {
   type Series,
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
+import { PIGEON_ACTIVITY_LABEL, PigeonBoxView } from './pigeonBox';
 import { blockPhasesText, habituationBlocks, phaseSuppression } from './figures';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
@@ -109,7 +110,7 @@ const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
 };
 
 export interface GroupView {
-  readonly box: SkinnerBoxView;
+  readonly box: { draw(dt: number): void };
   update(run: RunUpdate): void;
   /** Redraw text and charts (called only when new data arrived). */
   render(): void;
@@ -167,7 +168,10 @@ export function createGroupView(
 }
 
 class PavlovianView implements GroupView {
-  readonly box: SkinnerBoxView;
+  readonly box: SkinnerBoxView | PigeonBoxView;
+  private readonly showBoxName: boolean;
+  private readonly pecks?: HTMLCanvasElement;
+  private readonly near?: HTMLCanvasElement;
   private readonly records: TrialRecord[] = [];
   private snapshot?: SessionSnapshot;
   private readonly status = el('div', 'status');
@@ -201,7 +205,7 @@ class PavlovianView implements GroupView {
       lampsRow.append(lamp);
       this.lamps.set(c.id, lamp);
     });
-    const usLamp = el('span', 'lamp us', protocol.goalTracking ? 'EI (comida)' : 'EI (choque)');
+    const usLamp = el('span', 'lamp us', protocol.signTracking ? 'EI (grano)' : protocol.goalTracking ? 'EI (comida)' : 'EI (choque)');
     lampsRow.append(usLamp);
     this.lamps.set('__US__', usLamp);
     const legend = el('div', 'status');
@@ -265,8 +269,27 @@ class PavlovianView implements GroupView {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
     }
-    this.box = new SkinnerBoxView(bc, protocol.stimuli);
-    this.box.showBoxName = protocol.phases.some((ph) => ph.box !== undefined);
+    if (protocol.signTracking) {
+      this.pecks = chartCanvas(`Picotazos por segundo a la tecla iluminada, ${name}`);
+      this.near = chartCanvas(`Tiempo junto a la tecla, ${name}`);
+      const nearLegend = el('div', 'status');
+      nearLegend.innerHTML = `<span style="color:${COLORS[1]}">━ con la tecla encendida</span> &nbsp; <span style="color:${COLORS[2]}">━ el mismo tiempo antes (tecla apagada)</span>`;
+      root.append(
+        el('h3', undefined, `Picotazos por segundo con la tecla encendida, en bloques de ${PIGEON_BLOCK} ensayos (fig. 3.7B)`),
+        this.pecks,
+        el('h3', undefined, `Porcentaje del tiempo junto a la tecla, en bloques de ${PIGEON_BLOCK} ensayos (seguimiento de señales)`),
+        this.near,
+        nearLegend,
+      );
+    }
+    this.showBoxName = protocol.phases.some((ph) => ph.box !== undefined);
+    if (protocol.signTracking) {
+      this.box = new PigeonBoxView(bc, protocol.stimuli);
+    } else {
+      const box = new SkinnerBoxView(bc, protocol.stimuli);
+      box.showBoxName = this.showBoxName;
+      this.box = box;
+    }
   }
 
   table(): DataTable {
@@ -279,22 +302,29 @@ class PavlovianView implements GroupView {
 
   update(run: RunUpdate): void {
     this.records.push(...run.newTrials);
-    this.snapshot = run.snapshot as SessionSnapshot;
-    this.box.update(this.snapshot);
+    const s = run.snapshot as SessionSnapshot;
+    this.snapshot = s;
+    if (this.box instanceof PigeonBoxView) {
+      this.box.update({ activeCues: s.activeCues, hopperUp: s.segment === 'us', activity: s.pigeon?.activity ?? 'away', pecks: s.pigeon?.pecks ?? 0 });
+    } else {
+      this.box.update(s);
+    }
   }
 
   render(): void {
     const s = this.snapshot;
     if (s) {
-      const where = this.box.showBoxName ? ` · caja ${s.box}` : '';
+      const where = this.showBoxName ? ` · caja ${s.box}` : '';
       this.status.textContent = `${s.phaseName}${where} · ensayo ${s.trial}/${s.totalTrials} · ${SEGMENT_LABEL[s.segment]} · t = ${s.timeS.toFixed(1)} s`;
-      for (const [id, lamp] of this.lamps) lamp.classList.toggle('on', id === '__US__' ? s.usOn : s.activeCues.includes(id));
+      for (const [id, lamp] of this.lamps) lamp.classList.toggle('on', id === '__US__' ? s.usOn || (s.pigeon !== undefined && s.segment === 'us') : s.activeCues.includes(id));
       let last: TrialRecord | undefined;
       for (let i = this.records.length - 1; i >= 0 && !last; i--) {
         if (this.records[i]!.suppressionRatio !== undefined) last = this.records[i];
       }
-      const parts = [`Rata: ${ACTIVITY_LABEL[s.rat.activity]}`];
-      if (s.usKind === 'food') parts.push(`entradas al comedero ${s.entries ?? 0}`);
+      const parts = s.pigeon ? [`Paloma: ${PIGEON_ACTIVITY_LABEL[s.pigeon.activity]}`, `picotazos ${s.pigeon.pecks}`] : [`Rata: ${ACTIVITY_LABEL[s.rat.activity]}`];
+      if (s.pigeon) {
+        // No food-cup entries or fear for the pigeon.
+      } else if (s.usKind === 'food') parts.push(`entradas al comedero ${s.entries ?? 0}`);
       else parts.push(`miedo ${s.rat.fear.toFixed(2)}`);
       if (this.suppression) {
         parts.push(`presiones ${s.rat.presses}`, `bolitas de comida ${s.rat.pellets}`);
@@ -330,6 +360,20 @@ class PavlovianView implements GroupView {
       this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
     }
     if (this.form) renderResponseForm(this.form, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
+    if (this.pecks && this.near) {
+      const blocks = pigeonBlocks(this.records);
+      drawLines(this.pecks, [{ label: 'Picotazos por segundo', color: COLORS[0] as string, values: blocks.map((b) => b.pecksPerS) }], `Bloques de ${PIGEON_BLOCK} ensayos`, 1, (v) => v.toFixed(2));
+      drawLines(
+        this.near,
+        [
+          { label: 'Tecla encendida', color: COLORS[1] as string, values: blocks.map((b) => b.nearPct) },
+          { label: 'Antes', color: COLORS[2] as string, values: blocks.map((b) => b.preNearPct) },
+        ],
+        `Bloques de ${PIGEON_BLOCK} ensayos`,
+        100,
+        (v) => `${Math.round(v)} %`,
+      );
+    }
     if (this.parts) {
       const early = this.records.slice(2, 6);
       const late = this.records.length >= 6 + DELAY_LAST_TRIALS ? this.records.slice(-DELAY_LAST_TRIALS) : [];
@@ -432,6 +476,22 @@ export function goalBlocks(records: readonly TrialRecord[]): { cs: number; pre: 
 }
 
 /** Focal (food-cup entries) and general (crossings) search per minute of CS, minus pre-CS, in blocks of trials. */
+/** Trials with the key lit per block in the pigeon charts (fig. 3.7B). */
+export const PIGEON_BLOCK = 20;
+
+/** Key pecks per second and % of the time near the key, in blocks of trials with the key lit. */
+export function pigeonBlocks(records: readonly TrialRecord[]): { pecksPerS: number; nearPct: number; preNearPct: number }[] {
+  const rows = records.filter((r) => r.csPecks !== undefined && r.cues.length > 0);
+  const out: { pecksPerS: number; nearPct: number; preNearPct: number }[] = [];
+  for (let i = 0; i + PIGEON_BLOCK <= rows.length; i += PIGEON_BLOCK) {
+    const b = rows.slice(i, i + PIGEON_BLOCK);
+    const mean = (f: (r: TrialRecord) => number) => b.reduce((a, r) => a + f(r), 0) / b.length;
+    const csS = mean((r) => r.csDurationS ?? 0);
+    out.push({ pecksPerS: csS > 0 ? mean((r) => r.csPecks ?? 0) / csS : 0, nearPct: mean((r) => r.csNearKeyPct ?? 0), preNearPct: mean((r) => r.preCsNearKeyPct ?? 0) });
+  }
+  return out;
+}
+
 /** Trials averaged for the end-of-training curve of inhibition of delay. */
 export const DELAY_LAST_TRIALS = 10;
 
