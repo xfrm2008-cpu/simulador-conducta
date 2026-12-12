@@ -225,3 +225,51 @@ export class EscapeTestFigure {
     });
   }
 }
+
+/** Presses per minute in the last phase (the test), from an operant minute table. */
+export function lastPhaseRate(table: DataTable): number | null {
+  const last = table.rows[table.rows.length - 1];
+  if (!last) return null;
+  const rows = table.rows.filter((r) => r['fase'] === last['fase']);
+  return rows.reduce((a, r) => a + Number(r['respuestas'] ?? 0), 0) / rows.length;
+}
+
+/** Habits (fig. 10.23): presses per minute in the extinction test, one bar per group. */
+export class TestRateFigure {
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly testPhases: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(
+      el('h2', undefined, 'Prueba en extinción: todas las ratas juntas'),
+      el('h3', undefined, 'Presiones por minuto en la prueba (fig. 10.23)'),
+      this.bars,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    this.bars.innerHTML = '';
+    const values = tables.map((t, i) => {
+      const rows = t.rows.filter((r) => r['fase'] === this.testPhases[i]);
+      return rows.length ? lastPhaseRate({ columns: t.columns, rows }) : null;
+    });
+    const max = Math.max(20, ...values.map((v) => v ?? 0));
+    values.forEach((value, i) => {
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${(100 * (value ?? 0)) / max}%`;
+      bar.style.background = this.colors[Math.floor(i / 2) % this.colors.length] as string;
+      if (i % 2 === 0) bar.style.opacity = '0.6';
+      track.append(bar);
+      row.append(el('span', 'test-label', this.names[i] ?? ''), track, el('span', 'test-value', value === null ? '—' : value.toFixed(1)));
+      this.bars.append(row);
+    });
+  }
+}

@@ -79,6 +79,10 @@ El castigo no es un tipo de sesión aparte: es una contingencia más de cada fas
 
 La evitación y el desamparo se organizan por ensayos de choque (aviso, choque, escape) o por relojes de choque (Sidman), y no por programas de comida. Por eso tienen su propio tipo de sesión (`AversiveSession`, `kind: "aversive"`), con registro por ensayo y por minuto, en vez de forzar la sesión operante. Su figura común (`figure: 'escape-test'`) compara los choques escapados en la última fase. Por ahora no se editan en el laboratorio libre.
 
+## 6h. Devaluación sin fase de devaluación
+
+La devaluación del reforzador (emparejarlo con malestar en la jaula hogar) no ocurre en la caja de Skinner. En vez de inventar una fase que la rata pasaría en la caja, cada fase operante declara el valor actual del reforzador (`outcomeValue`, o `outcomeValues` con dos palancas). La parte de hábito se calcula con los reforzadores ya obtenidos (`src/engine/habit.ts`). Cuando el valor es 1 no se toca la tasa, así que los protocolos anteriores no cambian.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

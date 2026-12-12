@@ -637,6 +637,8 @@ class ChoiceView implements GroupView {
   private punishChart?: HTMLCanvasElement;
   private punishLegend?: HTMLElement;
   private punishedSide: 0 | 1 = 0;
+  private markLabel = 'castigada';
+  private otherLabel = 'sin castigo';
 
   constructor(root: HTMLElement, name: string, protocol: ChoiceProtocol) {
     const bc = boxCanvas(name);
@@ -654,11 +656,18 @@ class ChoiceView implements GroupView {
       legend,
     );
     const punished = protocol.phases.find((ph) => ph.punishment);
-    if (punished?.punishment) {
-      this.punishedSide = punished.punishment.side;
+    const devalued = protocol.phases.find((ph) => ph.outcomeValues?.some((v) => v < 1));
+    if (punished?.punishment || devalued?.outcomeValues) {
+      if (punished?.punishment) this.punishedSide = punished.punishment.side;
+      else if (devalued?.outcomeValues) {
+        this.punishedSide = devalued.outcomeValues[0] < devalued.outcomeValues[1] ? 0 : 1;
+        this.markLabel = 'resultado devaluado';
+        this.otherLabel = 'resultado valorado';
+      }
       this.punishChart = chartCanvas(`Presiones por minuto en cada palanca, en bloques de 5 minutos, ${name}`);
       this.punishLegend = el('div', 'status');
-      root.append(el('h3', undefined, 'Presiones por minuto en cada palanca (bloques de 5 min, fig. 10.14)'), this.punishChart, this.punishLegend);
+      const fig = punished ? 'fig. 10.14' : 'fig. 10.17';
+      root.append(el('h3', undefined, `Presiones por minuto en cada palanca (bloques de 5 min, ${fig})`), this.punishChart, this.punishLegend);
     }
     this.box = new SkinnerBoxView(bc, []);
     this.box.twoLevers = true;
@@ -730,8 +739,8 @@ class ChoiceView implements GroupView {
       const p = this.punishedSide;
       const q = (1 - p) as 0 | 1;
       const series = [
-        { label: `Palanca ${sideName(p)} (castigada)`, color: COLORS[1] as string, values: perSide(p) },
-        { label: `Palanca ${sideName(q)} (sin castigo)`, color: COLORS[0] as string, values: perSide(q) },
+        { label: `Palanca ${sideName(p)} (${this.markLabel})`, color: COLORS[1] as string, values: perSide(p) },
+        { label: `Palanca ${sideName(q)} (${this.otherLabel})`, color: COLORS[0] as string, values: perSide(q) },
       ];
       drawLines(this.punishChart, series, 'Bloques de 5 minutos', 10);
       this.punishLegend.innerHTML = series.map((sr) => `<span style="color:${sr.color}">━ ${sr.label}</span>`).join(' &nbsp; ');

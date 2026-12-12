@@ -30,6 +30,7 @@ import { DEFAULT_OPERANT_PARAMS, scheduleLabel, type OperantParams, type Schedul
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
+import { actionValueFactor } from './habit';
 import { Rng } from './rng';
 
 export type Side = 0 | 1;
@@ -44,6 +45,11 @@ export interface ChoicePhaseDef {
   changeoverDelayS?: number;
   /** Punishment of the presses on one lever (Bolles et al., 1980; ch. 10, pp. 442-445). */
   punishment?: PunishmentDef & { side: Side };
+  /**
+   * Current value of each lever's reinforcer (each lever earns a different
+   * outcome; 1 = as in training, near 0 = devalued). Default [1, 1].
+   */
+  outcomeValues?: [number, number];
 }
 
 export interface ChoiceParams {
@@ -139,6 +145,7 @@ export function validateChoiceProtocol(p: ChoiceProtocol): void {
       if (err) fail(`${err} ("${ph.name}")`);
       if (ph.punishment.side !== 0 && ph.punishment.side !== 1) fail(`palanca castigada desconocida en "${ph.name}"`);
     }
+    if (ph.outcomeValues && !ph.outcomeValues.every((v) => v >= 0 && v <= 1)) fail(`el valor de los reforzadores en "${ph.name}" debe estar entre 0 y 1`);
   }
 }
 
@@ -167,6 +174,8 @@ export class ChoiceSession implements Steppable {
   private readonly requirement: [number, number] = [1, 1];
   private readonly count: [number, number] = [0, 0];
   private readonly lastReinforcer: [number, number] = [0, 0];
+  /** Reinforcers earned on each lever so far (habit strength grows with them). */
+  private readonly earned: [number, number] = [0, 0];
   private eatUntil = -1;
   private pressShownUntil = -1;
   private minutePresses: [number, number] = [0, 0];
@@ -210,8 +219,8 @@ export class ChoiceSession implements Steppable {
   pLeft(): number {
     const s = this.p.sensitivity;
     // A punished lever loses value in proportion to its response-shock association.
-    const l = this.obtained[0] ** s * (this.punisher?.factor(0) ?? 1);
-    const r = this.obtained[1] ** s * (this.punisher?.factor(1) ?? 1);
+    const l = this.obtained[0] ** s * (this.punisher?.factor(0) ?? 1) * this.valueFactor(0);
+    const r = this.obtained[1] ** s * (this.punisher?.factor(1) ?? 1) * this.valueFactor(1);
     return Math.min(1 - MIN_SIDE_P, Math.max(MIN_SIDE_P, l / (l + r)));
   }
 
@@ -276,6 +285,8 @@ export class ChoiceSession implements Steppable {
     let rate = Math.max(base * this.strength, base * this.p.operantLevel);
     // Working on a punished lever is slower too.
     if (this.punisher) rate *= this.punisher.factor(this.side);
+    // ...and so is working for a devalued outcome.
+    rate *= this.valueFactor(this.side);
     if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
 
     // The rat works in bouts: most presses stay on the current lever; now and
@@ -309,7 +320,14 @@ export class ChoiceSession implements Steppable {
     }
   }
 
+  /** Devaluation factor of a lever: its outcome's current value, weighed against its habit. */
+  private valueFactor(side: Side): number {
+    const v = this.phase.outcomeValues?.[side] ?? 1;
+    return v === 1 ? 1 : actionValueFactor(v, this.earned[side]);
+  }
+
   private reinforce(side: Side): void {
+    this.earned[side]++;
     this.reinforcerTicks.push(this.tick);
     this.minuteReinforcers[side]++;
     // One more reinforcer per minute-equivalent of memory on this side.

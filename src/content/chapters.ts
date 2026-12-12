@@ -650,14 +650,16 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Devaluación del reforzador',
         pages: '446-452',
-        status: 'planned',
+        status: 'available',
+        templates: ['devaluacion-reforzador'],
         figures: '10.17, 10.19',
       },
       {
         title: 'Formación de hábitos con el sobreentrenamiento',
         pages: '456-461',
-        status: 'planned',
+        status: 'available',
         figures: '10.23',
+        templates: ['sobreentrenamiento-habito'],
       },
     ],
     summary: 'Evitación, castigo, desamparo, superstición y la distinción entre acciones y hábitos.',

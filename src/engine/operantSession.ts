@@ -36,6 +36,7 @@
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { StimulusDef } from './protocol';
 import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
+import { actionValueFactor } from './habit';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
@@ -82,6 +83,11 @@ export interface OperantPhaseDef {
   delayCue?: boolean;
   /** Punishment: some presses are followed by a shock on the grid (ch. 10, pp. 442-445). */
   punishment?: PunishmentDef;
+  /**
+   * Current value of the reinforcer for the rat (1 = as in training; near 0 =
+   * devalued, e.g. after pairing it with illness outside the box). Default 1.
+   */
+  outcomeValue?: number;
 }
 
 export interface OperantParams {
@@ -231,6 +237,7 @@ export function validateOperantProtocol(p: OperantProtocol): void {
     if (!((ph.satiation ?? 1) > 0)) fail(`la saciedad en "${ph.name}" debe ser mayor que 0 bolitas`);
     if (!((ph.magnitude ?? 1) > 0)) fail(`la magnitud del reforzador en "${ph.name}" debe ser mayor que 0`);
     if (!((ph.delayS ?? 0) >= 0)) fail(`la demora del reforzador en "${ph.name}" no puede ser negativa`);
+    if (!((ph.outcomeValue ?? 1) >= 0 && (ph.outcomeValue ?? 1) <= 1)) fail(`el valor del reforzador en "${ph.name}" debe estar entre 0 y 1`);
     if (ph.punishment) {
       const err = punishmentError(ph.punishment);
       if (err) fail(`${err} ("${ph.name}")`);
@@ -540,6 +547,10 @@ export class OperantSession implements Steppable {
       // (subjectively timed) interval ends.
       rate *= Math.min(FI_TERMINAL_BOOST, FI_TERMINAL_BOOST * (t / this.timedIntervalS) ** 2);
     }
+    // Devaluation: the goal-directed part of the response follows the outcome's
+    // current value; the habit part (grown with training) does not.
+    const value = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).outcomeValue ?? 1;
+    if (value !== 1) rate *= actionValueFactor(value, this.reinforcerTicks.length);
     // Never below the operant level, so a naive rat still presses now and then.
     rate = Math.max(rate, base * this.p.operantLevel * this.satedFactor());
     // Punishment: the response-shock association suppresses this response.
