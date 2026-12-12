@@ -81,3 +81,7 @@ test/         pruebas del motor (Vitest)
 src-tauri/    envoltorio de escritorio (Tauri, Rust): abre la ventana y guarda las descargas
 docs/         documentación en español
 ```
+
+## Derechos
+
+© 2026 Samay · Psicología integral. Todos los derechos reservados. El repositorio es público solo para poder publicar el simulador; ver [LICENSE](LICENSE) para lo que se permite (uso en clase y estudio personal) y las licencias de las tipografías.

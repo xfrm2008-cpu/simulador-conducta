@@ -53,6 +53,7 @@ h3 { font-family: inherit; font-weight: 700; }
 /* Layout: chapters on the left, experiment on the right */
 .layout { display: grid; grid-template-columns: minmax(260px, 330px) 1fr; gap: 1.25rem; padding: 0.5rem 1.5rem 2rem; align-items: start; }
 main { display: grid; gap: 1rem; min-width: 0; }
+.site-footer { color: var(--muted); font-size: 0.78rem; text-align: center; padding: 0 1.5rem 1.5rem; }
 .card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; padding: 0.5rem 0.9rem 2rem; }

@@ -1,0 +1,21 @@
+Copyright (c) 2026 Samay · Psicología integral. Todos los derechos reservados.
+All rights reserved.
+
+Este repositorio es público para que el simulador pueda publicarse en internet,
+pero eso no concede ninguna licencia. Sin autorización previa y por escrito del
+titular no se permite copiar, modificar, redistribuir, publicar en otro sitio ni
+usar con fines comerciales el código, los textos, las guías, el diseño, el
+nombre ni el logotipo de Samay.
+
+Sí se permite usar el simulador publicado y las guías de estudio en clases y
+para estudio personal, sin modificarlos.
+
+Excepciones (componentes de terceros con su propia licencia):
+- Tipografías Montserrat y Krona One (src/assets/fonts): SIL Open Font License
+  1.1; ver los archivos LICENSE-*.txt de esa carpeta.
+
+"Learning and Behavior: A Contemporary Synthesis" (Bouton, 2016) es obra de su
+autor y su editorial. Este proyecto la cita y la resume con fines educativos y no
+está afiliado a ellos.
+
+Para solicitar permisos, contacte a Samay · Psicología integral.
