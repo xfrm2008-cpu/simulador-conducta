@@ -139,10 +139,10 @@ Muchos experimentos son con palomas; quedan para la fase 2.
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Categorización en palomas | 295-305, fig. 8.2-8.7 | — | ⛔ |
+| Categorización en palomas | 295-305, fig. 8.2-8.7 | Teoría de rasgos (RW) | ✅ entrega 42 (`categorizacion-palomas`, figs. 8.4-8.5) |
 | Gradiente de generalización (longitud de onda) | 305-308, fig. 8.8-8.9 | Unidades con sintonía gaussiana + RW; atención de Mackintosh en la fig. 8.9 | ✅ entrega 34 (`generalizacion-color`, `gradiente-entrenamiento`) |
 | Gradientes excitatorios e inhibitorios | 308-309, fig. 8.10 | Generalización de la excitación y de la inhibición | ✅ entrega 34 (`gradientes-excitatorio-inhibitorio`) |
-| Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | ✅ desplazamiento del máximo, entrega 34 (`desplazamiento-maximo`); la transposición (fig. 8.13) queda como lectura |
+| Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | ✅ desplazamiento del máximo, entrega 34 (`desplazamiento-maximo`); transposición, entrega 42 (`transposicion`) |
 | Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | Huella que se desvanece + detección de señales; interferencia proactiva | ✅ entrega 35 (`igualacion-demorada`, `interferencia-proactiva`) |
 | Laberinto radial, laberinto de agua | 328-355 | — | ⛔ |
 | **Temporización de intervalos: procedimiento de pico** y bisección temporal | 336-340, fig. 8.28 | Expectativa escalar (reloj, memoria y comparación, fig. 8.30) | ✅ `procedimiento-pico`, `biseccion-temporal` · ✅ inhibición de la demora (fig. 8.29A, `inhibicion-demora`, entrega 32) |
@@ -226,6 +226,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 31. ✅ **Entrega 39**: **identidad de Samay**: colores, tipografía e ícono de la guía de marca de Samay, Psicología integral.
 32. ✅ **Entrega 40**: **guardar y continuar**: los experimentos sin terminar se guardan solos en el navegador y se retoman con "Continuar donde lo dejé".
 33. ✅ **Entrega 41**: **laboratorio libre ampliado**: elección entre dos palancas, autocontrol, evitación y escape, bebedero y palomas (automoldeamiento e igualación a la muestra demorada).
+34. ✅ **Entrega 42**: **transposición** (fig. 8.13, prueba de elección con dos teclas) y **categorización en palomas** (autos, sillas, flores y gatos; figs. 8.4-8.5).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

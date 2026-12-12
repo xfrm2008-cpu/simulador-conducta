@@ -64,6 +64,11 @@ export interface KeyComponentDef {
   stimulus: string;
   reinforced: boolean;
   count: number;
+  /**
+   * Choice test (transposition): a second stimulus lit on another key at the
+   * same time. The pigeon chooses one key and pecks it; only in extinction.
+   */
+  versus?: string;
 }
 
 export interface KeyPhaseDef {
@@ -84,6 +89,11 @@ export interface GeneralizationParams {
   gapS: number;
   /** Optional Mackintosh attention to each group of features (0 = off). */
   attentionRate?: number;
+  /**
+   * Choice tests: P(A over B) = 1 / (1 + exp(−(V_A − V_B) / temperature)),
+   * Spence's rule that the stimulus with more net excitation wins. Default 0.15.
+   */
+  choiceTemperature?: number;
 }
 
 export const DEFAULT_GENERALIZATION_PARAMS: GeneralizationParams = {
@@ -119,6 +129,12 @@ export interface KeyComponentRecord {
   durationS: number;
   reinforcers: number;
   strength: number;
+  /** Choice tests: the other stimulus, its net strength and the one chosen (ids and labels). */
+  versus?: string;
+  versusLabel?: string;
+  versusStrength?: number;
+  chosen?: string;
+  chosenLabel?: string;
 }
 
 export interface GeneralizationSnapshot {
@@ -131,6 +147,9 @@ export interface GeneralizationSnapshot {
   totalComponents: number;
   /** Stimulus on the key, or null while the key is dark. */
   stimulus: string | null;
+  /** Choice tests: the stimulus on the second key, and the one being pecked. */
+  versus: string | null;
+  chosen: string | null;
   hopperUp: boolean;
   pecking: boolean;
   pecks: number;
@@ -178,6 +197,8 @@ export function validateGeneralizationProtocol(
     fail("α del contexto y β deben estar entre 0 y 1");
   if (!(k.viS > 0 && k.maxPecksPerMin > 0 && k.halfV > 0 && k.gapS >= 0))
     fail("el programa y la tasa de picoteo deben ser positivos");
+  if (!((k.choiceTemperature ?? 0.15) > 0))
+    fail("la temperatura de la elección debe ser mayor que 0");
   const elements = new Set(p.elements.map((e) => e.id));
   for (const e of p.elements)
     if (!(e.alpha > 0 && e.alpha <= 1))
@@ -202,6 +223,12 @@ export function validateGeneralizationProtocol(
         fail(`el estímulo "${c.stimulus}" no está definido`);
       if (!(Number.isInteger(c.count) && c.count >= 0))
         fail(`el número de componentes de "${ph.name}" debe ser un entero`);
+      if (c.versus !== undefined) {
+        if (!stimuli.has(c.versus))
+          fail(`el estímulo "${c.versus}" no está definido`);
+        if (ph.learning || c.reinforced)
+          fail(`las pruebas de elección de "${ph.name}" deben ser en extinción`);
+      }
     }
   }
 }
@@ -393,6 +420,7 @@ interface Scheduled {
   phaseIndex: number;
   stimulus: KeyStimulusDef;
   reinforced: boolean;
+  versus?: KeyStimulusDef;
 }
 
 export class GeneralizationSession {
@@ -418,6 +446,8 @@ export class GeneralizationSession {
   private hopperUntil = -1;
   private peckUntil = -1;
   private strength = 0;
+  private versusStrength = 0;
+  private chosen: KeyStimulusDef | null = null;
 
   constructor(protocol: GeneralizationProtocol, seed: number) {
     validateGeneralizationProtocol(protocol);
@@ -435,6 +465,7 @@ export class GeneralizationSession {
             phaseIndex,
             stimulus: byId.get(c.stimulus) as KeyStimulusDef,
             reinforced: c.reinforced,
+            ...(c.versus ? { versus: byId.get(c.versus) as KeyStimulusDef } : {}),
           });
       this.rng.shuffle(list);
       this.schedule.push(...list);
@@ -494,7 +525,15 @@ export class GeneralizationSession {
       const ph = this.protocol.phases[cur.phaseIndex] as KeyPhaseDef;
       this.ticksLeft = secondsToTicks(ph.componentS);
       this.strength = this.model.predict(cur.stimulus);
-      this.rate = peckRate(this.k, this.strength);
+      this.chosen = null;
+      if (cur.versus) {
+        // Choice test: the pigeon picks one key (Spence) and pecks it.
+        this.versusStrength = this.model.predict(cur.versus);
+        const t = this.k.choiceTemperature ?? 0.15;
+        const pA = 1 / (1 + Math.exp(-(this.strength - this.versusStrength) / t));
+        this.chosen = this.rng.chance(pA) ? cur.stimulus : cur.versus;
+      }
+      this.rate = peckRate(this.k, this.chosen === cur.versus ? this.versusStrength : this.strength);
       this.pecksHere = 0;
       this.reinforcersHere = 0;
       this.armed = false;
@@ -520,6 +559,15 @@ export class GeneralizationSession {
       durationS: ph.componentS,
       reinforcers: this.reinforcersHere,
       strength: this.strength,
+      ...(cur.versus
+        ? {
+            versus: cur.versus.id,
+            versusLabel: cur.versus.label,
+            versusStrength: this.versusStrength,
+            chosen: (this.chosen ?? cur.stimulus).id,
+            chosenLabel: (this.chosen ?? cur.stimulus).label,
+          }
+        : {}),
     };
     this.events.push({ type: "key_component", tick: this.tick, record });
     this.index++;
@@ -552,6 +600,8 @@ export class GeneralizationSession {
       component: this.index + (this.inGap ? 0 : 1),
       totalComponents: this.schedule.length,
       stimulus: this.finished || this.inGap || !cur ? null : cur.stimulus.id,
+      versus: this.finished || this.inGap || !cur?.versus ? null : cur.versus.id,
+      chosen: this.finished || this.inGap || !this.chosen ? null : this.chosen.id,
       hopperUp: this.tick < this.hopperUntil,
       pecking: this.tick < this.peckUntil,
       pecks: this.pressTicks.length,

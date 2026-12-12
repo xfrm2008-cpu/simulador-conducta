@@ -12,7 +12,7 @@ import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
 import { TICK_MS } from './engine/fixedStep';
@@ -49,7 +49,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let speed: Speed = 1;
 let playing = false;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | null = null;
+let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -260,7 +260,11 @@ function load(resume?: RunProgress): void {
                                   )
                                 : t.figure === 'dmts-retention' || t.figure === 'dmts-interference'
                                   ? new DmtsFigure(groupsBox, names, COLORS, t.figure)
-                                  : null;
+                                  : t.figure === 'transposition'
+                                    ? new TranspositionFigure(groupsBox, names, COLORS)
+                                    : t.figure === 'categorization'
+                                      ? new CategorizationFigure(groupsBox, names, COLORS)
+                                      : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
   groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach(splitGroupCard);
   showTab(tab);

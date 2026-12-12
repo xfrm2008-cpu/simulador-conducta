@@ -13,7 +13,7 @@ Al cargar un experimento aparece una ficha con:
   - *Después de ver los resultados*: una pregunta para interpretar lo que se vio con la teoría del capítulo.
   - *Para probar en clase*: una variación (otra semilla, otro grupo, un cambio en el laboratorio libre) que pone a prueba la explicación.
 
-Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los 95 experimentos del recorrido.
+Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los 97 experimentos del recorrido.
 
 ## Una secuencia de clase en cuatro pasos
 
@@ -46,7 +46,7 @@ Con la misma semilla y los mismos parámetros, el simulador da siempre los mismo
 | 5 | Renovación ABA, AAB y ABC; recuperación espontánea; restablecimiento; rasgo positivo |
 | 6 | Aversión al sabor en un ensayo; demoras de horas |
 | 7 | Programas RF, RV, IF e IV; ley de igualación; autocontrol; curvas de demanda |
-| 8 | Gradiente de generalización; desplazamiento del máximo; igualación a la muestra demorada; procedimiento de pico |
+| 8 | Categorización (autos, sillas, flores y gatos); gradiente de generalización; transposición; desplazamiento del máximo; igualación a la muestra demorada; procedimiento de pico |
 | 9 | Contraste sucesivo negativo; efecto del reforzamiento parcial; transferencia pavloviano-instrumental |
 | 10 | Evitación de dos factores; desamparo aprendido; devaluación; del acto al hábito |
 

@@ -139,6 +139,14 @@ Para el capítulo 8 (entrega 34) cada dimensión (color, tono, inclinación) se 
 
 La memoria de trabajo (entrega 35) se simula con una paloma que ya domina la tarea, como en las sesiones de prueba de Roberts (1972); no se simula el largo entrenamiento previo. El recuerdo de la muestra es una huella que crece con los picotazos a la muestra y se desvanece con la demora, y la elección sigue la teoría de detección de señales. La huella de la muestra anterior ayuda o estorba según su color, y se desvanece con el tiempo entre ensayos (interferencia proactiva). Las curvas se calibraron con la fig. 8.21.
 
+## 6w. Transposición sin aprendizaje relacional
+
+La prueba de elección con dos teclas (entrega 42) usa el mismo modelo de gradientes de la generalización: la paloma compara la fuerza neta de las dos teclas (excitación generalizada menos inhibición) y elige con una regla logística. No hay ningún mecanismo que aprenda la relación "más claro". Así se ve el argumento de Spence (fig. 8.13): la transposición aparece cerca del entrenamiento y se invierte lejos de él. Las pruebas de elección solo se permiten en extinción, para que no cambien lo aprendido.
+
+## 6x. Categorización: teoría de rasgos con Rescorla-Wagner
+
+La categorización (entrega 42) se simula como el libro propone en las pp. 302-303: cada imagen es un compuesto de muchos rasgos y una red de Rescorla-Wagner con una salida por tecla aprende qué rasgos predicen cada categoría. Las imágenes no son fotos: son conjuntos de rasgos generados al azar, con rasgos típicos de cada categoría (presentes a menudo, no siempre) y detalles propios de cada imagen. En la caja la pantalla muestra un ícono de la categoría solo como referencia visual. No se simulan las teorías de prototipos ni de ejemplares; la guía docente puede usarlas para discutir.
+
 ## 7b. Laboratorio libre y exportación
 
 - Desde la entrega 41, el laboratorio edita también la elección entre dos palancas, el autocontrol, la evitación y el escape, el bebedero, la paloma pavloviana (estímulo "tecla iluminada" con color) y la igualación a la muestra demorada (`src/ui/labEditors.ts`). Cada "diseño nuevo" de estos tipos parte del primer grupo de una plantilla del libro ya calibrada, para que funcione de entrada; luego el estudiante cambia lo que quiera. Las ayudas de formulario están en `src/ui/labFields.ts`.

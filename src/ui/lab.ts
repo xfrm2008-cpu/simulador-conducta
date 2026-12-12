@@ -22,6 +22,7 @@ import {
   isDrink,
   isGeneralization,
   isDmts,
+  isCategory,
   isHabituation,
   isChoice,
   isDelayChoice,
@@ -105,7 +106,7 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol)),
+  t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol) && !isCategory(g.protocol)),
 );
 
 /** Blank starting designs: the first group of a calibrated book template. */
@@ -179,6 +180,7 @@ export function parseLabFile(text: string): LabDraft {
     if (isEconomy(g.protocol)) throw new Error('Los experimentos de economía con dos reforzadores aún no se pueden editar en el laboratorio.');
     if (isPit(g.protocol)) throw new Error('Los experimentos de transferencia pavloviano-instrumental aún no se pueden editar en el laboratorio.');
     if (isTiming(g.protocol)) throw new Error('Los experimentos de estimación temporal aún no se pueden editar en el laboratorio.');
+    if (isCategory(g.protocol)) throw new Error('Los experimentos de categorización aún no se pueden editar en el laboratorio.');
     if (isHabituation(g.protocol)) throw new Error('Los experimentos de habituación aún no se pueden editar en el laboratorio.');
     validateAnyProtocol(g.protocol);
   }

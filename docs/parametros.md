@@ -392,6 +392,31 @@ Notas:
 - Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
 - La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
 
+## Transposición (`choiceTemperature` y `versus` en `src/engine/generalizationSession.ts`, entrega 42)
+
+| Parámetro | Valor | Fuente o justificación |
+|---|---|---|
+| Dimensión "brillo de la tecla" | niveles 0 a 12, 49 unidades, σ = 2 niveles, α = 0.5 | Escala arbitraria; σ elegida para que el gradiente tras la discriminación muestre el desplazamiento del máximo de la fig. 8.12 (máximo entre 7 y 8). |
+| S+, S−, S′ | 6, 4 y 8 (y la pareja lejana 10 frente a 8) | Diseño de la fig. 8.13: S′ está tan lejos de S+ como S− pero del otro lado. |
+| Regla de elección | P(A) = 1 / (1 + e^(−(V_A − V_B)/0.15)) | Spence: gana la tecla con más fuerza neta. La temperatura 0.15 es un supuesto, elegido para que S+ frente a S− se elija casi siempre tras 100 componentes de cada uno. |
+| Ensayos de elección | 30 por pareja, 10 s cada uno, en extinción | Supuesto práctico. |
+
+Resultado con las semillas 1 a 4: tras la discriminación se elige 6 frente a 4 en más del 95 % de los ensayos y 8 frente a 6 en más del 70 %, y 10 frente a 8 en menos del 30 %. El control prefiere 6 a 8 (`test/transposition.test.ts`).
+
+## Categorización (`src/engine/categorySession.ts`, entrega 42)
+
+| Parámetro | Valor | Fuente o justificación |
+|---|---|---|
+| Categorías | autos, sillas, flores, gatos (4 teclas; azar = 25 %) | Bhatt et al. (1988), figs. 8.3-8.4. |
+| Imágenes por categoría | 1, 4 o 12 | Bhatt (1988), en Wasserman y Bhatt (1992), fig. 8.5. |
+| Rasgos | 8 típicos por categoría y 40 detalles | Supuesto. Una imagen lleva cada rasgo típico de su categoría con p = 0.5, cada rasgo típico de otra con p = 0.1 y cada detalle con p = 0.25: categorías "polimorfas" (p. 298). |
+| Aprendizaje | Rescorla-Wagner, α·β = 0.0015, una salida por tecla (λ = 1 la correcta, 0 las demás) | Teoría de rasgos (pp. 302-303). Calibrado para que el grupo de 12 imágenes pase de cerca del 35 % al 80 % en 6 bloques de 5 sesiones (fig. 8.4A). |
+| Elección | softmax sobre la fuerza sumada de cada tecla, temperatura 0.2 | Supuesto; limita el acierto máximo cerca del 95 %. |
+| Sesiones | 30, con unos 48 ensayos cada una; 5 picotazos a la imagen antes de elegir; grano 3 s; intervalo 6 s | Supuesto práctico (seis bloques de cinco sesiones, como la fig. 8.4A). |
+| Prueba de transferencia | imágenes del entrenamiento y 12 nuevas por categoría, 2 veces cada una, en extinción | Fig. 8.5. |
+
+Resultado con las semillas 1 a 6: imágenes del entrenamiento 98 %, 94 % y 86 % y nuevas 37 %, 53 % y 60 % con 1, 4 y 12 imágenes por categoría, el patrón de la fig. 8.5 (`test/categorization.test.ts`).
+
 ## Igualación a la muestra demorada (`src/engine/dmtsSession.ts`, entrega 35)
 
 Bouton (2016, pp. 326-328, fig. 8.21); Roberts (1972); Grant (1975); Roberts (1980). Recuerdo inicial d0 = `memoryBase` + `memoryGain` · ln(picotazos a la muestra); tras la demora, d = d0 · e^(−demora/`decayS`). La huella de la muestra anterior, q = d0 · e^(−tiempo desde que se apagó/`interferenceDecayS`), se suma si era del mismo color y se resta si era del otro. P(acierto) = Φ((d ± q)/√2).
