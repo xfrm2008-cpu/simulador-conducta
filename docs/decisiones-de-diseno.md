@@ -135,6 +135,10 @@ La fase 2 empieza con una opción del protocolo pavloviano (`signTracking`) en l
 
 Para el capítulo 8 (entrega 34) cada dimensión (color, tono, inclinación) se representa con una fila de unidades con sintonía gaussiana, y los pesos se aprenden con la regla delta de Rescorla-Wagner. Así la excitación alrededor del S+ y la inhibición alrededor del S− se generalizan y se suman, que es la teoría de Spence (fig. 8.11), y el desplazamiento del máximo aparece sin programarlo. El contexto compite como un estímulo más; por eso, sin discriminación, el tono casi no controla la conducta (fig. 8.9). Para que discriminar 1000 de 950 Hz dé el gradiente más agudo, la dimensión del tono tiene además una fila de unidades estrechas y la atención de Mackintosh se reparte entre el contexto y las dos filas; esa atención solo se usa en esa plantilla, para que las demás sigan siendo Rescorla-Wagner puro. Las pruebas son en extinción sin aprendizaje, como sustituto de las pruebas cortas de los estudios originales.
 
+## 6v. Igualación a la muestra demorada: una paloma ya entrenada
+
+La memoria de trabajo (entrega 35) se simula con una paloma que ya domina la tarea, como en las sesiones de prueba de Roberts (1972); no se simula el largo entrenamiento previo. El recuerdo de la muestra es una huella que crece con los picotazos a la muestra y se desvanece con la demora, y la elección sigue la teoría de detección de señales. La huella de la muestra anterior ayuda o estorba según su color, y se desvanece con el tiempo entre ensayos (interferencia proactiva). Las curvas se calibraron con la fig. 8.21.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

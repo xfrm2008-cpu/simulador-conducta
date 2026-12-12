@@ -555,8 +555,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Igualación a la muestra demorada (memoria de trabajo)',
         pages: '326-328',
-        status: 'pigeon',
+        status: 'available',
         figures: '8.21',
+        templates: ['igualacion-demorada', 'interferencia-proactiva'],
       },
       {
         title: 'Laberinto radial, laberinto de agua',

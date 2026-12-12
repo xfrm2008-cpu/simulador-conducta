@@ -9,6 +9,11 @@ import {
   drinkRecordsTable,
   isGeneralization,
   keyComponentsTable,
+  isDmts,
+  dmtsTrialsTable,
+  type DmtsProtocol,
+  type DmtsSnapshot,
+  type DmtsTrial,
   type GeneralizationProtocol,
   type GeneralizationSnapshot,
   type KeyComponentRecord,
@@ -170,6 +175,7 @@ export function createGroupView(
   if (isEconomy(p)) return new EconomyView(article, group.name, p);
   if (isDrink(p)) return new DrinkView(article, group.name, p);
   if (isGeneralization(p)) return new GeneralizationView(article, group.name, p);
+  if (isDmts(p)) return new DmtsView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1623,6 +1629,88 @@ export function waterLabel(protocol: DrinkProtocol, cues: readonly string[]): st
  * Water-bottle panel (taste aversion, preparedness): the box with the bottle,
  * what the water carries, and the licks per minute of every drink.
  */
+const DMTS_COLOR = { red: '#d1495b', green: '#4f9a4a' } as const;
+const DMTS_STAGE: Record<DmtsSnapshot['stage'], string> = {
+  iti: 'intervalo entre ensayos',
+  sample: 'muestra encendida',
+  delay: 'demora (teclas apagadas)',
+  choice: 'elección',
+  reward: 'acierto: grano',
+  timeout: 'error: sin grano',
+  done: 'sesión terminada',
+};
+
+/** % correct at each delay, in order. */
+export function dmtsAccuracy(records: readonly DmtsTrial[]): { delayS: number; pct: number }[] {
+  const delays = [...new Set(records.map((r) => r.delayS))].sort((a, b) => a - b);
+  return delays.map((d) => {
+    const xs = records.filter((r) => r.delayS === d);
+    return { delayS: d, pct: (100 * xs.filter((r) => r.correct).length) / xs.length };
+  });
+}
+
+/** Delayed matching-to-sample (figs. 8.16 and 8.21). */
+class DmtsView implements GroupView {
+  readonly box: PigeonBoxView;
+  private readonly records: DmtsTrial[] = [];
+  private snapshot?: DmtsSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+  private readonly legend = el('div', 'status');
+
+  constructor(root: HTMLElement, name: string, _protocol: DmtsProtocol) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Porcentaje de aciertos según la demora, ${name}`);
+    root.append(this.status, bc, this.counters, el('h3', undefined, 'Porcentaje de aciertos según la demora (50 % = azar)'), this.chart, this.legend);
+    this.box = new PigeonBoxView(bc, []);
+  }
+
+  update(run: RunUpdate): void {
+    this.records.push(...run.newDmtsTrials);
+    const s = run.snapshot as DmtsSnapshot;
+    this.snapshot = s;
+    const other = s.topComparison === 'red' ? 'green' : 'red';
+    const comparisons = s.stage === 'choice';
+    this.box.update({
+      activeCues: [],
+      hopperUp: s.stage === 'reward',
+      activity: s.stage === 'reward' ? 'eat' : s.pecking ? 'peck' : s.stage === 'iti' || s.stage === 'timeout' || s.stage === 'done' ? 'away' : 'near',
+      pecks: s.pecks,
+      keyLooks: [
+        comparisons ? { color: DMTS_COLOR[s.topComparison] } : null,
+        s.stage === 'sample' && s.sample ? { color: DMTS_COLOR[s.sample] } : null,
+        comparisons ? { color: DMTS_COLOR[other] } : null,
+      ],
+    });
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      const sample = s.sample === 'red' ? 'roja' : 'verde';
+      this.status.textContent = `${s.phaseName} · ensayo ${s.trial}/${s.totalTrials} · ${DMTS_STAGE[s.stage]}${s.stage === 'sample' || s.stage === 'delay' ? ` · muestra ${sample}` : ''}`;
+      const n = this.records.length;
+      this.counters.textContent = `Paloma: ${s.stage === 'reward' ? PIGEON_ACTIVITY_LABEL.eat : s.pecking ? PIGEON_ACTIVITY_LABEL.peck : 'atenta a las teclas'} · aciertos ${s.correctSoFar}/${n}${n ? ` (${Math.round((100 * s.correctSoFar) / n)} %)` : ''}`;
+    }
+    const acc = dmtsAccuracy(this.records);
+    const same = dmtsAccuracy(this.records.filter((r) => r.sameAsPrevious === true));
+    const diff = dmtsAccuracy(this.records.filter((r) => r.sameAsPrevious === false));
+    if (acc.length === 0) return;
+    const series = [
+      { label: 'Todos los ensayos', color: COLORS[0] as string, values: acc.map((p) => p.pct) },
+      { label: 'Muestra anterior igual', color: COLORS[2] as string, values: same.map((p) => p.pct) },
+      { label: 'Muestra anterior distinta', color: COLORS[1] as string, values: diff.map((p) => p.pct) },
+    ];
+    drawLines(this.chart, series, 'Demora (s)', 100, (v) => `${Math.round(v)} %`, { minPoints: acc.length, xTicks: acc.map((p) => String(p.delayS)) });
+    this.legend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+  }
+
+  table(): DataTable {
+    return dmtsTrialsTable(this.records);
+  }
+}
+
 /** Components of each kind per point in the training chart of generalization experiments. */
 const KEY_BLOCK = 10;
 

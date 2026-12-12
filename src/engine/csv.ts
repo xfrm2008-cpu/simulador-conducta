@@ -15,6 +15,7 @@ import type { PitTrial } from './pitSession';
 import type { EconomyDay } from './economySession';
 import type { DrinkRecord } from './drinkSession';
 import type { KeyComponentRecord } from './generalizationSession';
+import type { DmtsTrial } from './dmtsSession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -243,6 +244,23 @@ export function drinkRecordsTable(records: readonly DrinkRecord[], label: (id: s
     aversion_V: r.aversion,
     consecuencia: r.outcome === 'illness' ? 'malestar' : r.outcome === 'shock' ? 'choque' : '',
     reloj_h: r.clockS / 3600,
+  }));
+  return { columns, rows };
+}
+
+/** One row per delayed matching-to-sample trial. */
+export function dmtsTrialsTable(records: readonly DmtsTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'muestra', 'igual_que_anterior', 'picotazos_muestra', 'demora_s', 'iee_s', 'p_acierto', 'acierto'];
+  const rows = records.map((r) => ({
+    ensayo: r.trial,
+    fase: r.phaseName,
+    muestra: r.sample === 'red' ? 'roja' : 'verde',
+    igual_que_anterior: r.sameAsPrevious,
+    picotazos_muestra: r.samplePecks,
+    demora_s: r.delayS,
+    iee_s: r.itiS,
+    p_acierto: r.pCorrect,
+    acierto: r.correct,
   }));
   return { columns, rows };
 }

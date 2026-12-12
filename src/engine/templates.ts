@@ -36,6 +36,7 @@ import {
   type HabituationStimulusDef,
 } from './habituationSession';
 import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkProtocol } from './drinkSession';
+import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
 import { DEFAULT_GENERALIZATION_PARAMS, validateGeneralizationProtocol, type DimensionDef, type GeneralizationParams, type GeneralizationProtocol, type KeyElementDef, type KeyPhaseDef, type KeyStimulusDef } from './generalizationSession';
 import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation, type EconomyProtocol } from './economySession';
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
@@ -58,6 +59,7 @@ export type AnyProtocol =
   | PitProtocol
   | EconomyProtocol
   | GeneralizationProtocol
+  | DmtsProtocol
   | DrinkProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
@@ -96,6 +98,10 @@ export function isPit(p: AnyProtocol): p is PitProtocol {
   return (p as PitProtocol).kind === 'pit';
 }
 
+export function isDmts(p: AnyProtocol): p is DmtsProtocol {
+  return (p as DmtsProtocol).kind === 'dmts';
+}
+
 export function isGeneralization(p: AnyProtocol): p is GeneralizationProtocol {
   return (p as GeneralizationProtocol).kind === 'generalization';
 }
@@ -109,7 +115,7 @@ export function isDrink(p: AnyProtocol): p is DrinkProtocol {
 }
 
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -124,6 +130,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isPit(p)) validatePitProtocol(p);
   else if (isEconomy(p)) validateEconomyProtocol(p);
   else if (isGeneralization(p)) validateGeneralizationProtocol(p);
+  else if (isDmts(p)) validateDmtsProtocol(p);
   else if (isDrink(p)) validateDrinkProtocol(p);
   else validateProtocol(p);
 }
@@ -144,7 +151,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2230,6 +2237,39 @@ const WHITE_KEY: KeyElementDef = { id: 'W', label: 'Tecla blanca', alpha: 0.4 };
 const toneStimuli: KeyStimulusDef[] = [{ id: 'silencio', label: 'Sin tono', value: null, elements: [] }, ...[950, ...JH_TESTS].map((v) => ({ id: `t${v}`, label: `${v} Hz`, value: v, elements: [] }))];
 const tiltStimuli: KeyStimulusDef[] = [{ id: 'blanca', label: 'Tecla blanca sin línea', value: null, elements: ['W'] }, ...range(0, 180, 30).map((v) => ({ id: `l${v}`, label: `Línea a ${v}°`, value: v, elements: ['W'] }))];
 
+const dmts = (name: string, samplePecks: number, delaysS: number[], itiS: number, trialsPerDelay: number): DmtsProtocol => ({
+  version: 1,
+  kind: 'dmts',
+  name,
+  params: DEFAULT_DMTS_PARAMS,
+  phases: [{ name: `Prueba: muestra con ${samplePecks} picotazo${samplePecks > 1 ? 's' : ''}, demoras mezcladas`, trialsPerDelay, delaysS, samplePecks, itiS }],
+});
+
+export const DMTS_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'igualacion-demorada',
+    title: 'Igualación a la muestra demorada: la memoria de trabajo de la paloma (Roberts, 1972)',
+    summary:
+      'La paloma ya sabe la tarea: la tecla del centro se ilumina de rojo o de verde (la muestra) y, después de picotearla, se apaga. Tras una demora de 0 a 6 s se encienden dos teclas, una roja y una verde; picotear la del mismo color que la muestra da grano. Según el grupo, la paloma debe picotear la muestra 1, 5 o 15 veces antes de que se apague.',
+    expected:
+      'Sin demora la paloma acierta mucho, pero el acierto cae con la demora y a los 6 s se acerca al azar (50 %). Cuantos más picotazos a la muestra, mejor se recuerda (fig. 8.21). La memoria de trabajo de la paloma es breve y mejora cuanto más tiempo ve la muestra.',
+    source: { chapter: 8, pages: '326-327', figures: '8.16 y 8.21' },
+    figure: 'dmts-retention',
+    groups: ([1, 5, 15] as const).map((n) => ({ name: `${n} picotazo${n > 1 ? 's' : ''} a la muestra`, protocol: dmts(`Igualación demorada: ${n} picotazos`, n, [0, 1, 3, 6], 20, 100) })),
+  },
+  {
+    id: 'interferencia-proactiva',
+    title: 'Interferencia proactiva en la igualación a la muestra demorada',
+    summary:
+      'La misma tarea, con 5 picotazos a la muestra y demoras de 0 a 4 s. Se compara el acierto cuando la muestra del ensayo anterior era del mismo color y cuando era del otro color, con un intervalo entre ensayos corto (4 s) o largo (40 s).',
+    expected:
+      'Si la muestra anterior fue de otro color, la paloma se equivoca más: el recuerdo del ensayo anterior interfiere con el actual (interferencia proactiva). Con un intervalo entre ensayos largo, el recuerdo anterior se desvanece y la diferencia se reduce (pp. 327-328).',
+    source: { chapter: 8, pages: '327-328', figures: '' },
+    figure: 'dmts-interference',
+    groups: ([4, 40] as const).map((iti) => ({ name: `Intervalo entre ensayos de ${iti} s`, protocol: dmts(`Interferencia: IEE ${iti} s`, 5, [0, 2, 4], iti, 60) })),
+  },
+];
+
 export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'generalizacion-color',
@@ -2760,6 +2800,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...DRINK_TEMPLATES,
   ...PIGEON_TEMPLATES,
   ...GENERALIZATION_TEMPLATES,
+  ...DMTS_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
