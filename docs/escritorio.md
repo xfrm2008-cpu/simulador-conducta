@@ -33,7 +33,7 @@ El simulador también se puede instalar como un programa de escritorio para Wind
 
 El flujo `.github/workflows/desktop.yml` compila los instaladores en los servidores de GitHub (Windows, macOS y Linux). Se ejecuta:
 
-- al crear una etiqueta de versión `v…` (por ejemplo `v1.1.0`): compila y publica una *Release* con los instaladores adjuntos;
-- a mano desde **Actions → Instaladores de escritorio → Run workflow**: compila y deja los instaladores como artefactos del flujo (sin *Release*).
+- a mano desde **Actions → Instaladores de escritorio → Run workflow** (rama `main`), o
+- al crear una etiqueta de versión `v…`.
 
-Antes de etiquetar, suba el número de versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`. No se ejecuta en cada cambio porque en un repositorio privado los minutos de macOS cuentan diez veces.
+En ambos casos publica (o completa) la *Release* `v<versión>` con los instaladores adjuntos, y también los deja como artefactos del flujo. Antes de publicar una versión nueva, suba el número de versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`. No se ejecuta en cada cambio porque en un repositorio privado los minutos de macOS cuentan diez veces.
