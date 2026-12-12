@@ -12,7 +12,7 @@
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
-import { DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
+import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
 import { Rng } from './rng';
 
@@ -57,6 +57,8 @@ export interface TrialRecord {
   box: string;
   /** Retrieval model only: the original excitatory learning, untouched by extinction. */
   excitation?: Record<CueId, number>;
+  /** Attention models only: α of every stimulus after the trial. */
+  attention?: Record<CueId, number>;
   /** Simulated time (s) at which the trial ended. */
   timeS: number;
   /** Percentage of the CS period the rat spent freezing (trials with a CS only). */
@@ -131,7 +133,11 @@ export class PavlovianSession implements Steppable {
       betaNonreinforced: protocol.rw.betaNonreinforced,
       contextAlpha: protocol.context.enabled ? protocol.context.alpha : null,
     };
-    this.model = protocol.extinction ? new RetrievalModel(setup, protocol.extinction) : new RWModel(setup);
+    this.model = protocol.extinction
+      ? new RetrievalModel(setup, protocol.extinction)
+      : protocol.attention
+        ? new AttentionModel(setup, protocol.attention)
+        : new RWModel(setup);
 
     this.hasBaseline = protocol.baseline !== undefined;
     this.rat = new RatBehavior(protocol.baseline ?? NO_BASELINE, new Rng(seed ^ BEHAVIOR_SEED_SALT));
@@ -266,6 +272,8 @@ export class PavlovianSession implements Steppable {
     };
     const excitation = this.model.excitation();
     if (excitation) record.excitation = excitation;
+    const attention = this.model.attention?.();
+    if (attention) record.attention = attention;
     if (trial.cues.length > 0) {
       record.csFreezingPct = (100 * this.csFreezeTicks) / this.csTicks;
       if (this.hasBaseline) {

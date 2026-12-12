@@ -61,7 +61,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
 | Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | 🟡 (el motor ya presenta demora y huella; falta un modelo que distinga su efecto) |
 | Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | Temporal | 🟡 (IEE fijo, uniforme o exponencial ya implementado) |
-| Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall) | 🟡 |
+| Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall, Mackintosh) | ✅ |
 | Novedad del EI (preexposición al EI) | 93-94 | RW+ctx | ✅ |
 | Intensidad del EC y del EI | 94-95 | RW (α, λ) | ✅ plantillas |
 | Pseudocondicionamiento y sensibilización (controles) | 95-97 | RW+ctx | ✅ (sin sensibilización no asociativa) |
@@ -84,9 +84,9 @@ Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lad
 | Extinción e inhibición según RW | 119-122, fig. 4.3-4.4 | RW | ✅ |
 | Sobreexpectativa (Kremer, 1978) | 122-124, fig. 4.5 | RW | ✅ `sobreexpectativa` |
 | Contingencias explicadas con el contexto | 125-127, fig. 4.6 | RW+ctx | ✅ |
-| Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971) | 128-129, fig. 4.7 | RW frente a Atención | 🟡 (la prueba de extinción de un inhibidor ya documenta el fallo de RW) |
-| Modelo de Mackintosh | 130-132 | Atención | 🟡 |
-| Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | 🟡 |
+| Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971) | 128-129, fig. 4.7 | RW frente a Atención | ✅ (inhibición latente y Mackintosh y Turner, comparando modelos) |
+| Modelo de Mackintosh | 130-132 | Atención | ✅ |
+| Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | ✅ |
 | Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ⛔ por ahora |
 | SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | 🟡 (fase posterior) |
 | Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce configural | 🟡 (fase posterior) |
@@ -190,7 +190,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 7. ✅ **Entrega 7**: **más experimentos pavlovianos de los caps. 2-4** que el modelo de Rescorla-Wagner explica: magnitud del EI (λ), intensidad del EC (α), desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI y controles de pseudocondicionamiento. Las fases de prueba (sin aprendizaje) muestran ahora la respuesta predicha ΣV de cada compuesto.
 7b. **Pendientes del cap. 2-3 que necesitan otro modelo**: habituación (modelo propio), entrada condicionada al comedero (conducta de aproximación al comedero), condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI (asociaciones EC-EI con representación del EI, no las cubre RW); los arreglos temporales y el espaciamiento de ensayos van con el modelo temporal (entrega 12) y la inhibición latente con los modelos de atención (entrega 9).
 8. ✅ **Entrega 8**: **extinción como aprendizaje dependiente del contexto** (cap. 5, pp. 166-172): modelo de recuperación de Bouton (la extinción crea una asociación inhibitoria ligada a la caja y al momento; el aprendizaje original queda intacto y se dibuja como línea punteada), cajas A, B y C con aspecto distinto, días de descanso entre fases, y plantillas de renovación (ABA de Bouton y King, y ABA/AAB/ABC), recuperación espontánea (con un grupo de comparación según RW), restablecimiento y readquisición rápida. El laboratorio libre permite elegir caja, días de descanso y el modelo de extinción. Quedan para después el olvido del miedo y las claves recordatorias (cap. 5, pp. 160-165).
-9. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente, Hall y Pearce (1979), Mackintosh y Turner (caps. 3-4), con comparación de modelos sobre el mismo protocolo.
+9. ✅ **Entrega 9**: **modelos de atención** (Pearce-Hall y Mackintosh, cap. 4, pp. 128-134): la atención α cambia con la experiencia y se dibuja en su propia gráfica. Plantillas que comparan modelos sobre el mismo protocolo: inhibición latente (Pearce-Hall, Mackintosh y RW), transferencia negativa de Hall y Pearce (1979) y Mackintosh y Turner (1971). El laboratorio libre permite elegir el modelo de aprendizaje.
 10. **Motivación**: privación, magnitud, demora del reforzador y del castigo, aprendizaje de incentivo, contraste sucesivo negativo, PREE y transferencia pavloviano-instrumental (caps. 2 y 9).
 11. **Elección y cadenas**: reforzamiento condicionado y cadenas de conducta (cap. 7, pp. 254-257); dos palancas, ley de igualación con IV IV concurrentes, hipérbola de Herrnstein, autocontrol y descuento por demora, curvas de demanda (cap. 7, pp. 260-276).
 12. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento, condicionamiento hacia atrás, procedimiento de pico (caps. 2-4 y 8).

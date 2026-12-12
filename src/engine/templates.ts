@@ -12,7 +12,7 @@
  */
 import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
-import { DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
+import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant or shaping. */
@@ -317,6 +317,96 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
         ),
       },
     ],
+  },
+];
+
+type AttentionModelName = 'pearce-hall' | 'mackintosh' | 'rw';
+
+/** The same protocol under an attention model (or plain RW, for comparison). */
+function withModel(p: PavlovianProtocol, model: AttentionModelName): PavlovianProtocol {
+  return model === 'rw' ? p : { ...p, attention: { model, rate: DEFAULT_ATTENTION_RATE[model] } };
+}
+
+const ATTENTION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'inhibicion-latente',
+    title: 'Inhibición latente',
+    summary:
+      'Un grupo recibe 20 tonos solos, sin consecuencias, antes de emparejar el tono con el choque; el control recibe esos 20 ensayos con una luz y conoce el tono recién en el condicionamiento. Se compara lo que predicen tres modelos sobre el mismo protocolo. La gráfica de abajo muestra la atención (α) a cada estímulo.',
+    expected:
+      'Con Pearce-Hall y con Mackintosh, la preexposición baja la atención al tono y su condicionamiento empieza más despacio que el de un estímulo nuevo (en Mackintosh la atención se recupera pronto, en cuanto el tono empieza a predecir el choque). Rescorla-Wagner no predice ninguna diferencia: el tono preexpuesto aprende igual que uno nuevo.',
+    source: { chapter: 3, pages: '93-94 (modelos: 128-134)' },
+    groups: (
+      [
+        ['Preexpuesto · Pearce-Hall', 'pearce-hall', 'T'],
+        ['Control · Pearce-Hall', 'pearce-hall', 'L'],
+        ['Preexpuesto · Mackintosh', 'mackintosh', 'T'],
+        ['Preexpuesto · Rescorla-Wagner', 'rw', 'T'],
+      ] as const
+    ).map(([name, model, preexposed]) => ({
+      name,
+      protocol: withModel(
+        protocol(`Inhibición latente: ${name}`, [TONE, LIGHT], [
+          phase('Preexposición', [minus([preexposed], 20)]),
+          phase('Condicionamiento', [plus(['T'], 15)]),
+        ]),
+        model,
+      ),
+    })),
+  },
+  {
+    id: 'hall-pearce',
+    title: 'Transferencia negativa de Hall y Pearce (1979)',
+    summary:
+      'El grupo 1 aprende primero que el tono anuncia un choque débil (66 ensayos) y después recibe tono con un choque fuerte. El grupo 2 recibe los choques débiles anunciados por una luz y conoce el tono recién en la fase 2. ¿Quién aprende más rápido el tono-choque fuerte? Se comparan Pearce-Hall y Mackintosh.',
+    expected:
+      'En los datos (fig. 4.8) el grupo 1 aprende más despacio: el tono ya era un buen predictor y por eso recibe poca atención. Pearce-Hall lo reproduce; Mackintosh predice lo contrario (más atención a un buen predictor).',
+    source: { chapter: 4, pages: '132-133', figures: '4.8' },
+    groups: (
+      [
+        ['Grupo 1 (tono) · Pearce-Hall', 'pearce-hall', 'T'],
+        ['Grupo 2 (luz) · Pearce-Hall', 'pearce-hall', 'L'],
+        ['Grupo 1 (tono) · Mackintosh', 'mackintosh', 'T'],
+        ['Grupo 2 (luz) · Mackintosh', 'mackintosh', 'L'],
+      ] as const
+    ).map(([name, model, first]) => ({
+      name,
+      protocol: withModel(
+        protocol(`Hall y Pearce: ${name}`, [TONE, LIGHT], [
+          phase('Fase 1: choque débil', [{ cues: [first], us: true, count: 66, usMagnitude: 0.3 }], { itiMeanS: 60 }),
+          phase('Fase 2: choque fuerte', [plus(['T'], 10)]),
+        ]),
+        model,
+      ),
+    })),
+  },
+  {
+    id: 'mackintosh-turner',
+    title: 'Mackintosh y Turner (1971)',
+    summary:
+      'Ambos grupos condicionan el ruido y al final reciben ruido + luz con un choque más fuerte, que debería desbloquear la luz. Antes, el grupo 2 recibe algunos ensayos de ruido + luz con el choque de siempre, en los que la luz no añade nada. Se comparan Mackintosh y Rescorla-Wagner.',
+    expected:
+      'En los datos (fig. 4.7) el grupo 2 aprende menos sobre la luz: aprendió a ignorarla porque era redundante. Mackintosh lo reproduce. Para Rescorla-Wagner la fase 2 no cambia nada (el ruido ya predice el choque) y ambos grupos quedan iguales.',
+    source: { chapter: 4, pages: '128-131', figures: '4.7' },
+    groups: (
+      [
+        ['Grupo 1 · Mackintosh', 'mackintosh', false],
+        ['Grupo 2 · Mackintosh', 'mackintosh', true],
+        ['Grupo 1 · Rescorla-Wagner', 'rw', false],
+        ['Grupo 2 · Rescorla-Wagner', 'rw', true],
+      ] as const
+    ).map(([name, model, redundant]) => ({
+      name,
+      protocol: withModel(
+        protocol(`Mackintosh y Turner: ${name}`, [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['N'], 16)]),
+          ...(redundant ? [phase('Fase 2: luz redundante', [plus(['L', 'N'], 8)])] : []),
+          phase('Fase 3: choque fuerte', [{ cues: ['L', 'N'], us: true, count: 4, usMagnitude: 2 }]),
+          test(['L']),
+        ]),
+        model,
+      ),
+    })),
   },
 ];
 
@@ -774,6 +864,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
       ),
     })),
   },
+  ...ATTENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
   ...OPERANT_TEMPLATES,
 ];

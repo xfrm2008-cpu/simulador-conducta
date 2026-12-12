@@ -45,6 +45,18 @@ Modelo de recuperación (*retrieval*) de Bouton (2016, cap. 5, pp. 166-172, fig.
 - Respuesta = E − I recuperada + V(caja). En ensayos con EI y error positivo, E sube y la I que se está recuperando baja (readquisición rápida). Un inhibidor presentado solo no cambia (a diferencia de RW, p. 128).
 - Durante la adquisición y la extinción en una misma caja, el modelo da los mismos valores que RW (hay una prueba automática que lo comprueba).
 
+## Modelos de atención (`AttentionModel` en `src/engine/associativeModel.ts`)
+
+Se activan por protocolo con `attention: { model, rate }` (Bouton, 2016, cap. 4, pp. 128-134).
+
+| Modelo | Regla | Parámetro | Valor | Notas |
+|---|---|---|---|---|
+| Pearce-Hall | ΔV = S·α·β·(λ − ΣV); después α ← γ·\|λ − ΣV\| + (1 − γ)·α | γ (`rate`) | 0.1 | forma híbrida de Pearce, Kaye y Hall (1982). S = saliencia fija del estímulo (su α en el protocolo); α empieza en 1 para un estímulo nuevo. Con γ = 0.1, 20 preexposiciones dejan α ≈ 0.12: inhibición latente clara pero no total. |
+| Mackintosh | ΔV = α·β·(λ − ΣV); α sube hacia 1 si el estímulo predice mejor que los demás presentes (\|λ − V_A\| < \|λ − V_resto\|) y baja hacia 0.05 si no (empates incluidos) | θ (`rate`) | 0.2 | Mackintosh (1975) usaba el error de cada estímulo (λ − V_A); aquí se usa el error común de RW, como los modelos híbridos posteriores, para que la única diferencia entre los modelos comparados sea la atención. Con el error individual, la luz redundante de Mackintosh y Turner aprende mucho en sus primeros ensayos y el efecto casi desaparece. |
+
+- Los valores son ilustrativos: reproducen la dirección de los resultados de las figuras 4.7 y 4.8, no su escala.
+- No se combinan con el modelo de extinción de Bouton (el protocolo elige uno).
+
 ## Conducta de la rata y supresión condicionada (`src/engine/ratBehavior.ts`)
 
 Procedimiento de supresión condicionada o respuesta emocional condicionada (Bouton, 2016, pp. 86-87, fig. 3.6; Estes y Skinner, 1941): la rata presiona una palanca por comida a una tasa estable y un EC emparejado con choque llega a suprimir las presiones porque provoca congelamiento.

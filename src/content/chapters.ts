@@ -190,7 +190,8 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Novedad del EC: inhibición latente',
         pages: '93-94',
-        status: 'planned',
+        status: 'available',
+        templates: ['inhibicion-latente'],
       },
       {
         title: 'Novedad del EI (preexposición al EI)',
@@ -302,19 +303,22 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971)',
         pages: '128-129',
-        status: 'planned',
+        status: 'available',
         figures: '4.7',
+        templates: ['inhibicion-latente', 'mackintosh-turner'],
       },
       {
         title: 'Modelo de Mackintosh',
         pages: '130-132',
-        status: 'planned',
+        status: 'available',
+        templates: ['mackintosh-turner', 'inhibicion-latente'],
       },
       {
         title: 'Modelo de Pearce-Hall; Hall y Pearce (1979)',
         pages: '132-134',
-        status: 'planned',
+        status: 'available',
         figures: '4.8-4.9',
+        templates: ['hall-pearce'],
       },
       {
         title: 'Memoria a corto plazo y preparación (priming) del EC y del EI',
