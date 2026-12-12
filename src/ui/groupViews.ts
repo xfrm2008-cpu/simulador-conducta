@@ -5,6 +5,11 @@
  * record and presses per minute.
  */
 import {
+  isEconomy,
+  economyDaysTable,
+  type EconomyDay,
+  type EconomyProtocol,
+  type EconomySnapshot,
   isPit,
   pitSummary,
   pitTrialsTable,
@@ -151,6 +156,7 @@ export function createGroupView(
   if (isHabituation(p)) return new HabituationView(article, group.name, p);
   if (isTiming(p)) return new TimingView(article, group.name, p);
   if (isPit(p)) return new PitView(article, group.name, p);
+  if (isEconomy(p)) return new EconomyView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1434,5 +1440,62 @@ class PitView implements GroupView {
     const vs = this.protocol.cues.map((c) => `${label(c.stimulus)} → ${this.protocol.outcomes[c.outcome]}: V = ${(s.strengths[c.stimulus] ?? 0).toFixed(2)}`).join(' · ');
     this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · presiones ${s.rat.presses} · resultados ${s.pellets} · ${vs} · fuerza de las palancas ${s.leverStrength.map((x) => x.toFixed(2)).join(' / ')}`;
     renderPitBars(this.bars, pitSummary(this.trials));
+  }
+}
+
+/**
+ * Two-commodity economy panel (fig. 7.16): the box with two levers, and the
+ * daily consumption of A and B as the price of A rises.
+ */
+class EconomyView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly days: EconomyDay[] = [];
+  private snapshot?: EconomySnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: EconomyProtocol,
+  ) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Consumo diario de A y de B según el precio de A, ${name}`);
+    const legend = el('div', 'status');
+    legend.innerHTML = `<span style="color:${COLORS[1]}">━ A: ${protocol.commodities[0]} (palanca izq., precio que sube)</span> &nbsp; <span style="color:${COLORS[2]}">━ B: ${protocol.commodities[1]} (palanca der., RF fijo)</span>`;
+    root.append(this.status, bc, this.counters, el('h3', undefined, 'Unidades consumidas cada día según el precio de A (fig. 7.16)'), this.chart, legend);
+    this.box = new SkinnerBoxView(bc, []);
+    this.box.twoLevers = true;
+  }
+
+  table(): DataTable {
+    return economyDaysTable(this.days);
+  }
+
+  update(run: RunUpdate): void {
+    this.days.push(...run.newEconomyDays);
+    this.snapshot = run.snapshot as EconomySnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const [a, b] = this.protocol.commodities;
+    this.status.textContent = `${s.phaseName} · día ${s.phaseIndex + 1}/${this.protocol.phases.length} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · hoy: ${a} ${s.units[0]} de ${s.target[0]} buscadas, ${b} ${s.units[1]} de ${s.target[1]}`;
+    const n = this.protocol.phases.length;
+    drawLines(
+      this.chart,
+      [
+        { label: 'A', color: COLORS[1] as string, values: this.days.map((d) => d.units[0]) },
+        { label: 'B', color: COLORS[2] as string, values: this.days.map((d) => d.units[1]) },
+      ],
+      'Precio de A (presiones por unidad)',
+      20,
+      undefined,
+      { minPoints: n, xTicks: this.protocol.phases.map((ph) => `RF ${ph.prices[0]}`) },
+    );
   }
 }
