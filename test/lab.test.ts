@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { findTemplate, isOperant, type OperantProtocol, type PavlovianProtocol } from '../src/engine';
-import { draftToExperiment, EDITABLE_TEMPLATES, parseLabFile, serializeLabDraft, type LabDraft } from '../src/ui/lab';
+import { findTemplate, isOperant, type PavlovianProtocol } from '../src/engine';
+import { BLANK_DESIGNS, blankDesign, draftToExperiment, EDITABLE_TEMPLATES, parseLabFile, serializeLabDraft, type LabDraft } from '../src/ui/lab';
 
 function draftOf(id: string): LabDraft {
   const t = findTemplate(id)!;
   return {
     title: 'Mi versión',
     description: 'prueba',
-    groups: t.groups.map((g) => ({ name: g.name, protocol: JSON.parse(JSON.stringify(g.protocol)) as PavlovianProtocol | OperantProtocol })),
+    groups: t.groups.map((g) => ({ name: g.name, protocol: JSON.parse(JSON.stringify(g.protocol)) as LabDraft['groups'][number]['protocol'] })),
   };
 }
 
@@ -52,5 +52,26 @@ describe('laboratorio libre', () => {
     const p = d.groups[1]!.protocol as PavlovianProtocol;
     p.phases[0]!.trials[0]!.cues = ['Z'];
     expect(() => draftToExperiment(d)).toThrow(/Grupo 2 .*Z/);
+  });
+
+  it('also edits two levers, self-control, avoidance, the water bottle and pigeons', () => {
+    for (const id of ['ley-de-igualacion', 'autocontrol', 'evitacion-senalada', 'desamparo-aprendido', 'garcia-koelling', 'automoldeamiento', 'seguimiento-senales', 'igualacion-demorada']) {
+      expect(EDITABLE_TEMPLATES.some((t) => t.id === id), id).toBe(true);
+    }
+  });
+
+  it('every editable template survives a save and open, and runs', () => {
+    for (const t of EDITABLE_TEMPLATES) {
+      const d = parseLabFile(serializeLabDraft(draftOf(t.id)));
+      expect(() => draftToExperiment(d), t.id).not.toThrow();
+    }
+  });
+
+  it('every blank design is a valid experiment', () => {
+    BLANK_DESIGNS.forEach((b, i) => {
+      const exp = draftToExperiment(blankDesign(i));
+      expect(exp.title, b.label).toBe(b.title);
+      expect(exp.groups).toHaveLength(1);
+    });
   });
 });

@@ -53,7 +53,9 @@ Las gráficas se calculan aunque su pestaña esté cerrada. Al pulsar **"⏭ Has
 
 ## 6. Diseñar un experimento propio
 
-En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puede empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtiene un archivo para abrirlo otro día o compartirlo con la clase.
+En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puede empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Además de los diseños pavlovianos y operantes, puede empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
+
+El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtiene un archivo para abrirlo otro día o compartirlo con la clase.
 
 ## Sugerencias para clase
 

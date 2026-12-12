@@ -1,0 +1,888 @@
+/**
+ * Free-lab editors for the session kinds beyond the basic Pavlovian and
+ * operant designs: two levers (choice), self-control, avoidance and escape,
+ * the water bottle (taste aversion) and the pigeon's delayed matching to
+ * sample. Each edits the same protocol JSON that the book templates use.
+ */
+import type {
+  AversivePhaseDef,
+  AversiveProcedure,
+  AversiveProtocol,
+  ChoicePhaseDef,
+  ChoiceProtocol,
+  DelayChoicePhaseDef,
+  DelayChoiceProtocol,
+  DmtsPhaseDef,
+  DmtsProtocol,
+  DrinkCueDef,
+  DrinkPhaseDef,
+  DrinkProtocol,
+  ScheduleDef,
+  ScheduleType,
+} from "../engine";
+import { button, check, el, num, select, text, type Change } from "./labFields";
+
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Simple schedules a single lever can run (no multiple or chained schedules). */
+const SIMPLE_SCHEDULES: [ScheduleType, string][] = [
+  ["CRF", "RFC: continuo"],
+  ["FR", "RF: razón fija"],
+  ["VR", "RV: razón variable"],
+  ["FI", "IF: intervalo fijo"],
+  ["VI", "IV: intervalo variable"],
+  ["EXT", "Extinción"],
+];
+
+function simpleSchedule(
+  change: Change,
+  label: string,
+  get: () => ScheduleDef,
+  set: (s: ScheduleDef) => void,
+): HTMLElement[] {
+  const s = get();
+  const out: HTMLElement[] = [
+    select<ScheduleType>(
+      label,
+      SIMPLE_SCHEDULES,
+      () => s.type,
+      (type) =>
+        change(
+          () =>
+            set({
+              type,
+              value:
+                type === "FR" || type === "VR"
+                  ? 10
+                  : type === "FI" || type === "VI"
+                    ? 30
+                    : undefined,
+            }),
+          true,
+        ),
+    ),
+  ];
+  if (s.type === "FR" || s.type === "VR")
+    out.push(
+      num(
+        "Respuestas",
+        () => s.value ?? 10,
+        (v) => change(() => (s.value = Math.max(1, Math.round(v)))),
+        { min: 1, step: 1 },
+      ),
+    );
+  else if (s.type === "FI" || s.type === "VI")
+    out.push(
+      num(
+        "Segundos",
+        () => s.value ?? 30,
+        (v) => change(() => (s.value = v)),
+        { min: 1 },
+      ),
+    );
+  return out;
+}
+
+function row(...children: HTMLElement[]): HTMLDivElement {
+  const r = el("div", "lab-row");
+  r.append(...children);
+  return r;
+}
+
+/** Up / remove buttons shared by every phase list. */
+function phaseButtons<T>(
+  change: Change,
+  phases: T[],
+  pi: number,
+): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  if (pi > 0)
+    out.push(
+      button(
+        "↑",
+        () =>
+          change(
+            () => phases.splice(pi - 1, 2, phases[pi]!, phases[pi - 1]!),
+            true,
+          ),
+        "small",
+      ),
+    );
+  if (phases.length > 1)
+    out.push(
+      button(
+        "Quitar fase",
+        () => change(() => phases.splice(pi, 1), true),
+        "danger small",
+      ),
+    );
+  return out;
+}
+
+function phaseList<T>(
+  box: HTMLElement,
+  change: Change,
+  phases: T[],
+  edit: (ph: T, pi: number) => HTMLElement,
+  add: () => T,
+): void {
+  box.append(el("h4", undefined, "Fases"));
+  phases.forEach((ph, pi) => {
+    const wrap = el("div", "lab-phase");
+    wrap.append(edit(ph, pi));
+    box.append(wrap);
+  });
+  box.append(
+    button(
+      "+ Añadir fase",
+      () => change(() => phases.push(add()), true),
+      "small",
+    ),
+  );
+}
+
+// ----- Two levers: matching law, punishment, devaluation -----
+
+export function choiceEditor(
+  box: HTMLElement,
+  p: ChoiceProtocol,
+  change: Change,
+): void {
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "La rata"),
+    row(
+      num(
+        "Sensibilidad (ley de igualación)",
+        () => k.sensitivity,
+        (v) => change(() => (k.sensitivity = v)),
+        {
+          min: 0,
+          max: 2,
+          step: 0.05,
+          hint: "1 = igualación perfecta; menos de 1 = subigualación (lo habitual, cerca de 0.8).",
+        },
+      ),
+      num(
+        "Memoria de los reforzadores (min)",
+        () => k.memoryS,
+        (v) => change(() => (k.memoryS = v)),
+        { min: 0.5, scale: 1 / 60 },
+      ),
+      num(
+        "Tasa en intervalo (presiones/min)",
+        () => k.intervalRatePerMin,
+        (v) => change(() => (k.intervalRatePerMin = v)),
+        { min: 1, max: 300 },
+      ),
+      num(
+        "Tasa en razón (presiones/min)",
+        () => k.ratioRatePerMin,
+        (v) => change(() => (k.ratioRatePerMin = v)),
+        { min: 1, max: 300 },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: ChoicePhaseDef, pi) => {
+      const wrap = el("div");
+      wrap.append(
+        row(
+          text(
+            "Fase",
+            () => ph.name,
+            (v) => change(() => (ph.name = v)),
+            18,
+          ),
+          num(
+            "Duración (min)",
+            () => ph.durationS,
+            (v) => change(() => (ph.durationS = v)),
+            { min: 0.5, scale: 1 / 60 },
+          ),
+          num(
+            "Demora de cambio (s)",
+            () => ph.changeoverDelayS ?? 2,
+            (v) => change(() => (ph.changeoverDelayS = v)),
+            {
+              min: 0,
+              hint: "Tras cambiar de palanca, la primera presión no se refuerza hasta que pasa este tiempo: evita alternar por alternar.",
+            },
+          ),
+          ...phaseButtons(change, p.phases, pi),
+        ),
+        row(
+          el("span", "lab-label", "Izquierda:"),
+          ...simpleSchedule(
+            change,
+            "Programa",
+            () => ph.schedules[0],
+            (s) => (ph.schedules[0] = s),
+          ),
+          num(
+            "Valor del reforzador",
+            () => ph.outcomeValues?.[0] ?? 1,
+            (v) =>
+              change(
+                () => (ph.outcomeValues = [v, ph.outcomeValues?.[1] ?? 1]),
+              ),
+            {
+              min: 0,
+              max: 1,
+              step: 0.1,
+              hint: "1 = como en el entrenamiento; cerca de 0 = devaluado.",
+            },
+          ),
+        ),
+        row(
+          el("span", "lab-label", "Derecha:"),
+          ...simpleSchedule(
+            change,
+            "Programa",
+            () => ph.schedules[1],
+            (s) => (ph.schedules[1] = s),
+          ),
+          num(
+            "Valor del reforzador",
+            () => ph.outcomeValues?.[1] ?? 1,
+            (v) =>
+              change(
+                () => (ph.outcomeValues = [ph.outcomeValues?.[0] ?? 1, v]),
+              ),
+            {
+              min: 0,
+              max: 1,
+              step: 0.1,
+            },
+          ),
+        ),
+      );
+      const pun = ph.punishment;
+      const punRow = row(
+        check(
+          "Castigo con choque",
+          () => pun !== undefined,
+          (v) =>
+            change(
+              () =>
+                (ph.punishment = v
+                  ? {
+                      side: 0,
+                      schedule: { type: "VR", value: 10 },
+                      intensity: 1,
+                    }
+                  : undefined),
+              true,
+            ),
+        ),
+      );
+      if (pun) {
+        punRow.append(
+          select<"0" | "1">(
+            "Palanca castigada",
+            [
+              ["0", "Izquierda"],
+              ["1", "Derecha"],
+            ],
+            () => String(pun.side) as "0" | "1",
+            (v) => change(() => (pun.side = v === "1" ? 1 : 0)),
+          ),
+          ...simpleSchedule(
+            change,
+            "Presiones castigadas",
+            () => pun.schedule,
+            (s) => (pun.schedule = s),
+          ),
+          num(
+            "Intensidad del choque",
+            () => pun.intensity,
+            (v) => change(() => (pun.intensity = v)),
+            { min: 0.1, max: 3, step: 0.1 },
+          ),
+        );
+      }
+      wrap.append(punRow);
+      return wrap;
+    },
+    () => clone(p.phases.at(-1)!),
+  );
+}
+
+// ----- Self-control: small-soon vs large-later -----
+
+export function delayChoiceEditor(
+  box: HTMLElement,
+  p: DelayChoiceProtocol,
+  change: Change,
+): void {
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "La rata"),
+    row(
+      num(
+        "Descuento por demora k (por s)",
+        () => k.delayDiscount,
+        (v) => change(() => (k.delayDiscount = v)),
+        {
+          min: 0,
+          step: 0.1,
+          hint: "Valor = magnitud / (1 + k · demora). Un k alto es una rata más impulsiva.",
+        },
+      ),
+      num(
+        "Nitidez de la elección",
+        () => k.sensitivity,
+        (v) => change(() => (k.sensitivity = v)),
+        { min: 0, step: 0.5 },
+      ),
+      num(
+        "Aprendizaje de los valores",
+        () => k.valueLearningRate,
+        (v) => change(() => (k.valueLearningRate = v)),
+        { min: 0, max: 1, step: 0.05 },
+      ),
+      num(
+        "Tiempo comiendo cada bolita (s)",
+        () => k.eatPerPelletS,
+        (v) => change(() => (k.eatPerPelletS = v)),
+        { min: 0.1, step: 0.5 },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: DelayChoicePhaseDef, pi) => {
+      const wrap = el("div");
+      const option = (i: 0 | 1, label: string) =>
+        row(
+          el("span", "lab-label", label),
+          num(
+            "Bolitas",
+            () => ph.options[i].magnitude,
+            (v) => change(() => (ph.options[i].magnitude = v)),
+            { min: 1, step: 1 },
+          ),
+          num(
+            "Demora (s)",
+            () => ph.options[i].delayS,
+            (v) => change(() => (ph.options[i].delayS = v)),
+            { min: 0, step: 1 },
+          ),
+        );
+      wrap.append(
+        row(
+          text(
+            "Fase",
+            () => ph.name,
+            (v) => change(() => (ph.name = v)),
+            18,
+          ),
+          num(
+            "Ensayos de libre elección",
+            () => ph.trials,
+            (v) => change(() => (ph.trials = Math.max(1, Math.round(v)))),
+            { min: 1, step: 1 },
+          ),
+          num(
+            "Ensayos forzados al inicio",
+            () => ph.forcedTrials ?? 4,
+            (v) => change(() => (ph.forcedTrials = Math.max(0, Math.round(v)))),
+            { min: 0, step: 1 },
+          ),
+          num(
+            "Intervalo entre ensayos (s)",
+            () => ph.itiS ?? 20,
+            (v) => change(() => (ph.itiS = v)),
+            { min: 0 },
+          ),
+          ...phaseButtons(change, p.phases, pi),
+        ),
+        option(0, "Palanca izquierda (pequeña y pronta):"),
+        option(1, "Palanca derecha (grande y demorada):"),
+      );
+      return wrap;
+    },
+    () => clone(p.phases.at(-1)!),
+  );
+}
+
+// ----- Avoidance, escape and learned helplessness -----
+
+const PROCEDURES: [AversiveProcedure, string][] = [
+  ["signaled", "Evitación señalada"],
+  ["sidman", "Evitación de Sidman (sin señal)"],
+  ["escape", "Escape (la presión apaga el choque)"],
+  ["inescapable", "Choques inescapables"],
+  ["rest", "Descanso"],
+];
+
+export function aversiveEditor(
+  box: HTMLElement,
+  p: AversiveProtocol,
+  change: Change,
+): void {
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "La rata"),
+    row(
+      num(
+        "Fuerza inicial de la respuesta (0-1)",
+        () => k.initialStrength,
+        (v) => change(() => (k.initialStrength = v)),
+        { min: 0, max: 1, step: 0.01 },
+      ),
+      num(
+        "Tasa máxima (presiones/min)",
+        () => k.pressRatePerMin,
+        (v) => change(() => (k.pressRatePerMin = v)),
+        { min: 1, max: 300 },
+      ),
+      num(
+        "Aprendizaje de evitación",
+        () => k.avoidanceLearningRate,
+        (v) => change(() => (k.avoidanceLearningRate = v)),
+        { min: 0, max: 1, step: 0.01 },
+      ),
+      num(
+        "Aprendizaje del miedo",
+        () => k.fearLearningRate,
+        (v) => change(() => (k.fearLearningRate = v)),
+        { min: 0, max: 1, step: 0.01 },
+      ),
+      num(
+        "Extinción del miedo",
+        () => k.fearExtinctionRate,
+        (v) => change(() => (k.fearExtinctionRate = v)),
+        { min: 0, max: 1, step: 0.01 },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: AversivePhaseDef, pi) => {
+      const wrap = el("div");
+      const head = row(
+        text(
+          "Fase",
+          () => ph.name,
+          (v) => change(() => (ph.name = v)),
+          18,
+        ),
+        select<AversiveProcedure>(
+          "Procedimiento",
+          PROCEDURES,
+          () => ph.procedure,
+          (v) =>
+            change(
+              () =>
+                (p.phases[pi] = {
+                  ...aversivePhase(v, ph.name),
+                  ...(ph.box ? { box: ph.box } : {}),
+                }),
+              true,
+            ),
+        ),
+        text(
+          "Caja",
+          () => ph.box ?? "A",
+          (v) => change(() => (ph.box = v.trim() || undefined)),
+          3,
+        ),
+        ...phaseButtons(change, p.phases, pi),
+      );
+      const r = row();
+      const timed = ph.procedure === "sidman" || ph.procedure === "rest";
+      if (timed)
+        r.append(
+          num(
+            "Duración (min)",
+            () => ph.durationS ?? 600,
+            (v) => change(() => (ph.durationS = v)),
+            { min: 0.5, scale: 1 / 60 },
+          ),
+        );
+      else {
+        r.append(
+          num(
+            "Ensayos",
+            () => ph.trials ?? 20,
+            (v) => change(() => (ph.trials = Math.max(1, Math.round(v)))),
+            { min: 1, step: 1 },
+          ),
+          num(
+            "Intervalo entre ensayos (s)",
+            () => ph.itiMeanS ?? 60,
+            (v) => change(() => (ph.itiMeanS = v)),
+            { min: 1 },
+          ),
+        );
+      }
+      if (ph.procedure === "signaled") {
+        r.append(
+          num(
+            "Señal antes del choque (s)",
+            () => ph.warningS ?? 10,
+            (v) => change(() => (ph.warningS = v)),
+            { min: 0.5 },
+          ),
+          check(
+            "La presión apaga la señal",
+            () => ph.csTerminates ?? true,
+            (v) => change(() => (ph.csTerminates = v)),
+          ),
+        );
+      }
+      if (ph.procedure === "sidman") {
+        r.append(
+          num(
+            "Choque-choque (s)",
+            () => ph.ssS ?? 5,
+            (v) => change(() => (ph.ssS = v)),
+            {
+              min: 0.5,
+              hint: "Cada cuánto llega un choque si la rata no presiona.",
+            },
+          ),
+          num(
+            "Respuesta-choque (s)",
+            () => ph.rsS ?? 20,
+            (v) => change(() => (ph.rsS = v)),
+            { min: 0.5, hint: "Cuánto aplaza cada presión el próximo choque." },
+          ),
+        );
+      }
+      if (ph.procedure === "inescapable")
+        r.append(
+          num(
+            "Duración media del choque (s)",
+            () => ph.shockS ?? 5,
+            (v) => change(() => (ph.shockS = v)),
+            { min: 0.5 },
+          ),
+        );
+      wrap.append(head, r);
+      return wrap;
+    },
+    () => aversivePhase("signaled", `Fase ${p.phases.length + 1}`),
+  );
+}
+
+function aversivePhase(
+  procedure: AversiveProcedure,
+  name: string,
+): AversivePhaseDef {
+  if (procedure === "sidman")
+    return { name, procedure, durationS: 1800, ssS: 5, rsS: 20 };
+  if (procedure === "rest") return { name, procedure, durationS: 600 };
+  if (procedure === "inescapable")
+    return { name, procedure, trials: 64, itiMeanS: 60, shockS: 5 };
+  if (procedure === "escape")
+    return { name, procedure, trials: 30, itiMeanS: 60 };
+  return {
+    name,
+    procedure,
+    trials: 40,
+    itiMeanS: 60,
+    warningS: 10,
+    csTerminates: true,
+  };
+}
+
+// ----- Water bottle: taste aversion -----
+
+export function drinkEditor(
+  box: HTMLElement,
+  p: DrinkProtocol,
+  change: Change,
+): void {
+  box.append(el("h4", undefined, "Señales del agua"));
+  p.cues.forEach((c: DrinkCueDef, ci) => {
+    const r = row(
+      text(
+        "Letra",
+        () => c.id,
+        (v) => change(() => renameCue(p, c, v.trim().toUpperCase())),
+        3,
+      ),
+      text(
+        "Nombre",
+        () => c.label,
+        (v) => change(() => (c.label = v)),
+        12,
+      ),
+      select<DrinkCueDef["kind"]>(
+        "Tipo",
+        [
+          ["taste", "Sabor"],
+          ["audiovisual", "Luz y sonido"],
+        ],
+        () => c.kind,
+        (v) => change(() => (c.kind = v)),
+      ),
+      num(
+        "Saliencia α (0-1)",
+        () => c.alpha,
+        (v) => change(() => (c.alpha = v)),
+        { min: 0.01, max: 1, step: 0.05 },
+      ),
+    );
+    if (p.cues.length > 1)
+      r.append(
+        button(
+          "Quitar",
+          () =>
+            change(() => {
+              p.cues.splice(ci, 1);
+              for (const ph of p.phases)
+                for (const d of ph.drinks)
+                  d.cues = d.cues.filter((x) => x !== c.id);
+            }, true),
+          "danger small",
+        ),
+      );
+    box.append(r);
+  });
+  box.append(
+    button(
+      "+ Añadir señal",
+      () =>
+        change(() => {
+          const id =
+            ["S", "A", "B", "C", "D"].find(
+              (x) => !p.cues.some((c) => c.id === x),
+            ) ?? `E${p.cues.length}`;
+          p.cues.push({ id, label: "Sabor nuevo", kind: "taste", alpha: 0.5 });
+        }, true),
+      "small",
+    ),
+  );
+  box.append(
+    el("h4", undefined, "La rata"),
+    row(
+      check(
+        "Extinción dependiente del contexto (recuperación espontánea)",
+        () => p.extinction === "retrieval",
+        (v) => change(() => (p.extinction = v ? "retrieval" : undefined)),
+      ),
+      num(
+        "Relevancia de la señal que no corresponde",
+        () => p.params.mismatchRelevance,
+        (v) => change(() => (p.params.mismatchRelevance = v)),
+        {
+          min: 0,
+          max: 1,
+          step: 0.05,
+          hint: "Preparación: un sabor se asocia mal con un choque y una luz con sonido se asocia mal con el malestar (1 = sin preparación).",
+        },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: DrinkPhaseDef, pi) => {
+      const wrap = el("div");
+      wrap.append(
+        row(
+          text(
+            "Fase",
+            () => ph.name,
+            (v) => change(() => (ph.name = v)),
+            18,
+          ),
+          num(
+            "Ensayos (uno por día)",
+            () => ph.trials,
+            (v) => change(() => (ph.trials = Math.max(1, Math.round(v)))),
+            { min: 1, step: 1 },
+          ),
+          num(
+            "Días de descanso antes",
+            () => ph.restDaysBefore ?? 0,
+            (v) => change(() => (ph.restDaysBefore = v > 0 ? v : undefined)),
+            { min: 0, step: 1 },
+          ),
+          select<"none" | "illness" | "shock">(
+            "Consecuencia",
+            [
+              ["none", "Ninguna"],
+              ["illness", "Malestar (inyección)"],
+              ["shock", "Choque al beber"],
+            ],
+            () => ph.outcome ?? "none",
+            (v) =>
+              change(() => {
+                ph.outcome = v === "none" ? undefined : v;
+                ph.delayS = v === "illness" ? (ph.delayS ?? 1800) : undefined;
+              }, true),
+          ),
+          ...(ph.outcome === "illness"
+            ? [
+                num(
+                  "Demora del malestar (min)",
+                  () => ph.delayS ?? 0,
+                  (v) => change(() => (ph.delayS = v)),
+                  { min: 0, scale: 1 / 60 },
+                ),
+              ]
+            : []),
+          ...phaseButtons(change, p.phases, pi),
+        ),
+      );
+      ph.drinks.forEach((d, di) => {
+        const r = row(el("span", "lab-label", `Bebida ${di + 1}:`));
+        for (const c of p.cues)
+          r.append(
+            check(
+              c.label,
+              () => d.cues.includes(c.id),
+              (v) =>
+                change(
+                  () =>
+                    (d.cues = v
+                      ? [...d.cues, c.id]
+                      : d.cues.filter((x) => x !== c.id)),
+                ),
+            ),
+          );
+        r.append(
+          num(
+            "Duración (min)",
+            () => d.durationS,
+            (v) => change(() => (d.durationS = v)),
+            { min: 0.1, scale: 1 / 60 },
+          ),
+        );
+        if (ph.drinks.length > 1)
+          r.append(
+            button(
+              "Quitar",
+              () => change(() => ph.drinks.splice(di, 1), true),
+              "danger small",
+            ),
+          );
+        wrap.append(r);
+      });
+      wrap.append(
+        button(
+          "+ Añadir bebida",
+          () =>
+            change(() => ph.drinks.push({ cues: [], durationS: 600 }), true),
+          "small",
+        ),
+      );
+      return wrap;
+    },
+    () => clone(p.phases.at(-1)!),
+  );
+}
+
+function renameCue(p: DrinkProtocol, c: DrinkCueDef, id: string): void {
+  if (!id || p.cues.some((x) => x !== c && x.id === id)) return;
+  for (const ph of p.phases)
+    for (const d of ph.drinks)
+      d.cues = d.cues.map((x) => (x === c.id ? id : x));
+  c.id = id;
+}
+
+// ----- Pigeon: delayed matching to sample -----
+
+export function dmtsEditor(
+  box: HTMLElement,
+  p: DmtsProtocol,
+  change: Change,
+): void {
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "La paloma"),
+    row(
+      num(
+        "Memoria inicial",
+        () => k.memoryBase,
+        (v) => change(() => (k.memoryBase = v)),
+        {
+          min: 0,
+          step: 0.1,
+          hint: "Qué tan bien recuerda la muestra justo al apagarse (d′ con un picotazo).",
+        },
+      ),
+      num(
+        "Ganancia por picotazo",
+        () => k.memoryGain,
+        (v) => change(() => (k.memoryGain = v)),
+        {
+          min: 0,
+          step: 0.05,
+          hint: "Más picotazos a la muestra, mejor recuerdo.",
+        },
+      ),
+      num(
+        "Olvido: constante de tiempo (s)",
+        () => k.decayS,
+        (v) => change(() => (k.decayS = v)),
+        { min: 0.1, step: 0.5 },
+      ),
+      num(
+        "Interferencia del ensayo anterior (s)",
+        () => k.interferenceDecayS,
+        (v) => change(() => (k.interferenceDecayS = v)),
+        { min: 0.1, step: 1 },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: DmtsPhaseDef, pi) =>
+      row(
+        text(
+          "Fase",
+          () => ph.name,
+          (v) => change(() => (ph.name = v)),
+          18,
+        ),
+        text(
+          "Demoras (s, separadas por comas)",
+          () => ph.delaysS.join(", "),
+          (v) =>
+            change(() => {
+              const list = v
+                .split(/[,;\s]+/)
+                .map((x) => Number.parseFloat(x.replace(",", ".")))
+                .filter((x) => Number.isFinite(x) && x >= 0);
+              if (list.length > 0) ph.delaysS = list;
+            }),
+          16,
+        ),
+        num(
+          "Ensayos por demora",
+          () => ph.trialsPerDelay,
+          (v) => change(() => (ph.trialsPerDelay = Math.max(1, Math.round(v)))),
+          { min: 1, step: 1 },
+        ),
+        num(
+          "Picotazos a la muestra",
+          () => ph.samplePecks,
+          (v) => change(() => (ph.samplePecks = Math.max(1, Math.round(v)))),
+          { min: 1, step: 1 },
+        ),
+        num(
+          "Intervalo entre ensayos (s)",
+          () => ph.itiS,
+          (v) => change(() => (ph.itiS = v)),
+          { min: 0 },
+        ),
+        ...phaseButtons(change, p.phases, pi),
+      ),
+    () => clone(p.phases.at(-1)!),
+  );
+}
