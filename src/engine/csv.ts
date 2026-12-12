@@ -11,6 +11,7 @@ import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
 import type { TimingTrial } from './timingSession';
+import type { PitTrial } from './pitSession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -214,6 +215,27 @@ export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTa
     PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
     return row;
   });
+  return { columns, rows };
+}
+
+const PIT_RELATION = { same: 'mismo_resultado', different: 'otro_resultado', general: 'general' } as const;
+
+/** One row per cue presentation of a PIT test: presses on each lever before and during the cue. */
+export function pitTrialsTable(trials: readonly PitTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'estimulo', 'relacion_izq', 'relacion_der', 'duracion_s', 'izq_pre_EC', 'der_pre_EC', 'izq_EC', 'der_EC', 'tiempo_s'];
+  const rows = trials.map((t) => ({
+    ensayo: t.trial,
+    fase: t.phaseName,
+    estimulo: t.cue,
+    relacion_izq: PIT_RELATION[t.relation[0]],
+    relacion_der: PIT_RELATION[t.relation[1]],
+    duracion_s: t.durationS,
+    izq_pre_EC: t.preCs[0],
+    der_pre_EC: t.preCs[1],
+    izq_EC: t.cs[0],
+    der_EC: t.cs[1],
+    tiempo_s: t.timeS,
+  }));
   return { columns, rows };
 }
 

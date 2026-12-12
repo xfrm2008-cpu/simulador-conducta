@@ -111,6 +111,10 @@ Para los sistemas de conducta (entrega 27) no se añadió un modelo de aprendiza
 
 El procedimiento de pico y la bisección (entrega 28) son ensayos operantes con una señal cuya duración importa, y se simulan en una sesión propia (`kind: 'timing'`) en vez de dentro de la sesión pavloviana o de la operante. Se eligió la versión de procesamiento de información de la teoría de la expectativa escalar porque es la que presenta el libro (fig. 8.30) y porque explica la superposición sin parámetros distintos para cada intervalo. Los modelos de aprendizaje asociativo del simulador no estiman el tiempo; integrar ambos queda para más adelante.
 
+## 6p. El hambre a través del valor aprendido, como opción
+
+El aprendizaje de incentivo (entrega 29) es una opción del protocolo operante (`incentiveLearning`) y no un cambio del modelo por defecto. Las plantillas anteriores de motivación (cap. 9, entrega 10) reproducen resultados en los que el hambre sí cambia la conducta, porque la rata ya conocía la comida en ese estado; con la opción activada, el mismo modelo explica por qué no la cambia cuando no la conocía. La PIT tiene su propia sesión porque combina una fase pavloviana sin palancas, una instrumental con dos resultados distintos y una prueba con estímulos sobre las presiones; meterla en la sesión de elección habría mezclado demasiadas cosas.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

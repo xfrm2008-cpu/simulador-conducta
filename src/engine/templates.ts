@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
@@ -50,7 +51,8 @@ export type AnyProtocol =
   | AversiveProtocol
   | PeriodicProtocol
   | HabituationProtocol
-  | TimingProtocol;
+  | TimingProtocol
+  | PitProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -84,8 +86,12 @@ export function isTiming(p: AnyProtocol): p is TimingProtocol {
   return (p as TimingProtocol).kind === 'timing';
 }
 
+export function isPit(p: AnyProtocol): p is PitProtocol {
+  return (p as PitProtocol).kind === 'pit';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -97,6 +103,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isPeriodic(p)) validatePeriodicProtocol(p);
   else if (isHabituation(p)) validateHabituationProtocol(p);
   else if (isTiming(p)) validateTimingProtocol(p);
+  else if (isPit(p)) validatePitProtocol(p);
   else validateProtocol(p);
 }
 
@@ -116,7 +123,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1959,6 +1966,139 @@ const INTERVAL_TIMING_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Hunger levels of the incentive-learning templates (drive; 1 = usual deprivation). */
+const LOW_HUNGER = 0.4;
+const HIGH_HUNGER = 1;
+
+/**
+ * Incentive learning (Balleine, 1992; fig. 9.4): the rat is trained in one
+ * hunger state and tested in extinction in the other, with or without having
+ * eaten the pellets in the test state beforehand.
+ */
+function incentiveGroups(trainDrive: number, testDrives: readonly number[], exposureDrive: number): ExperimentGroup[] {
+  const hungerName = (d: number) => (d === HIGH_HUNGER ? 'hambre alta' : 'hambre baja');
+  return ([false, true] as const).flatMap((exposed) =>
+    testDrives.map((testDrive) => ({
+      name: `${exposed ? `Comió bolitas con ${hungerName(exposureDrive)}` : 'Sin exposición previa'} · prueba con ${hungerName(testDrive)}`,
+      protocol: {
+        ...operant(
+          `Aprendizaje de incentivo: ${exposed ? 'con' : 'sin'} exposición, prueba con ${hungerName(testDrive)}`,
+          [
+            ...(exposed
+              ? [{ name: `Exposición: bolitas gratis con ${hungerName(exposureDrive)} (palanca retirada)`, schedule: { type: 'EXT' as const }, durationS: 900, drive: exposureDrive, freePellets: 30 }]
+              : []),
+            ...[1, 2, 3].map((n) => ({ name: `Entrenamiento ${n} con ${hungerName(trainDrive)} (IV 30 s)`, schedule: { type: 'VI' as const, value: 30 }, durationS: 1200, drive: trainDrive })),
+            { name: `Prueba en extinción con ${hungerName(testDrive)}`, schedule: { type: 'EXT' as const }, durationS: 900, drive: testDrive },
+          ],
+          { initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel },
+        ),
+        incentiveLearning: true,
+      },
+    })),
+  );
+}
+
+/**
+ * Values learned when retasting each reinforcer after a single aversion
+ * trial (Balleine et al., 1995): with a placebo the rat feels the "yuck"
+ * reaction and the value drops; ondansetron blocks most of it. Illustrative.
+ */
+const ONDANSETRON_VALUE = 0.9;
+const PLACEBO_VALUE = 0.4;
+
+const INCENTIVE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'aprendizaje-incentivo',
+    title: 'Aprendizaje de incentivo: más hambre (Balleine, 1992)',
+    summary:
+      'Las ratas aprenden a presionar la palanca por unas bolitas nuevas mientras tienen poca hambre. Después se prueban en extinción con poca o con mucha hambre. La mitad de las ratas, antes de todo, comió esas bolitas en la caja con mucha hambre (con la palanca retirada); la otra mitad nunca las comió hambrienta.',
+    expected:
+      'Sin la exposición previa, tener más hambre en la prueba no cambia nada: las ratas presionan igual con hambre baja o alta (fig. 9.4A, izquierda), en contra de lo que predecía Hull. Con la exposición previa, el hambre alta sí aumenta las presiones (fig. 9.4A, derecha): la rata sabe que las bolitas valen más cuando tiene hambre porque lo vivió.',
+    source: { chapter: 9, pages: '367-370', figures: '9.4A' },
+    figure: 'test-rate',
+    groups: incentiveGroups(LOW_HUNGER, [LOW_HUNGER, HIGH_HUNGER], HIGH_HUNGER),
+  },
+  {
+    id: 'aprendizaje-incentivo-saciedad',
+    title: 'Aprendizaje de incentivo: menos hambre (Balleine, 1992)',
+    summary:
+      'Ahora las ratas aprenden a presionar la palanca con mucha hambre y se prueban en extinción con mucha o con poca. La mitad comió antes las bolitas estando casi saciada (con la palanca retirada).',
+    expected:
+      'Sin la exposición previa, la prueba con poca hambre no reduce las presiones. Solo las ratas que comieron las bolitas casi saciadas presionan menos con poca hambre (fig. 9.4B): para que bajar el hambre "desmotive", la rata tiene que haber aprendido que las bolitas valen poco cuando no tiene hambre.',
+    source: { chapter: 9, pages: '367-370', figures: '9.4B' },
+    figure: 'test-rate',
+    groups: incentiveGroups(HIGH_HUNGER, [HIGH_HUNGER, LOW_HUNGER], LOW_HUNGER),
+  },
+  {
+    id: 'ondansetron-devaluacion',
+    title: 'La devaluación necesita volver a probar el reforzador (Balleine, Garner y Dickinson, 1995)',
+    summary:
+      'En una sola sesión, la palanca izquierda da agua azucarada y la derecha, agua salada (en el original eran una palanca y una cadena). Al terminar, la rata recibe una inyección que le produce malestar, capaz de crear aversión a los dos sabores. Después vuelve a probar cada líquido en sesiones separadas: antes de uno recibe ondansetrón, un fármaco contra la náusea, y antes del otro, un placebo. Al final, prueba en extinción con las dos palancas.',
+    expected:
+      'La rata presiona más la palanca del líquido que volvió a probar con ondansetrón (fig. 10.19B). Al probar el otro con placebo sintió el "¡puaj!" y aprendió que ya no le gusta; con ondansetrón no lo sintió, así que ese líquido conservó casi todo su valor. La devaluación ocurre por aprendizaje de incentivo: el valor se aprende al probar el resultado.',
+    source: { chapter: 10, pages: '449-450', figures: '10.19' },
+    groups: [
+      {
+        name: 'Ondansetrón con el agua azucarada (izq.), placebo con la salada (der.)',
+        protocol: choice('Devaluación con ondansetrón', [
+          { name: 'Sesión única: izq. → agua azucarada, der. → agua salada', schedules: [{ ...VI60 }, { ...VI60 }], durationS: 1800 },
+          {
+            name: 'Prueba en extinción',
+            schedules: [{ type: 'EXT' }, { type: 'EXT' }],
+            durationS: 720,
+            outcomeValues: [ONDANSETRON_VALUE, PLACEBO_VALUE],
+          },
+        ]),
+      },
+    ],
+  },
+];
+
+const PIT_STIMULI: StimulusDef[] = [
+  { id: 'T', label: 'Tono (A)', kind: 'tone', alpha: 0.3 },
+  { id: 'L', label: 'Luz (B)', kind: 'light', alpha: 0.3 },
+  { id: 'N', label: 'Ruido (C)', kind: 'noise', alpha: 0.3 },
+];
+
+const PIT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'pit-especifico-general',
+    title: 'Transferencia pavloviano-instrumental específica y general (Corbit, Janak y Balleine, 2007)',
+    summary:
+      'Primero, con las palancas retiradas, un tono anuncia bolitas, una luz anuncia agua azucarada y un ruido anuncia polímero de almidón (polycose). Después la rata aprende que la palanca izquierda da bolitas y la derecha, agua azucarada; ninguna da polycose. En la prueba, en extinción, la rata presiona las dos palancas y de vez en cuando aparece uno de los tres estímulos. Un grupo se prueba con hambre y el otro después de comer libremente un día.',
+    expected:
+      'Con hambre, el tono y la luz aumentan solo las presiones de la palanca que da su mismo resultado (transferencia específica), no las de la otra. El ruido, cuyo resultado ninguna palanca da, aumenta las dos (transferencia general). Sin hambre desaparece la transferencia general pero queda la específica (fig. 9.16): las señales de una comida concreta nos impulsan a buscarla aunque no la "necesitemos".',
+    source: { chapter: 9, pages: '389-394', figures: '9.16' },
+    figure: 'pit',
+    groups: (
+      [
+        ['Prueba con hambre', 1],
+        ['Prueba sin hambre (saciada)', 0.2],
+      ] as const
+    ).map(([name, drive]) => ({
+      name,
+      protocol: {
+        version: 1 as const,
+        kind: 'pit' as const,
+        name: `PIT: ${name.toLowerCase()}`,
+        params: DEFAULT_PIT_PARAMS,
+        stimuli: PIT_STIMULI,
+        cues: [
+          { stimulus: 'T', outcome: 0 },
+          { stimulus: 'L', outcome: 1 },
+          { stimulus: 'N', outcome: 2 },
+        ],
+        outcomes: ['bolitas', 'agua azucarada', 'polycose'],
+        phases: [
+          { name: 'Pavloviano: tono → bolitas, luz → agua azucarada, ruido → polycose', kind: 'pavlovian' as const, presentationsPerCue: 12 },
+          { name: 'Instrumental: izq. → bolitas, der. → agua azucarada', kind: 'instrumental' as const, durationS: 3600 },
+          { name: name === 'Prueba con hambre' ? 'Prueba en extinción con hambre' : 'Prueba en extinción sin hambre', kind: 'test' as const, presentationsPerCue: 12, drive },
+        ],
+      },
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -2321,6 +2461,8 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...REINFORCEMENT_TEMPLATES,
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
+  ...INCENTIVE_TEMPLATES,
+  ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,
   ...INTERVAL_TIMING_TEMPLATES,
   ...PUNISHMENT_TEMPLATES,

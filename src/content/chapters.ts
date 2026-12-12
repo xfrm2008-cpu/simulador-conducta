@@ -580,8 +580,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Aprendizaje de incentivo',
         pages: '368-371',
-        status: 'planned',
+        status: 'available',
         figures: '9.4',
+        templates: ['aprendizaje-incentivo', 'aprendizaje-incentivo-saciedad'],
       },
       {
         title: 'Contraste sucesivo negativo (Crespi; Flaherty)',
@@ -606,8 +607,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Transferencia pavloviano-instrumental (PIT), general y específica',
         pages: '387-394',
-        status: 'planned',
-        figures: '9.15-9.16',
+        status: 'available',
+        figures: '9.16',
+        templates: ['pit-especifico-general'],
       },
       {
         title: 'Teoría del proceso oponente',
@@ -663,7 +665,7 @@ export const CHAPTERS: BookChapter[] = [
         title: 'Devaluación del reforzador',
         pages: '446-452',
         status: 'available',
-        templates: ['devaluacion-reforzador'],
+        templates: ['devaluacion-reforzador', 'ondansetron-devaluacion'],
         figures: '10.17, 10.19',
       },
       {

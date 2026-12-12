@@ -315,6 +315,34 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Aprendizaje de incentivo y transferencia pavloviano-instrumental (entrega 29)
+
+**Aprendizaje de incentivo** (`incentiveLearning` en `src/engine/operantSession.ts`; Balleine, 1992; Bouton, 2016, pp. 367-370). Con esta opción, el hambre ya no multiplica directamente la tasa (el impulso de Hull): multiplica el valor que la rata conoce para las bolitas en el estado actual. Si nunca las comió en un estado de hambre parecido (diferencia ≤ 0.15), usa el valor del último estado en que las comió. En una fase con `freePellets` la palanca está retirada y caen bolitas gratis, para que la rata las pruebe en ese estado.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Hambre baja / alta | 0.4 / 1 | estados de las plantillas | Ilustrativo. |
+| Tolerancia entre estados | 0.15 | niveles de hambre que cuentan como el mismo estado | Ilustrativo. |
+| Exposición | 30 bolitas en 15 min | | Balleine (1992) dio las bolitas en la jaula hogar; aquí, en la caja con la palanca retirada. |
+| Valor tras volver a probar con placebo / con ondansetrón | 0.4 / 0.9 | valor aprendido del líquido después de una aversión | Balleine, Garner y Dickinson (1995), fig. 10.19. Ilustrativo. |
+
+**Transferencia pavloviano-instrumental** (`src/engine/pitSession.ts`; Corbit, Janak y Balleine, 2007; Bouton, 2016, pp. 389-394). Durante un estímulo, la tasa de cada palanca se multiplica por 1 + g_e · V si el estímulo anuncia el mismo resultado que da la palanca (transferencia específica), por 1 + g_g · V · hambre si anuncia un resultado que ninguna palanca da (transferencia general), y por 1 si anuncia el resultado de la otra palanca.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `specificGain` (g_e), `generalGain` (g_g) | 0.8 | tamaño de cada transferencia | En la fig. 9.16B ambas casi duplican la línea base. Ilustrativo. |
+| `pavlovianRate` | 0.15 | aprendizaje de cada estímulo (Rescorla-Wagner) | Ilustrativo. |
+| `instrumentalRate` | 0.03 | aprendizaje de cada palanca por bolita | Ilustrativo. |
+| `leverRatePerMin` | 8 | presiones por minuto en cada palanca con fuerza 1 | Del orden de la fig. 9.16. |
+| Duración del estímulo / intervalo | 30 s / 60 s de media | | Ilustrativo (Corbit et al. usaron estímulos de 2 min). |
+| Hambre sin privación | 0.2 | | Un día de comida libre. |
+| Piso de la línea base saciada | 0.5 | la tasa base baja como máximo a la mitad sin hambre | Las presiones no desaparecen en la fig. 9.16C. Ilustrativo. |
+
+Notas:
+- La transferencia específica no depende del hambre porque actúa a través de la representación sensorial del resultado; la general, a través del sistema motivacional (Konorski, 1967; Wagner y Brandon, 1989).
+- Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
+- La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
+
 ## Estimación temporal (`src/engine/timingSession.ts`, entrega 28)
 
 Teoría de la expectativa escalar en su versión de procesamiento de información (Gibbon y Church, 1984; Church, Meck y Gibbon, 1994; Bouton, 2016, fig. 8.30). En el procedimiento de pico, en cada ensayo la rata recupera un intervalo recordado T* = T_mem · (1 + cv · z) y presiona a tasa alta entre un punto de inicio y uno de parada, fracciones fijas de T* con su propio ruido. Como todo el ruido es proporcional a T*, las curvas se superponen en tiempo relativo. En la bisección, la rata dice "larga" si d*² > S* · L*, es decir, compara razones.

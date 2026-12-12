@@ -88,6 +88,12 @@ export interface OperantPhaseDef {
    * devalued, e.g. after pairing it with illness outside the box). Default 1.
    */
   outcomeValue?: number;
+  /**
+   * Incentive exposure (Balleine, 1992): the lever is retracted and this many
+   * pellets drop at even intervals, so the rat tastes them in this phase's
+   * hunger state. The schedule must be EXT.
+   */
+  freePellets?: number;
 }
 
 export interface OperantParams {
@@ -138,6 +144,13 @@ export interface OperantProtocol {
   stimuli?: StimulusDef[];
   params: OperantParams;
   phases: OperantPhaseDef[];
+  /**
+   * Incentive learning (Bouton, 2016, pp. 367-370): hunger motivates the
+   * response only through the value the rat has learned for the pellets in
+   * that hunger state, by eating them in it. Without it (default), hunger
+   * multiplies the rate directly, as Hull's Drive.
+   */
+  incentiveLearning?: boolean;
 }
 
 export const DEFAULT_OPERANT_PARAMS: OperantParams = {
@@ -182,6 +195,8 @@ export function herrnsteinFactor(reinforcersPerMin: number, re: number): number 
 const CRF_EXTINCTION_BOOST = 3;
 /** Hunger levels are kept away from 0 so that a sated rat still presses now and then. */
 const MIN_DRIVE = 0.1;
+/** Incentive learning: hunger levels closer than this count as the same state. */
+const INCENTIVE_STATE_TOLERANCE = 0.15;
 /** A sated rat (closed economy) still presses very rarely. */
 const MIN_SATED = 0.005;
 
@@ -238,6 +253,10 @@ export function validateOperantProtocol(p: OperantProtocol): void {
     if (!((ph.magnitude ?? 1) > 0)) fail(`la magnitud del reforzador en "${ph.name}" debe ser mayor que 0`);
     if (!((ph.delayS ?? 0) >= 0)) fail(`la demora del reforzador en "${ph.name}" no puede ser negativa`);
     if (!((ph.outcomeValue ?? 1) >= 0 && (ph.outcomeValue ?? 1) <= 1)) fail(`el valor del reforzador en "${ph.name}" debe estar entre 0 y 1`);
+    if (ph.freePellets !== undefined) {
+      if (!(Number.isInteger(ph.freePellets) && ph.freePellets > 0)) fail(`las bolitas gratis de "${ph.name}" deben ser un número entero mayor que 0`);
+      if (ph.schedule.type !== 'EXT') fail(`en "${ph.name}" la palanca está retirada: el programa debe ser extinción`);
+    }
     if (ph.punishment) {
       const err = punishmentError(ph.punishment);
       if (err) fail(`${err} ("${ph.name}")`);
@@ -366,6 +385,10 @@ export class OperantSession implements Steppable {
   private readonly slotOf = new Map<string | null, number>();
   /** Pellets eaten in the current phase (closed economy). */
   private phasePellets = 0;
+  /** Incentive learning: hunger states in which the rat has eaten the pellets, the last one, and free pellets. */
+  private readonly tastedDrives: number[] = [];
+  private freePelletTicks: number[] = [];
+  private freeEaten = 0;
   /** Whether a pellet arrived in the current visit to a multiple-schedule component. */
   private foodThisVisit = false;
   /** Chained schedules: presses and ticks in each link during the current minute. */
@@ -488,6 +511,7 @@ export class OperantSession implements Steppable {
     this.dry[this.slot] = (this.dry[this.slot] as number) + 1;
     if (this.linkTicks.length > this.comp) this.linkTicks[this.comp] = (this.linkTicks[this.comp] as number) + 1;
     if (this.tick === this.pelletDueTick) this.deliverPellet();
+    if (this.freePelletTicks[0] === this.tick) this.freePellet();
     if (this.punisher?.step(this.tick)) this.minuteShocks++;
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
@@ -518,7 +542,7 @@ export class OperantSession implements Steppable {
       rat: {
         activity: this.activity(),
         presses: this.pressTicks.length,
-        pellets: this.reinforcerTicks.length,
+        pellets: this.reinforcerTicks.length + this.freeEaten,
         fear: this.punisher?.fear ?? 0,
       },
       strength: this.strength,
@@ -536,7 +560,7 @@ export class OperantSession implements Steppable {
     const base = this.rateClass === 'ratio' ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
     const drive = this.effectiveDrive();
     const contrast = 1 - this.p.contrastGain * this.disappointment;
-    let rate = base * this.strength * drive * incentiveFactor(this.incentive) * contrast * (1 + this.frustration());
+    let rate = base * this.strength * (this.protocol.incentiveLearning ? this.motivation() : drive) * incentiveFactor(this.incentive) * contrast * (1 + this.frustration());
     if (this.rateClass === 'interval') rate *= herrnsteinFactor(60 / this.expectedIriS, this.p.extraneousReinforcersPerMin);
     // Chains: the rat works harder the closer the stimulus it sees is to food.
     // (In a tandem nothing tells the links apart, so all share one value.)
@@ -567,6 +591,8 @@ export class OperantSession implements Steppable {
 
   private behave(): void {
     if (this.tick < this.eatUntil || this.tick < this.pauseUntil) return;
+    // Incentive exposure: the lever is retracted.
+    if ((this.protocol.phases[this.phaseIdx] as OperantPhaseDef).freePellets) return;
     // Shocked or freezing with fear of the box: no pressing.
     if (this.punisher && (this.punisher.shockOn(this.tick) || this.punisher.frozen(this.tick))) return;
     const rate = this.currentRatePerMin();
@@ -593,7 +619,8 @@ export class OperantSession implements Steppable {
       // more slowly when nonreinforcement was common in training (PREE) and
       // when the rat is hungry (fig. 9.1).
       const novelty = 1 + CRF_EXTINCTION_BOOST * this.reinforcedFraction;
-      const rate = Math.min(1, (this.p.extinctionRate * novelty) / this.effectiveDrive());
+      const hunger = this.protocol.incentiveLearning ? Math.max(MIN_DRIVE, this.motivation()) : this.effectiveDrive();
+      const rate = Math.min(1, (this.p.extinctionRate * novelty) / hunger);
       this.adjustStrength(-rate * (this.strength - this.p.operantLevel));
     }
   }
@@ -653,6 +680,7 @@ export class OperantSession implements Steppable {
     }
     this.dry[this.slot] = 0;
     this.reinforcerTicks.push(t);
+    this.tastedDrives.push(this.effectiveDrive());
     this.foodThisVisit = true;
     this.phasePellets += magnitude;
     this.minuteReinforcers++;
@@ -679,6 +707,25 @@ export class OperantSession implements Steppable {
 
   private inChain(): boolean {
     return (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule.type === 'CHAIN';
+  }
+
+  /** Incentive exposure: a free pellet drops; the rat eats it and learns its value in this hunger state. */
+  private freePellet(): void {
+    this.freePelletTicks.shift();
+    this.freeEaten++;
+    this.tastedDrives.push(this.effectiveDrive());
+    this.eatUntil = this.tick + secondsToTicks(this.p.eatDurationS);
+  }
+
+  /**
+   * Incentive learning: the value of the pellets in the current hunger state,
+   * if the rat has eaten them in a similar state; otherwise the value it
+   * learned the last time it ate them (Balleine, 1992).
+   */
+  private motivation(): number {
+    const d = this.effectiveDrive();
+    if (this.tastedDrives.length === 0 || this.tastedDrives.some((e) => Math.abs(e - d) <= INCENTIVE_STATE_TOLERANCE)) return d;
+    return this.tastedDrives.at(-1) as number;
   }
 
   /** Hunger now: the phase's drive, reduced by what the rat has eaten in a closed economy. */
@@ -767,6 +814,11 @@ export class OperantSession implements Steppable {
     this.linkPresses = new Array<number>(links).fill(0);
     this.linkTicks = new Array<number>(links).fill(0);
     this.pelletDueTick = -1;
+    this.freePelletTicks = [];
+    if (phase.freePellets) {
+      const every = secondsToTicks(phase.durationS) / phase.freePellets;
+      for (let i = 0; i < phase.freePellets; i++) this.freePelletTicks.push(this.tick + Math.max(1, Math.round((i + 0.5) * every)));
+    }
     this.punisher?.setPhase(phase.punishment, this.tick);
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;

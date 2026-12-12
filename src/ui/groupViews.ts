@@ -5,6 +5,12 @@
  * record and presses per minute.
  */
 import {
+  isPit,
+  pitSummary,
+  pitTrialsTable,
+  type PitProtocol,
+  type PitSnapshot,
+  type PitTrial,
   isTiming,
   peakCurve,
   bisectionCurve,
@@ -144,6 +150,7 @@ export function createGroupView(
   if (isPeriodic(p)) return new PeriodicView(article, group.name, p);
   if (isHabituation(p)) return new HabituationView(article, group.name, p);
   if (isTiming(p)) return new TimingView(article, group.name, p);
+  if (isPit(p)) return new PitView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1348,5 +1355,84 @@ class TimingView implements GroupView {
       });
       this.note.textContent = `Promedio de ${curve.probes} ensayos vacíos. La comida solía llegar a los ${curve.intervalS} s.`;
     }
+  }
+}
+
+/** Bars of the PIT summary: baseline and responding during each kind of cue (fig. 9.16). */
+export const PIT_BARS = [
+  ['baseline', 'Línea base'],
+  ['same', 'Mismo resultado'],
+  ['different', 'Otro resultado'],
+  ['general', 'General (otro alimento)'],
+] as const;
+
+export function renderPitBars(box: HTMLElement, summary: ReturnType<typeof pitSummary>, max = 0): void {
+  box.innerHTML = '';
+  if (!summary) {
+    box.textContent = 'La prueba llega al final de la sesión.';
+    return;
+  }
+  const top = Math.max(max, ...PIT_BARS.map(([k]) => summary[k]), 1);
+  PIT_BARS.forEach(([key, label], i) => {
+    const row = el('div', 'test-row wide');
+    const track = el('span', 'test-track');
+    const bar = el('span', 'test-bar');
+    bar.style.width = `${(100 * summary[key]) / top}%`;
+    bar.style.background = (i === 0 ? '#a39a8a' : COLORS[i]) as string;
+    track.append(bar);
+    row.append(el('span', 'test-label', label), track, el('span', 'test-value', summary[key].toFixed(1)));
+    box.append(row);
+  });
+}
+
+/**
+ * Pavlovian-instrumental transfer panel (fig. 9.16): the box with the three
+ * cues and the two levers, what each cue predicts, and the presses per
+ * minute on each lever during each kind of cue in the test.
+ */
+class PitView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly trials: PitTrial[] = [];
+  private snapshot?: PitSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: PitProtocol,
+  ) {
+    const bc = boxCanvas(name);
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Presiones por minuto en cada palanca durante la prueba (fig. 9.16)'),
+      this.bars,
+    );
+    this.box = new SkinnerBoxView(bc, protocol.stimuli);
+    this.box.twoLevers = true;
+  }
+
+  table(): DataTable {
+    return pitTrialsTable(this.trials);
+  }
+
+  update(run: RunUpdate): void {
+    this.trials.push(...run.newPitTrials);
+    this.snapshot = run.snapshot as PitSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const label = (id: string) => this.protocol.stimuli.find((x) => x.id === id)?.label ?? id;
+    const cue = s.activeCues[0];
+    this.status.textContent = `${s.phaseName}${cue ? ` · ${label(cue)} encendido` : ''}${s.done ? ' · sesión terminada' : ''}`;
+    const vs = this.protocol.cues.map((c) => `${label(c.stimulus)} → ${this.protocol.outcomes[c.outcome]}: V = ${(s.strengths[c.stimulus] ?? 0).toFixed(2)}`).join(' · ');
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · presiones ${s.rat.presses} · resultados ${s.pellets} · ${vs} · fuerza de las palancas ${s.leverStrength.map((x) => x.toFixed(2)).join(' / ')}`;
+    renderPitBars(this.bars, pitSummary(this.trials));
   }
 }
