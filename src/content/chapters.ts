@@ -344,8 +344,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Configural vs. elemental; patrón negativo',
         pages: '150-153',
-        status: 'planned',
+        status: 'available',
         figures: '4.17-4.18',
+        templates: ['patron-negativo', 'patron-positivo', 'agregar-quitar-estimulos', 'pearce-redhead'],
       },
     ],
     summary: 'Modelos del condicionamiento: Rescorla-Wagner, atención (Mackintosh, Pearce-Hall) y SOP.',

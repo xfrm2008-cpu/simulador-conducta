@@ -136,6 +136,13 @@ export interface PavlovianProtocol {
    * Only with plain Rescorla-Wagner.
    */
   trialSpacing?: { model: 'ratio' };
+  /**
+   * How compounds are represented (Bouton, 2016, pp. 150-153): Pearce's
+   * configural model, RW with a unique cue per compound, or RW with
+   * replaced elements (Wagner). Absent = plain elemental RW. The context is
+   * not a cue, and it cannot be combined with other models.
+   */
+  compound?: { model: 'pearce' | 'unique-cue' | 'replaced'; replacement?: number };
 }
 
 /** Half-rate point of the trial-spacing rule: C/T = 5 halves the learning rate. */
@@ -198,6 +205,13 @@ export function validateProtocol(p: PavlovianProtocol): void {
   if (p.trialSpacing) {
     if (p.trialSpacing.model !== 'ratio') fail('modelo de espaciamiento desconocido');
     if (p.timing || p.extinction || p.attention) fail('el espaciamiento de ensayos solo se combina con Rescorla-Wagner simple');
+  }
+  if (p.compound) {
+    if (!['pearce', 'unique-cue', 'replaced'].includes(p.compound.model)) fail('modelo de compuestos desconocido');
+    if (p.timing || p.extinction || p.attention || p.trialSpacing) fail('los modelos de compuestos no se combinan con otros modelos de aprendizaje');
+    if (p.context.enabled) fail('en los modelos de compuestos el contexto no actúa como estímulo');
+    const r = p.compound.replacement ?? 0.2;
+    if (!(r >= 0 && r <= 1)) fail('la proporción de elementos reemplazados debe estar entre 0 y 1');
   }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {

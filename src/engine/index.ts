@@ -22,3 +22,4 @@ export * from './avoidanceSession';
 export * from './habit';
 export * from './periodicSession';
 export * from './habituationSession';
+export * from './configuralModel';

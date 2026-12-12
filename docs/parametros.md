@@ -315,6 +315,25 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Compuestos: modelos configural y de elementos (`src/engine/configuralModel.ts`, entrega 24)
+
+Tres maneras de representar un compuesto de estímulos (Bouton, pp. 150-153, fig. 4.17-4.18), que se eligen con `compound` en el protocolo:
+
+| Modelo | Qué aprende | Respuesta a un conjunto S | Fuente |
+|---|---|---|---|
+| `pearce` | una unidad configural por cada patrón de estímulos; solo aprende la unidad presente: ΔV = ᾱ·β·(λ − respuesta) | Σ sim(S, J)·V(J), con sim = (comunes/|S|)·(comunes/|J|) | Pearce (1987, 1994). A y AB comparten 50 % (p. 150). |
+| `unique-cue` | RW; cada compuesto añade un elemento propio ("clave única") con la saliencia media de sus estímulos | Σ V de los elementos | Rescorla (1973); Whitlow y Wagner (1972). |
+| `replaced` | RW sobre elementos con activación x: en un compuesto, cada EC activa 1 − r de sus elementos comunes y r de elementos propios de ese compuesto | Σ x·V | Wagner (2003); Wagner y Brandon (2001). |
+
+| Parámetro | Valor | Fuente / justificación |
+|---|---|---|
+| `replacement` (r) | 0.2 | Ilustrativo. Con r = 0.2, agregar B y C a un A condicionado deja el 80 % de la respuesta, y quitar B y C de un ABC condicionado deja cerca del 40 %, como la asimetría de la fig. 4.18B (Brandon, Vogel y Wagner, 2000). |
+| α de A, B y C | 0.3 | Igual que en el resto de las plantillas pavlovianas. |
+
+Notas:
+- En estos modelos el contexto no actúa como estímulo, y no se combinan con la extinción de Bouton, la atención, SOP ni el espaciamiento.
+- La gráfica de fuerza asociativa muestra la respuesta a cada estímulo presentado solo. Las barras de la prueba muestran la respuesta a cada conjunto presentado.
+
 ## Espaciamiento de los ensayos (`trialSpacing` en `src/engine/protocol.ts`, entrega 23)
 
 El condicionamiento es mejor con ensayos espaciados que con ensayos masivos, pero si la duración del EC y el tiempo entre ensayos se multiplican por el mismo factor, no hay beneficio (Bouton, pp. 92-93, fig. 3.10). La regla de Gibbon y Balsam (1981) dice que lo que importa es la razón C/T: C es el tiempo entre EI (ciclo completo) y T es el intervalo EC-EI.

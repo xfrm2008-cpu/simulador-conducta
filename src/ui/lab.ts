@@ -37,7 +37,7 @@ const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
 type EditableProtocol = PavlovianProtocol | OperantProtocol;
-type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop';
+type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced';
 
 export interface LabDraft {
   title: string;
@@ -479,14 +479,22 @@ export class Lab {
           ['pearce-hall', 'Pearce-Hall: atención variable (cap. 4)'],
           ['mackintosh', 'Mackintosh: atención variable (cap. 4)'],
           ['sop', 'SOP de Wagner: en tiempo real (cap. 4)'],
+          ['pearce', 'Pearce: aprendizaje configural (cap. 4)'],
+          ['unique-cue', 'Rescorla-Wagner con clave única del compuesto (cap. 4)'],
+          ['replaced', 'Wagner: elementos reemplazados en los compuestos (cap. 4)'],
         ],
-        () => (p.timing ? 'sop' : p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
+        () => (p.compound ? p.compound.model : p.timing ? 'sop' : p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
         (v) =>
           this.change(() => {
             delete p.extinction;
             delete p.attention;
             delete p.timing;
-            if (v === 'sop') {
+            delete p.compound;
+            delete p.trialSpacing;
+            if (v === 'pearce' || v === 'unique-cue' || v === 'replaced') {
+              p.compound = { model: v };
+              p.context.enabled = false;
+            } else if (v === 'sop') {
               p.timing = { model: 'sop' };
               p.context.enabled = false;
             } else if (v === 'retrieval') p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };

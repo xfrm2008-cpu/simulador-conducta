@@ -1541,6 +1541,107 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Stimuli for the compound experiments of ch. 4: A light, B noise, C tone. */
+const CFG_STIMULI: StimulusDef[] = [
+  { id: 'A', label: 'Luz', kind: 'light', alpha: 0.3 },
+  { id: 'B', label: 'Ruido', kind: 'noise', alpha: 0.3 },
+  { id: 'C', label: 'Tono', kind: 'tone', alpha: 0.3 },
+];
+type CompoundModel = NonNullable<PavlovianProtocol['compound']>['model'] | 'rw';
+const COMPOUND_MODEL_NAME: Record<CompoundModel, string> = {
+  rw: 'Rescorla-Wagner',
+  'unique-cue': 'RW con clave única',
+  pearce: 'Pearce (configural)',
+  replaced: 'Elementos reemplazados (Wagner)',
+};
+/** Probe test with several stimulus sets, one trial each. */
+const probes = (...sets: string[][]) => phase('Prueba', sets.map((c) => minus(c, 1)), { learning: false, order: 'sequential' });
+function compoundProtocol(name: string, model: CompoundModel, phases: PhaseDef[]): PavlovianProtocol {
+  const used = new Set(phases.flatMap((ph) => ph.trials.flatMap((t) => t.cues)));
+  const p = protocol(
+    name,
+    CFG_STIMULI.filter((st) => used.has(st.id)),
+    phases,
+  );
+  return model === 'rw' ? p : { ...p, compound: { model } };
+}
+
+const CONFIGURAL_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'patron-negativo',
+    title: 'Patrón negativo: A+, B+, AB−',
+    summary:
+      'La luz sola y el ruido solo se emparejan con el choque, pero la luz y el ruido juntos no. Se compara lo que predicen tres modelos sobre el mismo protocolo: Rescorla-Wagner elemental, Rescorla-Wagner con una "clave única" propia del compuesto y el modelo configural de Pearce.',
+    expected:
+      'Con Rescorla-Wagner elemental la discriminación es imposible: las fuerzas de A y B se suman y el compuesto AB siempre provoca más miedo que A o B. Con la clave única, la clave del compuesto se vuelve inhibidora y AB queda por debajo de A y B. En el modelo de Pearce, A y B adquieren excitación y la configuración AB, inhibición: también se resuelve (p. 151).',
+    source: { chapter: 4, pages: '150-151', figures: '4.17' },
+    groups: (['rw', 'unique-cue', 'pearce'] as const).map((model) => ({
+      name: COMPOUND_MODEL_NAME[model],
+      protocol: compoundProtocol(`Patrón negativo: ${COMPOUND_MODEL_NAME[model]}`, model, [
+        phase('Entrenamiento', [plus(['A'], 40), plus(['B'], 40), minus(['A', 'B'], 40)], { itiMeanS: 60 }),
+        probes(['A'], ['B'], ['A', 'B']),
+      ]),
+    })),
+  },
+  {
+    id: 'patron-positivo',
+    title: 'Patrón positivo: AB+, A−, B−',
+    summary:
+      'Ahora el choque llega solo cuando la luz y el ruido aparecen juntos; cada uno por separado no anuncia nada. Los mismos tres modelos.',
+    expected:
+      'Los tres modelos responden más a AB que a A o B. Con Rescorla-Wagner elemental la discriminación es solo parcial: A y B conservan algo de fuerza. Con la clave única y con Pearce, A y B quedan cerca de 0 y AB cerca de 1.',
+    source: { chapter: 4, pages: '150-151', figures: '4.17' },
+    groups: (['rw', 'unique-cue', 'pearce'] as const).map((model) => ({
+      name: COMPOUND_MODEL_NAME[model],
+      protocol: compoundProtocol(`Patrón positivo: ${COMPOUND_MODEL_NAME[model]}`, model, [
+        phase('Entrenamiento', [plus(['A', 'B'], 40), minus(['A'], 40), minus(['B'], 40)], { itiMeanS: 60 }),
+        probes(['A'], ['B'], ['A', 'B']),
+      ]),
+    })),
+  },
+  {
+    id: 'agregar-quitar-estimulos',
+    title: 'Agregar o quitar estímulos: Pearce frente a elementos reemplazados',
+    summary:
+      'Como en Brandon, Vogel y Wagner (2000): un grupo se condiciona con la luz sola (A) y otro con el compuesto de luz, ruido y tono (ABC). Después todos se prueban con A, AB y ABC. Se comparan el modelo de Pearce y el de elementos reemplazados de Wagner. Agregar B a A después del condicionamiento es también la "inhibición externa" de Pavlov.',
+    expected:
+      'Pearce predice lo mismo al agregar que al quitar: A y ABC comparten un tercio, así que en ambos casos la respuesta cae a un tercio. Con elementos reemplazados, agregar estímulos a A baja poco la respuesta, pero quitarlos de ABC la baja mucho, porque A, B y C se repartieron la fuerza asociativa. Es lo que encontraron Brandon y colaboradores (fig. 4.18B).',
+    source: { chapter: 4, pages: '150-153', figures: '4.18' },
+    groups: (['pearce', 'replaced'] as const).flatMap((model) =>
+      ([['A'], ['A', 'B', 'C']] as const).map((trained) => ({
+        name: `${COMPOUND_MODEL_NAME[model]}: condicionado con ${trained.join('')}`,
+        protocol: compoundProtocol(`Agregar o quitar: ${model}, ${trained.join('')}`, model, [
+          phase('Condicionamiento', [plus([...trained], 30)], { itiMeanS: 60 }),
+          probes(['A'], ['A', 'B'], ['A', 'B', 'C']),
+        ]),
+      })),
+    ),
+  },
+  {
+    id: 'pearce-redhead',
+    title: 'Discriminaciones con un estímulo en común (Pearce y Redhead, 1993)',
+    summary:
+      'Un grupo aprende A+ frente a AB−; el otro aprende AC+ frente a ABC−, con el tono C añadido a los dos tipos de ensayo. Intuitivamente, AC y ABC se parecen más y deberían ser más difíciles de distinguir. Se compara Rescorla-Wagner elemental con Pearce.',
+    expected:
+      'Con Pearce, la discriminación AC+/ABC− avanza más despacio: tras el mismo entrenamiento, la diferencia entre la respuesta a AC y a ABC es menor que entre A y AB. Rescorla-Wagner predice lo contrario: el elemento común C no estorba e incluso ayuda. Pearce y Redhead encontraron lo que predice Pearce (p. 151).',
+    source: { chapter: 4, pages: '151' },
+    groups: (['rw', 'pearce'] as const).flatMap((model) =>
+      (
+        [
+          ['A+ frente a AB−', ['A'], ['A', 'B']],
+          ['AC+ frente a ABC−', ['A', 'C'], ['A', 'B', 'C']],
+        ] as const
+      ).map(([label, pos, neg]) => ({
+        name: `${COMPOUND_MODEL_NAME[model]}: ${label}`,
+        protocol: compoundProtocol(`Pearce y Redhead: ${model}, ${label}`, model, [
+          phase('Entrenamiento', [plus([...pos], 20), minus([...neg], 20)], { itiMeanS: 60 }),
+          probes([...pos], [...neg]),
+        ]),
+      })),
+    ),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1894,6 +1995,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...ATTENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
   ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
+  ...CONFIGURAL_TEMPLATES,
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,

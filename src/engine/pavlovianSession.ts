@@ -15,6 +15,7 @@ import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type Beha
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
 import { SOPModel, type TrialTimeline } from './sopModel';
+import { DEFAULT_REPLACEMENT, ElementModel, PearceModel } from './configuralModel';
 import { Rng } from './rng';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
@@ -183,7 +184,11 @@ export class PavlovianSession implements Steppable {
       betaNonreinforced: protocol.rw.betaNonreinforced,
       contextAlpha: protocol.context.enabled ? protocol.context.alpha : null,
     };
-    this.model = protocol.timing
+    this.model = protocol.compound
+      ? protocol.compound.model === 'pearce'
+        ? new PearceModel(setup)
+        : new ElementModel(setup, protocol.compound.model, protocol.compound.replacement ?? DEFAULT_REPLACEMENT)
+      : protocol.timing
       ? new SOPModel(setup)
       : protocol.extinction
       ? new RetrievalModel(setup, protocol.extinction)
