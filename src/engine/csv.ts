@@ -8,6 +8,7 @@ import type { TrialRecord } from './pavlovianSession';
 import type { MinuteRecord } from './operantSession';
 import type { ChoiceMinute } from './choiceSession';
 import type { DelayChoiceTrial } from './delayChoiceSession';
+import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
 export type Cell = string | number | boolean | null | undefined;
@@ -156,5 +157,34 @@ export function delayChoiceTrialsTable(trials: readonly DelayChoiceTrial[]): Dat
     valor_izq: t.values[0],
     valor_der: t.values[1],
   }));
+  return { columns, rows };
+}
+
+const OUTCOME_LABEL: Record<AversiveTrial['outcome'], string> = {
+  avoid: 'evita',
+  escape: 'escapa',
+  fail: 'no responde',
+  inescapable: 'inescapable',
+};
+
+/** One row per shock trial of an avoidance/escape session. */
+export function aversiveTrialsTable(trials: readonly AversiveTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'resultado', 'latencia_s', 'miedo_aviso', 'control', 'fuerza'];
+  const rows = trials.map((t) => ({
+    ensayo: t.trial,
+    fase: t.phaseName,
+    resultado: OUTCOME_LABEL[t.outcome],
+    latencia_s: t.latencyS ?? undefined,
+    miedo_aviso: t.fearCs,
+    control: t.control,
+    fuerza: t.strength,
+  }));
+  return { columns, rows };
+}
+
+/** One row per minute of an avoidance session (presses and shocks). */
+export function aversiveMinutesTable(minutes: readonly AversiveMinute[]): DataTable {
+  const columns = ['minuto', 'fase', 'respuestas', 'choques'];
+  const rows = minutes.map((m) => ({ minuto: m.minute, fase: m.phaseName, respuestas: m.presses, choques: m.shocks }));
   return { columns, rows };
 }

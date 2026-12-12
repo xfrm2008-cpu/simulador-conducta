@@ -27,10 +27,11 @@ import {
   type DelayChoiceProtocol,
 } from './delayChoiceSession';
 import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
+import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
-export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol | DelayChoiceProtocol;
+export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -48,8 +49,12 @@ export function isDelayChoice(p: AnyProtocol): p is DelayChoiceProtocol {
   return (p as DelayChoiceProtocol).kind === 'delay-choice';
 }
 
+export function isAversive(p: AnyProtocol): p is AversiveProtocol {
+  return (p as AversiveProtocol).kind === 'aversive';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -57,6 +62,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isShaping(p)) validateShapingProtocol(p);
   else if (isChoice(p)) validateChoiceProtocol(p);
   else if (isDelayChoice(p)) validateDelayChoiceProtocol(p);
+  else if (isAversive(p)) validateAversiveProtocol(p);
   else validateProtocol(p);
 }
 
@@ -76,7 +82,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -965,6 +971,107 @@ const PUNISHMENT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+function aversive(name: string, phases: AversivePhaseDef[]): AversiveProtocol {
+  return { version: 1, kind: 'aversive', name, params: { ...DEFAULT_AVERSIVE_PARAMS }, phases };
+}
+
+/** Learned helplessness test: escape/avoidance with a warning signal in a different box (Seligman & Maier, 1967). */
+const HELPLESSNESS_TEST: AversivePhaseDef = {
+  name: 'Fase 2: prueba de escape en la caja B',
+  procedure: 'signaled',
+  trials: 10,
+  warningS: 10,
+  maxShockS: 30,
+  itiMeanS: 60,
+  box: 'B',
+};
+const HELPLESSNESS_SHOCKS = 64;
+
+const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'evitacion-senalada',
+    title: 'Evitación señalada y teoría de los dos factores (Mowrer y Lamoureaux)',
+    summary:
+      'En cada ensayo suena un tono de aviso de 10 s. Si la rata presiona la palanca durante el tono, evita el choque; si no, el choque llega al final del tono y dura hasta que presiona (escape). En el primer grupo la presión apaga el tono; en el segundo, el tono sigue 10 s más, como en el experimento de Mowrer y Lamoureaux (1942), que se hizo en una caja de dos compartimentos. Son 100 ensayos.',
+    expected:
+      'Según la teoría de los dos factores (fig. 10.2), el tono se vuelve un estímulo de miedo (factor 1) y apagarlo refuerza la presión porque reduce el miedo (factor 2). Por eso el grupo que apaga el tono aprende a evitar mucho mejor. Aun así, presionar una palanca es una respuesta de evitación difícil para la rata: el miedo la hace congelarse, una reacción de defensa propia de la especie que compite con la presión (Bolles, p. 420). Cuando la rata ya evita casi siempre, el miedo al tono empieza a bajar (fig. 10.3).',
+    source: { chapter: 10, pages: '412-420', figures: '10.1-10.3' },
+    groups: (
+      [
+        ['La presión apaga el tono', true],
+        ['El tono sigue 10 s tras la presión', false],
+      ] as const
+    ).map(([name, csTerminates]) => ({
+      name,
+      protocol: aversive(`Evitación señalada: ${name}`, [
+        { name: 'Entrenamiento de evitación', procedure: 'signaled', trials: 100, warningS: 10, maxShockS: 30, itiMeanS: 60, csTerminates },
+      ]),
+    })),
+  },
+  {
+    id: 'evitacion-sidman',
+    title: 'Evitación de Sidman (sin señal)',
+    summary:
+      'No hay ningún aviso. Si la rata no presiona, recibe un choque breve cada 5 s (intervalo choque-choque). Cada presión aplaza el siguiente choque (intervalo respuesta-choque). En el primer grupo, la presión da 20 s sin choques; en el segundo, solo 2.5 s, menos que los 5 s del intervalo choque-choque. Dos sesiones de 60 min.',
+    expected:
+      'Con 20 s de respuesta-choque, la rata aprende a presionar y los choques por minuto bajan mucho (fig. 10.4), aunque no haya ninguna señal. Según Anger (1963), el tiempo que pasa desde la última presión hace de señal: el miedo crece mientras corre el reloj, y presionar lo reinicia. Herrnstein lo explica más simple: la presión reduce la tasa de choques. Con 2.5 s, presionar acerca el choque en vez de alejarlo, y la rata no aprende.',
+    source: { chapter: 10, pages: '416-418', figures: '10.4' },
+    groups: (
+      [
+        ['Respuesta-choque 20 s', 20],
+        ['Respuesta-choque 2.5 s', 2.5],
+      ] as const
+    ).map(([name, rsS]) => ({
+      name,
+      protocol: aversive(`Evitación de Sidman: ${name}`, [
+        { name: 'Sesión 1', procedure: 'sidman', durationS: 3600, ssS: 5, rsS },
+        { name: 'Sesión 2', procedure: 'sidman', durationS: 3600, ssS: 5, rsS },
+      ]),
+    })),
+  },
+  {
+    id: 'desamparo-aprendido',
+    title: 'Desamparo aprendido: diseño triádico (Seligman y Maier)',
+    summary:
+      'Fase 1, en la caja A: un grupo recibe 64 choques que puede apagar presionando la palanca (escapables). Otro recibe 64 choques que no puede controlar, de duración parecida a la de los escapes del primer grupo (inescapables). En el original cada animal de este grupo estaba acoplado a uno del primero; aquí se iguala la duración media de los choques. El tercer grupo pasa el mismo tiempo sin choques. Un cuarto grupo recibe primero choques escapables y después los inescapables (inmunización). Fase 2, en la caja B: todos pueden escapar del choque, o evitarlo presionando durante un aviso de 10 s.',
+    expected:
+      'En la prueba, los grupos con choques escapables o sin choques escapan de casi todos los choques. El grupo con choques inescapables escapa de muchos menos y a menudo ni siquiera responde (fig. 10.11): aprendió que sus acciones no cambian nada, y esa expectativa le quita motivación y le cuesta aprender. Haber tenido antes control sobre los choques protege de ese efecto (inmunización, p. 432).',
+    source: { chapter: 10, pages: '431-436', figures: '10.11' },
+    figure: 'escape-test',
+    groups: [
+      {
+        name: 'Escapables',
+        protocol: aversive('Desamparo: escapables', [
+          { name: 'Fase 1: choques escapables', procedure: 'escape', trials: HELPLESSNESS_SHOCKS, maxShockS: 30, itiMeanS: 60 },
+          HELPLESSNESS_TEST,
+        ]),
+      },
+      {
+        name: 'Inescapables',
+        protocol: aversive('Desamparo: inescapables', [
+          { name: 'Fase 1: choques inescapables', procedure: 'inescapable', trials: HELPLESSNESS_SHOCKS, shockS: 5, itiMeanS: 60 },
+          HELPLESSNESS_TEST,
+        ]),
+      },
+      {
+        name: 'Sin choques',
+        protocol: aversive('Desamparo: sin choques', [
+          { name: 'Fase 1: tiempo en la caja, sin choques', procedure: 'rest', durationS: HELPLESSNESS_SHOCKS * 65 },
+          HELPLESSNESS_TEST,
+        ]),
+      },
+      {
+        name: 'Inmunización (escapables y luego inescapables)',
+        protocol: aversive('Desamparo: inmunización', [
+          { name: 'Fase 0: choques escapables', procedure: 'escape', trials: HELPLESSNESS_SHOCKS, maxShockS: 30, itiMeanS: 60 },
+          { name: 'Fase 1: choques inescapables', procedure: 'inescapable', trials: HELPLESSNESS_SHOCKS, shockS: 5, itiMeanS: 60 },
+          HELPLESSNESS_TEST,
+        ]),
+      },
+    ],
+  },
+];
+
 /** A protocol learned with Wagner's SOP model in real time. */
 function sop(p: PavlovianProtocol): PavlovianProtocol {
   return { ...p, timing: { model: 'sop' } };
@@ -1374,6 +1481,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...DEMAND_TEMPLATES,
   ...TIMING_TEMPLATES,
   ...PUNISHMENT_TEMPLATES,
+  ...AVOIDANCE_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

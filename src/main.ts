@@ -6,12 +6,12 @@
  * experiment's data can be downloaded as CSV.
  */
 import './ui/styles.css';
-import { DEMAND_PRICES, isOperant, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate } from './engine';
+import { DEMAND_PRICES, isAversive, isOperant, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate } from './engine';
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
 import { COLORS, createGroupView, type GroupView } from './ui/groupViews';
-import { DemandFigure, HerrnsteinFigure, SuppressionFigure } from './ui/figures';
+import { DemandFigure, EscapeTestFigure, HerrnsteinFigure, SuppressionFigure } from './ui/figures';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
 
@@ -30,7 +30,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let speed: Speed = 1;
 let playing = false;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | null = null;
+let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -112,7 +112,9 @@ function load(): void {
         ? new DemandFigure(groupsBox, names, COLORS, DEMAND_PRICES)
         : t.figure === 'suppression' && t.groups[0] && isOperant(t.groups[0].protocol)
           ? new SuppressionFigure(groupsBox, names, COLORS, t.groups[0].protocol.phases.slice(1).map((_, i) => String(i + 1)))
-          : null;
+          : t.figure === 'escape-test' && t.groups[0] && isAversive(t.groups[0].protocol)
+            ? new EscapeTestFigure(groupsBox, names, COLORS, t.groups[0].protocol.phases.at(-1)?.name ?? '')
+            : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;

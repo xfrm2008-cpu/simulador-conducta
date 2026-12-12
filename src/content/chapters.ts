@@ -616,20 +616,23 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Evitación señalada; teoría de los dos factores',
         pages: '412-415',
-        status: 'planned',
+        status: 'available',
         figures: '10.1-10.3',
+        templates: ['evitacion-senalada'],
       },
       {
         title: 'Evitación de Sidman (sin señal)',
         pages: '416-417',
-        status: 'planned',
+        status: 'available',
         figures: '10.4',
+        templates: ['evitacion-sidman'],
       },
       {
         title: 'Desamparo aprendido (diseño triádico)',
         pages: '431-436',
-        status: 'planned',
+        status: 'available',
         figures: '10.11',
+        templates: ['desamparo-aprendido'],
       },
       {
         title: '"Superstición" de Skinner y conductas terminales/interinas',

@@ -177,3 +177,51 @@ export class SuppressionFigure {
       ' &nbsp; · <span class="muted">0.5 = sin supresión; 0 = la rata dejó de presionar</span>';
   }
 }
+
+/** Share of trials of the last phase in which the rat escaped or avoided the shock, from an avoidance trial table. */
+export function testEscapeShare(table: DataTable): number | null {
+  const last = table.rows[table.rows.length - 1];
+  if (!last) return null;
+  const rows = table.rows.filter((r) => r['fase'] === last['fase']);
+  return rows.filter((r) => r['resultado'] === 'evita' || r['resultado'] === 'escapa').length / rows.length;
+}
+
+/** Learned helplessness (fig. 10.11): shocks escaped or avoided in the test, one bar per group. */
+export class EscapeTestFigure {
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly testPhase: string,
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(
+      el('h2', undefined, 'Desamparo aprendido: todas las ratas juntas'),
+      el('h3', undefined, 'Choques escapados o evitados en la prueba (fase 2), como en la fig. 10.11'),
+      this.bars,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    this.bars.innerHTML = '';
+    tables.forEach((t, i) => {
+      const testRows = t.rows.filter((r) => r['fase'] === this.testPhase);
+      const value = testRows.length ? testEscapeShare({ columns: t.columns, rows: testRows }) : null;
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${100 * (value ?? 0)}%`;
+      bar.style.background = this.colors[i % this.colors.length] as string;
+      track.append(bar);
+      row.append(
+        el('span', 'test-label', this.names[i] ?? ''),
+        track,
+        el('span', 'test-value', value === null ? '—' : `${Math.round(100 * value)} %`),
+      );
+      this.bars.append(row);
+    });
+  }
+}
