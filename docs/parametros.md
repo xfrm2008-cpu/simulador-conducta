@@ -75,7 +75,7 @@ frustración = ganancia · S · min(1, max(0, (t − 1.5·IRI) / IRI))       t =
 | `ratioRatePerMin` | Tasa de carrera en programas de razón con S = 1 | 80 | Bouton (p. 259; Catania et al., 1977): las tasas en programas de razón son mayores que en los de intervalo. Valor ilustrativo. |
 | `intervalRatePerMin` | Tasa en programas de intervalo y RFC con S = 1 | 40 | Del orden de la fig. 2.14A (unas 40 presiones por minuto al final de la adquisición). |
 | `reinforcedRate` (aR) | Aprendizaje por cada respuesta reforzada | 0.03 | Ley del efecto (pp. 51-52). Con RFC, la rata ingenua alcanza su tasa estable en pocos minutos. |
-| `extinctionRate` (aN) | Debilitamiento por cada respuesta no reforzada cuando el reforzador ya está atrasado | 0.004 | Con 40 presiones por minuto, la tasa cae a menos de un tercio en unos 40 minutos de extinción (fig. 2.14A muestra la caída a lo largo de sesiones). |
+| `extinctionRate` (aN) | Debilitamiento por cada respuesta no reforzada cuando el reforzador ya está atrasado | 0.007 | Con 40 presiones por minuto, la tasa cae a menos de un tercio en unos 30-40 minutos de extinción (fig. 2.14A muestra la caída a lo largo de sesiones) y permite que la discriminación luz/oscuridad supere 0.8 en una sesión. |
 | Criterio de "atrasado" | El reforzador cuenta como omitido tras 3 veces el intervalo esperado (IRI) | 3 × IRI | En un IV, un intervalo supera 3 veces su media solo el 5 % de las veces, así que el entrenamiento casi no extingue; en extinción real el atraso se detecta pronto. |
 | IRI esperado | Intervalo entre reforzadores que la rata espera | Se aprende: media móvil (peso 0.2) de los intervalos observados | Al empezar se usa el intervalo nominal del primer programa. |
 | `frustrationGain` | Aumento máximo de la tasa cuando falta el reforzador esperado | 0.6 (+60 %) | Frustración de Amsel (Bouton, pp. 380-382): la omisión de una recompensa esperada activa la conducta. Produce el estallido inicial de la extinción, que se apaga a medida que baja S. |
@@ -83,6 +83,11 @@ frustración = ganancia · S · min(1, max(0, (t − 1.5·IRI) / IRI))       t =
 | `timingCv` | Variabilidad de la estimación del intervalo en IF | 0.2 | Temporización escalar (cap. 8, pp. 336-340): el error es proporcional al intervalo. |
 | Festón en IF | Factor temporal = min(1.5, 1.5 · (t / T̂)²) | — | Bouton (p. 259): pocas respuestas tras el reforzador y aceleración al acercarse el final del intervalo. |
 | `eatDurationS` | Tiempo comiendo cada bolita | 3 s | Valor ilustrativo; limita la tasa máxima en RFC. |
+| `stimulusGeneralization` | En programas múltiples, fracción de cada cambio de fuerza en un estímulo que se generaliza a los demás | 0.1 | Generalización de estímulos (cap. 8, pp. 305-309). Con 0 la discriminación sería inmediata; con 1, imposible. |
+
+### Programas múltiples y estímulos discriminativos
+
+Cada condición de estímulo (por ejemplo, luz encendida y luz apagada) tiene su propia fuerza S, su intervalo esperado y su tiempo acumulado sin reforzamiento. El tiempo sin reforzamiento solo corre mientras está presente esa condición, de modo que en la oscuridad (extinción) el reforzador se vuelve "atrasado" y las presiones allí se extinguen, mientras que con la luz siguen reforzadas. Parte de cada cambio se generaliza a la otra condición. Resultado: la rata limita las presiones a los períodos con luz (Bouton, pp. 252-254, fig. 7.5). El índice de discriminación es presiones con luz / (con luz + sin luz).
 
 ### Notas
 
@@ -90,6 +95,20 @@ frustración = ganancia · S · min(1, max(0, (t − 1.5·IRI) / IRI))       t =
 - La extinción mantiene la clase de tasa (razón o intervalo) del último programa reforzado.
 - Cada minuto se registra el número de presiones, de reforzadores y la fuerza S; son los datos de la gráfica de tasa y los que se exportarán a CSV.
 - Limitaciones: el modelo no produce todavía el efecto del reforzamiento parcial en la extinción (PREE) con su tamaño real, la recuperación espontánea ni la renovación; están previstos en las entregas de extinción y motivación.
+
+## Moldeamiento por aproximaciones sucesivas (`src/engine/shapingSession.ts`)
+
+La conducta de la rata es una sucesión de episodios breves (media 2 s + 0.5 s). Cada episodio pertenece a una clase de una escala de aproximaciones a la presión de palanca: lejos · cerca · olfatea la palanca · se yergue frente a ella · está sobre la palanca y la toca · la presiona (Bouton, pp. 52-53: primero "cerca de la palanca", luego "sobre la palanca", y la presión aparece "accidentalmente").
+
+| Parámetro | Significado | Por defecto | Fuente y justificación |
+|---|---|---|---|
+| `initialWeights` | Fuerza inicial de cada clase (nivel operante) | 6, 3, 1.5, 0.6, 0.2, 0.05 | Al empezar, la rata pasa la mayor parte del tiempo lejos de la palanca y casi nunca la presiona (curva 1 de la fig. 2.7). |
+| `learningRate` | Fuerza que gana la clase reforzada | 1.2 | Ley del efecto. Con el ayudante automático, la rata presiona con regularidad en 5-10 minutos, como en una práctica de laboratorio. |
+| `inductionUp` / `inductionDown` | Fracción de esa ganancia que pasa a la clase siguiente / anterior | 0.5 / 0.3 | "Inducción": la respuesta reforzada se generaliza a valores vecinos (p. 53). Más hacia adelante que hacia atrás, para que el reforzamiento de una aproximación haga más probable la siguiente. |
+| `extinctionRate` | Retorno de cada clase hacia su fuerza inicial en cada episodio | 0.01 | Las conductas que dejan de reforzarse se "extinguen" (p. 53). |
+| `graceS` | Una bolita dada hasta 1 s después de que termina una conducta más cercana aún la refuerza | 1 s | La demora del reforzador debilita el aprendizaje (cap. 2, pp. 66-68); más allá de 1 s se refuerza lo que la rata esté haciendo en ese momento. |
+| `autoCrfShare` | Cuando las presiones llegan a esta proporción de la conducta, la palanca entrega comida sola (RFC) | 15 % | En el libro, cuando la rata empieza a presionar, "las bolitas se entregan automáticamente" (p. 53). |
+| Ayudante automático | Refuerza la clase exigida o una más cercana y sube la exigencia cada 4 bolitas | 4 | Criterio cambiante típico del moldeamiento: se exige una aproximación nueva cuando la anterior ya es frecuente. |
 
 ## Tiempos de sesión (`src/engine/templates.ts`)
 

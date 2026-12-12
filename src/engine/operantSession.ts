@@ -26,16 +26,24 @@
  * Determinism: all randomness uses the seeded Rng.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
+import type { StimulusDef } from './protocol';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
 
-export type ScheduleType = 'CRF' | 'FR' | 'VR' | 'FI' | 'VI' | 'EXT';
+export type ScheduleType = 'CRF' | 'FR' | 'VR' | 'FI' | 'VI' | 'EXT' | 'MULT';
 
 export interface ScheduleDef {
   type: ScheduleType;
   /** Responses for FR/VR, seconds for FI/VI. Ignored for CRF and EXT. */
   value?: number;
+  /**
+   * MULT only: components that alternate, each signalled by its own stimulus
+   * (a discriminative stimulus, SD) or by its absence (null).
+   */
+  components?: { stimulus: string | null; schedule: ScheduleDef }[];
+  /** MULT only: duration of each component (s). */
+  componentS?: number;
 }
 
 export interface OperantPhaseDef {
@@ -66,6 +74,11 @@ export interface OperantParams {
   timingCv: number;
   /** Time spent eating each pellet (s). */
   eatDurationS: number;
+  /**
+   * Multiple schedules: fraction of a change in strength in one stimulus
+   * condition that generalises to the others (0 = none, 1 = no discrimination).
+   */
+  stimulusGeneralization: number;
 }
 
 export interface OperantProtocol {
@@ -73,6 +86,8 @@ export interface OperantProtocol {
   kind: 'operant';
   name: string;
   description?: string;
+  /** Stimuli used as SDs by multiple schedules (shown in the box). */
+  stimuli?: StimulusDef[];
   params: OperantParams;
   phases: OperantPhaseDef[];
 }
@@ -83,11 +98,12 @@ export const DEFAULT_OPERANT_PARAMS: OperantParams = {
   ratioRatePerMin: 80,
   intervalRatePerMin: 40,
   reinforcedRate: 0.03,
-  extinctionRate: 0.004,
+  extinctionRate: 0.007,
   frustrationGain: 0.6,
   pausePerResponseS: 0.25,
   timingCv: 0.2,
   eatDurationS: 3,
+  stimulusGeneralization: 0.1,
 };
 
 /** Spanish notation for a schedule, e.g. "RF 30", "IV 60 s", "Extinción". */
@@ -105,6 +121,8 @@ export function scheduleLabel(s: ScheduleDef): string {
       return `IV ${s.value} s`;
     case 'EXT':
       return 'Extinción';
+    case 'MULT':
+      return `Múltiple ${(s.components ?? []).map((c) => scheduleLabel(c.schedule)).join(' / ')}`;
   }
 }
 
@@ -123,17 +141,31 @@ export function validateOperantProtocol(p: OperantProtocol): void {
   if (!(k.pausePerResponseS >= 0)) fail('la pausa posrefuerzo no puede ser negativa');
   if (!(k.timingCv >= 0 && k.timingCv < 1)) fail('la variabilidad de la estimación temporal debe estar entre 0 y 1');
   if (!(k.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
+  if (!unit(k.stimulusGeneralization)) fail('la generalización entre estímulos debe estar entre 0 y 1');
+  const stimulusIds = new Set((p.stimuli ?? []).map((st) => st.id));
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.durationS > 0)) fail(`la duración de "${ph.name}" debe ser mayor que 0`);
-    const { type, value } = ph.schedule;
-    if (type === 'FR' || type === 'VR') {
-      if (!(Number.isInteger(value) && (value as number) >= 1)) fail(`el valor de ${type} en "${ph.name}" debe ser un entero ≥ 1`);
-    } else if (type === 'FI' || type === 'VI') {
-      if (!((value ?? 0) > 0)) fail(`el intervalo de ${type} en "${ph.name}" debe ser mayor que 0`);
-    } else if (type !== 'CRF' && type !== 'EXT') {
-      fail(`programa desconocido "${String(type)}" en "${ph.name}"`);
-    }
+    const check = (sch: ScheduleDef, nested: boolean): void => {
+      const { type, value } = sch;
+      if (type === 'FR' || type === 'VR') {
+        if (!(Number.isInteger(value) && (value as number) >= 1)) fail(`el valor de ${type} en "${ph.name}" debe ser un entero ≥ 1`);
+      } else if (type === 'FI' || type === 'VI') {
+        if (!((value ?? 0) > 0)) fail(`el intervalo de ${type} en "${ph.name}" debe ser mayor que 0`);
+      } else if (type === 'MULT') {
+        if (nested) fail(`un programa múltiple no puede contener otro en "${ph.name}"`);
+        const comps = sch.components ?? [];
+        if (comps.length < 2) fail(`el programa múltiple de "${ph.name}" necesita al menos dos componentes`);
+        if (!((sch.componentS ?? 0) > 0)) fail(`la duración de los componentes en "${ph.name}" debe ser mayor que 0`);
+        for (const c of comps) {
+          if (c.stimulus !== null && !stimulusIds.has(c.stimulus)) fail(`estímulo desconocido "${c.stimulus}" en "${ph.name}"`);
+          check(c.schedule, true);
+        }
+      } else if (type !== 'CRF' && type !== 'EXT') {
+        fail(`programa desconocido "${String(type)}" en "${ph.name}"`);
+      }
+    };
+    check(ph.schedule, false);
   }
 }
 
@@ -147,6 +179,10 @@ export interface MinuteRecord {
   reinforcers: number;
   /** Response strength at the end of the minute. */
   strength: number;
+  /** Multiple schedules: index of the component active during the minute. */
+  component?: number;
+  /** Multiple schedules: stimulus of that component (null = no stimulus). */
+  stimulus?: string | null;
 }
 
 export interface OperantSnapshot {
@@ -197,9 +233,18 @@ export class OperantSession implements Steppable {
   private tick = 0;
   private phaseIdx = 0;
   private finished = false;
-  private strength: number;
-  /** Expected time between reinforcers (s), learned from experience. */
-  private expectedIriS: number;
+  /**
+   * Per stimulus condition (component of a multiple schedule; index 0 when
+   * there is only one): response strength, expected interval between
+   * reinforcers (s), ticks spent without reinforcement, rate class.
+   */
+  private readonly S: number[] = [];
+  private readonly iri: number[] = [];
+  private readonly dry: number[] = [];
+  private readonly rateClasses: ('ratio' | 'interval')[] = [];
+  /** Current component of a multiple schedule (0 otherwise). */
+  private comp = 0;
+  private compEndTick = Infinity;
   private lastReinforcerTick = 0;
   /** Schedule bookkeeping. */
   private responsesSinceReinforcer = 0;
@@ -210,8 +255,7 @@ export class OperantSession implements Steppable {
   private pauseUntil = 0;
   private eatUntil = -1;
   private pressShownUntil = -1;
-  /** Rate class of the last reinforced schedule; extinction keeps it. */
-  private rateClass: 'ratio' | 'interval' = 'interval';
+
   private minutePresses = 0;
   private minuteReinforcers = 0;
 
@@ -221,15 +265,53 @@ export class OperantSession implements Steppable {
     this.seed = seed;
     this.p = protocol.params;
     this.rng = new Rng(seed);
-    this.strength = this.p.initialStrength;
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
-    this.expectedIriS = this.nominalIriS(protocol.phases[0] as OperantPhaseDef);
+    const maxComps = Math.max(1, ...protocol.phases.map((ph) => ph.schedule.components?.length ?? 1));
+    const iri0 = this.nominalIriS((protocol.phases[0] as OperantPhaseDef).schedule);
+    for (let i = 0; i < maxComps; i++) {
+      this.S.push(this.p.initialStrength);
+      this.iri.push(iri0);
+      this.dry.push(0);
+      this.rateClasses.push('interval');
+    }
     this.enterPhase(0);
   }
 
   get done(): boolean {
     return this.finished;
+  }
+
+  private get strength(): number {
+    return this.S[this.comp] as number;
+  }
+
+  /** Change the strength of the current condition; part of the change generalises to the others. */
+  private adjustStrength(delta: number): void {
+    for (let i = 0; i < this.S.length; i++) {
+      const d = i === this.comp ? delta : delta * this.p.stimulusGeneralization;
+      this.S[i] = Math.min(1, Math.max(this.p.operantLevel, (this.S[i] as number) + d));
+    }
+  }
+
+  private get expectedIriS(): number {
+    return this.iri[this.comp] as number;
+  }
+
+  private get rateClass(): 'ratio' | 'interval' {
+    return this.rateClasses[this.comp] as 'ratio' | 'interval';
+  }
+
+  /** Schedule in force right now (the active component of a multiple schedule). */
+  private currentSchedule(): ScheduleDef {
+    const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    return sch.type === 'MULT' ? ((sch.components ?? [])[this.comp]?.schedule as ScheduleDef) : sch;
+  }
+
+  /** Stimulus present right now (multiple schedules), or null. */
+  private currentStimulus(): string | null {
+    const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    return sch.type === 'MULT' ? ((sch.components ?? [])[this.comp]?.stimulus ?? null) : null;
   }
 
   get minuteLog(): readonly MinuteRecord[] {
@@ -245,8 +327,10 @@ export class OperantSession implements Steppable {
   step(): void {
     if (this.finished) return;
     this.tick++;
+    this.dry[this.comp] = (this.dry[this.comp] as number) + 1;
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
+    if (this.tick >= this.compEndTick) this.nextComponent();
     if (this.tick >= (this.phaseEnds[this.phaseIdx] as number)) {
       if (this.tick % TICKS_PER_MIN !== 0) this.closeMinute();
       if (this.phaseIdx + 1 < this.protocol.phases.length) {
@@ -267,8 +351,8 @@ export class OperantSession implements Steppable {
       done: this.finished,
       phaseIndex: this.phaseIdx,
       phaseName: phase.name,
-      schedule: scheduleLabel(phase.schedule),
-      activeCues: [],
+      schedule: scheduleLabel(this.currentSchedule()),
+      activeCues: this.currentStimulus() === null ? [] : [this.currentStimulus() as string],
       usOn: false,
       rat: {
         activity: this.activity(),
@@ -284,7 +368,7 @@ export class OperantSession implements Steppable {
   /** Current response rate (presses/min) the model would emit right now; exposed for tests. */
   currentRatePerMin(): number {
     if (this.tick < this.eatUntil || this.tick < this.pauseUntil) return 0;
-    const schedule = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    const schedule = this.currentSchedule();
     const base = this.rateClass === 'ratio' ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
     let rate = base * this.strength * (1 + this.frustration());
     if (schedule.type === 'FI') {
@@ -314,14 +398,14 @@ export class OperantSession implements Steppable {
     this.responsesSinceReinforcer++;
     if (this.isReinforced()) {
       this.reinforce();
-    } else if (this.secondsSinceReinforcer() > OVERDUE_FACTOR * this.expectedIriS) {
+    } else if (this.secondsDry() > OVERDUE_FACTOR * this.expectedIriS) {
       // Reinforcers are overdue: each unreinforced response extinguishes.
-      this.strength -= this.p.extinctionRate * (this.strength - this.p.operantLevel);
+      this.adjustStrength(-this.p.extinctionRate * (this.strength - this.p.operantLevel));
     }
   }
 
   private isReinforced(): boolean {
-    const { type } = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    const { type } = this.currentSchedule();
     switch (type) {
       case 'CRF':
         return true;
@@ -332,19 +416,21 @@ export class OperantSession implements Steppable {
       case 'VI':
         return this.tick >= this.intervalArmTick;
       case 'EXT':
+      case 'MULT':
         return false;
     }
   }
 
   private reinforce(): void {
     const t = this.tick;
-    const observed = this.secondsSinceReinforcer();
+    const observed = this.secondsDry();
     if (this.reinforcerTicks.length > 0 || this.p.initialStrength < 0.5) {
-      this.expectedIriS += 0.2 * (observed - this.expectedIriS);
+      this.iri[this.comp] = this.expectedIriS + 0.2 * (observed - this.expectedIriS);
     }
+    this.dry[this.comp] = 0;
     this.reinforcerTicks.push(t);
     this.minuteReinforcers++;
-    this.strength += this.p.reinforcedRate * (1 - this.strength);
+    this.adjustStrength(this.p.reinforcedRate * (1 - this.strength));
     this.lastReinforcerTick = t;
     this.responsesSinceReinforcer = 0;
     this.eatUntil = t + secondsToTicks(this.p.eatDurationS);
@@ -353,8 +439,8 @@ export class OperantSession implements Steppable {
 
   /** Set up the next reinforcer requirement and, on FR/VR, the pause. */
   private armSchedule(fromTick: number): void {
-    const { type, value = 1 } = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
-    this.rateClass = type === 'FR' || type === 'VR' ? 'ratio' : type === 'EXT' ? this.rateClass : 'interval';
+    const { type, value = 1 } = this.currentSchedule();
+    if (type !== 'EXT') this.rateClasses[this.comp] = type === 'FR' || type === 'VR' ? 'ratio' : 'interval';
     switch (type) {
       case 'FR':
         this.requirement = value;
@@ -385,13 +471,27 @@ export class OperantSession implements Steppable {
     this.responsesSinceReinforcer = 0;
     // Timers of interval schedules start with the phase.
     this.lastReinforcerTick = this.tick;
+    this.dry.fill(0);
+    this.comp = 0;
+    this.compEndTick = phase.schedule.type === 'MULT' ? this.tick + secondsToTicks(phase.schedule.componentS ?? 60) : Infinity;
+    this.armSchedule(this.tick);
+    this.pauseUntil = this.tick;
+  }
+
+  private nextComponent(): void {
+    const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    const n = sch.components?.length ?? 1;
+    this.comp = (this.comp + 1) % n;
+    this.compEndTick = this.tick + secondsToTicks(sch.componentS ?? 60);
+    this.responsesSinceReinforcer = 0;
+    this.lastReinforcerTick = this.tick;
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;
   }
 
   /** Expected seconds between reinforcers under a schedule, for a trained rat. */
-  private nominalIriS(phase: OperantPhaseDef): number {
-    const { type, value = 1 } = phase.schedule;
+  private nominalIriS(schedule: ScheduleDef): number {
+    const { type, value = 1 } = schedule;
     const eat = this.p.eatDurationS;
     switch (type) {
       case 'CRF':
@@ -405,14 +505,21 @@ export class OperantSession implements Steppable {
         return value + eat;
       case 'EXT':
         return 60;
+      case 'MULT':
+        return this.nominalIriS((schedule.components ?? [])[0]?.schedule ?? { type: 'EXT' });
     }
   }
 
   /** Frustration: 0 while reinforcers arrive on time, up to frustrationGain · S when overdue. */
   private frustration(): number {
-    const overdue = (this.secondsSinceReinforcer() - 1.5 * this.expectedIriS) / this.expectedIriS;
+    const overdue = (this.secondsDry() - 1.5 * this.expectedIriS) / this.expectedIriS;
     const o = Math.min(1, Math.max(0, overdue));
     return this.p.frustrationGain * o * this.strength;
+  }
+
+  /** Seconds spent in the current stimulus condition since its last reinforcer. */
+  private secondsDry(): number {
+    return ((this.dry[this.comp] as number) * TICK_MS) / 1000;
   }
 
   private secondsSinceReinforcer(): number {
@@ -436,6 +543,10 @@ export class OperantSession implements Steppable {
       reinforcers: this.minuteReinforcers,
       strength: this.strength,
     };
+    if (phase.schedule.type === 'MULT') {
+      record.component = this.comp;
+      record.stimulus = this.currentStimulus();
+    }
     this.minutes.push(record);
     this.events.push({ type: 'minute', tick: this.tick, record });
     this.minutePresses = 0;

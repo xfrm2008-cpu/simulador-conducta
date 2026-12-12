@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: cuarta entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y diez experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada con razón de supresión, programas de reforzamiento con registro acumulativo, ley del efecto y extinción operante. El moldeamiento, los estímulos discriminativos y el laboratorio libre para crear experimentos propios llegan en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
+> Estado: quinta entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y doce experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. La extinción dependiente del contexto y el laboratorio libre para crear experimentos propios llegan en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
 
 ## Uso
 
@@ -22,6 +22,7 @@ En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simul
 | Plantilla | Bouton (2016) |
 |---|---|
 | Ley del efecto: adquisición de la presión de palanca | cap. 2, pp. 51-52 |
+| Moldeamiento por aproximaciones sucesivas | cap. 2, pp. 52-54, fig. 2.7 |
 | Extinción operante | cap. 2, pp. 64-66, fig. 2.14 |
 | Supresión condicionada (respuesta emocional condicionada) | cap. 3, pp. 86-87, fig. 3.6 |
 | Adquisición y extinción | cap. 4, pp. 114-119, fig. 4.1 y 4.3 |
@@ -30,6 +31,7 @@ En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simul
 | Inhibición condicionada | cap. 3, pp. 97-100; cap. 4, fig. 4.4 |
 | Sobreexpectativa (Kremer) | cap. 4, pp. 122-124, fig. 4.5 |
 | Contingencia EC-EI (Rescorla) | cap. 3, pp. 101-103; cap. 4, pp. 125-127 |
+| Control de estímulos: la luz como estímulo discriminativo | cap. 7, pp. 252-254, fig. 7.5 |
 | Programas de reforzamiento: RF, RV, IF e IV | cap. 7, pp. 257-260, fig. 7.7-7.8 |
 
 ## Documentación

@@ -26,7 +26,17 @@ import { secondsToTicks, TICK_MS } from './fixedStep';
 import type { OperantBaselineDef } from './protocol';
 import type { Rng } from './rng';
 
-export type RatActivity = 'explore' | 'press' | 'eat' | 'freeze' | 'shock';
+export type RatActivity =
+  | 'explore'
+  | 'press'
+  | 'eat'
+  | 'freeze'
+  | 'shock'
+  // Approximations to the lever press, used by shaping.
+  | 'approach'
+  | 'sniff'
+  | 'rear'
+  | 'touch';
 
 /** Length of a freezing / not-freezing bout (s). */
 export const FREEZE_BOUT_S = 1;

@@ -7,6 +7,12 @@
 import {
   CONTEXT_CUE,
   isOperant,
+  isShaping,
+  SHAPING_CLASSES,
+  SHAPING_LABEL,
+  type ShapingMinute,
+  type ShapingProtocol,
+  type ShapingSnapshot,
   secondsToTicks,
   TICK_MS,
   type ExperimentGroup,
@@ -18,7 +24,15 @@ import {
   type TrialRecord,
 } from '../engine';
 import type { RunUpdate } from '../worker/messages';
-import { drawCumulativeRecord, drawRateChart, drawStrengthChart, drawSuppressionChart, type Series } from './chart';
+import {
+  drawCumulativeRecord,
+  drawDistributionChart,
+  drawLines,
+  drawRateChart,
+  drawStrengthChart,
+  drawSuppressionChart,
+  type Series,
+} from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
@@ -59,13 +73,24 @@ function boxCanvas(name: string): HTMLCanvasElement {
   return c;
 }
 
-export function createGroupView(parent: HTMLElement, group: ExperimentGroup, colorIndex: number): GroupView {
+export interface GroupActions {
+  /** Shaping: deliver a pellet to this group's rat. */
+  reinforce(): void;
+}
+
+export function createGroupView(
+  parent: HTMLElement,
+  group: ExperimentGroup,
+  colorIndex: number,
+  actions: GroupActions,
+): GroupView {
   const article = el('article', 'group');
   article.append(el('h2', undefined, group.name));
   parent.append(article);
-  return isOperant(group.protocol)
-    ? new OperantView(article, group.name, group.protocol, colorIndex)
-    : new PavlovianView(article, group.name, group.protocol);
+  const p = group.protocol;
+  if (isOperant(p)) return new OperantView(article, group.name, p, colorIndex);
+  if (isShaping(p)) return new ShapingView(article, group.name, p, colorIndex, actions);
+  return new PavlovianView(article, group.name, p);
 }
 
 class PavlovianView implements GroupView {
@@ -191,8 +216,27 @@ class OperantView implements GroupView {
       el('h3', undefined, 'Tasa de respuesta'),
       this.rate,
     );
-    this.box = new SkinnerBoxView(bc, []);
+    this.multiple = protocol.phases.some((ph) => ph.schedule.type === 'MULT');
+    if (this.multiple) {
+      this.lamps = el('div', 'lamps');
+      for (const st of protocol.stimuli ?? []) {
+        const lamp = el('span', 'lamp', st.label);
+        lamp.style.setProperty('--lamp-color', '#e8b33a');
+        lamp.dataset.cue = st.id;
+        this.lamps.append(lamp);
+      }
+      this.status.before(this.lamps);
+      this.discrimination = chartCanvas(`Presiones con y sin el estímulo discriminativo, ${name}`);
+      this.legend = el('div', 'status');
+      root.append(el('h3', undefined, 'Presiones por minuto con la luz encendida y apagada (fig. 7.5)'), this.discrimination, this.legend);
+    }
+    this.box = new SkinnerBoxView(bc, protocol.stimuli ?? []);
   }
+
+  private readonly multiple: boolean;
+  private lamps?: HTMLElement;
+  private discrimination?: HTMLCanvasElement;
+  private legend?: HTMLElement;
 
   private windowToggle(): HTMLElement {
     const row = el('div', 'toggle');
@@ -252,6 +296,156 @@ class OperantView implements GroupView {
     // A short strip uses a lower paper height so slopes and pauses stand out.
     const resetAt = this.windowMin === null ? 500 : 200;
     drawCumulativeRecord(this.record, this.presses, this.reinforcers, view, this.phaseStarts, TICKS_PER_MIN, this.color, resetAt);
-    drawRateChart(this.rate, this.minutes, this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
+    if (this.multiple) {
+      // Colour each minute by stimulus: light = sun yellow, no stimulus = earth.
+      const coloured = this.minutes.map((m) => ({
+        presses: m.presses,
+        phaseIndex: m.component === undefined ? 0 : m.stimulus ? 1 : 2,
+      }));
+      drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#8a5a35']);
+    } else {
+      drawRateChart(this.rate, this.minutes, this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
+    }
+    if (this.lamps && s) {
+      for (const lamp of this.lamps.children) {
+        (lamp as HTMLElement).classList.toggle('on', s.activeCues.includes((lamp as HTMLElement).dataset.cue ?? ''));
+      }
+    }
+    if (this.discrimination && this.legend) {
+      // Pair each "light on" minute with the following "light off" minute.
+      const on: number[] = [];
+      const off: number[] = [];
+      for (const m of this.minutes) {
+        if (m.component === undefined) continue;
+        (m.stimulus ? on : off).push(m.presses);
+      }
+      const pairs = Math.min(on.length, off.length);
+      const index = on.slice(0, pairs).map((v, i) => {
+        const tot = v + (off[i] as number);
+        return tot === 0 ? null : v / tot;
+      });
+      drawLines(
+        this.discrimination,
+        [
+          { label: 'Luz encendida', color: '#e8b33a', values: on },
+          { label: 'Luz apagada', color: '#8a5a35', values: off },
+        ],
+        'Períodos de discriminación (1 min cada uno)',
+        20,
+      );
+      const last = index.slice(-3).filter((v): v is number => v !== null);
+      const di = last.length ? last.reduce((a, b) => a + b, 0) / last.length : null;
+      this.legend.innerHTML =
+        '<span style="color:#c4921f">━ luz encendida</span> &nbsp; <span style="color:#8a5a35">━ luz apagada</span>' +
+        (di === null ? '' : ` &nbsp; · índice de discriminación (últimos 3 pares): <strong>${di.toFixed(2)}</strong> (0.5 = sin discriminación, 1 = perfecta)`);
+    }
   }
 }
+
+/**
+ * Shaping panel: the "Dar bolita" button (manual trainer), the behaviour the
+ * rat is doing now, the distribution of behaviour over the approximations
+ * (fig. 2.7), presses per minute and the cumulative record.
+ */
+class ShapingView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly presses: number[] = [];
+  private readonly reinforcers: number[] = [];
+  private readonly minutes: ShapingMinute[] = [];
+  private snapshot?: ShapingSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status now');
+  private readonly dist: HTMLCanvasElement;
+  private readonly record: HTMLCanvasElement;
+  private readonly rate: HTMLCanvasElement;
+  private readonly color: string;
+  private readonly totalTicks: number;
+  private readonly initial: number[];
+  private readonly button?: HTMLButtonElement;
+
+  constructor(root: HTMLElement, name: string, protocol: ShapingProtocol, colorIndex: number, actions: GroupActions) {
+    this.color = COLORS[colorIndex % COLORS.length] as string;
+    this.totalTicks = secondsToTicks(protocol.durationS);
+    const w0 = protocol.params.initialWeights;
+    const tot = w0.reduce((a, b) => a + b, 0);
+    this.initial = w0.map((w) => w / tot);
+    const bc = boxCanvas(name);
+    this.dist = chartCanvas(`Distribución de las conductas de la rata, ${name}`);
+    this.record = chartCanvas(`Registro acumulativo, ${name}`);
+    this.rate = chartCanvas(`Presiones por minuto, ${name}`);
+    root.append(this.status, bc, this.counters);
+    if (protocol.trainer === 'manual') {
+      const row = el('div', 'reinforce-row');
+      this.button = el('button', 'primary reinforce', '🌾 Dar bolita');
+      this.button.type = 'button';
+      this.button.title = 'Atajo: barra espaciadora';
+      this.button.addEventListener('click', () => actions.reinforce());
+      row.append(
+        this.button,
+        el('span', 'hint', 'Refuerce enseguida cada conducta un poco más cercana a presionar la palanca. Atajo: barra espaciadora.'),
+      );
+      root.append(row);
+      window.addEventListener('keydown', (e) => {
+        if (e.code !== 'Space' || !this.button?.isConnected) return;
+        const target = e.target as HTMLElement | null;
+        if (target && ['INPUT', 'BUTTON', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(target.tagName)) return;
+        e.preventDefault();
+        actions.reinforce();
+      });
+    }
+    root.append(
+      el('h3', undefined, 'Qué hace la rata (barras: ahora · contorno: al empezar)'),
+      this.dist,
+      el('h3', undefined, 'Presiones por minuto'),
+      this.rate,
+      el('h3', undefined, 'Registro acumulativo'),
+      this.record,
+    );
+    this.box = new SkinnerBoxView(bc, []);
+  }
+
+  update(run: RunUpdate): void {
+    this.presses.push(...run.newPresses);
+    this.reinforcers.push(...run.newReinforcers);
+    this.minutes.push(...run.newShapingMinutes);
+    this.snapshot = run.snapshot as ShapingSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      const crit = s.criterion === null ? '' : ` · el ayudante exige: ${SHAPING_LABEL[SHAPING_CLASSES[s.criterion]!]}`;
+      this.status.textContent = `t = ${Math.floor(s.timeS / 60)} min ${Math.floor(s.timeS % 60)} s${s.done ? ' · sesión terminada' : ''}${crit}`;
+      const doing = s.rat.activity === 'eat' ? 'comiendo la bolita' : SHAPING_LABEL[s.behavior];
+      this.counters.innerHTML = '';
+      this.counters.append(
+        el('strong', undefined, `Ahora: ${doing}`),
+        document.createTextNode(
+          ` · bolitas ${s.reinforcers} · presiones ${s.rat.presses}${s.autoCrf ? ' · la palanca ya entrega comida sola (RFC)' : ''}`,
+        ),
+      );
+      if (this.button) this.button.disabled = s.done;
+    }
+    drawDistributionChart(
+      this.dist,
+      s?.distribution ?? this.initial,
+      this.initial,
+      SHAPING_CLASSES.map((c) => SHAPING_SHORT[c]),
+      this.color,
+      s?.criterion ?? null,
+    );
+    drawRateChart(this.rate, this.minutes.map((m) => ({ presses: m.presses, phaseIndex: 0 })), this.totalTicks / TICKS_PER_MIN, [this.color]);
+    drawCumulativeRecord(this.record, this.presses, this.reinforcers, { fromTick: 0, toTick: this.totalTicks }, [], TICKS_PER_MIN, this.color, 200);
+  }
+}
+
+const SHAPING_SHORT: Record<(typeof SHAPING_CLASSES)[number], string> = {
+  far: 'lejos',
+  near: 'cerca',
+  sniff: 'olfatea',
+  rear: 'se yergue',
+  touch: 'toca palanca',
+  press: 'presiona',
+};
+

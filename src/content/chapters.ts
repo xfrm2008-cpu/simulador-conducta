@@ -75,8 +75,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca)',
         pages: '52-54',
-        status: 'planned',
+        status: 'available',
         figures: '2.7',
+        templates: ['moldeamiento'],
       },
       {
         title: 'Extinción instrumental y pavloviana',
@@ -424,8 +425,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Control de estímulos: luz como E discriminativo',
         pages: '252-254',
-        status: 'planned',
+        status: 'available',
         figures: '7.5',
+        templates: ['discriminacion-luz'],
       },
       {
         title: 'Reforzamiento condicionado; cadenas de conducta',

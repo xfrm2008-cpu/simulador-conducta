@@ -65,7 +65,7 @@ function load(): void {
   p(`Qué esperar: ${t.expected}`, 'expected');
 
   groupsBox.innerHTML = '';
-  views = t.groups.map((g, i) => createGroupView(groupsBox, g, i));
+  views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
   setPlaying(false);
   errorBox.hidden = true;
