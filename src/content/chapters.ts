@@ -1,0 +1,630 @@
+/**
+ * Table of contents of Bouton (2016), Learning and Behavior (2nd ed.), with
+ * every experiment the simulator should let students recreate, in the order
+ * the book presents them. Mirrors docs/hoja-de-ruta-bouton.md (pages are the
+ * printed book's). Keep both in sync when a template is added.
+ *
+ * status:
+ * - available: runs in the simulator (`templates` lists the template ids)
+ * - planned:   scheduled for a later delivery with rats
+ * - pigeon:    scheduled for phase 2 (pigeons)
+ * - reading:   needs other apparatus or species; shown as reading only
+ */
+
+export type ExperimentStatus = 'available' | 'planned' | 'pigeon' | 'reading';
+
+export interface BookExperiment {
+  title: string;
+  pages: string;
+  figures?: string;
+  status: ExperimentStatus;
+  templates?: string[];
+}
+
+export interface BookChapter {
+  number: number;
+  title: string;
+  pages: string;
+  summary: string;
+  experiments: BookExperiment[];
+}
+
+export const CHAPTERS: BookChapter[] = [
+  {
+    number: 1,
+    title: 'Teoría del aprendizaje: qué es y cómo llegó a ser así',
+    pages: '3-39',
+    experiments: [
+      {
+        title: 'El experimento de condicionamiento (Pavlov, Thorndike y la caja problema)',
+        pages: '12-14',
+        status: 'reading',
+      },
+      {
+        title: 'Skinner y la caja operante',
+        pages: '17-20',
+        status: 'available',
+        templates: ['supresion-condicionada'],
+      },
+      {
+        title: 'Relaciones E-R-C (S, R, O)',
+        pages: '33-35',
+        status: 'reading',
+      },
+    ],
+    summary: 'Historia y conceptos: Pavlov, Thorndike, Skinner y el vocabulario del condicionamiento.',
+  },
+  {
+    number: 2,
+    title: 'Aprendizaje y adaptación',
+    pages: '41-77',
+    experiments: [
+      {
+        title: 'Habituación (y su especificidad de estímulo)',
+        pages: '47-50',
+        status: 'planned',
+        figures: '2.3-2.5',
+      },
+      {
+        title: 'Ley del efecto y reforzamiento',
+        pages: '51-52',
+        status: 'planned',
+        figures: '2.6',
+      },
+      {
+        title: 'Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca)',
+        pages: '52-54',
+        status: 'planned',
+        figures: '2.7',
+      },
+      {
+        title: 'Extinción instrumental y pavloviana',
+        pages: '64-66',
+        status: 'available',
+        figures: '2.14',
+        templates: ['adquisicion-extincion'],
+      },
+      {
+        title: 'Demora del reforzador y del castigo',
+        pages: '66-68',
+        status: 'planned',
+        figures: '2.15',
+      },
+      {
+        title: 'Intervalo EC-EI (contigüidad temporal)',
+        pages: '68',
+        status: 'planned',
+        figures: '2.16',
+      },
+      {
+        title: 'Magnitud del EI / reforzador (λ)',
+        pages: '69-70',
+        status: 'planned',
+        figures: '2.17-2.18',
+      },
+      {
+        title: 'Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque)',
+        pages: '70-73',
+        status: 'planned',
+        figures: '2.19',
+      },
+      {
+        title: 'Respuesta compensatoria condicionada y tolerancia a drogas',
+        pages: '60-63',
+        status: 'reading',
+        figures: '2.11',
+      },
+      {
+        title: 'Seguimiento de señales (sign tracking)',
+        pages: '63-64',
+        status: 'pigeon',
+        figures: '2.13',
+      },
+    ],
+    summary:
+      'El condicionamiento instrumental y el clásico, lado a lado: habituación, ley del efecto, moldeamiento y extinción.',
+  },
+  {
+    number: 3,
+    title: 'Los fundamentos del condicionamiento clásico',
+    pages: '79-111',
+    experiments: [
+      {
+        title: 'Experimento de Pavlov y terminología EC/EI/RC/RI',
+        pages: '80-81',
+        status: 'available',
+        figures: '3.1',
+        templates: ['adquisicion-extincion'],
+      },
+      {
+        title: 'Revaluación del EI (Rescorla, 1973)',
+        pages: '81-83',
+        status: 'planned',
+        figures: '3.3',
+      },
+      {
+        title: 'Condicionamiento de segundo orden y precondicionamiento sensorial',
+        pages: '83-84',
+        status: 'planned',
+        figures: '3.4',
+      },
+      {
+        title: 'Supresión condicionada en ratas (razón de supresión)',
+        pages: '86-87',
+        status: 'available',
+        figures: '3.6',
+        templates: ['supresion-condicionada'],
+      },
+      {
+        title: 'Automoldeamiento en palomas',
+        pages: '87-89',
+        status: 'pigeon',
+        figures: '3.7',
+      },
+      {
+        title: 'Entrada condicionada al comedero en ratas',
+        pages: '89',
+        status: 'planned',
+        figures: '3.8',
+      },
+      {
+        title: 'Aversión condicionada al sabor',
+        pages: '90',
+        status: 'reading',
+      },
+      {
+        title: 'Arreglos temporales: demora, huella, simultáneo, hacia atrás',
+        pages: '91-92',
+        status: 'planned',
+        figures: '3.9',
+      },
+      {
+        title: 'Espaciamiento de ensayos (IEE)',
+        pages: '92-93',
+        status: 'planned',
+        figures: '3.10',
+      },
+      {
+        title: 'Novedad del EC: inhibición latente',
+        pages: '93-94',
+        status: 'planned',
+      },
+      {
+        title: 'Novedad del EI (preexposición al EI)',
+        pages: '93-94',
+        status: 'planned',
+      },
+      {
+        title: 'Intensidad del EC y del EI',
+        pages: '94-95',
+        status: 'planned',
+      },
+      {
+        title: 'Pseudocondicionamiento y sensibilización (controles)',
+        pages: '95-97',
+        status: 'planned',
+      },
+      {
+        title: 'Inhibición condicionada (procedimiento de Pavlov L+/LN−)',
+        pages: '97-98',
+        status: 'available',
+        templates: ['inhibicion-condicionada'],
+      },
+      {
+        title: 'Pruebas de sumación y de retardo',
+        pages: '98-100',
+        status: 'planned',
+        figures: '3.12-3.13',
+      },
+      {
+        title: 'Contingencia EC-EI (Rescorla)',
+        pages: '101-103',
+        status: 'available',
+        figures: '3.14',
+        templates: ['contingencia-rescorla'],
+      },
+      {
+        title: 'Bloqueo (Kamin)',
+        pages: '103-105',
+        status: 'available',
+        figures: '3.15',
+        templates: ['bloqueo-kamin'],
+      },
+      {
+        title: 'Desbloqueo',
+        pages: '105-106',
+        status: 'planned',
+        figures: '3.16',
+      },
+      {
+        title: 'Ensombrecimiento',
+        pages: '106',
+        status: 'available',
+        templates: ['ensombrecimiento'],
+      },
+      {
+        title: 'Validez relativa (Wagner et al.)',
+        pages: '106-108',
+        status: 'planned',
+        figures: '3.17',
+      },
+    ],
+    summary: 'El núcleo del condicionamiento pavloviano: cómo se mide y qué variables lo afectan.',
+  },
+  {
+    number: 4,
+    title: 'Teorías del condicionamiento',
+    pages: '113-157',
+    experiments: [
+      {
+        title: 'Curva de adquisición, efecto de λ y de α',
+        pages: '114-117',
+        status: 'available',
+        figures: '4.1-4.2',
+        templates: ['adquisicion-extincion'],
+      },
+      {
+        title: 'Bloqueo y desbloqueo según RW',
+        pages: '117-119',
+        status: 'available',
+        templates: ['bloqueo-kamin'],
+      },
+      {
+        title: 'Extinción e inhibición según RW',
+        pages: '119-122',
+        status: 'available',
+        figures: '4.3-4.4',
+        templates: ['adquisicion-extincion', 'inhibicion-condicionada'],
+      },
+      {
+        title: 'Sobreexpectativa (Kremer, 1978)',
+        pages: '122-124',
+        status: 'available',
+        figures: '4.5',
+        templates: ['sobreexpectativa'],
+      },
+      {
+        title: 'Contingencias explicadas con el contexto',
+        pages: '125-127',
+        status: 'available',
+        figures: '4.6',
+        templates: ['contingencia-rescorla'],
+      },
+      {
+        title: 'Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971)',
+        pages: '128-129',
+        status: 'planned',
+        figures: '4.7',
+      },
+      {
+        title: 'Modelo de Mackintosh',
+        pages: '130-132',
+        status: 'planned',
+      },
+      {
+        title: 'Modelo de Pearce-Hall; Hall y Pearce (1979)',
+        pages: '132-134',
+        status: 'planned',
+        figures: '4.8-4.9',
+      },
+      {
+        title: 'Memoria a corto plazo y preparación (priming) del EC y del EI',
+        pages: '136-142',
+        status: 'reading',
+        figures: '4.10-4.12',
+      },
+      {
+        title: 'SOP de Wagner: demora, huella y condicionamiento hacia atrás',
+        pages: '144-148',
+        status: 'planned',
+        figures: '4.14-4.15',
+      },
+      {
+        title: 'Configural vs. elemental; patrón negativo',
+        pages: '150-153',
+        status: 'planned',
+        figures: '4.17-4.18',
+      },
+    ],
+    summary: 'Modelos del condicionamiento: Rescorla-Wagner, atención (Mackintosh, Pearce-Hall) y SOP.',
+  },
+  {
+    number: 5,
+    title: '¿Y qué pasó con la conducta?',
+    pages: '159-203',
+    experiments: [
+      {
+        title: 'Olvido del miedo y de la inhibición con el tiempo',
+        pages: '160-163',
+        status: 'planned',
+        figures: '5.1-5.2',
+      },
+      {
+        title: 'Olvido por cambio de contexto; claves recordatorias',
+        pages: '163-165',
+        status: 'planned',
+        figures: '5.3-5.4',
+      },
+      {
+        title: 'Renovación ABA (Bouton y King, 1983)',
+        pages: '166-168',
+        status: 'planned',
+        figures: '5.5',
+      },
+      {
+        title: 'Recuperación espontánea',
+        pages: '169-171',
+        status: 'planned',
+        figures: '5.7',
+      },
+      {
+        title: 'Restablecimiento (reinstatement) y readquisición rápida',
+        pages: '171-172',
+        status: 'planned',
+      },
+      {
+        title: 'Reconsolidación',
+        pages: '173-176',
+        status: 'reading',
+        figures: '5.8-5.9',
+      },
+      {
+        title: 'Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo',
+        pages: '178-186',
+        status: 'planned',
+        figures: '5.10-5.12',
+      },
+      {
+        title: 'Sistemas de conducta: forma de la RC según la duración del EC',
+        pages: '193-197',
+        status: 'planned',
+        figures: '5.17-5.19',
+      },
+    ],
+    summary: 'Memoria y extinción: renovación, recuperación espontánea, restablecimiento y modulación.',
+  },
+  {
+    number: 6,
+    title: '¿Son generales las leyes del condicionamiento?',
+    pages: '205-243',
+    experiments: [
+      {
+        title: 'Aprendizaje de un ensayo y con demoras largas (aversión al sabor)',
+        pages: '208-211',
+        status: 'reading',
+        figures: '6.1-6.2',
+      },
+      {
+        title: 'Seguridad aprendida, potenciación por sabor',
+        pages: '211-220',
+        status: 'reading',
+        figures: '6.3-6.5',
+      },
+      {
+        title: 'Validez relativa en conejos, humanos y abejas',
+        pages: '222-223',
+        status: 'planned',
+        figures: '6.6',
+      },
+      {
+        title: 'Bloqueo hacia atrás',
+        pages: '233-235',
+        status: 'reading',
+        figures: '6.12-6.13',
+      },
+    ],
+    summary: 'Límites de las leyes generales: aversión al sabor, preparación y aprendizaje en otras especies.',
+  },
+  {
+    number: 7,
+    title: 'La conducta y sus consecuencias',
+    pages: '245-291',
+    experiments: [
+      {
+        title: 'Control de estímulos: luz como E discriminativo',
+        pages: '252-254',
+        status: 'planned',
+        figures: '7.5',
+      },
+      {
+        title: 'Reforzamiento condicionado; cadenas de conducta',
+        pages: '254-257',
+        status: 'planned',
+        figures: '7.6',
+      },
+      {
+        title: 'Registro acumulativo',
+        pages: '257-258',
+        status: 'planned',
+        figures: '7.7',
+      },
+      {
+        title: 'Programas RF, RV, IF, IV y sus registros típicos (pausa posrefuerzo, festón)',
+        pages: '257-260',
+        status: 'planned',
+        figures: '7.8',
+      },
+      {
+        title: 'Ley de igualación con programas concurrentes IV IV',
+        pages: '260-264',
+        status: 'planned',
+        figures: '7.9-7.10',
+      },
+      {
+        title: 'Hipérbola de Herrnstein (tasa de respuesta vs. tasa de reforzamiento)',
+        pages: '264-266',
+        status: 'planned',
+        figures: '7.11',
+      },
+      {
+        title: 'Impulsividad y autocontrol; descuento por demora (Ainslie-Rachlin)',
+        pages: '266-271',
+        status: 'planned',
+        figures: '7.12-7.14',
+      },
+      {
+        title: 'Economía conductual: curvas de demanda',
+        pages: '272-276',
+        status: 'planned',
+        figures: '7.15-7.16',
+      },
+      {
+        title: 'Principio de Premack y regulación conductual',
+        pages: '277-284',
+        status: 'reading',
+        figures: '7.19-7.20',
+      },
+    ],
+    summary: 'La caja operante: control de estímulos, programas de reforzamiento, elección e igualación.',
+  },
+  {
+    number: 8,
+    title: 'Cómo guían los estímulos la acción instrumental',
+    pages: '293-361',
+    experiments: [
+      {
+        title: 'Categorización en palomas',
+        pages: '295-305',
+        status: 'reading',
+        figures: '8.2-8.7',
+      },
+      {
+        title: 'Gradiente de generalización (longitud de onda)',
+        pages: '305-308',
+        status: 'pigeon',
+        figures: '8.8-8.9',
+      },
+      {
+        title: 'Gradientes excitatorios e inhibitorios',
+        pages: '308-309',
+        status: 'pigeon',
+        figures: '8.10',
+      },
+      {
+        title: 'Desplazamiento del máximo (peak shift) y transposición',
+        pages: '309-313',
+        status: 'pigeon',
+        figures: '8.11-8.13',
+      },
+      {
+        title: 'Igualación a la muestra demorada (memoria de trabajo)',
+        pages: '326-328',
+        status: 'pigeon',
+        figures: '8.21',
+      },
+      {
+        title: 'Laberinto radial, laberinto de agua',
+        pages: '328-355',
+        status: 'reading',
+      },
+      {
+        title: 'Temporización de intervalos: procedimiento de pico',
+        pages: '336-340',
+        status: 'planned',
+        figures: '8.28-8.29',
+      },
+    ],
+    summary: 'Control de estímulos y cognición animal: generalización, memoria y temporización.',
+  },
+  {
+    number: 9,
+    title: 'La motivación de la acción instrumental',
+    pages: '363-409',
+    experiments: [
+      {
+        title: 'Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción',
+        pages: '364-366',
+        status: 'planned',
+        figures: '9.1',
+      },
+      {
+        title: 'Aprendizaje de incentivo',
+        pages: '368-371',
+        status: 'planned',
+        figures: '9.4',
+      },
+      {
+        title: 'Contraste sucesivo negativo (Crespi; Flaherty)',
+        pages: '376-378',
+        status: 'planned',
+        figures: '9.8-9.9',
+      },
+      {
+        title: 'Frustración (doble corredor)',
+        pages: '380-382',
+        status: 'reading',
+        figures: '9.11',
+      },
+      {
+        title: 'Efecto del reforzamiento parcial en la extinción (PREE)',
+        pages: '384-387',
+        status: 'planned',
+        figures: '9.13-9.14',
+      },
+      {
+        title: 'Transferencia pavloviano-instrumental (PIT), general y específica',
+        pages: '387-394',
+        status: 'planned',
+        figures: '9.15-9.16',
+      },
+      {
+        title: 'Teoría del proceso oponente',
+        pages: '396-399',
+        status: 'reading',
+        figures: '9.18-9.19',
+      },
+    ],
+    summary:
+      'Motivación: privación, incentivo, frustración, reforzamiento parcial y transferencia pavloviano-instrumental.',
+  },
+  {
+    number: 10,
+    title: 'Una perspectiva sintética de la acción instrumental',
+    pages: '411-464',
+    experiments: [
+      {
+        title: 'Evitación señalada; teoría de los dos factores',
+        pages: '412-415',
+        status: 'planned',
+        figures: '10.1-10.3',
+      },
+      {
+        title: 'Evitación de Sidman (sin señal)',
+        pages: '416-417',
+        status: 'planned',
+        figures: '10.4',
+      },
+      {
+        title: 'Desamparo aprendido (diseño triádico)',
+        pages: '431-436',
+        status: 'planned',
+        figures: '10.11',
+      },
+      {
+        title: '"Superstición" de Skinner y conductas terminales/interinas',
+        pages: '437-440',
+        status: 'planned',
+        figures: '10.13',
+      },
+      {
+        title: 'Castigo',
+        pages: '442-445',
+        status: 'planned',
+        figures: '10.14-10.15',
+      },
+      {
+        title: 'Devaluación del reforzador',
+        pages: '446-452',
+        status: 'planned',
+        figures: '10.17, 10.19',
+      },
+      {
+        title: 'Formación de hábitos con el sobreentrenamiento',
+        pages: '456-461',
+        status: 'planned',
+        figures: '10.23',
+      },
+    ],
+    summary: 'Evitación, castigo, desamparo, superstición y la distinción entre acciones y hábitos.',
+  },
+];

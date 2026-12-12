@@ -1,16 +1,19 @@
 /**
- * Demo page: pick a classic experiment template, run it in the worker and
+ * Main page: browse the book chapter by chapter, pick an experiment, run it in the worker and
  * watch the rat in the Skinner box, the stimuli, the associative strengths
  * and (with a lever-press baseline) the suppression ratio, trial by trial.
  * The protocol editor and CSV export come later.
  */
 import './ui/styles.css';
 import { CONTEXT_CUE, TEMPLATES, type ExperimentTemplate, type SessionSnapshot, type TrialRecord } from './engine';
+import { CHAPTERS } from './content/chapters';
+import { renderToc } from './ui/toc';
 import { drawStrengthChart, drawSuppressionChart, type Series } from './ui/chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './ui/skinnerBox';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
-const COLORS = ['#2f6fdb', '#d9480f', '#2b8a3e', '#7048e8'];
+// Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
+const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d'];
 const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
   iti: 'intervalo entre ensayos',
   cs: 'EC presente',
@@ -20,7 +23,6 @@ const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
 };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const templateSelect = $<HTMLSelectElement>('template');
 const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
 const infoBox = $<HTMLElement>('info');
@@ -47,10 +49,23 @@ let playing = false;
 let views: GroupView[] = [];
 let dirty = false;
 
-for (const t of TEMPLATES) templateSelect.add(new Option(t.title, t.id));
+const DEFAULT_TEMPLATE = 'supresion-condicionada';
+let currentId = DEFAULT_TEMPLATE;
+const toc = renderToc($('toc'), CHAPTERS, TEMPLATES, (id) => {
+  if (location.hash !== `#${id}`) location.hash = id;
+  else select(id);
+  // On narrow screens the chapter list sits above the experiment: jump to it.
+  if (window.matchMedia('(max-width: 860px)').matches) infoBox.scrollIntoView({ behavior: 'smooth' });
+});
 
 function currentTemplate(): ExperimentTemplate {
-  return TEMPLATES.find((t) => t.id === templateSelect.value) ?? (TEMPLATES[0] as ExperimentTemplate);
+  return TEMPLATES.find((t) => t.id === currentId) ?? (TEMPLATES[0] as ExperimentTemplate);
+}
+
+function select(id: string): void {
+  currentId = TEMPLATES.some((t) => t.id === id) ? id : DEFAULT_TEMPLATE;
+  toc.setActive(currentId);
+  load();
 }
 
 function load(): void {
@@ -63,9 +78,12 @@ function load(): void {
     if (cls) el.className = cls;
     infoBox.append(el);
   };
+  const h = document.createElement('h2');
+  h.textContent = t.title;
+  infoBox.append(h);
+  p(`Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`, 'source');
   p(t.summary);
-  p(`Predicción del modelo: ${t.expected}`);
-  p(`Bouton (2016), cap. ${chapter}, pp. ${pages}${figures ? `, fig. ${figures}` : ''}.`, 'source');
+  p(`Qué esperar: ${t.expected}`, 'expected');
 
   groupsBox.innerHTML = '';
   views = t.groups.map((g) => {
@@ -92,7 +110,7 @@ function load(): void {
     });
     const usLamp = document.createElement('span');
     usLamp.className = 'lamp us';
-    usLamp.textContent = 'EI';
+    usLamp.textContent = 'EI (choque)';
     lampsRow.append(usLamp);
     lamps.set('__US__', usLamp);
     const legend = document.createElement('div');
@@ -190,13 +208,13 @@ function render(now: number): void {
         v.counters.textContent = parts.join(' · ');
       }
       drawStrengthChart(v.canvas, v.records, v.series);
-      if (v.suppression) drawSuppressionChart(v.suppression, v.records, v.series[0]?.color ?? '#2f6fdb');
+      if (v.suppression) drawSuppressionChart(v.suppression, v.records, v.series[0]?.color ?? '#4f7a3a');
     }
   }
   requestAnimationFrame(render);
 }
 
-templateSelect.addEventListener('change', load);
+window.addEventListener('hashchange', () => select(location.hash.slice(1)));
 seedInput.addEventListener('change', load);
 $('reset').addEventListener('click', load);
 $('end').addEventListener('click', () => send({ type: 'runToEnd' }));
@@ -218,5 +236,5 @@ document.querySelectorAll<HTMLButtonElement>('.speed button').forEach((btn) => {
 });
 window.addEventListener('resize', () => (dirty = true));
 
-load();
+select(location.hash.slice(1) || DEFAULT_TEMPLATE);
 requestAnimationFrame(render);

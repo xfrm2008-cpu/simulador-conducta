@@ -17,7 +17,22 @@ const WALL_X = 22;
 const LEVER_Y = 128;
 const CUP_Y = 166;
 
-const RAT_X = { lever: 52, cup: 66, min: 90, max: 350 } as const;
+/** The rat is drawn 20 % larger than its base shape so it reads well on small screens. */
+const RAT_SCALE = 1.2;
+const RAT_X = { lever: 55, cup: 66, min: 90, max: 350 } as const;
+
+/** ctx.roundRect with a plain rectangle fallback for older browsers. */
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number | number[],
+): void {
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
 
 export const ACTIVITY_LABEL: Record<RatActivity, string> = {
   explore: 'explorando',
@@ -83,7 +98,7 @@ export class SkinnerBoxView {
     this.drawBox(ctx);
     this.drawRat(ctx);
     // Labels last so the rat never hides them.
-    ctx.fillStyle = '#5d636b';
+    ctx.fillStyle = '#6f6656';
     ctx.font = '10px system-ui, sans-serif';
     for (const [text, x, y] of this.labels) ctx.fillText(text, x, y);
   }
@@ -128,18 +143,39 @@ export class SkinnerBoxView {
     const active = new Set(s?.activeCues ?? []);
     const shock = s?.usOn ?? false;
 
-    // Chamber walls.
-    ctx.fillStyle = '#eef1f4';
+    // Warm, light chamber with a soft wood grain (nature theme, not a cold lab).
+    const wall = ctx.createLinearGradient(0, 12, 0, FLOOR_Y);
+    wall.addColorStop(0, '#fbf5e6');
+    wall.addColorStop(1, '#f3e7cf');
+    ctx.fillStyle = wall;
     ctx.fillRect(WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 12);
-    ctx.strokeStyle = '#8a929b';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 12);
-    // Front panel (left wall, stainless steel).
-    ctx.fillStyle = '#c9ced4';
-    ctx.fillRect(4, 12, WALL_X - 4, FLOOR_Y - 12);
+    ctx.strokeStyle = 'rgba(160, 112, 63, 0.10)';
+    ctx.lineWidth = 1;
+    for (let y = 26; y < FLOOR_Y; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(WALL_X, y);
+      ctx.bezierCurveTo(W * 0.35, y - 4, W * 0.65, y + 4, W - 12, y);
+      ctx.stroke();
+    }
+    // Bedding (wood shavings) under the grid.
+    ctx.fillStyle = '#ead6a8';
+    ctx.fillRect(WALL_X, FLOOR_Y + 2, W - WALL_X - 12, 9);
+    ctx.fillStyle = '#d4b77c';
+    for (let x = WALL_X + 4; x < W - 14; x += 7) ctx.fillRect(x, FLOOR_Y + 5 + ((x * 7) % 4), 3, 1.5);
+    // Wooden frame.
+    ctx.strokeStyle = '#a0703f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    roundRect(ctx, WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 1, 4);
+    ctx.stroke();
+    // Front panel (left wall, wood).
+    ctx.fillStyle = '#c89b67';
+    ctx.beginPath();
+    roundRect(ctx, 4, 12, WALL_X - 4, FLOOR_Y - 1, [4, 0, 0, 4]);
+    ctx.fill();
 
     // House light (always on, dim).
-    ctx.fillStyle = '#fff5cc';
+    ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();
     ctx.arc(W / 2, 16, 5, 0, Math.PI);
     ctx.fill();
@@ -159,7 +195,7 @@ export class SkinnerBoxView {
           ctx.fillStyle = g;
           ctx.fillRect(WALL_X, y - 70, 80, 140);
         }
-        ctx.fillStyle = on ? '#ffd60a' : '#6b7178';
+        ctx.fillStyle = on ? '#ffc93c' : '#7d6a52';
         ctx.beginPath();
         ctx.arc(WALL_X + 2, y, 7, -Math.PI / 2, Math.PI / 2);
         ctx.fill();
@@ -167,9 +203,11 @@ export class SkinnerBoxView {
       } else {
         const x = W - 46 - speakerIdx * 72;
         speakerIdx++;
-        ctx.fillStyle = '#4b5158';
-        ctx.fillRect(x, 20, 26, 18);
-        ctx.fillStyle = '#2b2f33';
+        ctx.fillStyle = '#7a5434';
+        ctx.beginPath();
+        roundRect(ctx, x, 20, 26, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#4e3520';
         for (let i = 0; i < 3; i++) ctx.fillRect(x + 4, 24 + i * 5, 18, 2);
         this.label(ctx, st.label, x, 50);
         if (on) this.drawSound(ctx, x - 2, 29, st.kind === 'noise');
@@ -178,7 +216,7 @@ export class SkinnerBoxView {
 
     // Lever.
     const leverTilt = this.anim.leverDown > 0 ? 6 : 0;
-    ctx.fillStyle = '#5d636b';
+    ctx.fillStyle = '#8c7a62';
     ctx.beginPath();
     ctx.moveTo(WALL_X, LEVER_Y - 3);
     ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + leverTilt);
@@ -201,7 +239,7 @@ export class SkinnerBoxView {
     this.label(ctx, 'Comedero', WALL_X + 24, CUP_Y - 8);
 
     // Grid floor: rods glow and spark while the shock is on.
-    ctx.fillStyle = shock ? '#ffe066' : '#9aa0a6';
+    ctx.fillStyle = shock ? '#ffd43b' : '#b49a6a';
     for (let x = WALL_X + 6; x < W - 12; x += 11) {
       ctx.beginPath();
       ctx.arc(x, FLOOR_Y + 3, 2.4, 0, Math.PI * 2);
@@ -220,15 +258,15 @@ export class SkinnerBoxView {
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#5d636b';
+    ctx.fillStyle = '#6f6656';
     ctx.font = '10px system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 18);
+    ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 22);
     ctx.textAlign = 'left';
   }
 
   private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {
-    ctx.strokeStyle = '#2f6fdb';
+    ctx.strokeStyle = '#3d7fa6';
     ctx.lineWidth = 1.5;
     const phase = (this.timeS * 3) % 1;
     for (let i = 0; i < 3; i++) {
@@ -267,8 +305,12 @@ export class SkinnerBoxView {
     const lift = a.jump * 22;
 
     ctx.save();
-    ctx.translate(a.x, FLOOR_Y - 12 + crouch - lift + bob);
-    ctx.scale(a.facing === -1 ? 1 : -1, 1);
+    // Keep the tail from poking through the front panel when the rat faces away.
+    ctx.beginPath();
+    ctx.rect(WALL_X, 0, W - WALL_X, H);
+    ctx.clip();
+    ctx.translate(a.x, FLOOR_Y - 14 + crouch - lift + bob);
+    ctx.scale(a.facing === -1 ? RAT_SCALE : -RAT_SCALE, RAT_SCALE);
     // Pose: rearing at the lever, head down at the cup.
     let tilt = 0;
     // Positive tilt raises the head (the rat faces left before mirroring).
@@ -286,7 +328,7 @@ export class SkinnerBoxView {
     ctx.rotate(tilt);
     ctx.translate(-24, -12);
 
-    const fur = '#8d8478';
+    const fur = '#9a8a76';
     const dark = '#5f574d';
     // Legs.
     ctx.fillStyle = '#e3b5ae';
@@ -315,19 +357,41 @@ export class SkinnerBoxView {
       ctx.fillStyle = '#e3b5ae';
       ctx.fillRect(-20, 6, 8, 3);
     }
-    // Ear, eye, nose.
+    // Ear with a pink inside, nose, whiskers, eye that blinks now and then.
     ctx.fillStyle = dark;
     ctx.beginPath();
-    ctx.ellipse(-12, -9, 3.5, 4.5, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(-12, -9, 4, 5, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e3b5ae';
+    ctx.fillStyle = '#e8a9a0';
     ctx.beginPath();
-    ctx.arc(-33, -1, 1.6, 0, Math.PI * 2);
+    ctx.ellipse(-12, -9, 2.2, 3.1, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = '#e58f8f';
     ctx.beginPath();
-    ctx.arc(-21, -4, 1.4, 0, Math.PI * 2);
+    ctx.arc(-33, -1, 1.8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(70, 60, 50, 0.55)';
+    ctx.lineWidth = 0.6;
+    const twitch = activity === 'freeze' ? 0 : Math.sin(this.timeS * 9) * 0.8;
+    for (const dy of [-2, 0.5, 3]) {
+      ctx.beginPath();
+      ctx.moveTo(-29, 0);
+      ctx.lineTo(-40, dy * 1.6 + twitch);
+      ctx.stroke();
+    }
+    const blink = activity !== 'freeze' && this.timeS % 3.7 < 0.12;
+    ctx.fillStyle = '#1d1a16';
+    if (blink) {
+      ctx.fillRect(-22.5, -4.3, 3, 0.8);
+    } else {
+      ctx.beginPath();
+      ctx.arc(-21, -4, activity === 'freeze' || activity === 'shock' ? 1.9 : 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-21.5, -4.6, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }

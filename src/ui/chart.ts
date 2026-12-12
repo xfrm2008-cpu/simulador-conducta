@@ -44,8 +44,8 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   const y = (v: number) => PAD.top + plotH * (1 - (v - yMin) / (yMax - yMin));
 
   ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = '#5d636b';
-  ctx.strokeStyle = '#e3e5e8';
+  ctx.fillStyle = '#6f6656';
+  ctx.strokeStyle = '#ece4d4';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -53,7 +53,7 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     ctx.beginPath();
     ctx.moveTo(PAD.left, y(v));
     ctx.lineTo(w - PAD.right, y(v));
-    ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#9aa0a6' : '#e3e5e8';
+    ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#b8ab94' : '#ece4d4';
     ctx.stroke();
     ctx.fillText(v.toFixed(1), PAD.left - 4, y(v));
   }
@@ -63,7 +63,7 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
 
   // Phase boundaries as dashed vertical lines.
   ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = '#9aa0a6';
+  ctx.strokeStyle = '#b8ab94';
   for (let i = 1; i < records.length; i++) {
     if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
       ctx.beginPath();
@@ -112,12 +112,12 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
 
   ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = '#5d636b';
+  ctx.fillStyle = '#6f6656';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let v = 0; v <= yMax + 1e-9; v += 0.1) {
-    ctx.strokeStyle = Math.abs(v - 0.5) < 1e-9 ? '#9aa0a6' : '#e3e5e8';
+    ctx.strokeStyle = Math.abs(v - 0.5) < 1e-9 ? '#b8ab94' : '#ece4d4';
     ctx.setLineDash(Math.abs(v - 0.5) < 1e-9 ? [4, 3] : []);
     ctx.beginPath();
     ctx.moveTo(PAD.left, y(v));
@@ -131,7 +131,7 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
   ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 14);
 
   ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = '#9aa0a6';
+  ctx.strokeStyle = '#b8ab94';
   for (let i = 1; i < records.length; i++) {
     if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
       ctx.beginPath();
