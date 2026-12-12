@@ -89,7 +89,7 @@ Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lad
 | Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | ✅ |
 | Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ⛔ por ahora |
 | SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | ✅ |
-| Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce configural | 🟡 (fase posterior) |
+| Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce, clave única y elementos reemplazados | ✅ |
 
 ## Capítulo 5. Whatever Happened to Behavior Anyway? (pp. 159-203)
 
@@ -207,8 +207,9 @@ Cada entrega es un PR pequeño con pruebas del motor.
 21. ✅ **Entrega 21**: **habituación y sensibilización** (cap. 2; cap. 9, pp. 403-404). Es un nuevo tipo de sesión con un estímulo que se repite y una respuesta incondicionada: sobresalto ante un ruido u orientación hacia una luz. El modelo de los dos procesos combina la habituación a corto plazo, la de largo plazo y la sensibilización. Plantillas: habituación del sobresalto con recuperación espontánea (fig. 2.3C), orientación a la luz durante 20 días (fig. 2.3B), especificidad de estímulo y deshabituación, sensibilización según la intensidad y estímulos masivos frente a espaciados (Davis, 1970), con una figura común.
 22. ✅ **Entrega 22**: **entrada condicionada al comedero** (cap. 3, p. 89). La sesión pavloviana admite un EI de comida: la rata entra al comedero según la comida que anuncian los estímulos y nunca se congela. Plantilla: tono-comida frente a no emparejado, con extinción y la gráfica de entradas durante el EC y antes del EC (fig. 3.8B).
 23. ✅ **Entrega 23**: **espaciamiento de los ensayos y bloqueo con razón de supresión** (cap. 3). Regla de la razón C/T de Gibbon y Balsam como factor del aprendizaje en RW (fig. 3.10), con tres grupos: masivo, espaciado y masivo lento. Bloqueo de Kamin con ratas que presionan la palanca y la razón de supresión como medida (fig. 3.15).
-23b. **Otros pendientes**: establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
-24. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
+24. ✅ **Entrega 24**: **aprendizaje configural** (cap. 4, pp. 150-153). Tres modelos de compuestos: Pearce (configural), RW con clave única y elementos reemplazados de Wagner. Plantillas: patrón negativo y patrón positivo con tres modelos, agregar o quitar estímulos (Brandon, Vogel y Wagner, fig. 4.18, que incluye la inhibición externa) y discriminaciones con un elemento común (Pearce y Redhead). El laboratorio libre ofrece los tres modelos.
+24b. **Otros pendientes**: establecimiento de la ocasión (cap. 5); preparación con bebedero (Garcia y Koelling, cap. 2).
+25. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
 
