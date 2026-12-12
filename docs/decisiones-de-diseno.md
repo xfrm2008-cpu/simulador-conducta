@@ -153,3 +153,10 @@ Solo dependencias de desarrollo: Vite, TypeScript y Vitest. La gráfica usa Canv
 ## 9. Idiomas
 
 Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de error para el usuario y documentación en español.
+
+## 10. Pestañas: la caja como protagonista
+
+- Debajo de los controles hay tres pestañas: **Caja** (vista inicial), **Gráficas de cada grupo** y **Comparación de grupos** (solo si el experimento tiene una figura que compara grupos). Así el animal animado ocupa el espacio principal y las gráficas se abren cuando se necesitan.
+- Las vistas de cada grupo no cambiaron: `splitGroupCard` (`src/ui/viewTabs.ts`) mueve a un contenedor `.charts` todo lo que viene desde el primer título de gráfica (`h3`). Lo que queda arriba (luces, caja, estado, contadores, botones) es el "escenario". Una prueba con Playwright sobre los 95 experimentos confirmó que ninguna gráfica queda fuera de ese contenedor.
+- Rendimiento: la caja solo se anima si su pestaña está abierta, y la figura de comparación solo se dibuja en la suya. Al cambiar de pestaña se redibuja todo, porque un lienzo oculto se dibuja con ancho cero.
+- "Hasta el final" abre la pestaña de resultados (comparación si existe; si no, las gráficas de cada grupo).

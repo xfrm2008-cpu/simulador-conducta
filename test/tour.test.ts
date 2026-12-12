@@ -20,7 +20,6 @@ describe("first-visit guide", () => {
     const built = [
       ".toc-lab",
       "#groups .group:not(.figure)",
-      "#groups .figure",
     ];
     for (const s of TOUR_STEPS) {
       if (!s.target || built.includes(s.target)) continue;

@@ -222,6 +222,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 27c. ✅ **Entrega 35**: **igualación a la muestra demorada** (cap. 8). Memoria de trabajo de la paloma según la demora y los picotazos a la muestra (fig. 8.21) e interferencia proactiva con intervalos entre ensayos cortos y largos.
 28. ✅ **Entrega 36**: **guía de primera vez**: un recorrido paso a paso que señala cada parte de la página, el botón "? Cómo se usa" para repetirlo y la [guía de usuario](guia-de-usuario.md).
 29. ✅ **Entrega 37**: **preguntas para pensar** en cada experimento (antes de iniciar, después de ver los resultados y una variación para la clase) y la [guía para docentes](guia-docente.md).
+30. ✅ **Entrega 38**: **pestañas** (caja, gráficas de cada grupo y comparación de grupos) para que el animal animado sea el protagonista.
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

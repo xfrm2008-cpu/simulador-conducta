@@ -55,12 +55,12 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "#groups .group:not(.figure)",
     title: "Cada grupo, en su caja",
-    text: "Cada grupo tiene su caja con el animal, las luces de los estímulos y sus gráficas, que se dibujan mientras avanza el experimento.",
+    text: "Cada grupo tiene su caja con el animal y las luces de los estímulos. Debajo, los contadores muestran lo que va ocurriendo.",
   },
   {
-    target: "#groups .figure",
-    title: "Todos los grupos juntos",
-    text: "Cuando el experimento tiene varios grupos, esta gráfica los compara, como la figura del libro.",
+    target: "#view-tabs",
+    title: "Caja, gráficas y comparación",
+    text: "Con estas pestañas cambia lo que ve: la caja con el animal, las gráficas de cada grupo y, cuando el experimento la tiene, la gráfica que compara a todos los grupos, como la figura del libro. Las gráficas se siguen calculando aunque no estén a la vista.",
   },
   {
     target: "#csv",

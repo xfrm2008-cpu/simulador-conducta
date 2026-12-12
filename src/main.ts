@@ -20,10 +20,25 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
+import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
 const labBox = $<HTMLElement>('lab');
+const tabsBar = $<HTMLElement>('view-tabs');
+const tabButtons = Array.from(tabsBar.querySelectorAll<HTMLButtonElement>('button[data-tab]'));
+let tab: ViewTab = 'caja';
+
+function showTab(next: ViewTab): void {
+  tab = availableTab(next, figure !== null);
+  groupsBox.dataset.tab = tab;
+  for (const b of tabButtons) {
+    b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    if (b.dataset.tab === 'comparacion') b.hidden = figure === null;
+  }
+  // Charts hidden while another tab was open were drawn at zero width.
+  dirty = true;
+}
 
 
 const worker = new Worker(new URL('./worker/simulation.worker.ts', import.meta.url), { type: 'module' });
@@ -83,6 +98,7 @@ function load(): void {
   setPlaying(false);
   errorBox.hidden = true;
   infoBox.hidden = !t;
+  tabsBar.hidden = !t;
   if (!t) {
     send({ type: 'pause' });
     return;
@@ -180,6 +196,8 @@ function load(): void {
                                   ? new DmtsFigure(groupsBox, names, COLORS, t.figure)
                                   : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
+  groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach(splitGroupCard);
+  showTab(tab);
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;
   send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed });
@@ -208,11 +226,11 @@ let lastFrame = performance.now();
 function render(now: number): void {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  for (const v of views) v.box.draw(dt);
+  if (tab === 'caja') for (const v of views) v.box.draw(dt);
   if (dirty) {
     dirty = false;
     for (const v of views) v.render();
-    figure?.render(views.map((v) => v.table()));
+    if (tab === 'comparacion') figure?.render(views.map((v) => v.table()));
   }
   requestAnimationFrame(render);
 }
@@ -220,7 +238,11 @@ function render(now: number): void {
 window.addEventListener('hashchange', () => select(location.hash.slice(1)));
 seedInput.addEventListener('change', load);
 $('reset').addEventListener('click', load);
-$('end').addEventListener('click', () => send({ type: 'runToEnd' }));
+$('end').addEventListener('click', () => {
+  send({ type: 'runToEnd' });
+  showTab(tabAfterEnd(figure !== null));
+});
+for (const b of tabButtons) b.addEventListener('click', () => showTab(b.dataset.tab as ViewTab));
 playButton.addEventListener('click', () => {
   if (playing) {
     send({ type: 'pause' });

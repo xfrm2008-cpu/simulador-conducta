@@ -30,9 +30,13 @@ Arriba aparece la ficha del experimento:
 
 ## 4. Mirar los resultados
 
-Cada grupo tiene su **caja** con el animal animado (la rata o la paloma), luces que indican qué estímulo está encendido y gráficas que se dibujan mientras avanza: fuerza asociativa, razón de supresión, registro acumulativo, picotazos, etc., según el experimento.
+Debajo de los controles hay tres **pestañas**:
 
-Si hay varios grupos, arriba aparece una gráfica con **todos los grupos juntos**, parecida a la figura del libro.
+- **🐾 Caja**: cada grupo con su animal animado (la rata o la paloma), las luces que indican qué estímulo está encendido y los contadores. Es la vista inicial.
+- **📈 Gráficas de cada grupo**: las gráficas que se dibujan mientras avanza el experimento: fuerza asociativa, razón de supresión, registro acumulativo, picotazos, etc., según el experimento.
+- **📊 Comparación de grupos**: si hay varios grupos, una gráfica con todos juntos, parecida a la figura del libro.
+
+Las gráficas se calculan aunque su pestaña esté cerrada. Al pulsar **"⏭ Hasta el final"** se abre sola la pestaña de resultados.
 
 ## 5. Descargar los datos
 

@@ -176,3 +176,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .info details.questions { margin-top: 0.6rem; border: 1px solid var(--line, #d8d2c0); border-radius: 8px; padding: 0.35rem 0.7rem; }
 .info details.questions summary { cursor: pointer; font-weight: 600; color: var(--leaf-dark); }
 .info details.questions p { font-size: 0.92rem; }
+.view-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; border-bottom: 2px solid var(--border); margin-bottom: -0.4rem; }
+.view-tabs button { border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; background: transparent; padding: 0.45rem 1rem; margin-bottom: -2px; }
+.view-tabs button[aria-selected="true"] { background: var(--paper); border-bottom: 2px solid var(--paper); font-weight: 600; color: var(--leaf-dark); }
+.group .charts { display: grid; gap: 0.5rem; min-width: 0; }
+#groups[data-tab="caja"] .charts,
+#groups[data-tab="caja"] .figure,
+#groups[data-tab="graficas"] canvas.box,
+#groups[data-tab="graficas"] .figure,
+#groups[data-tab="comparacion"] .group:not(.figure) { display: none; }
+#groups[data-tab="caja"] canvas.box { max-height: 440px; }

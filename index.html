@@ -47,7 +47,12 @@
           <p class="hint">La semilla fija el azar: con la misma semilla, el experimento da siempre el mismo resultado.</p>
         </section>
         <p id="error" class="error" role="alert" hidden></p>
-        <section id="groups" class="groups"></section>
+        <div id="view-tabs" class="view-tabs" role="tablist" aria-label="Qué mostrar" hidden>
+          <button type="button" role="tab" data-tab="caja" aria-selected="true">🐾 Caja</button>
+          <button type="button" role="tab" data-tab="graficas" aria-selected="false">📈 Gráficas de cada grupo</button>
+          <button type="button" role="tab" data-tab="comparacion" aria-selected="false">📊 Comparación de grupos</button>
+        </div>
+        <section id="groups" class="groups" data-tab="caja"></section>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>
