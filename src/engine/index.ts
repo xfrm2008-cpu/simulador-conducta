@@ -23,3 +23,4 @@ export * from './habit';
 export * from './periodicSession';
 export * from './habituationSession';
 export * from './configuralModel';
+export * from './timingSession';

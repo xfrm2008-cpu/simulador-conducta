@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
 import { validateProtocol, type BehaviorSystemDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
@@ -48,7 +49,8 @@ export type AnyProtocol =
   | DelayChoiceProtocol
   | AversiveProtocol
   | PeriodicProtocol
-  | HabituationProtocol;
+  | HabituationProtocol
+  | TimingProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -78,8 +80,12 @@ export function isHabituation(p: AnyProtocol): p is HabituationProtocol {
   return (p as HabituationProtocol).kind === 'habituation';
 }
 
+export function isTiming(p: AnyProtocol): p is TimingProtocol {
+  return (p as TimingProtocol).kind === 'timing';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -90,6 +96,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isAversive(p)) validateAversiveProtocol(p);
   else if (isPeriodic(p)) validatePeriodicProtocol(p);
   else if (isHabituation(p)) validateHabituationProtocol(p);
+  else if (isTiming(p)) validateTimingProtocol(p);
   else validateProtocol(p);
 }
 
@@ -109,7 +116,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1900,6 +1907,58 @@ const BEHAVIOR_SYSTEM_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const timing = (name: string, phases: TimingPhaseDef[]): TimingProtocol => ({ version: 1, kind: 'timing', name, params: DEFAULT_TIMING_PARAMS, phases });
+
+const INTERVAL_TIMING_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'procedimiento-pico',
+    title: 'Procedimiento de pico (Roberts, 1981)',
+    summary:
+      'Se enciende una luz y la primera presión de la palanca después de 20 s (o de 40 s en el otro grupo) da una bolita. En uno de cada cuatro ensayos, el ensayo "vacío", la luz queda encendida cuatro veces más y no hay comida. En los ensayos vacíos se registra la tasa de presiones en cada momento desde que se encendió la luz.',
+    expected:
+      'La tasa de presiones sube, llega a un pico cerca de los 20 s o de los 40 s (cuando solía llegar la comida) y luego baja (fig. 8.28, arriba). El pico de 40 s es más ancho: los intervalos largos se estiman con menos precisión. Si el tiempo se expresa como proporción del intervalo, las dos curvas casi se superponen (fig. 8.28, abajo): es la propiedad escalar de la estimación temporal, un caso de la ley de Weber.',
+    source: { chapter: 8, pages: '336-339', figures: '8.28 y 8.30' },
+    figure: 'peak',
+    groups: ([20, 40] as const).map((t) => ({
+      name: `Intervalo de ${t} s`,
+      protocol: timing(`Procedimiento de pico: ${t} s`, [
+        { name: `Pico: IF ${t} s con ensayos vacíos`, task: 'peak', intervalS: t, trials: 160, probeFraction: 0.25, probeFactor: 4, itiMeanS: 40 },
+      ]),
+    })),
+  },
+  {
+    id: 'biseccion-temporal',
+    title: 'Bisección temporal (Church y Deluty, 1977)',
+    summary:
+      'Una luz se enciende durante 2 s o durante 8 s. Después, si la luz fue corta, presionar la palanca izquierda da una bolita; si fue larga, la derecha. Cuando la rata ya discrimina bien, algunos ensayos de prueba, sin comida, presentan duraciones intermedias. El segundo grupo hace lo mismo con 4 s y 16 s.',
+    expected:
+      'La proporción de elecciones de "larga" crece de forma gradual con la duración. El punto de indiferencia (50 %) no está en la media aritmética (5 s o 10 s) sino en la media geométrica: 4 s para 2 y 8 s, y 8 s para 4 y 16 s. La rata compara razones de tiempo (4:2 es igual que 8:4), y por eso las dos curvas se superponen cuando la duración se expresa como proporción de la señal corta.',
+    source: { chapter: 8, pages: '339-340' },
+    figure: 'bisection',
+    groups: (
+      [
+        [2, 8],
+        [4, 16],
+      ] as const
+    ).map(([short, long]) => ({
+      name: `${short} s y ${long} s`,
+      protocol: timing(`Bisección temporal: ${short} y ${long} s`, [
+        { name: `Entrenamiento: ${short} s → izquierda, ${long} s → derecha`, task: 'bisection', shortS: short, longS: long, trials: 120, itiMeanS: 20 },
+        {
+          name: 'Prueba con duraciones intermedias',
+          task: 'bisection',
+          shortS: short,
+          longS: long,
+          trials: 420,
+          testDurationsS: [0, 1, 2, 3, 4, 5, 6].map((i) => Math.round(short * 4 ** (i / 6) * 10) / 10),
+          testFraction: 0.5,
+          itiMeanS: 20,
+        },
+      ]),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -2263,6 +2322,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
   ...TIMING_TEMPLATES,
+  ...INTERVAL_TIMING_TEMPLATES,
   ...PUNISHMENT_TEMPLATES,
   ...AVOIDANCE_TEMPLATES,
   ...HABIT_TEMPLATES,

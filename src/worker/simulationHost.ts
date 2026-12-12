@@ -10,6 +10,8 @@ import {
   isAversive,
   isPeriodic,
   isHabituation,
+  isTiming,
+  TimingSession,
   HabituationSession,
   PeriodicSession,
   isChoice,
@@ -32,7 +34,7 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
@@ -42,6 +44,7 @@ export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isAversive(protocol)) return new AversiveSession(protocol, seed);
   if (isPeriodic(protocol)) return new PeriodicSession(protocol, seed);
   if (isHabituation(protocol)) return new HabituationSession(protocol, seed);
+  if (isTiming(protocol)) return new TimingSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -122,6 +125,7 @@ export class SimulationHost {
         newAversiveMinutes: [],
         newPeriodicMinutes: [],
         newHabituationTrials: [],
+        newTimingTrials: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -133,6 +137,7 @@ export class SimulationHost {
         else if (e.type === 'aversive_minute') update.newAversiveMinutes.push(e.record);
         else if (e.type === 'periodic_minute') update.newPeriodicMinutes.push(e.record);
         else if (e.type === 'habituation_trial') update.newHabituationTrials.push(e.record);
+        else if (e.type === 'timing_trial') update.newTimingTrials.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);

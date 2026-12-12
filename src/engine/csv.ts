@@ -10,6 +10,7 @@ import type { ChoiceMinute } from './choiceSession';
 import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
+import type { TimingTrial } from './timingSession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -213,6 +214,36 @@ export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTa
     PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
     return row;
   });
+  return { columns, rows };
+}
+
+/** One row per time bin of a peak trial, or per bisection trial. */
+export function timingTrialsTable(trials: readonly TimingTrial[]): DataTable {
+  const peak = trials.some((t) => t.task === 'peak');
+  const bisection = trials.some((t) => t.task === 'bisection');
+  const columns = ['ensayo', 'fase', 'tarea', 'reforzado'];
+  if (peak) columns.push('intervalo_s', 'ensayo_vacio', 'tiempo_s', 'proporcion_intervalo', 'ancho_bin_s', 'respuestas');
+  if (bisection) columns.push('duracion_s', 'eleccion', 'correcta', 'prueba');
+  const rows: Record<string, Cell>[] = [];
+  for (const t of trials) {
+    const base: Record<string, Cell> = { ensayo: t.trial, fase: t.phaseName, tarea: t.task === 'peak' ? 'pico' : 'biseccion', reforzado: t.reinforced ? 1 : 0 };
+    if (t.task === 'peak') {
+      const binS = t.binS ?? 1;
+      (t.bins ?? []).forEach((n, b) =>
+        rows.push({
+          ...base,
+          intervalo_s: t.intervalS,
+          ensayo_vacio: t.probe ? 1 : 0,
+          tiempo_s: (b + 0.5) * binS,
+          proporcion_intervalo: ((b + 0.5) * binS) / (t.intervalS ?? 1),
+          ancho_bin_s: binS,
+          respuestas: n,
+        }),
+      );
+    } else {
+      rows.push({ ...base, duracion_s: t.durationS, eleccion: t.choseLong ? 'larga' : 'corta', correcta: t.correct === undefined ? undefined : t.correct ? 1 : 0, prueba: t.test ? 1 : 0 });
+    }
+  }
   return { columns, rows };
 }
 

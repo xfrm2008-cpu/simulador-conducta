@@ -315,6 +315,26 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Estimación temporal (`src/engine/timingSession.ts`, entrega 28)
+
+Teoría de la expectativa escalar en su versión de procesamiento de información (Gibbon y Church, 1984; Church, Meck y Gibbon, 1994; Bouton, 2016, fig. 8.30). En el procedimiento de pico, en cada ensayo la rata recupera un intervalo recordado T* = T_mem · (1 + cv · z) y presiona a tasa alta entre un punto de inicio y uno de parada, fracciones fijas de T* con su propio ruido. Como todo el ruido es proporcional a T*, las curvas se superponen en tiempo relativo. En la bisección, la rata dice "larga" si d*² > S* · L*, es decir, compara razones.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `memoryCv` | 0.15 | variabilidad del intervalo recordado | Coeficientes de variación de 0.1 a 0.3 son habituales en ratas (Gibbon, 1991). Ilustrativo. |
+| `startFraction`, `stopFraction` | 0.6 y 1.45 | inicio y fin de la tasa alta, en proporción de T* | Church, Meck y Gibbon (1994) hallaron inicios cerca de la mitad del intervalo y paradas después de él. Ilustrativo. |
+| `thresholdCv` | 0.15 | ruido propio de inicio y parada | Ilustrativo. |
+| `highRatePerMin`, `lowRatePerMin` | 60 y 3 | tasas de los dos estados | La fig. 8.28 llega a unas 60 respuestas por minuto. |
+| `learningRate` | 0.05 | crecimiento de la tasa alta (pico) o de la precisión (bisección) por ensayo reforzado | Ilustrativo. |
+| `bisectionCv` | 0.25 | ruido escalar de las duraciones en la bisección | Da una curva gradual, como en Church y Deluty (1977). Ilustrativo. |
+| Memoria del intervalo | promedio móvil (0.2) de los tiempos reforzados; empieza en 2T | | Como en la comida periódica (entrega 19). |
+| Ensayos vacíos | 25 % de los ensayos, 4 veces el intervalo | | Roberts (1981). |
+| Duraciones de prueba de la bisección | 7, espaciadas geométricamente entre la corta y la larga | | Church y Deluty (1977). |
+
+Notas:
+- La curva del pico se calcula con los ensayos vacíos de la segunda mitad de la sesión, cuando la rata ya aprendió el intervalo.
+- La propiedad escalar sale de que todo el ruido es proporcional al intervalo: no se ajusta para cada grupo.
+
 ## Sistemas de conducta (`behaviorSystem` en `src/engine/pavlovianSession.ts`, entrega 27)
 
 Basado en Bouton (2016, pp. 193-197), Timberlake (2001) y Akins, Domjan y Gutiérrez (1994). Con la entrada al comedero activada, la comida que predice el EC (ΣV) se reparte en cada instante del EC entre dos modos: la búsqueda focal, con peso f = e^(−t/τ), donde t es el tiempo que falta para el EI esperado (el final del EC más la huella), y la búsqueda general, con peso 1 − f.

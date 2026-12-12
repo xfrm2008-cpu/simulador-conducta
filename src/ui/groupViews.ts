@@ -5,6 +5,14 @@
  * record and presses per minute.
  */
 import {
+  isTiming,
+  peakCurve,
+  bisectionCurve,
+  timingTrialsTable,
+  TIMING_SIGNAL,
+  type TimingProtocol,
+  type TimingSnapshot,
+  type TimingTrial,
   isHabituation,
   habituationBoxStimuli,
   habituationTrialsTable,
@@ -135,6 +143,7 @@ export function createGroupView(
   if (isAversive(p)) return new AversiveView(article, group.name, p);
   if (isPeriodic(p)) return new PeriodicView(article, group.name, p);
   if (isHabituation(p)) return new HabituationView(article, group.name, p);
+  if (isTiming(p)) return new TimingView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1270,5 +1279,74 @@ class HabituationView implements GroupView {
       1,
       (v) => v.toFixed(1),
     );
+  }
+}
+
+/**
+ * Interval timing panel (ch. 8): the box with the light and the lever(s), and
+ * the response rate along the empty trials (peak procedure, fig. 8.28) or the
+ * share of "long" choices for each duration (bisection).
+ */
+class TimingView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly trials: TimingTrial[] = [];
+  private snapshot?: TimingSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+  private readonly note = el('div', 'status');
+  private readonly bisection: boolean;
+
+  constructor(root: HTMLElement, name: string, protocol: TimingProtocol) {
+    const bc = boxCanvas(name);
+    this.bisection = protocol.phases.some((ph) => ph.task === 'bisection');
+    this.chart = chartCanvas(this.bisection ? `Proporción de elecciones de larga según la duración, ${name}` : `Tasa de presiones en los ensayos vacíos, ${name}`);
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, this.bisection ? 'Elecciones de "larga" (palanca derecha) según la duración de la luz, en la última fase' : 'Presiones por minuto en los ensayos vacíos, desde que se enciende la luz (fig. 8.28)'),
+      this.chart,
+      this.note,
+    );
+    this.box = new SkinnerBoxView(bc, [{ id: TIMING_SIGNAL, label: 'Luz (señal)', kind: 'light', alpha: 0 }]);
+    this.box.twoLevers = this.bisection;
+  }
+
+  table(): DataTable {
+    return timingTrialsTable(this.trials);
+  }
+
+  update(run: RunUpdate): void {
+    this.trials.push(...run.newTimingTrials);
+    this.snapshot = run.snapshot as TimingSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const what = s.segment === 'signal' ? `luz encendida ${s.secondsIntoSignal.toFixed(0)} s${s.probe ? (s.task === 'peak' ? ' · ensayo vacío' : ' · prueba') : ''}` : s.segment === 'choice' ? 'elige palanca' : 'intervalo entre ensayos';
+    this.status.textContent = `${s.phaseName} · ensayo ${s.trial}/${s.totalTrials} · ${what}${s.done ? ' · sesión terminada' : ''}`;
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · presiones ${s.rat.presses} · bolitas ${s.pellets}`;
+    if (this.bisection) {
+      const curve = bisectionCurve(this.trials);
+      drawLines(this.chart, [{ label: 'Larga', color: COLORS[1] as string, values: curve.map((c) => c.long) }], 'Duración de la luz (s)', 1, (v) => `${Math.round(v * 100)} %`, {
+        minPoints: curve.length,
+        xTicks: curve.map((c) => String(c.durationS)),
+      });
+      this.note.textContent = curve.length ? `Ensayos por duración: ${curve.map((c) => `${c.durationS} s: ${c.n}`).join(' · ')}` : 'Las elecciones aparecen después de los primeros ensayos.';
+    } else {
+      const curve = peakCurve(this.trials);
+      if (!curve) {
+        this.note.textContent = 'La curva aparece con los ensayos vacíos de la segunda mitad de la sesión.';
+        return;
+      }
+      drawLines(this.chart, [{ label: 'Presiones por minuto', color: COLORS[1] as string, values: curve.rates }], 'Segundos desde que se enciende la luz', 30, (v) => v.toFixed(0), {
+        minPoints: curve.rates.length,
+        xTicks: curve.rates.map((_, b) => (b % 5 === 0 ? String(Math.round(b * curve.binS)) : '')),
+      });
+      this.note.textContent = `Promedio de ${curve.probes} ensayos vacíos. La comida solía llegar a los ${curve.intervalS} s.`;
+    }
   }
 }
