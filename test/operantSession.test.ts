@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type OperantSnapshot,
   DEFAULT_OPERANT_PARAMS,
   findTemplate,
   OperantSession,
@@ -137,7 +138,7 @@ describe('OperantSession', () => {
     const updates = messages.filter((m) => m.type === 'update');
     const presses = updates.reduce((a, m) => a + m.runs[0]!.newPresses.length, 0);
     const reinforcers = updates.reduce((a, m) => a + m.runs[0]!.newReinforcers.length, 0);
-    const last = updates.at(-1)!.runs[0]!.snapshot;
+    const last = updates.at(-1)!.runs[0]!.snapshot as OperantSnapshot;
     expect(presses).toBe(last.rat.presses);
     expect(reinforcers).toBe(last.rat.pellets);
     expect(updates.reduce((a, m) => a + m.runs[0]!.newMinutes.length, 0)).toBe(30);

@@ -14,6 +14,7 @@ import type { TimingTrial } from './timingSession';
 import type { PitTrial } from './pitSession';
 import type { EconomyDay } from './economySession';
 import type { DrinkRecord } from './drinkSession';
+import type { KeyComponentRecord } from './generalizationSession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -242,6 +243,25 @@ export function drinkRecordsTable(records: readonly DrinkRecord[], label: (id: s
     aversion_V: r.aversion,
     consecuencia: r.outcome === 'illness' ? 'malestar' : r.outcome === 'shock' ? 'choque' : '',
     reloj_h: r.clockS / 3600,
+  }));
+  return { columns, rows };
+}
+
+/** One row per key component of a pigeon generalization experiment. */
+export function keyComponentsTable(records: readonly KeyComponentRecord[], unit: string): DataTable {
+  const columns = ['componente', 'fase', 'estimulo', `valor_${unit}`, 'reforzado', 'prueba', 'picotazos', 'duracion_s', 'picotazos_por_min', 'reforzadores', 'V'];
+  const rows = records.map((r) => ({
+    componente: r.component,
+    fase: r.phaseName,
+    estimulo: r.label,
+    [`valor_${unit}`]: r.value,
+    reforzado: r.reinforced,
+    prueba: r.test,
+    picotazos: r.pecks,
+    duracion_s: r.durationS,
+    picotazos_por_min: (60 * r.pecks) / r.durationS,
+    reforzadores: r.reinforcers,
+    V: r.strength,
   }));
   return { columns, rows };
 }

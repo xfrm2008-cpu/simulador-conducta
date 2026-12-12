@@ -36,6 +36,7 @@ import {
   type HabituationStimulusDef,
 } from './habituationSession';
 import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkProtocol } from './drinkSession';
+import { DEFAULT_GENERALIZATION_PARAMS, validateGeneralizationProtocol, type DimensionDef, type GeneralizationParams, type GeneralizationProtocol, type KeyElementDef, type KeyPhaseDef, type KeyStimulusDef } from './generalizationSession';
 import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation, type EconomyProtocol } from './economySession';
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
@@ -56,6 +57,7 @@ export type AnyProtocol =
   | TimingProtocol
   | PitProtocol
   | EconomyProtocol
+  | GeneralizationProtocol
   | DrinkProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
@@ -94,6 +96,10 @@ export function isPit(p: AnyProtocol): p is PitProtocol {
   return (p as PitProtocol).kind === 'pit';
 }
 
+export function isGeneralization(p: AnyProtocol): p is GeneralizationProtocol {
+  return (p as GeneralizationProtocol).kind === 'generalization';
+}
+
 export function isEconomy(p: AnyProtocol): p is EconomyProtocol {
   return (p as EconomyProtocol).kind === 'economy';
 }
@@ -103,7 +109,7 @@ export function isDrink(p: AnyProtocol): p is DrinkProtocol {
 }
 
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -117,6 +123,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isTiming(p)) validateTimingProtocol(p);
   else if (isPit(p)) validatePitProtocol(p);
   else if (isEconomy(p)) validateEconomyProtocol(p);
+  else if (isGeneralization(p)) validateGeneralizationProtocol(p);
   else if (isDrink(p)) validateDrinkProtocol(p);
   else validateProtocol(p);
 }
@@ -137,7 +144,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2193,6 +2200,114 @@ const pigeonProtocol = (name: string, phases: PhaseDef[], context = false): Pavl
   signTracking: SIGN_TRACKING,
 });
 
+const nmStimuli = (values: number[]): KeyStimulusDef[] => values.map((v) => ({ id: `n${v}`, label: `${v} nm`, value: v, elements: [] }));
+const range = (from: number, to: number, step: number): number[] => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
+const keyTest = (ids: string[], count: number): KeyPhaseDef => ({ name: 'Prueba de generalización (extinción)', componentS: 30, learning: false, components: ids.map((id) => ({ stimulus: id, reinforced: false, count })) });
+const keyTrain = (name: string, plusId: string, minusId: string | null, count: number): KeyPhaseDef => ({
+  name,
+  componentS: 30,
+  learning: true,
+  components: [{ stimulus: plusId, reinforced: true, count }, ...(minusId ? [{ stimulus: minusId, reinforced: false, count }] : [])],
+});
+/** Wavelength dimension for pigeons (see docs/parametros.md). */
+export const WAVELENGTH: DimensionDef = { label: 'Longitud de onda', unit: 'nm', scale: 'linear', min: 460, max: 660, units: 81, sigma: 10, alpha: 0.5 };
+const generalization = (name: string, dimension: DimensionDef, elements: KeyElementDef[], stimuli: KeyStimulusDef[], phases: KeyPhaseDef[], params: Partial<GeneralizationParams> = {}): GeneralizationProtocol => ({
+  version: 1,
+  kind: 'generalization',
+  name,
+  dimension,
+  elements,
+  stimuli,
+  params: { ...DEFAULT_GENERALIZATION_PARAMS, ...params },
+  phases,
+});
+const GK_TESTS = range(530, 640, 10);
+const HANSON_TESTS = range(480, 620, 10);
+const JH_TESTS = [300, 450, 670, 1000, 1500, 2250, 3500];
+const TONE_DIM: DimensionDef = { label: 'Frecuencia del tono', unit: 'Hz', scale: 'log2', min: 150, max: 6000, units: 81, sigma: 0.4, fineSigma: 0.04, fineAttention: 0.1, alpha: 0.08 };
+const TILT_DIM: DimensionDef = { label: 'Inclinación de la línea', unit: '°', scale: 'circular180', min: 0, max: 180, units: 37, sigma: 22, alpha: 0.4 };
+const WHITE_KEY: KeyElementDef = { id: 'W', label: 'Tecla blanca', alpha: 0.4 };
+const toneStimuli: KeyStimulusDef[] = [{ id: 'silencio', label: 'Sin tono', value: null, elements: [] }, ...[950, ...JH_TESTS].map((v) => ({ id: `t${v}`, label: `${v} Hz`, value: v, elements: [] }))];
+const tiltStimuli: KeyStimulusDef[] = [{ id: 'blanca', label: 'Tecla blanca sin línea', value: null, elements: ['W'] }, ...range(0, 180, 30).map((v) => ({ id: `l${v}`, label: `Línea a ${v}°`, value: v, elements: ['W'] }))];
+
+export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'generalizacion-color',
+    title: 'Gradiente de generalización: colores de la tecla (Guttman y Kalish, 1956)',
+    summary:
+      'Las palomas aprenden a picotear una tecla amarilla-anaranjada (580 nm) con un programa de intervalo variable. Después, en extinción, se les presenta la tecla con otros colores, de verde (530 nm) a rojo (640 nm), y se cuentan los picotazos a cada uno.',
+    expected:
+      'La paloma picotea más el color entrenado y cada vez menos a medida que el color se aleja de 580 nm hacia ambos lados: un gradiente de generalización (fig. 8.8). Responde a colores nuevos según cuánto se parezcan al reforzado.',
+    source: { chapter: 8, pages: '305-307', figures: '8.8' },
+    figure: 'generalization',
+    groups: [
+      {
+        name: 'S+ = 580 nm',
+        protocol: generalization('Guttman y Kalish: 580 nm', WAVELENGTH, [], nmStimuli(GK_TESTS), [keyTrain('Entrenamiento: 580 nm reforzado (IV 30 s)', 'n580', null, 120), keyTest(GK_TESTS.map((v) => `n${v}`), 6)]),
+      },
+    ],
+  },
+  {
+    id: 'gradiente-entrenamiento',
+    title: 'El entrenamiento de discriminación afila el gradiente (Jenkins y Harrison, 1960, 1962)',
+    summary:
+      'Tres grupos de palomas picotean una tecla blanca. En el grupo control siempre suena un tono de 1000 Hz y siempre hay comida. En otro, hay comida con el tono y no sin él. En el tercero, hay comida con 1000 Hz y no con 950 Hz. Después se prueban tonos de 300 a 3500 Hz en extinción.',
+    expected:
+      'El control responde casi igual a todos los tonos: el tono no controla su conducta. Quien discriminó el tono del silencio muestra un gradiente con el máximo en 1000 Hz, y quien discriminó 1000 de 950 Hz, el gradiente más agudo (fig. 8.9). Aquí el contexto compite con el tono (Rescorla-Wagner): solo si el contexto solo no se refuerza, el tono gana el control.',
+    source: { chapter: 8, pages: '307-308', figures: '8.9' },
+    figure: 'generalization-pct',
+    groups: (
+      [
+        ['Control: sin discriminación', null, 200],
+        ['S+ 1000 Hz, S− sin tono', 'silencio', 100],
+        ['S+ 1000 Hz, S− 950 Hz', 't950', 100],
+      ] as const
+    ).map(([name, minus, count]) => ({
+      name,
+      protocol: generalization(`Jenkins y Harrison: ${name}`, TONE_DIM, [], toneStimuli, [keyTrain(`Entrenamiento: ${name}`, 't1000', minus, count), keyTest(JH_TESTS.map((v) => `t${v}`), 6)], { contextAlpha: 0.3, attentionRate: 0.05 }),
+    })),
+  },
+  {
+    id: 'gradientes-excitatorio-inhibitorio',
+    title: 'Gradientes excitatorio e inhibitorio con líneas inclinadas (Honig y colaboradores, 1963)',
+    summary:
+      'Un grupo de palomas recibe comida si la tecla blanca tiene una línea negra vertical (90°) y nada si está sola. El otro grupo, al revés: comida con la tecla blanca sola y nada con la línea vertical. Después se prueba la línea con distintas inclinaciones.',
+    expected:
+      'En el primer grupo el máximo está en la línea vertical y las respuestas bajan a medida que se inclina: un gradiente excitatorio. En el segundo, la línea vertical casi suprime el picoteo y las respuestas suben a medida que se inclina: un gradiente inhibitorio (fig. 8.10). La señal de "no hay comida" se vuelve inhibitoria, y la inhibición también se generaliza.',
+    source: { chapter: 8, pages: '308-309', figures: '8.10' },
+    figure: 'generalization',
+    groups: (
+      [
+        ['S+ línea vertical, S− tecla blanca', 'l90', 'blanca'],
+        ['S+ tecla blanca, S− línea vertical', 'blanca', 'l90'],
+      ] as const
+    ).map(([name, plusId, minusId]) => ({
+      name,
+      protocol: generalization(`Honig: ${name}`, TILT_DIM, [WHITE_KEY], tiltStimuli, [keyTrain(`Entrenamiento: ${name}`, plusId, minusId, 100), keyTest(range(0, 180, 30).map((v) => `l${v}`), 6)]),
+    })),
+  },
+  {
+    id: 'desplazamiento-maximo',
+    title: 'Desplazamiento del máximo (Hanson, 1959)',
+    summary:
+      'Tres grupos de palomas reciben comida por picotear una tecla de 550 nm. Un grupo no recibe comida con 555 nm, otro no la recibe con 590 nm y el control no tiene ensayos sin comida. Después se prueban colores de 480 a 620 nm en extinción.',
+    expected:
+      'El control responde más a 550 nm. En los grupos con discriminación el máximo se desplaza lejos del S−: responden más a 540 nm, un color que nunca se reforzó, sobre todo el grupo con S− = 555 nm (fig. 8.12). Es lo que predice Spence: la inhibición alrededor del S− se resta de la excitación alrededor del S+ (fig. 8.11).',
+    source: { chapter: 8, pages: '309-311', figures: '8.11-8.12' },
+    figure: 'generalization',
+    groups: (
+      [
+        ['Control (solo 550 nm)', null],
+        ['S− = 590 nm', 590],
+        ['S− = 555 nm', 555],
+      ] as const
+    ).map(([name, minus]) => ({
+      name,
+      protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 6)]),
+    })),
+  },
+];
+
 export const PIGEON_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'automoldeamiento',
@@ -2644,6 +2759,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   },
   ...DRINK_TEMPLATES,
   ...PIGEON_TEMPLATES,
+  ...GENERALIZATION_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,

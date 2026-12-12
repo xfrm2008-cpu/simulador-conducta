@@ -811,3 +811,67 @@ export class PigeonFigure {
     });
   }
 }
+
+/** Total pecks to each test value, from a key components table. */
+export function gradientFromTable(table: DataTable): { value: number; pecks: number }[] {
+  const col = table.columns.find((c) => c.startsWith('valor_'));
+  if (!col) return [];
+  const by = new Map<number, number>();
+  for (const r of table.rows) {
+    const v = r[col];
+    if (r['prueba'] !== true || typeof v !== 'number') continue;
+    by.set(v, (by.get(v) ?? 0) + Number(r['picotazos']));
+  }
+  return [...by].sort((a, b) => a[0] - b[0]).map(([value, pecks]) => ({ value, pecks }));
+}
+
+/** Generalization gradients of every group (figs. 8.8-8.12), in pecks or in % of each group's total. */
+export class GeneralizationFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly percent: boolean,
+    private readonly xLabel: string,
+    figureLabel: string,
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Gradientes de generalización, todos los grupos');
+    panel.append(
+      el('h2', undefined, `Todos los grupos juntos: ${percent ? 'porcentaje del total de picotazos' : 'picotazos'} en la prueba de generalización (fig. ${figureLabel})`),
+      this.canvas,
+      legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const gradients = tables.map((t) => gradientFromTable(t));
+    const values = [...new Set(gradients.flatMap((g) => g.map((p) => p.value)))].sort((a, b) => a - b);
+    if (values.length === 0) return;
+    drawLines(
+      this.canvas,
+      gradients.map((g, i) => {
+        const total = g.reduce((a, p) => a + p.pecks, 0);
+        const complete = g.length === values.length;
+        return {
+          label: this.names[i] ?? '',
+          color: this.colors[i % this.colors.length] as string,
+          values: complete ? values.map((v) => {
+            const pecks = g.find((p) => p.value === v)?.pecks ?? 0;
+            return this.percent ? (total > 0 ? (100 * pecks) / total : 0) : pecks;
+          }) : [],
+        };
+      }),
+      this.xLabel,
+      this.percent ? 50 : 100,
+      (v) => (this.percent ? `${Math.round(v)} %` : String(Math.round(v))),
+      { minPoints: values.length, xTicks: values.map(String) },
+    );
+  }
+}

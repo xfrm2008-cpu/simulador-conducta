@@ -534,20 +534,23 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Gradiente de generalización (longitud de onda)',
         pages: '305-308',
-        status: 'pigeon',
+        status: 'available',
         figures: '8.8-8.9',
+        templates: ['generalizacion-color', 'gradiente-entrenamiento'],
       },
       {
         title: 'Gradientes excitatorios e inhibitorios',
         pages: '308-309',
-        status: 'pigeon',
+        status: 'available',
         figures: '8.10',
+        templates: ['gradientes-excitatorio-inhibitorio'],
       },
       {
         title: 'Desplazamiento del máximo (peak shift) y transposición',
         pages: '309-313',
-        status: 'pigeon',
-        figures: '8.11-8.13',
+        status: 'available',
+        figures: '8.11-8.12',
+        templates: ['desplazamiento-maximo'],
       },
       {
         title: 'Igualación a la muestra demorada (memoria de trabajo)',
