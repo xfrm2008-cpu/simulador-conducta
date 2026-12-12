@@ -39,15 +39,18 @@ import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
 
-export type ScheduleType = 'CRF' | 'FR' | 'VR' | 'FI' | 'VI' | 'EXT' | 'MULT';
+export type ScheduleType = 'CRF' | 'FR' | 'VR' | 'FI' | 'VI' | 'EXT' | 'MULT' | 'CHAIN';
 
 export interface ScheduleDef {
   type: ScheduleType;
   /** Responses for FR/VR, seconds for FI/VI. Ignored for CRF and EXT. */
   value?: number;
   /**
-   * MULT only: components that alternate, each signalled by its own stimulus
-   * (a discriminative stimulus, SD) or by its absence (null).
+   * MULT: components that alternate by time, each signalled by its own
+   * stimulus (a discriminative stimulus, SD) or by its absence (null).
+   * CHAIN: links in order; completing a link's schedule turns on the next
+   * link's stimulus, and completing the last one delivers food and restarts
+   * the chain.
    */
   components?: { stimulus: string | null; schedule: ScheduleDef }[];
   /** MULT only: duration of each component (s). */
@@ -65,6 +68,11 @@ export interface OperantPhaseDef {
   magnitude?: number;
   /** Delay between the reinforced response and the pellet (s). Default 0. */
   delayS?: number;
+  /**
+   * The feeder clicks at the reinforced response, before a delayed pellet
+   * drops: a conditioned reinforcer that bridges the delay. Default false.
+   */
+  delayCue?: boolean;
 }
 
 export interface OperantParams {
@@ -99,6 +107,11 @@ export interface OperantParams {
   contrastGain: number;
   /** Hyperbolic discount of delayed reinforcers per second: value = 1 / (1 + k · delay). */
   delayDiscount: number;
+  /**
+   * Herrnstein's Re: reinforcers per minute from everything else the rat can
+   * do in the box. On interval schedules the rate follows R / (R + Re).
+   */
+  extraneousReinforcersPerMin: number;
 }
 
 export interface OperantProtocol {
@@ -127,7 +140,21 @@ export const DEFAULT_OPERANT_PARAMS: OperantParams = {
   incentiveRate: 0.1,
   contrastGain: 1,
   delayDiscount: 0.3,
+  extraneousReinforcersPerMin: 0.5,
 };
+
+/**
+ * Herrnstein's hyperbola (Bouton, pp. 264-266, fig. 7.11): the rate of one
+ * response is B = k · R / (R + Re), where R is the reinforcement it earns and
+ * Re the reinforcement earned by everything else. Normalised to 1 at one
+ * reinforcer per minute (VI 60 s), where `intervalRatePerMin` was calibrated,
+ * so k = intervalRatePerMin · (1 + Re). With Re = 0 the factor is always 1.
+ */
+export function herrnsteinFactor(reinforcersPerMin: number, re: number): number {
+  if (re <= 0) return 1;
+  const r = Math.max(0, reinforcersPerMin);
+  return (r / (r + re)) * (1 + re);
+}
 
 /**
  * Partial reinforcement extinction effect: `extinctionRate` is the rate after
@@ -161,6 +188,8 @@ export function scheduleLabel(s: ScheduleDef): string {
       return 'Extinción';
     case 'MULT':
       return `Múltiple ${(s.components ?? []).map((c) => scheduleLabel(c.schedule)).join(' / ')}`;
+    case 'CHAIN':
+      return `Encadenado ${(s.components ?? []).map((c) => scheduleLabel(c.schedule)).join(' → ')}`;
   }
 }
 
@@ -180,6 +209,7 @@ export function validateOperantProtocol(p: OperantProtocol): void {
   if (!(k.timingCv >= 0 && k.timingCv < 1)) fail('la variabilidad de la estimación temporal debe estar entre 0 y 1');
   if (!(k.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
   if (!unit(k.stimulusGeneralization)) fail('la generalización entre estímulos debe estar entre 0 y 1');
+  if (!(k.extraneousReinforcersPerMin >= 0 && k.extraneousReinforcersPerMin <= 60)) fail('Re (reforzamiento de otras conductas) debe estar entre 0 y 60 por minuto');
   if (!unit(k.incentiveRate) || !unit(k.contrastGain)) fail('los parámetros de incentivo y contraste deben estar entre 0 y 1');
   if (!(k.delayDiscount >= 0)) fail('el descuento por demora no puede ser negativo');
   const stimulusIds = new Set((p.stimuli ?? []).map((st) => st.id));
@@ -195,11 +225,12 @@ export function validateOperantProtocol(p: OperantProtocol): void {
         if (!(Number.isInteger(value) && (value as number) >= 1)) fail(`el valor de ${type} en "${ph.name}" debe ser un entero ≥ 1`);
       } else if (type === 'FI' || type === 'VI') {
         if (!((value ?? 0) > 0)) fail(`el intervalo de ${type} en "${ph.name}" debe ser mayor que 0`);
-      } else if (type === 'MULT') {
-        if (nested) fail(`un programa múltiple no puede contener otro en "${ph.name}"`);
+      } else if (type === 'MULT' || type === 'CHAIN') {
+        const what = type === 'MULT' ? 'El programa múltiple' : 'El programa encadenado';
+        if (nested) fail(`un programa compuesto no puede contener otro en "${ph.name}"`);
         const comps = sch.components ?? [];
-        if (comps.length < 2) fail(`el programa múltiple de "${ph.name}" necesita al menos dos componentes`);
-        if (!((sch.componentS ?? 0) > 0)) fail(`la duración de los componentes en "${ph.name}" debe ser mayor que 0`);
+        if (comps.length < 2) fail(`${what.toLowerCase()} de "${ph.name}" necesita al menos dos componentes`);
+        if (type === 'MULT' && !((sch.componentS ?? 0) > 0)) fail(`la duración de los componentes en "${ph.name}" debe ser mayor que 0`);
         for (const c of comps) {
           if (c.stimulus !== null && !stimulusIds.has(c.stimulus)) fail(`estímulo desconocido "${c.stimulus}" en "${ph.name}"`);
           check(c.schedule, true);
@@ -226,6 +257,10 @@ export interface MinuteRecord {
   component?: number;
   /** Multiple schedules: stimulus of that component (null = no stimulus). */
   stimulus?: string | null;
+  /** Chained schedules: presses in each link during the minute. */
+  linkPresses?: number[];
+  /** Chained schedules: seconds spent in each link during the minute. */
+  linkSeconds?: number[];
 }
 
 export interface OperantSnapshot {
@@ -259,6 +294,18 @@ const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
 const OVERDUE_FACTOR = 3;
 /** FI terminal rate relative to the interval running rate. */
 const FI_TERMINAL_BOOST = 1.5;
+/**
+ * Conditioned value of stimuli (Pavlovian, learned like a TD value): each
+ * pellet moves the value of the stimulus present toward 1, entering the next
+ * link of a chain moves the value of the previous link's stimulus toward
+ * CHAIN_DISCOUNT × the value of the new one, and a multiple-schedule component
+ * that ends without food moves its stimulus toward 0.
+ */
+const CONDITIONED_VALUE_RATE = 0.2;
+/** Value lost per link of distance from food in a chain (Bouton, pp. 255-256). */
+const CHAIN_DISCOUNT = 0.7;
+/** Value of the feeder click, paired with food during magazine training (p. 255). */
+const CLICK_VALUE = 0.8;
 
 export class OperantSession implements Steppable {
   readonly protocol: OperantProtocol;
@@ -285,6 +332,15 @@ export class OperantSession implements Steppable {
   private readonly iri: number[] = [];
   private readonly dry: number[] = [];
   private readonly rateClasses: ('ratio' | 'interval')[] = [];
+  /** Conditioned (Pavlovian) value of each stimulus condition, 0..1. */
+  private readonly cv: number[] = [];
+  /** Stimulus (null = none) → index of its stimulus condition. */
+  private readonly slotOf = new Map<string | null, number>();
+  /** Whether a pellet arrived in the current visit to a multiple-schedule component. */
+  private foodThisVisit = false;
+  /** Chained schedules: presses and ticks in each link during the current minute. */
+  private linkPresses: number[] = [];
+  private linkTicks: number[] = [];
   /** Current component of a multiple schedule (0 otherwise). */
   private comp = 0;
   private compEndTick = Infinity;
@@ -320,17 +376,23 @@ export class OperantSession implements Steppable {
     this.rng = new Rng(seed);
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
-    const maxComps = Math.max(1, ...protocol.phases.map((ph) => ph.schedule.components?.length ?? 1));
+    // One stimulus condition per stimulus used anywhere in the protocol, plus "no stimulus".
+    this.slotOf.set(null, 0);
+    for (const ph of protocol.phases) {
+      for (const c of ph.schedule.components ?? []) if (!this.slotOf.has(c.stimulus)) this.slotOf.set(c.stimulus, this.slotOf.size);
+    }
     const first = protocol.phases[0] as OperantPhaseDef;
     const iri0 = this.nominalIriS(first.schedule);
     // A trained rat expects what it was trained with; a naive one expects nothing in particular (1 pellet).
     this.incentive = first.magnitude ?? 1;
     this.reinforcedFraction = this.nominalReinforcedFraction(first.schedule);
-    for (let i = 0; i < maxComps; i++) {
+    for (let i = 0; i < this.slotOf.size; i++) {
       this.S.push(this.p.initialStrength);
       this.iri.push(iri0);
       this.dry.push(0);
       this.rateClasses.push('interval');
+      // A trained rat has eaten in the box with no stimulus on.
+      this.cv.push(i === 0 && this.p.initialStrength >= 0.5 ? 1 : 0);
     }
     this.enterPhase(0);
   }
@@ -339,36 +401,41 @@ export class OperantSession implements Steppable {
     return this.finished;
   }
 
+  /** Index of the stimulus condition in force right now. */
+  private get slot(): number {
+    return this.slotOf.get(this.currentStimulus()) ?? 0;
+  }
+
   private get strength(): number {
-    return this.S[this.comp] as number;
+    return this.S[this.slot] as number;
   }
 
   /** Change the strength of the current condition; part of the change generalises to the others. */
   private adjustStrength(delta: number): void {
     for (let i = 0; i < this.S.length; i++) {
-      const d = i === this.comp ? delta : delta * this.p.stimulusGeneralization;
+      const d = i === this.slot ? delta : delta * this.p.stimulusGeneralization;
       this.S[i] = Math.min(1, Math.max(this.p.operantLevel, (this.S[i] as number) + d));
     }
   }
 
   private get expectedIriS(): number {
-    return this.iri[this.comp] as number;
+    return this.iri[this.slot] as number;
   }
 
   private get rateClass(): 'ratio' | 'interval' {
-    return this.rateClasses[this.comp] as 'ratio' | 'interval';
+    return this.rateClasses[this.slot] as 'ratio' | 'interval';
   }
 
   /** Schedule in force right now (the active component of a multiple schedule). */
   private currentSchedule(): ScheduleDef {
     const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
-    return sch.type === 'MULT' ? ((sch.components ?? [])[this.comp]?.schedule as ScheduleDef) : sch;
+    return sch.type === 'MULT' || sch.type === 'CHAIN' ? ((sch.components ?? [])[this.comp]?.schedule as ScheduleDef) : sch;
   }
 
   /** Stimulus present right now (multiple schedules), or null. */
   private currentStimulus(): string | null {
     const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
-    return sch.type === 'MULT' ? ((sch.components ?? [])[this.comp]?.stimulus ?? null) : null;
+    return sch.type === 'MULT' || sch.type === 'CHAIN' ? ((sch.components ?? [])[this.comp]?.stimulus ?? null) : null;
   }
 
   get minuteLog(): readonly MinuteRecord[] {
@@ -384,7 +451,8 @@ export class OperantSession implements Steppable {
   step(): void {
     if (this.finished) return;
     this.tick++;
-    this.dry[this.comp] = (this.dry[this.comp] as number) + 1;
+    this.dry[this.slot] = (this.dry[this.slot] as number) + 1;
+    if (this.linkTicks.length > this.comp) this.linkTicks[this.comp] = (this.linkTicks[this.comp] as number) + 1;
     if (this.tick === this.pelletDueTick) this.deliverPellet();
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
@@ -432,6 +500,10 @@ export class OperantSession implements Steppable {
     const drive = Math.max(MIN_DRIVE, phase.drive ?? 1);
     const contrast = 1 - this.p.contrastGain * this.disappointment;
     let rate = base * this.strength * drive * incentiveFactor(this.incentive) * contrast * (1 + this.frustration());
+    if (this.rateClass === 'interval') rate *= herrnsteinFactor(60 / this.expectedIriS, this.p.extraneousReinforcersPerMin);
+    // Chains: the rat works harder the closer the stimulus it sees is to food.
+    // (In a tandem nothing tells the links apart, so all share one value.)
+    if (this.inChain()) rate *= this.cv[this.slot] as number;
     if (schedule.type === 'FI') {
       const t = this.secondsSinceReinforcer();
       // Scallop: slow after food, accelerating to a high terminal rate as the
@@ -457,7 +529,12 @@ export class OperantSession implements Steppable {
     this.minutePresses++;
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     this.responsesSinceReinforcer++;
+    if (this.linkPresses.length > this.comp) this.linkPresses[this.comp] = (this.linkPresses[this.comp] as number) + 1;
     const reinforced = this.isReinforced();
+    if (reinforced && !this.inTerminalLink()) {
+      this.advanceLink();
+      return;
+    }
     if (this.currentSchedule().type !== 'EXT') {
       this.reinforcedFraction += 0.02 * ((reinforced ? 1 : 0) - this.reinforcedFraction);
     }
@@ -487,6 +564,7 @@ export class OperantSession implements Steppable {
         return this.tick >= this.intervalArmTick;
       case 'EXT':
       case 'MULT':
+      case 'CHAIN':
         return false;
     }
   }
@@ -497,7 +575,7 @@ export class OperantSession implements Steppable {
     if (type === 'CRF') return 1;
     if (type === 'FR' || type === 'VR') return 1 / value;
     if (type === 'EXT') return 1;
-    if (type === 'MULT') return this.nominalReinforcedFraction((schedule.components ?? [])[0]?.schedule ?? { type: 'EXT' });
+    if (type === 'MULT' || type === 'CHAIN') return this.nominalReinforcedFraction((schedule.components ?? [])[0]?.schedule ?? { type: 'EXT' });
     // Interval schedules: about one reinforcer per (interval × rate) responses.
     return Math.min(1, 1 / Math.max(1, (value * this.p.intervalRatePerMin) / 60));
   }
@@ -524,13 +602,18 @@ export class OperantSession implements Steppable {
     const t = this.tick;
     const observed = this.secondsDry();
     if (this.reinforcerTicks.length > 0 || this.p.initialStrength < 0.5) {
-      this.iri[this.comp] = this.expectedIriS + 0.2 * (observed - this.expectedIriS);
+      this.iri[this.slot] = this.expectedIriS + 0.2 * (observed - this.expectedIriS);
     }
-    this.dry[this.comp] = 0;
+    this.dry[this.slot] = 0;
     this.reinforcerTicks.push(t);
+    this.foodThisVisit = true;
     this.minuteReinforcers++;
-    // Law of effect, scaled by the size of the reinforcer and discounted by its delay.
-    const value = Math.sqrt(magnitude) / (1 + this.p.delayDiscount * delay);
+    // Law of effect, scaled by the size of the reinforcer and discounted by its
+    // delay, unless a click bridged the delay (a conditioned reinforcer at once).
+    const discounted = 1 / (1 + this.p.delayDiscount * delay);
+    const value = Math.sqrt(magnitude) * (phase.delayCue && delay > 0 ? Math.max(discounted, CLICK_VALUE) : discounted);
+    const here = this.slot;
+    this.cv[here] = (this.cv[here] as number) + CONDITIONED_VALUE_RATE * (1 - (this.cv[here] as number));
     this.adjustStrength(Math.min(1, this.p.reinforcedRate * value) * (1 - this.strength));
     // Incentive: a smaller reward than expected disappoints (negative contrast).
     this.disappointment = magnitude < this.incentive ? (this.incentive - magnitude) / this.incentive : 0;
@@ -538,13 +621,52 @@ export class OperantSession implements Steppable {
     this.lastReinforcerTick = t;
     this.responsesSinceReinforcer = 0;
     this.eatUntil = t + secondsToTicks(this.p.eatDurationS);
+    // A chain starts again from its first link after food.
+    if (phase.schedule.type === 'CHAIN') {
+      this.comp = 0;
+      this.dry[this.slot] = 0;
+    }
     this.armSchedule(this.eatUntil);
+  }
+
+  private inChain(): boolean {
+    return (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule.type === 'CHAIN';
+  }
+
+  /** True unless the rat is in an early link of a chained schedule. */
+  private inTerminalLink(): boolean {
+    const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
+    return sch.type !== 'CHAIN' || this.comp === (sch.components?.length ?? 1) - 1;
+  }
+
+  /**
+   * A link of a chain is complete: its response is reinforced by the next
+   * link's stimulus (a conditioned reinforcer, pp. 254-256), whose value in
+   * turn gives value to the stimulus of the completed link.
+   */
+  private advanceLink(): void {
+    const from = this.slot;
+    const observed = this.secondsDry();
+    this.iri[from] = this.expectedIriS + 0.2 * (observed - this.expectedIriS);
+    this.comp++;
+    const to = this.slot;
+    const next = this.cv[to] as number;
+    this.comp--;
+    this.adjustStrength(Math.min(1, this.p.reinforcedRate * next) * (1 - this.strength));
+    this.cv[from] = (this.cv[from] as number) + CONDITIONED_VALUE_RATE * (CHAIN_DISCOUNT * next - (this.cv[from] as number));
+    this.dry[from] = 0;
+    this.comp++;
+    this.dry[to] = 0;
+    this.responsesSinceReinforcer = 0;
+    this.lastReinforcerTick = this.tick;
+    this.armSchedule(this.tick);
+    this.pauseUntil = this.tick;
   }
 
   /** Set up the next reinforcer requirement and, on FR/VR, the pause. */
   private armSchedule(fromTick: number): void {
     const { type, value = 1 } = this.currentSchedule();
-    if (type !== 'EXT') this.rateClasses[this.comp] = type === 'FR' || type === 'VR' ? 'ratio' : 'interval';
+    if (type !== 'EXT') this.rateClasses[this.slot] = type === 'FR' || type === 'VR' ? 'ratio' : 'interval';
     switch (type) {
       case 'FR':
         this.requirement = value;
@@ -578,6 +700,10 @@ export class OperantSession implements Steppable {
     this.dry.fill(0);
     this.comp = 0;
     this.compEndTick = phase.schedule.type === 'MULT' ? this.tick + secondsToTicks(phase.schedule.componentS ?? 60) : Infinity;
+    this.foodThisVisit = false;
+    const links = phase.schedule.type === 'CHAIN' ? (phase.schedule.components ?? []).length : 0;
+    this.linkPresses = new Array<number>(links).fill(0);
+    this.linkTicks = new Array<number>(links).fill(0);
     this.pelletDueTick = -1;
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;
@@ -586,6 +712,9 @@ export class OperantSession implements Steppable {
   private nextComponent(): void {
     const sch = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).schedule;
     const n = sch.components?.length ?? 1;
+    // A component that ended without food loses conditioned value.
+    if (!this.foodThisVisit) this.cv[this.slot] = (this.cv[this.slot] as number) * (1 - CONDITIONED_VALUE_RATE);
+    this.foodThisVisit = false;
     this.comp = (this.comp + 1) % n;
     this.compEndTick = this.tick + secondsToTicks(sch.componentS ?? 60);
     this.responsesSinceReinforcer = 0;
@@ -611,6 +740,7 @@ export class OperantSession implements Steppable {
       case 'EXT':
         return 60;
       case 'MULT':
+      case 'CHAIN':
         return this.nominalIriS((schedule.components ?? [])[0]?.schedule ?? { type: 'EXT' });
     }
   }
@@ -624,7 +754,7 @@ export class OperantSession implements Steppable {
 
   /** Seconds spent in the current stimulus condition since its last reinforcer. */
   private secondsDry(): number {
-    return ((this.dry[this.comp] as number) * TICK_MS) / 1000;
+    return ((this.dry[this.slot] as number) * TICK_MS) / 1000;
   }
 
   private secondsSinceReinforcer(): number {
@@ -651,6 +781,12 @@ export class OperantSession implements Steppable {
     if (phase.schedule.type === 'MULT') {
       record.component = this.comp;
       record.stimulus = this.currentStimulus();
+    }
+    if (phase.schedule.type === 'CHAIN') {
+      record.linkPresses = this.linkPresses.slice();
+      record.linkSeconds = this.linkTicks.map((t) => (t * TICK_MS) / 1000);
+      this.linkPresses.fill(0);
+      this.linkTicks.fill(0);
     }
     this.minutes.push(record);
     this.events.push({ type: 'minute', tick: this.tick, record });

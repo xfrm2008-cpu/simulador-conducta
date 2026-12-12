@@ -57,6 +57,8 @@ export interface ExperimentTemplate {
   /** Bibliographic anchor in Bouton (2016). */
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
+  /** Extra figure drawn across all groups. */
+  figure?: 'herrnstein';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -668,6 +670,134 @@ const OPERANT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Discrimination training shared by the conditioned-reinforcement groups (as in `discriminacion-luz`). */
+const DISCRIMINATION: OperantPhaseDef[] = [
+  { name: 'Entrenamiento (IV 30 s)', schedule: { type: 'VI', value: 30 }, durationS: 600 },
+  {
+    name: 'Discriminación (luz: IV 30 s · oscuridad: extinción)',
+    schedule: {
+      type: 'MULT',
+      componentS: 60,
+      components: [
+        { stimulus: 'L', schedule: { type: 'VI', value: 30 } },
+        { stimulus: null, schedule: { type: 'EXT' } },
+      ],
+    },
+    durationS: 3600,
+  },
+];
+
+const REINFORCEMENT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'hiperbola-herrnstein',
+    title: 'Hipérbola de Herrnstein',
+    summary:
+      'Cinco ratas bien entrenadas presionan una sola palanca, cada una con un programa de intervalo variable distinto, desde muy rico (IV 10 s) hasta muy pobre (IV 240 s). Al final se compara cuántas presiones por minuto da cada rata con cuántos reforzadores por hora obtiene. En la caja también hay otras cosas que hacer (asearse, explorar), que la rata encuentra reforzantes por sí mismas.',
+    expected:
+      'La tasa de respuesta crece con la tasa de reforzamiento, primero rápido y después cada vez menos, hasta estabilizarse: una hipérbola, B = k·R/(R + Re) (fig. 7.11). k es la tasa máxima y Re el reforzamiento que dan las demás conductas. Es la ley de igualación aplicada a una sola palanca: la rata reparte su tiempo entre presionar y "todo lo demás".',
+    source: { chapter: 7, pages: '264-266', figures: '7.11' },
+    figure: 'herrnstein',
+    groups: ([10, 30, 60, 120, 240] as const).map((value) => ({
+      name: `IV ${value} s`,
+      protocol: operant(`Hipérbola de Herrnstein: IV ${value} s`, [
+        { name: `IV ${value} s`, schedule: { type: 'VI', value }, durationS: 3600 },
+      ]),
+    })),
+  },
+  {
+    id: 'reforzamiento-condicionado',
+    title: 'Reforzamiento condicionado: la luz como reforzador',
+    summary:
+      'Dos ratas aprenden que con la luz encendida las presiones dan comida (IV 30 s) y a oscuras no (extinción); a oscuras casi no presionan. En la prueba cambia una regla para una de ellas: si presiona a oscuras, se enciende la luz. La luz nunca da comida por sí sola. La otra rata sigue igual que antes: la luz se enciende y se apaga cada minuto, haga lo que haga.',
+    expected:
+      'Cuando presionar a oscuras enciende la luz, las presiones a oscuras aumentan: la luz, que señalaba la comida, se ha vuelto un reforzador condicionado (secundario). Su valor es pavloviano: lo adquirió por su relación con la comida (pp. 254-255). En la rata de control, las presiones a oscuras siguen bajas.',
+    source: { chapter: 7, pages: '254-255' },
+    groups: [
+      {
+        name: 'Presionar a oscuras enciende la luz',
+        protocol: {
+          ...operant('Reforzamiento condicionado', [
+            ...DISCRIMINATION,
+            {
+              name: 'Prueba: presionar a oscuras enciende la luz',
+              schedule: {
+                type: 'CHAIN',
+                components: [
+                  { stimulus: null, schedule: { type: 'FR', value: 1 } },
+                  { stimulus: 'L', schedule: { type: 'VI', value: 30 } },
+                ],
+              },
+              durationS: 1800,
+            },
+          ]),
+          stimuli: [LIGHT],
+        },
+      },
+      {
+        name: 'Control: la luz no depende de la rata',
+        protocol: {
+          ...operant('Reforzamiento condicionado: control', [
+            ...DISCRIMINATION,
+            { ...(DISCRIMINATION[1] as OperantPhaseDef), name: 'Prueba: la luz sigue alternando cada minuto', durationS: 1800 },
+          ]),
+          stimuli: [LIGHT],
+        },
+      },
+    ],
+  },
+  {
+    id: 'cadena-conducta',
+    title: 'Cadena de conducta',
+    summary:
+      'Para conseguir cada bolita la rata debe completar tres eslabones seguidos, cada uno con un programa IV 20 s. En la cadena, cada eslabón tiene su señal: primero la caja sin estímulos, al completarlo suena un tono y al completar el del tono se enciende la luz; completar el de la luz da la comida y la cadena vuelve a empezar. En el programa "tándem" los requisitos son los mismos, pero nada cambia en la caja entre un eslabón y otro.',
+    expected:
+      'En la cadena, cada señal refuerza la respuesta anterior y marca la ocasión para la siguiente (fig. 7.6). Su valor depende de lo cerca que está de la comida, de modo que la rata presiona cada vez más rápido a medida que avanza y muy poco en el primer eslabón, menos que en el tándem, donde nada le indica que está lejos de la comida.',
+    source: { chapter: 7, pages: '255-256', figures: '7.6' },
+    groups: (
+      [
+        ['Cadena: nada → tono → luz → comida', [null, 'T', 'L']],
+        ['Tándem: sin señales', [null, null, null]],
+      ] as const
+    ).map(([name, links]) => ({
+      name,
+      protocol: {
+        ...operant(`Cadena de conducta: ${name}`, [
+          { name: 'Entrenamiento (IV 20 s)', schedule: { type: 'VI', value: 20 }, durationS: 300 },
+          {
+            name: links[1] === null ? 'Tándem IV 20 s · IV 20 s · IV 20 s' : 'Cadena IV 20 s → IV 20 s → IV 20 s',
+            schedule: { type: 'CHAIN', components: links.map((stimulus) => ({ stimulus, schedule: { type: 'VI', value: 20 } })) },
+            durationS: 3600,
+          },
+        ]),
+        stimuli: links[1] === null ? [] : [TONE, LIGHT],
+      },
+    })),
+  },
+  {
+    id: 'clic-demora',
+    title: 'Un reforzador condicionado salva la demora',
+    summary:
+      'Tres ratas sin entrenar aprenden a presionar la palanca (IV 15 s). Para una la bolita cae enseguida; para las otras dos cae 8 s después de la presión. En una de ellas el comedero hace "clic" en el momento de la presión, como en el adiestramiento con clicker. El clic ya se había emparejado con la comida al enseñarle a comer del comedero.',
+    expected:
+      'Con 8 s de demora el aprendizaje es mucho más lento (fig. 2.15). El clic, un reforzador condicionado que llega sin demora, recupera gran parte de lo perdido: es una de las funciones más importantes del reforzamiento condicionado (p. 255).',
+    source: { chapter: 7, pages: '255' },
+    groups: (
+      [
+        ['Sin demora', 0, false],
+        ['Demora de 8 s', 8, false],
+        ['Demora de 8 s con clic', 8, true],
+      ] as const
+    ).map(([name, delayS, delayCue]) => ({
+      name,
+      protocol: operant(
+        `Clic y demora: ${name}`,
+        [{ name: 'Adquisición (IV 15 s)', schedule: { type: 'VI', value: 15 }, durationS: 2400, delayS, delayCue }],
+        { initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel },
+      ),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1022,6 +1152,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...CONTEXT_TEMPLATES,
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
+  ...REINFORCEMENT_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

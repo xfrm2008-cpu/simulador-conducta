@@ -167,6 +167,18 @@ La conducta de la rata es una sucesión de episodios breves (media 2 s + 0.5 s).
 | `autoCrfShare` | Cuando las presiones llegan a esta proporción de la conducta, la palanca entrega comida sola (RFC) | 15 % | En el libro, cuando la rata empieza a presionar, "las bolitas se entregan automáticamente" (p. 53). |
 | Ayudante automático | Refuerza la clase exigida o una más cercana y sube la exigencia cada 4 bolitas | 4 | Criterio cambiante típico del moldeamiento: se exige una aproximación nueva cuando la anterior ya es frecuente. |
 
+## Hipérbola de Herrnstein y reforzamiento condicionado (`src/engine/operantSession.ts`, entrega 12)
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `extraneousReinforcersPerMin` (Re) | 0.5 por min (30 por hora) | en programas de intervalo, la tasa se multiplica por (1 + Re)·R/(R + Re), donde R son los reforzadores por minuto que la rata espera en esa condición. Vale 1 con R = 1 por min (IV 60 s), donde se calibró `intervalRatePerMin`, así que k = 40 × 1.5 = 60 presiones/min | Herrnstein (1970), fig. 7.11 (pp. 264-266). Los valores de Re en ratas varían mucho entre estudios (de Villiers y Herrnstein, 1976). Con 30/h, una rata en IV 240 s presiona a la mitad de la tasa que una en IV 10 s. No se aplica a los programas de razón, cuya tasa ya depende de la propia respuesta. |
+| Valor condicionado de un estímulo | aprendizaje 0.2 | con cada bolita, el valor del estímulo presente sube hacia 1. Al pasar al siguiente eslabón de una cadena, el valor del estímulo del eslabón anterior se acerca a 0.7 × el valor del nuevo. Un componente de un programa múltiple que termina sin comida pierde un 20 % de su valor. | El valor de un reforzador condicionado viene de su relación pavloviana con la comida (Williams, 1994; pp. 254-255). La regla es la de diferencias temporales: cada señal toma el valor de la que le sigue. |
+| Descuento por eslabón | 0.7 | cuanto más lejos de la comida está una señal, menos vale | Ajustado para que, en una cadena de tres eslabones IV 20 s, el primer eslabón quede claramente por debajo del de un tándem equivalente, como en los datos de cadenas (Gollub, 1977). |
+| Efecto del valor en una cadena | × valor del estímulo presente | en un programa encadenado, la tasa se multiplica por el valor condicionado de la señal que la rata ve. Completar un eslabón refuerza su respuesta (ley del efecto) en proporción al valor de la señal siguiente. | Doble función de la señal: refuerza la respuesta anterior y marca la ocasión para la siguiente (fig. 7.6). En un tándem nada distingue los eslabones, así que todos comparten un mismo valor. |
+| Valor del clic del comedero | 0.8 | con `delayCue`, el aprendizaje por una bolita demorada vale max(1/(1 + 0.3·demora), 0.8) en vez de solo el término con demora | El clic se emparejó con la comida al enseñar a la rata a comer del comedero (p. 255). Los reforzadores condicionados salvan las demoras (Spence, 1947; Williams, 1994). Con 8 s de demora, la rata con clic aprende casi como la que no tiene demora. |
+
+Desde esta entrega, la fuerza de la respuesta, el intervalo esperado entre reforzadores y el valor condicionado se guardan **por estímulo** (luz, tono o ninguno) y no por la posición del componente. Así, lo aprendido con la luz en un programa múltiple sigue con la luz en una cadena posterior.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

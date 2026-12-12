@@ -82,15 +82,24 @@ export function operantMinutesTable(minutes: readonly MinuteRecord[]): DataTable
   const multiple = minutes.some((m) => m.component !== undefined);
   const columns = ['minuto', 'fase', 'respuestas', 'reforzadores', 'fuerza'];
   if (multiple) columns.push('componente', 'estimulo');
-  const rows = minutes.map((m) => ({
-    minuto: m.minute,
-    fase: m.phaseName,
-    respuestas: m.presses,
-    reforzadores: m.reinforcers,
-    fuerza: m.strength,
-    componente: m.component === undefined ? undefined : m.component + 1,
-    estimulo: m.component === undefined ? undefined : (m.stimulus ?? 'ninguno'),
-  }));
+  const links = Math.max(0, ...minutes.map((m) => m.linkPresses?.length ?? 0));
+  for (let i = 1; i <= links; i++) columns.push(`presiones_eslabon_${i}`, `segundos_eslabon_${i}`);
+  const rows = minutes.map((m) => {
+    const row: Record<string, string | number | undefined> = {
+      minuto: m.minute,
+      fase: m.phaseName,
+      respuestas: m.presses,
+      reforzadores: m.reinforcers,
+      fuerza: m.strength,
+      componente: m.component === undefined ? undefined : m.component + 1,
+      estimulo: m.component === undefined ? undefined : (m.stimulus ?? 'ninguno'),
+    };
+    for (let i = 0; i < links; i++) {
+      row[`presiones_eslabon_${i + 1}`] = m.linkPresses?.[i];
+      row[`segundos_eslabon_${i + 1}`] = m.linkSeconds?.[i];
+    }
+    return row;
+  });
   return { columns, rows };
 }
 

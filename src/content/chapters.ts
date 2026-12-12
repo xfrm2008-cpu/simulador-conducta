@@ -447,8 +447,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Reforzamiento condicionado; cadenas de conducta',
         pages: '254-257',
-        status: 'planned',
+        status: 'available',
         figures: '7.6',
+        templates: ['reforzamiento-condicionado', 'cadena-conducta', 'clic-demora'],
       },
       {
         title: 'Registro acumulativo',
@@ -474,8 +475,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Hipérbola de Herrnstein (tasa de respuesta vs. tasa de reforzamiento)',
         pages: '264-266',
-        status: 'planned',
+        status: 'available',
         figures: '7.11',
+        templates: ['hiperbola-herrnstein'],
       },
       {
         title: 'Impulsividad y autocontrol; descuento por demora (Ainslie-Rachlin)',
