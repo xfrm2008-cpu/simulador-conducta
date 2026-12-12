@@ -104,7 +104,7 @@ Memoria, extinción y modulación. Son los fenómenos de extinción que el proye
 | Restablecimiento (reinstatement) y readquisición rápida | 171-172 | Recuperación + RW+ctx | ✅ |
 | Reconsolidación | 173-176, fig. 5.8-5.9 | — | ⛔ |
 | Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo | 178-186, fig. 5.10-5.13 | Modulación de la inhibición del objetivo (Bouton y Nelson) | ✅ |
-| Sistemas de conducta: forma de la RC según la duración del EC | 193-197, fig. 5.17-5.19 | Sistemas de conducta | 🟡 (animación de la rata en la caja) |
+| Sistemas de conducta: forma de la RC según la duración del EC | 193-197, fig. 5.17-5.19 | Sistemas de conducta (búsqueda focal y general) | ✅ rata |
 
 ## Capítulo 6. Are the Laws of Conditioning General? (pp. 205-243)
 
@@ -210,7 +210,8 @@ Cada entrega es un PR pequeño con pruebas del motor.
 24. ✅ **Entrega 24**: **aprendizaje configural** (cap. 4, pp. 150-153). Tres modelos de compuestos: Pearce (configural), RW con clave única y elementos reemplazados de Wagner. Plantillas: patrón negativo y patrón positivo con tres modelos, agregar o quitar estímulos (Brandon, Vogel y Wagner, fig. 4.18, que incluye la inhibición externa) y discriminaciones con un elemento común (Pearce y Redhead). El laboratorio libre ofrece los tres modelos.
 25. ✅ **Entrega 25**: **establecimiento de la ocasión** (cap. 5, pp. 178-186). El objetivo aprende excitación e inhibición, y el rasgo aprende a modular esa inhibición (Bouton y Nelson, fig. 5.13). Plantillas: rasgo positivo serial y simultáneo, con la forma de la respuesta (Ross y Holland, figs. 5.10 y 5.12); extinción del rasgo positivo (Rescorla, 1986); rasgo negativo emparejado con comida (Holland, 1984) y transferencia a un EC nuevo.
 26. ✅ **Entrega 26**: **olvido y claves recordatorias** (cap. 5, pp. 160-165). El recuerdo no se borra: cuesta más recuperarlo con el tiempo y en otra caja, y un recordatorio lo reactiva. Plantillas: retención del miedo durante 60 días según la intensidad del choque (Hendersen, fig. 5.1), olvido de la inhibición (Hendersen, 1978, fig. 5.2), clave recordatoria (Gordon, Smith y Katz, fig. 5.3) y olvido por cambio de contexto (Gordon et al., fig. 5.4).
-26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); sistemas de conducta según la duración del EC (cap. 5); procedimiento de pico (cap. 8); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
+26c. ✅ **Entrega 27**: **sistemas de conducta** (cap. 5, pp. 193-197). Un EC de comida reparte la respuesta entre la búsqueda focal (entradas al comedero), cuando la comida está cerca, y la búsqueda general (recorrer la caja), cuando todavía falta. Plantilla: EC de 10 s frente a EC de 2 min y un control no emparejado, versión con ratas de Akins et al. (1994), fig. 5.19.
+26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); procedimiento de pico (cap. 8); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

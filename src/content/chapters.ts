@@ -406,8 +406,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Sistemas de conducta: forma de la RC según la duración del EC',
         pages: '193-197',
-        status: 'planned',
+        status: 'available',
         figures: '5.17-5.19',
+        templates: ['sistemas-conducta-duracion'],
       },
     ],
     summary: 'Memoria y extinción: renovación, recuperación espontánea, restablecimiento y modulación.',

@@ -102,6 +102,21 @@ export interface GoalTrackingDef {
   eatDurationS: number;
 }
 
+/**
+ * Behavior systems (Bouton, 2016, pp. 193-197; Timberlake, 2001): what the
+ * food CS evokes depends on how far away the food is. Near the expected
+ * pellet the rat is in focal search (food-cup entries); far from it, in
+ * general search (crossing the box). Needs goal tracking.
+ */
+export interface BehaviorSystemDef {
+  /** Time constant (s) of the focal-search weight exp(−time to US / τ). */
+  focalWindowS: number;
+  /** Box crossings per minute when nothing predicts food. */
+  baseCrossingsPerMin: number;
+  /** Extra crossings per minute per unit of predicted food in general search. */
+  gainCrossingsPerMin: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -119,6 +134,8 @@ export interface PavlovianProtocol {
    * 2016, p. 89, fig. 3.8). The US is a food pellet instead of a shock.
    */
   goalTracking?: GoalTrackingDef;
+  /** Focal vs. general search during the CS (needs `goalTracking`). */
+  behaviorSystem?: BehaviorSystemDef;
   /**
    * How extinction works. Absent = Rescorla-Wagner (extinction erases).
    * 'retrieval' = Bouton's context-dependent extinction (see associativeModel.ts).
@@ -215,6 +232,13 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(g.gainEntriesPerMin >= 0 && g.gainEntriesPerMin <= 300)) fail('la ganancia de entradas al comedero debe estar entre 0 y 300 por minuto');
     if (!(g.eatDurationS > 0)) fail('el tiempo de consumo de la bolita debe ser mayor que 0');
     if (p.baseline) fail('no se puede combinar la entrada al comedero con la línea base de presiones');
+  }
+  if (p.behaviorSystem) {
+    const b = p.behaviorSystem;
+    if (!p.goalTracking) fail('los sistemas de conducta necesitan la entrada al comedero');
+    if (!(b.focalWindowS > 0)) fail('la ventana de búsqueda focal debe ser mayor que 0 s');
+    if (!(b.baseCrossingsPerMin >= 0 && b.baseCrossingsPerMin <= 60 && b.gainCrossingsPerMin >= 0 && b.gainCrossingsPerMin <= 120))
+      fail('las tasas de recorridos deben estar entre 0 y 60 (base) y entre 0 y 120 (ganancia) por minuto');
   }
   if (p.extinction) {
     const x = p.extinction;

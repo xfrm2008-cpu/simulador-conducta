@@ -315,6 +315,24 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Sistemas de conducta (`behaviorSystem` en `src/engine/pavlovianSession.ts`, entrega 27)
+
+Basado en Bouton (2016, pp. 193-197), Timberlake (2001) y Akins, Domjan y Gutiérrez (1994). Con la entrada al comedero activada, la comida que predice el EC (ΣV) se reparte en cada instante del EC entre dos modos: la búsqueda focal, con peso f = e^(−t/τ), donde t es el tiempo que falta para el EI esperado (el final del EC más la huella), y la búsqueda general, con peso 1 − f.
+
+entradas por minuto = base + ganancia · ΣV · f; recorridos por minuto = base_r + ganancia_r · ΣV · (1 − f)
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `focalWindowS` (τ) | 15 s | hasta qué distancia de la comida domina la búsqueda focal | Con un EC de 10 s domina la búsqueda focal y con uno de 2 min la general, como con 1 y 20 min en las codornices (fig. 5.19). Ilustrativo. |
+| `baseCrossingsPerMin` | 1 | recorridos de la caja sin predicción de comida | Ilustrativo. |
+| `gainCrossingsPerMin` | 12 | recorridos extra por unidad de ΣV en búsqueda general | Ilustrativo. |
+| Duración de un recorrido | 2 s | no hay otro recorrido ni entrada mientras dura | Ilustrativo. |
+
+Notas:
+- Los recorridos usan un generador aleatorio propio: los protocolos sin `behaviorSystem` dan exactamente los mismos resultados que antes.
+- La fuerza asociativa no depende de la duración del EC (Rescorla-Wagner); lo que cambia es la forma de la respuesta. El libro subraya que medir solo el acercamiento haría creer que el EC largo condiciona menos.
+- En los ensayos sin EI se supone que la rata espera la comida al final del EC, como en el entrenamiento.
+
 ## Olvido y claves recordatorias (`retention` en `src/engine/pavlovianSession.ts`, entrega 26)
 
 Basado en Bouton (2016, pp. 160-165). El recuerdo del condicionamiento no se borra: se vuelve más difícil de recuperar con el tiempo y fuera de la caja del entrenamiento, y un recordatorio lo reactiva durante un tiempo. La respuesta del modelo de Rescorla-Wagner se multiplica por la recuperación:

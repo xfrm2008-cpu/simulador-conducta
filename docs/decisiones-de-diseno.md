@@ -103,6 +103,10 @@ Los compuestos seriales (rasgo → objetivo) llevan EI solo con el modelo de est
 
 El olvido y las claves recordatorias (entrega 26) se modelan como una compuerta sobre la respuesta, no como un cambio de las fuerzas asociativas: V queda intacta y lo que baja es la recuperación. Así un recordatorio puede devolver el recuerdo sin aprendizaje nuevo, como insiste el libro (pp. 162-165). La compuerta es opcional (`retention`) y solo se combina con Rescorla-Wagner simple, para no mezclarla con el modelo de recuperación de la extinción, que ya tiene su propio olvido de la inhibición. Sin `retention` los resultados de las demás plantillas no cambian.
 
+## 6n. Sistemas de conducta como reparto de la respuesta, no como aprendizaje distinto
+
+Para los sistemas de conducta (entrega 27) no se añadió un modelo de aprendizaje nuevo: la fuerza asociativa sigue siendo la de Rescorla-Wagner, y lo que depende del tiempo que falta para la comida es qué conducta expresa esa fuerza (búsqueda focal o general). Es la idea del libro de que la duración del EC cambia la forma de la RC y no solo su fuerza (p. 197), con el menor número de supuestos. La plantilla adapta el experimento de las codornices de Akins et al. (1994) a la rata, con el comedero (búsqueda focal) y los recorridos de la caja (búsqueda general).
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.
