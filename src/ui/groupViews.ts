@@ -5,6 +5,14 @@
  * record and presses per minute.
  */
 import {
+  isPeriodic,
+  periodicMinutesTable,
+  PERIODIC_ACTIVITIES,
+  PERIODIC_LABEL,
+  PROFILE_BIN_S,
+  type PeriodicMinute,
+  type PeriodicProtocol,
+  type PeriodicSnapshot,
   aversiveMinutesTable,
   aversiveTrialsTable,
   isAversive,
@@ -119,6 +127,7 @@ export function createGroupView(
   if (isChoice(p)) return new ChoiceView(article, group.name, p);
   if (isDelayChoice(p)) return new DelayChoiceView(article, group.name, p);
   if (isAversive(p)) return new AversiveView(article, group.name, p);
+  if (isPeriodic(p)) return new PeriodicView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -968,5 +977,66 @@ class AversiveView implements GroupView {
         12,
       );
     }
+  }
+}
+
+const PERIODIC_COLORS = ['#3d7fa6', '#8a4f7d', '#c0612b', '#a39a8a'];
+
+/**
+ * Periodic free food panel (fig. 10.13B): the box with feeder, water bottle
+ * and wheel, and the share of time in each activity according to the time
+ * since the last pellet, in the current session.
+ */
+class PeriodicView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly minutes: PeriodicMinute[] = [];
+  private snapshot?: PeriodicSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly profile: HTMLCanvasElement;
+  private readonly bins: number;
+
+  constructor(root: HTMLElement, name: string, protocol: PeriodicProtocol) {
+    const bc = boxCanvas(name);
+    this.profile = chartCanvas(`Proporción de tiempo en cada actividad según el tiempo desde la comida, ${name}`);
+    const legend = el('div', 'status');
+    legend.innerHTML = PERIODIC_ACTIVITIES.map((a, i) => `<span style="color:${PERIODIC_COLORS[i]}">━ ${PERIODIC_LABEL[a]}</span>`).join(' &nbsp; ');
+    const maxInterval = Math.max(...protocol.phases.map((ph) => ph.intervalS));
+    this.bins = Math.min(30, Math.ceil((1.3 * maxInterval) / PROFILE_BIN_S));
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Qué hace la rata según el tiempo desde la última bolita (sesión actual, fig. 10.13B)'),
+      this.profile,
+      legend,
+    );
+    this.box = new SkinnerBoxView(bc, []);
+    this.box.periodicBox = true;
+  }
+
+  table(): DataTable {
+    return periodicMinutesTable(this.minutes);
+  }
+
+  update(run: RunUpdate): void {
+    this.minutes.push(...run.newPeriodicMinutes);
+    this.snapshot = run.snapshot as PeriodicSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    this.status.textContent = `${s.phaseName} · programa: ${s.schedule} (comida gratis) · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · bolitas ${s.pellets} · ${s.secondsSinceFood.toFixed(0)} s desde la última bolita`;
+    drawLines(
+      this.profile,
+      PERIODIC_ACTIVITIES.map((a, i) => ({ label: PERIODIC_LABEL[a], color: PERIODIC_COLORS[i] as string, values: (s.profile[i] ?? []).slice(0, this.bins) })),
+      'Segundos desde la última bolita',
+      1,
+      (v) => `${Math.round(v * 100)} %`,
+      { minPoints: this.bins, xTicks: Array.from({ length: this.bins }, (_, b) => (b % 5 === 0 ? String(b * PROFILE_BIN_S) : '')) },
+    );
   }
 }

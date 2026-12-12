@@ -20,3 +20,4 @@ export * from './sopModel';
 export * from './punishment';
 export * from './avoidanceSession';
 export * from './habit';
+export * from './periodicSession';

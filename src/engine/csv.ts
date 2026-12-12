@@ -9,6 +9,7 @@ import type { MinuteRecord } from './operantSession';
 import type { ChoiceMinute } from './choiceSession';
 import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
+import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
 export type Cell = string | number | boolean | null | undefined;
@@ -186,5 +187,23 @@ export function aversiveTrialsTable(trials: readonly AversiveTrial[]): DataTable
 export function aversiveMinutesTable(minutes: readonly AversiveMinute[]): DataTable {
   const columns = ['minuto', 'fase', 'respuestas', 'choques'];
   const rows = minutes.map((m) => ({ minuto: m.minute, fase: m.phaseName, respuestas: m.presses, choques: m.shocks }));
+  return { columns, rows };
+}
+
+const PERIODIC_COLUMN: Record<(typeof PERIODIC_ACTIVITIES)[number], string> = {
+  drink: 'segundos_bebiendo',
+  wheel: 'segundos_rueda',
+  feeder: 'segundos_comedero',
+  explore: 'segundos_otras',
+};
+
+/** One row per minute of a periodic-food session: pellets and seconds in each activity. */
+export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTable {
+  const columns = ['minuto', 'fase', 'bolitas', ...PERIODIC_ACTIVITIES.map((a) => PERIODIC_COLUMN[a])];
+  const rows = minutes.map((m) => {
+    const row: Record<string, Cell> = { minuto: m.minute, fase: m.phaseName, bolitas: m.pellets };
+    PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
+    return row;
+  });
   return { columns, rows };
 }

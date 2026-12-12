@@ -36,7 +36,11 @@ export type RatActivity =
   | 'approach'
   | 'sniff'
   | 'rear'
-  | 'touch';
+  | 'touch'
+  // Periodic free food (superstition): water bottle, running wheel, feeder.
+  | 'drink'
+  | 'wheel'
+  | 'feeder';
 
 /** Length of a freezing / not-freezing bout (s). */
 export const FREEZE_BOUT_S = 1;

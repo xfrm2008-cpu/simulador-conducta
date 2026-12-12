@@ -62,10 +62,13 @@ export const ACTIVITY_LABEL: Record<RatActivity, string> = {
   sniff: 'olfateando la palanca',
   rear: 'erguida frente a la palanca',
   touch: 'sobre la palanca, tocándola',
+  drink: 'bebiendo en el bebedero',
+  wheel: 'corriendo en la rueda',
+  feeder: 'esperando en el comedero',
 };
 
 /** Where the rat stands for each approximation to the lever press (shaping). */
-const APPROX_X: Partial<Record<RatActivity, number>> = { approach: 125, sniff: 62, rear: 88, touch: 55 };
+const APPROX_X: Partial<Record<RatActivity, number>> = { approach: 125, sniff: 62, rear: 88, touch: 55, drink: 352, wheel: 250, feeder: 66 };
 
 interface RatAnim {
   x: number;
@@ -95,6 +98,9 @@ export class SkinnerBoxView {
   showBoxName = false;
   /** Choice procedures: a second lever on the right wall. */
   twoLevers = false;
+  /** Periodic free food: a water bottle on the right wall and a running wheel, no lever. */
+  periodicBox = false;
+  private wheelAngle = 0;
   private pressedSide: 0 | 1 = 0;
 
   constructor(
@@ -168,7 +174,7 @@ export class SkinnerBoxView {
       if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
     }
     if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && Math.abs(a.targetX - a.x) <= 2) {
-      a.facing = activity === 'press' && this.twoLevers && s?.side === 1 ? 1 : -1;
+      a.facing = (activity === 'press' && this.twoLevers && s?.side === 1) || activity === 'drink' ? 1 : -1;
     }
   }
 
@@ -269,16 +275,19 @@ export class SkinnerBoxView {
       }
     }
 
+    if (this.periodicBox) this.drawBottleAndWheel(ctx);
     // Lever(s).
     const tiltOf = (side: 0 | 1) => (this.anim.leverDown > 0 && this.pressedSide === side ? 6 : 0);
-    ctx.fillStyle = '#8c7a62';
-    ctx.beginPath();
-    ctx.moveTo(WALL_X, LEVER_Y - 3);
-    ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + tiltOf(0));
-    ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + tiltOf(0));
-    ctx.lineTo(WALL_X, LEVER_Y + 3);
-    ctx.fill();
-    this.label(ctx, this.twoLevers ? 'Palanca izq.' : 'Palanca', WALL_X + 30, LEVER_Y - 6);
+    if (!this.periodicBox) {
+      ctx.fillStyle = '#8c7a62';
+      ctx.beginPath();
+      ctx.moveTo(WALL_X, LEVER_Y - 3);
+      ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + tiltOf(0));
+      ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + tiltOf(0));
+      ctx.lineTo(WALL_X, LEVER_Y + 3);
+      ctx.fill();
+      this.label(ctx, this.twoLevers ? 'Palanca izq.' : 'Palanca', WALL_X + 30, LEVER_Y - 6);
+    }
     if (this.twoLevers) {
       const rx = W - 12;
       ctx.fillStyle = '#c89b67';
@@ -331,6 +340,45 @@ export class SkinnerBoxView {
     ctx.textAlign = 'right';
     ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 22);
     ctx.textAlign = 'left';
+  }
+
+  /** Periodic-food box: water bottle spout on the right wall and a running wheel. */
+  private drawBottleAndWheel(ctx: CanvasRenderingContext2D): void {
+    const activity = this.snapshot?.rat.activity;
+    // Bottle outside the right wall, spout poking in.
+    const bx = W - 14;
+    ctx.fillStyle = 'rgba(61, 127, 166, 0.35)';
+    ctx.fillRect(bx - 2, FLOOR_Y - 92, 14, 52);
+    ctx.fillStyle = '#9aa7ad';
+    ctx.fillRect(bx - 12, FLOOR_Y - 36, 14, 3);
+    if (activity === 'drink') {
+      ctx.fillStyle = '#3d7fa6';
+      ctx.beginPath();
+      ctx.arc(bx - 13, FLOOR_Y - 31 + ((this.timeS * 4) % 1) * 6, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.label(ctx, 'Bebedero', bx - 62, FLOOR_Y - 44);
+    // Running wheel.
+    const cx = 250;
+    const cy = FLOOR_Y - 36;
+    const r = 34;
+    if (activity === 'wheel') this.wheelAngle += 0.12;
+    ctx.strokeStyle = '#a07a52';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 8; i++) {
+      const t = this.wheelAngle + (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + r * Math.cos(t), cy + r * Math.sin(t));
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#a07a52';
+    ctx.fillRect(cx - 2, cy, 4, FLOOR_Y - cy);
+    this.label(ctx, 'Rueda', cx - 14, cy - r - 4);
   }
 
   private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {

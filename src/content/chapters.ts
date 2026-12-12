@@ -637,8 +637,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: '"Superstición" de Skinner y conductas terminales/interinas',
         pages: '437-440',
-        status: 'planned',
+        status: 'available',
         figures: '10.13',
+        templates: ['supersticion'],
       },
       {
         title: 'Castigo',
