@@ -722,3 +722,92 @@ export class DelayInhibitionFigure {
     );
   }
 }
+
+/** Rows of a pigeon trial table with the key lit. */
+function keyRows(table: DataTable): DataTable['rows'] {
+  return table.rows.filter((r) => typeof r['picotazos_EC'] === 'number');
+}
+
+/** Key pecks per second in blocks of `block` trials with the key lit. */
+export function peckBlocksFromTable(table: DataTable, csDurationS: number, block = 20): number[] {
+  const rows = keyRows(table);
+  const out: number[] = [];
+  for (let i = 0; i + block <= rows.length; i += block) {
+    out.push(rows.slice(i, i + block).reduce((a, r) => a + Number(r['picotazos_EC']), 0) / block / csDurationS);
+  }
+  return out;
+}
+
+/** % of the time near the key with the key lit and before, over the last `last` trials with the key lit. */
+export function nearKeyFromTable(table: DataTable, last = 40): { cs: number; pre: number } | null {
+  const rows = keyRows(table).slice(-last);
+  if (rows.length < Math.min(last, 20)) return null;
+  const mean = (c: string) => rows.reduce((a, r) => a + Number(r[c]), 0) / rows.length;
+  return { cs: mean('junto_tecla_EC_pct'), pre: mean('junto_tecla_pre_EC_pct') };
+}
+
+/** Pigeons: autoshaping curves (fig. 3.7B) or approach and withdrawal (fig. 2.13), every group. */
+export class PigeonFigure {
+  private readonly canvas = el('canvas');
+  private readonly boxes: HTMLElement[] = [];
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly mode: 'autoshaping' | 'sign-tracking',
+    private readonly csDurationS: number,
+  ) {
+    const panel = el('article', 'group figure');
+    if (mode === 'autoshaping') {
+      const legend = el('div', 'status');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      this.canvas.setAttribute('role', 'img');
+      this.canvas.setAttribute('aria-label', 'Picotazos por segundo en bloques de 20 ensayos, todos los grupos');
+      panel.append(el('h2', undefined, 'Todos los grupos juntos: picotazos por segundo a la tecla iluminada, bloques de 20 ensayos (fig. 3.7B)'), this.canvas, legend);
+    } else {
+      panel.append(el('h2', undefined, 'Todos los grupos juntos: porcentaje del tiempo junto a la tecla, últimos 40 ensayos con la tecla (fig. 2.13)'));
+      this.boxes = names.map((n) => {
+        const box = el('div', 'test-results');
+        panel.append(el('h3', undefined, n), box);
+        return box;
+      });
+    }
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    if (this.mode === 'autoshaping') {
+      drawLines(
+        this.canvas,
+        tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: peckBlocksFromTable(t, this.csDurationS) })),
+        'Bloques de 20 ensayos',
+        1,
+        (v) => v.toFixed(2),
+      );
+      return;
+    }
+    tables.forEach((t, i) => {
+      const box = this.boxes[i] as HTMLElement;
+      box.innerHTML = '';
+      const x = nearKeyFromTable(t);
+      if (!x) {
+        box.textContent = 'Faltan ensayos.';
+        return;
+      }
+      for (const [label, value, color] of [
+        ['Tecla encendida', x.cs, this.colors[i % this.colors.length]],
+        ['El mismo tiempo antes', x.pre, '#b9ad94'],
+      ] as const) {
+        const row = el('div', 'test-row wide');
+        const track = el('span', 'test-track');
+        const bar = el('span', 'test-bar');
+        bar.style.width = `${value}%`;
+        bar.style.background = color as string;
+        track.append(bar);
+        row.append(el('span', 'test-label', label), track, el('span', 'test-value', `${Math.round(value)} %`));
+        box.append(row);
+      }
+    });
+  }
+}

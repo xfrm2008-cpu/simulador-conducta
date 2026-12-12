@@ -9,8 +9,10 @@ export interface StimulusDef {
   id: string;
   /** Spanish label shown in the UI, e.g. "Tono". */
   label: string;
-  /** Kind of stimulus, used later by the visualization of the box. */
-  kind: 'tone' | 'light' | 'noise' | 'other';
+  /** Kind of stimulus, used by the visualization of the box ('key': a lit pigeon key). */
+  kind: 'tone' | 'light' | 'noise' | 'other' | 'key';
+  /** Colour of a lit key (CSS colour), for pigeons. */
+  color?: string;
   /** Salience α (0..1). */
   alpha: number;
 }
@@ -134,6 +136,22 @@ export interface DelayTimingDef {
   learningRate: number;
 }
 
+/**
+ * Sign tracking in pigeons (Bouton, 2016, pp. 63-64 and 87-89): a lit key
+ * that predicts grain draws the bird near and makes it peck (autoshaping);
+ * a key that predicts no grain pushes it away. The US is grain from a hopper.
+ */
+export interface SignTrackingDef {
+  /** Share of the time the bird spends near the key when the key means nothing. */
+  nearBase: number;
+  /** Change in that share per unit of the key's associative strength. */
+  approachGain: number;
+  /** Pecks per minute near a key at full strength. */
+  maxPecksPerMin: number;
+  /** Strength below which the bird does not peck (pecking starts late, fig. 3.7). */
+  peckThreshold: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -153,6 +171,8 @@ export interface PavlovianProtocol {
   goalTracking?: GoalTrackingDef;
   /** Focal vs. general search during the CS (needs `goalTracking`). */
   behaviorSystem?: BehaviorSystemDef;
+  /** Pigeons: approach to and pecking of a lit key; the US is grain. */
+  signTracking?: SignTrackingDef;
   /** Inhibition of delay: responding moves to the end of a long CS (needs `baseline`). */
   delayTiming?: DelayTimingDef;
   /**
@@ -258,6 +278,14 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(b.focalWindowS > 0)) fail('la ventana de búsqueda focal debe ser mayor que 0 s');
     if (!(b.baseCrossingsPerMin >= 0 && b.baseCrossingsPerMin <= 60 && b.gainCrossingsPerMin >= 0 && b.gainCrossingsPerMin <= 120))
       fail('las tasas de recorridos deben estar entre 0 y 60 (base) y entre 0 y 120 (ganancia) por minuto');
+  }
+  if (p.signTracking) {
+    const t = p.signTracking;
+    if (p.baseline || p.goalTracking) fail('el seguimiento de señales de la paloma no se combina con la palanca ni con el comedero de la rata');
+    if (!(t.nearBase >= 0 && t.nearBase <= 1)) fail('el tiempo cerca de la tecla debe estar entre 0 y 1');
+    if (!(t.approachGain >= 0 && t.approachGain <= 2)) fail('la ganancia de acercamiento debe estar entre 0 y 2');
+    if (!(t.maxPecksPerMin >= 0 && t.maxPecksPerMin <= 300)) fail('los picotazos por minuto deben estar entre 0 y 300');
+    if (!(t.peckThreshold >= 0 && t.peckThreshold < 1)) fail('el umbral de picoteo debe estar entre 0 y 1');
   }
   if (p.delayTiming) {
     const d = p.delayTiming;

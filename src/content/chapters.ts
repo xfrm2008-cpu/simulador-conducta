@@ -124,8 +124,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Seguimiento de señales (sign tracking)',
         pages: '63-64',
-        status: 'pigeon',
+        status: 'available',
         figures: '2.13',
+        templates: ['seguimiento-senales'],
       },
     ],
     summary:
@@ -167,8 +168,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Automoldeamiento en palomas',
         pages: '87-89',
-        status: 'pigeon',
+        status: 'available',
         figures: '3.7',
+        templates: ['automoldeamiento'],
       },
       {
         title: 'Entrada condicionada al comedero en ratas',

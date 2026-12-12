@@ -65,6 +65,7 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
   if (hasBaseline) columns.push('presiones_pre_EC', 'presiones_EC', 'razon_supresion');
   if (records.some((r) => r.csEntries !== undefined)) columns.push('entradas_comedero_pre_EC', 'entradas_comedero_EC');
   if (records.some((r) => r.csCrossings !== undefined)) columns.push('duracion_EC_s', 'recorridos_pre_EC', 'recorridos_EC');
+  if (records.some((r) => r.csPecks !== undefined)) columns.push('picotazos_pre_EC', 'picotazos_EC', 'junto_tecla_pre_EC_pct', 'junto_tecla_EC_pct');
   const parts = Math.max(0, ...records.map((r) => r.csPartRatios?.length ?? 0));
   const partCols = Array.from({ length: parts }, (_, k) => `supresion_quinto_${k + 1}`);
   columns.push(...partCols);
@@ -87,6 +88,10 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
       duracion_EC_s: r.csDurationS,
       recorridos_pre_EC: r.preCsCrossings,
       recorridos_EC: r.csCrossings,
+      picotazos_pre_EC: r.preCsPecks,
+      picotazos_EC: r.csPecks,
+      junto_tecla_pre_EC_pct: r.preCsNearKeyPct,
+      junto_tecla_EC_pct: r.csNearKeyPct,
     };
     cueIds.forEach((id, i) => (row[vCols[i] as string] = r.strengths[id]));
     partCols.forEach((c, k) => (row[c] = r.csPartRatios?.[k] ?? null));

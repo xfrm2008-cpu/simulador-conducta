@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
@@ -29,6 +29,14 @@ const ENTRY_S = 1;
 const CROSS_SEED_SALT = 0x68e31da4;
 /** Separate stream for inhibition of delay, so other protocols are unchanged. */
 const DELAY_SEED_SALT = 0x3c6ef372;
+/** Separate stream for the pigeon (sign tracking). */
+const PIGEON_SEED_SALT = 0x1b873593;
+/** The pigeon decides where to stand once a second. */
+const PIGEON_MOVE_S = 1;
+/** Chance per decision that the pigeon reconsiders where to stand. */
+const PIGEON_MOVE_PROB = 0.5;
+/** How long a single peck is shown (s). */
+const PECK_SHOWN_S = 0.2;
 /** Parts of the CS in which the suppression ratio is reported (fig. 8.29A). */
 export const CS_PARTS = 5;
 /** How long one crossing of the box takes (s). */
@@ -110,6 +118,11 @@ export interface TrialRecord {
   csPresses?: number;
   /** CS / (pre-CS + CS); null when there were no presses in either period. */
   suppressionRatio?: number | null;
+  /** Pigeons: key pecks and % of the time near the key, during the CS and in the same time before it. */
+  preCsPecks?: number;
+  csPecks?: number;
+  preCsNearKeyPct?: number;
+  csNearKeyPct?: number;
   /** Inhibition of delay: suppression ratio in each fifth of the CS. */
   csPartRatios?: (number | null)[];
   /** Occasion setting: the part of the response that comes through the target(s), e.g. head jerk. */
@@ -134,6 +147,8 @@ export type SessionEvent =
   | { type: 'session_end'; tick: number };
 
 /** Compact view of the current state for the UI. */
+export type PigeonActivity = 'peck' | 'near' | 'away' | 'eat';
+
 export interface SessionSnapshot {
   tick: number;
   timeS: number;
@@ -156,6 +171,8 @@ export interface SessionSnapshot {
   usKind: 'shock' | 'food';
   /** Goal tracking: cumulative food-cup entries. */
   entries?: number;
+  /** Pigeons: what the bird is doing and its cumulative key pecks. */
+  pigeon?: { activity: PigeonActivity; pecks: number };
   /** What the rat is doing, plus cumulative presses and pellets. */
   rat: BehaviorSnapshot;
 }
@@ -211,6 +228,13 @@ export class PavlovianSession implements Steppable {
   private reinforcedTrials = 0;
   private lateFear = 0;
   private lateStartTick = Number.POSITIVE_INFINITY;
+  /** Pigeon: stream, pecks, where it stands, and seconds near the key (cumulative, one entry per second). */
+  private readonly pigeonRng: Rng | null;
+  private readonly peckTicks: number[] = [];
+  private nearKey = false;
+  private readonly nearCum: number[] = [0];
+  private keyValue = 0;
+  private peckUntil = -1;
 
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
@@ -249,6 +273,7 @@ export class PavlovianSession implements Steppable {
     this.goalRng = protocol.goalTracking ? new Rng(seed ^ GOAL_SEED_SALT) : null;
     this.crossRng = protocol.behaviorSystem ? new Rng(seed ^ CROSS_SEED_SALT) : null;
     this.delayRng = protocol.delayTiming ? new Rng(seed ^ DELAY_SEED_SALT) : null;
+    this.pigeonRng = protocol.signTracking ? new Rng(seed ^ PIGEON_SEED_SALT) : null;
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -287,6 +312,7 @@ export class PavlovianSession implements Steppable {
     }
     this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
     if (this.crossRng) this.behaviorSystemStep(kind);
+    if (this.pigeonRng) this.pigeonStep(kind);
     if (this.goalRng && this.tick >= this.eatUntil && this.goalRng.chance(this.entryRatePerTick)) {
       this.entryTicks.push(this.tick);
       this.entryUntil = this.tick + secondsToTicks(ENTRY_S);
@@ -325,12 +351,13 @@ export class PavlovianSession implements Steppable {
         trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs))
           ? [...(trial.segments[this.segmentIdx]?.cues ?? trial.cues)]
           : [],
-      usOn: segment === 'us' && !this.goalRng,
+      usOn: segment === 'us' && !this.goalRng && !this.pigeonRng,
       strengths: this.model.snapshot(this.box),
       box: this.box,
       usValue: this.usValue,
-      usKind: this.goalRng ? 'food' : 'shock',
+      usKind: this.goalRng || this.pigeonRng ? 'food' : 'shock',
       ...(this.goalRng ? { entries: this.entryTicks.length } : {}),
+      ...(this.pigeonRng ? { pigeon: { activity: this.pigeonActivity(segment), pecks: this.peckTicks.length } } : {}),
       rat: this.ratSnapshot(),
     };
   }
@@ -366,6 +393,39 @@ export class PavlovianSession implements Steppable {
       this.crossTicks.push(this.tick);
       this.crossUntil = this.tick + secondsToTicks(CROSSING_S);
     }
+  }
+
+  /** Pigeon: where it stands (once a second) and whether it pecks the lit key. */
+  private pigeonStep(kind: string | undefined): void {
+    const t = this.protocol.signTracking as SignTrackingDef;
+    const rng = this.pigeonRng as Rng;
+    const v = kind === 'cs' ? this.keyValue : 0;
+    const perSecond = secondsToTicks(PIGEON_MOVE_S);
+    if (this.tick % perSecond === 0) {
+      if (kind === 'us') this.nearKey = false;
+      else if (rng.chance(PIGEON_MOVE_PROB)) this.nearKey = rng.chance(Math.min(1, Math.max(0, t.nearBase + t.approachGain * v)));
+      this.nearCum.push((this.nearCum.at(-1) as number) + (this.nearKey ? 1 : 0));
+    }
+    if (kind === 'cs' && this.nearKey && v > t.peckThreshold) {
+      const drive = (v - t.peckThreshold) / (1 - t.peckThreshold);
+      if (rng.chance(((t.maxPecksPerMin * Math.min(1, drive)) / 60) * (TICK_MS / 1000))) {
+        this.peckTicks.push(this.tick);
+        this.peckUntil = this.tick + secondsToTicks(PECK_SHOWN_S);
+      }
+    }
+  }
+
+  private pigeonActivity(segment: string): PigeonActivity {
+    if (segment === 'us') return 'eat';
+    if (this.tick < this.peckUntil) return 'peck';
+    return this.nearKey ? 'near' : 'away';
+  }
+
+  /** Seconds near the key between two ticks (whole seconds). */
+  private nearSeconds(fromTick: number, toTick: number): number {
+    const perSecond = secondsToTicks(PIGEON_MOVE_S);
+    const at = (tick: number) => this.nearCum[Math.min(this.nearCum.length - 1, Math.max(0, Math.floor(tick / perSecond)))] as number;
+    return at(toTick) - at(fromTick);
   }
 
   /** Box of the phase the session is in. */
@@ -424,6 +484,11 @@ export class PavlovianSession implements Steppable {
       this.fear = fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
     }
     this.lateStartTick = Number.POSITIVE_INFINITY;
+    if (this.pigeonRng) {
+      this.fear = 0;
+      const strengths = this.model.snapshot(this.box);
+      this.keyValue = seg.kind === 'cs' ? present.reduce((sum, c) => sum + (strengths[c] ?? 0), 0) : 0;
+    }
     if (this.delayRng && seg.kind === 'cs' && !seg.cues) this.delayStart(seg.ticks);
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
@@ -500,6 +565,15 @@ export class PavlovianSession implements Steppable {
         // In a serial compound, the responses of interest are those to the target.
         const start = trial.then.length > 0 ? this.targetStartTick : this.csStartTick;
         record.csEntries = countIn(this.entryTicks, start, start + this.csTicks);
+      }
+      if (this.pigeonRng) {
+        const cs = this.csTicks;
+        record.preCsPecks = countIn(this.peckTicks, this.csStartTick - cs, this.csStartTick);
+        record.csPecks = countIn(this.peckTicks, this.csStartTick, this.csStartTick + cs);
+        const s = (cs * TICK_MS) / 1000;
+        record.csDurationS = s;
+        record.csNearKeyPct = (100 * this.nearSeconds(this.csStartTick, this.csStartTick + cs)) / s;
+        record.preCsNearKeyPct = (100 * this.nearSeconds(this.csStartTick - cs, this.csStartTick)) / s;
       }
       if (this.crossRng) {
         record.csDurationS = (this.csTicks * TICK_MS) / 1000;

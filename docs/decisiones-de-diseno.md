@@ -127,6 +127,10 @@ Para la aversión al sabor (entrega 31) se añadió un tipo de sesión aparte en
 
 La inhibición de la demora (entrega 32) es una opción del protocolo pavloviano (`delayTiming`) y no un tipo de sesión nuevo, porque usa la misma supresión condicionada de la entrega 1. Rescorla-Wagner aprende cuánto miedo produce el tono; la estimación del tiempo decide cuándo aparece dentro del tono. En cada ensayo la rata empieza a temer en una fracción recordada del intervalo EC-EI, con ruido proporcional (propiedad escalar, como en la entrega 28); antes de ese momento el miedo se reduce según un peso temporal que crece con los ensayos reforzados. Así se reproduce que al comienzo del entrenamiento la supresión es pareja y que solo después se concentra al final. El azar de esta opción usa una semilla aparte, de modo que los demás experimentos dan los mismos resultados que antes.
 
+## 6t. Palomas dentro de la sesión pavloviana
+
+La fase 2 empieza con una opción del protocolo pavloviano (`signTracking`) en lugar de un tipo de sesión nuevo: el aprendizaje es el mismo Rescorla-Wagner (con contexto, para que la tecla negativa sea inhibitoria) y solo cambian el animal y la respuesta. La paloma decide cada segundo si se queda junto a la tecla, con una probabilidad que sube con la fuerza asociativa de la tecla encendida y baja si es negativa (acercamiento y alejamiento, fig. 2.13). Solo picotea si está junto a la tecla y la fuerza supera un umbral, lo que reproduce que el picoteo aparece tarde, tras unos 40 emparejamientos (fig. 3.7). La caja de palomas se dibuja en un módulo aparte (`src/ui/pigeonBox.ts`). Estas plantillas no se ofrecen todavía en el laboratorio libre.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.
