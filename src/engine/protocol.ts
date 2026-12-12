@@ -129,6 +129,24 @@ export interface PavlovianProtocol {
    * combined with `extinction` or `attention`; the context is not a cue.
    */
   timing?: { model: 'sop' };
+  /**
+   * Trial spacing (Bouton, 2016, pp. 92-93, fig. 3.10). 'ratio' = the
+   * learning rate grows with C/T, the ratio of the time between USs to the
+   * CS-US interval (Gibbon & Balsam, 1981): r / (r + TRIAL_SPACING_K).
+   * Only with plain Rescorla-Wagner.
+   */
+  trialSpacing?: { model: 'ratio' };
+}
+
+/** Half-rate point of the trial-spacing rule: C/T = 5 halves the learning rate. */
+export const TRIAL_SPACING_K = 5;
+
+/** Learning-rate factor of a phase under the C/T ratio rule. */
+export function spacingFactor(ph: Pick<PhaseDef, 'csDurationS' | 'traceIntervalS' | 'itiMeanS' | 'usDurationS'>): number {
+  const t = ph.csDurationS + (ph.traceIntervalS ?? 0);
+  const c = t + ph.usDurationS + ph.itiMeanS;
+  const r = c / t;
+  return r / (r + TRIAL_SPACING_K);
 }
 
 /** Reserved cue id for the experimental context. */
@@ -176,6 +194,10 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (p.timing.model !== 'sop') fail('modelo temporal desconocido');
     if (p.extinction || p.attention) fail('el modelo SOP no se puede combinar con otros modelos de aprendizaje');
     if (p.context.enabled) fail('con el modelo SOP el contexto no actúa como estímulo');
+  }
+  if (p.trialSpacing) {
+    if (p.trialSpacing.model !== 'ratio') fail('modelo de espaciamiento desconocido');
+    if (p.timing || p.extinction || p.attention) fail('el espaciamiento de ensayos solo se combina con Rescorla-Wagner simple');
   }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {

@@ -43,6 +43,8 @@ export interface RWTrialInput {
   cues: readonly CueId[];
   /** λ for this trial: US magnitude, or 0 when no US is delivered. */
   lambda: number;
+  /** Multiplies the learning rate on this trial (trial spacing). Defaults to 1. */
+  rateScale?: number;
 }
 
 export interface RWTrialResult {
@@ -90,12 +92,12 @@ export class RescorlaWagner {
   }
 
   /** Apply one conditioning trial and return what happened. */
-  trial({ cues, lambda }: RWTrialInput): RWTrialResult {
+  trial({ cues, lambda, rateScale = 1 }: RWTrialInput): RWTrialResult {
     if (!Number.isFinite(lambda) || lambda < 0) throw new Error(`λ must be ≥ 0, got ${lambda}`);
     const present = [...new Set(cues)];
     const prediction = this.predict(present);
     const error = lambda - prediction;
-    const beta = lambda > 0 ? this.params.betaReinforced : this.params.betaNonreinforced;
+    const beta = (lambda > 0 ? this.params.betaReinforced : this.params.betaNonreinforced) * rateScale;
     const deltas: Record<CueId, number> = {};
     // All deltas are computed from the same ΣV before any cue is updated.
     for (const cue of present) {

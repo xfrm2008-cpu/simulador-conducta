@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
@@ -342,7 +342,7 @@ export class PavlovianSession implements Steppable {
           ? this.serialTrial(trial.cues, trial.then, box)
           : this.model instanceof SOPModel
             ? this.model.trialTimed(trial.cues, timelineOf(trial), box, lambda)
-            : this.model.trial(trial.cues, lambda, box);
+            : this.model.trial(trial.cues, lambda, box, this.protocol.trialSpacing ? spacingFactor(phase) : 1);
     const prediction = this.mediate(raw, trial.cues, box);
     if (phase.learning !== false && trial.us && trial.cues.length === 0 && phase.usHabituationRate) {
       this.usValue = US_VALUE_FLOOR + (this.usValue - US_VALUE_FLOOR) * (1 - phase.usHabituationRate);
