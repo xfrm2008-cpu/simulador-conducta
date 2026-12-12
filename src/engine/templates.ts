@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation, type EconomyProtocol } from './economySession';
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
@@ -52,7 +53,8 @@ export type AnyProtocol =
   | PeriodicProtocol
   | HabituationProtocol
   | TimingProtocol
-  | PitProtocol;
+  | PitProtocol
+  | EconomyProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -90,8 +92,12 @@ export function isPit(p: AnyProtocol): p is PitProtocol {
   return (p as PitProtocol).kind === 'pit';
 }
 
+export function isEconomy(p: AnyProtocol): p is EconomyProtocol {
+  return (p as EconomyProtocol).kind === 'economy';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -104,6 +110,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isHabituation(p)) validateHabituationProtocol(p);
   else if (isTiming(p)) validateTimingProtocol(p);
   else if (isPit(p)) validatePitProtocol(p);
+  else if (isEconomy(p)) validateEconomyProtocol(p);
   else validateProtocol(p);
 }
 
@@ -2099,6 +2106,39 @@ const PIT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Prices of commodity A (fixed ratio) in the two-commodity economy; B always costs FR 4. */
+export const ECONOMY_PRICES_A = [1, 2, 4, 8, 16, 32] as const;
+const ECONOMY_PRICE_B = 4;
+
+const ECONOMY_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'sustitutos-complementos',
+    title: 'Dos reforzadores: sustitutos, independientes y complementos',
+    summary:
+      'Economía cerrada con dos palancas: la izquierda da el reforzador A y la derecha el B. Cada sesión de 60 min es un día. El precio de A (presiones por unidad) se duplica cada día, de RF 1 a RF 32, mientras B cuesta siempre RF 4. Cada rata tiene un par distinto: dos sabores de bolitas (sustitutos), bolitas y agua azucarada sin hambre (independientes, ilustrativo) y bolitas secas y agua (complementos, Hursh, 1978).',
+    expected:
+      'En los tres casos, el consumo de A baja cuando sube su precio. Lo que cambia es B (fig. 7.16): con sustitutos, B sube y reemplaza a A; con independientes, B no cambia; con complementos, B baja junto con A, porque la rata no quiere comer bolitas secas sin beber. Los reforzadores no son todos iguales: para predecir el efecto de uno hay que saber qué alternativas tiene.',
+    source: { chapter: 7, pages: '274-275', figures: '7.16' },
+    groups: (
+      [
+        ['Sustitutos: dos sabores de bolitas', 'substitutes', ['bolitas de un sabor', 'bolitas de otro sabor']],
+        ['Independientes: bolitas y agua azucarada', 'independents', ['bolitas', 'agua azucarada']],
+        ['Complementos: bolitas secas y agua', 'complements', ['bolitas secas', 'agua']],
+      ] as const
+    ).map(([name, relation, commodities]) => ({
+      name,
+      protocol: {
+        version: 1 as const,
+        kind: 'economy' as const,
+        name: `Dos reforzadores: ${name.toLowerCase()}`,
+        commodities: [...commodities] as [string, string],
+        params: { ...DEFAULT_ECONOMY_PARAMS, relation: relation as CommodityRelation },
+        phases: ECONOMY_PRICES_A.map((price) => ({ name: `Día con A a RF ${price} (B a RF ${ECONOMY_PRICE_B})`, prices: [price, ECONOMY_PRICE_B] as [number, number], durationS: 3600 })),
+      },
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -2461,6 +2501,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...REINFORCEMENT_TEMPLATES,
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
+  ...ECONOMY_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

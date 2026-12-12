@@ -12,6 +12,7 @@ import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
 import type { TimingTrial } from './timingSession';
 import type { PitTrial } from './pitSession';
+import type { EconomyDay } from './economySession';
 import type { HabituationTrial } from './habituationSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
@@ -215,6 +216,24 @@ export function periodicMinutesTable(minutes: readonly PeriodicMinute[]): DataTa
     PERIODIC_ACTIVITIES.forEach((a, i) => (row[PERIODIC_COLUMN[a]] = m.seconds[i]));
     return row;
   });
+  return { columns, rows };
+}
+
+/** One row per day of a two-commodity economy. */
+export function economyDaysTable(days: readonly EconomyDay[]): DataTable {
+  const columns = ['dia', 'fase', 'precio_A', 'precio_B', 'consumo_A', 'consumo_B', 'presiones_A', 'presiones_B', 'objetivo_A', 'objetivo_B'];
+  const rows = days.map((d) => ({
+    dia: d.day,
+    fase: d.phaseName,
+    precio_A: d.prices[0],
+    precio_B: d.prices[1],
+    consumo_A: d.units[0],
+    consumo_B: d.units[1],
+    presiones_A: d.presses[0],
+    presiones_B: d.presses[1],
+    objetivo_A: d.target[0],
+    objetivo_B: d.target[1],
+  }));
   return { columns, rows };
 }
 

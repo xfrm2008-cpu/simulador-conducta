@@ -315,6 +315,31 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Dos reforzadores: sustitutos, independientes y complementos (`src/engine/economySession.ts`, entrega 30)
+
+Economía conductual (Rachlin et al., 1976; Hursh, 1980; Bouton, 2016, pp. 274-275). Cada día la rata elige el paquete (qA, qB) que maximiza U(qA, qB) − c · (pA · qA + pB · qB) con el tiempo de la sesión, y luego trabaja por él en tiempo real.
+
+- Sustitutos: U = h(qA + qB) + w · (h(qA) + h(qB)).
+- Independientes: U = h(qA) + h(qB).
+- Complementos: U = h(mín(qA, qB / r)) + w · (h(qA) + h(qB)), donde r es cuánto B quiere la rata con cada unidad de A.
+- h(q) = 1 − e^(−q/K).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `valueScale` (K) | 30 unidades | rapidez de la saciedad | Ilustrativo. |
+| `variety` (w) | 0.15 | preferencia por variar | Evita que con sustitutos la rata use solo el más barato. Ilustrativo. |
+| `pressCost` (c) | 0.0005 por presión | esfuerzo de cada presión | Da una demanda que cae a la cuarta parte entre RF 1 y RF 32. Ilustrativo. |
+| `workRatePerMin` | 40 | presiones por minuto mientras trabaja | Ilustrativo. |
+| `complementRatio` (r) | 0.6 | unidades de agua por bolita seca | Ilustrativo. |
+| `maxUnits` | 100 | consumo máximo diario de cada reforzador | Ilustrativo. |
+| Margen de planificación | 80 % de la sesión | la rata no cuenta con todo el tiempo | Presionar es irregular. |
+| Precios | A: RF 1 a 32 (se duplica cada día); B: RF 4 | | Ilustrativo. |
+| Día | 60 min | | Largo para que el tiempo no limite y los independientes lo sean de verdad. |
+
+Notas:
+- Bolitas secas y agua son complementos en la rata (Hursh, 1978). El par de independientes es ilustrativo.
+- Si la sesión fuera corta, el tiempo disponible haría que dos reforzadores independientes compitieran (un efecto de "ingreso").
+
 ## Aprendizaje de incentivo y transferencia pavloviano-instrumental (entrega 29)
 
 **Aprendizaje de incentivo** (`incentiveLearning` en `src/engine/operantSession.ts`; Balleine, 1992; Bouton, 2016, pp. 367-370). Con esta opción, el hambre ya no multiplica directamente la tasa (el impulso de Hull): multiplica el valor que la rata conoce para las bolitas en el estado actual. Si nunca las comió en un estado de hambre parecido (diferencia ≤ 0.15), usa el valor del último estado en que las comió. En una fase con `freePellets` la palanca está retirada y caen bolitas gratis, para que la rata las pruebe en ese estado.

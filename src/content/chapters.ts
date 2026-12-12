@@ -504,7 +504,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '272-276',
         status: 'available',
         figures: '7.15-7.16',
-        templates: ['curva-demanda'],
+        templates: ['curva-demanda', 'sustitutos-complementos'],
       },
       {
         title: 'Principio de Premack y regulación conductual',
