@@ -158,7 +158,7 @@ class PavlovianView implements GroupView {
   private readonly form?: HTMLElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
-    this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false ? [i] : [])));
+    this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false && !ph.reminder ? [i] : [])));
     const lampsRow = el('div', 'lamps');
     const cues = protocol.stimuli.map((s) => ({ id: s.id, label: s.label }));
     if (protocol.context.enabled) cues.push({ id: CONTEXT_CUE, label: 'Contexto' });

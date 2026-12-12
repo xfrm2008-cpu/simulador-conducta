@@ -99,6 +99,10 @@ El modelo configural de Pearce, la clave única y los elementos reemplazados de 
 
 Los compuestos seriales (rasgo → objetivo) llevan EI solo con el modelo de establecimiento de la ocasión, que sabe qué estímulo modula a cuál. Con los demás modelos, el compuesto serial sigue siendo el del segundo orden y el precondicionamiento (entrega 20), sin EI. Así no hay que decidir cómo trataría Rescorla-Wagner un rasgo que se apagó antes del objetivo.
 
+## 6m. El olvido como falla de la recuperación, aparte del aprendizaje
+
+El olvido y las claves recordatorias (entrega 26) se modelan como una compuerta sobre la respuesta, no como un cambio de las fuerzas asociativas: V queda intacta y lo que baja es la recuperación. Así un recordatorio puede devolver el recuerdo sin aprendizaje nuevo, como insiste el libro (pp. 162-165). La compuerta es opcional (`retention`) y solo se combina con Rescorla-Wagner simple, para no mezclarla con el modelo de recuperación de la extinción, que ya tiene su propio olvido de la inhibición. Sin `retention` los resultados de las demás plantillas no cambian.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

@@ -315,6 +315,28 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Olvido y claves recordatorias (`retention` en `src/engine/pavlovianSession.ts`, entrega 26)
+
+Basado en Bouton (2016, pp. 160-165). El recuerdo del condicionamiento no se borra: se vuelve más difícil de recuperar con el tiempo y fuera de la caja del entrenamiento, y un recordatorio lo reactiva durante un tiempo. La respuesta del modelo de Rescorla-Wagner se multiplica por la recuperación:
+
+recuperación = máx(s · (piso + (1 − piso) · e^(−t / τ)), 1 / (1 + (t_r / d)^4))
+
+donde t son los días desde el último ensayo de aprendizaje, s vale 1 en la caja del entrenamiento y `contextSimilarity` en otra, y t_r son los días desde el último recordatorio.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `forgettingDays` (τ) | 2 días | rapidez con que cuesta más recuperar | Gordon, Smith y Katz (1979) hallaron olvido a los 4 días (fig. 5.3). Ilustrativo. |
+| `floor` | 0.2 | parte del recuerdo que nunca se pierde | Ilustrativo. |
+| `contextSimilarity` (s) | 0.4 | recuperación en otra caja | Gordon et al. (1981): el cambio de cuarto produjo olvido (fig. 5.4). Ilustrativo. |
+| `reminderDays` (d) | 1.5 días | cuánto dura el efecto del recordatorio | Un recordatorio 24 h o 10 min antes de la prueba sirvió; 72 h antes ya no (fig. 5.3). |
+| Recordatorio | 15 s de la luz sola, sin aprendizaje | | Gordon et al. (1979): 15 s en el compartimento blanco con la luz intermitente. |
+| λ por intensidad del choque | 0.25 (0.5 mA), 0.55 (1 mA), 1 (2 mA) | | Hendersen (1985), fig. 5.1. Ilustrativo. |
+
+Notas:
+- La retención del miedo (fig. 5.1) usa Rescorla-Wagner sin `retention`: el miedo excitatorio se conserva casi intacto durante 60 días. El olvido de las plantillas de las figs. 5.3 y 5.4 corresponde a una tarea de evitación, que en el simulador se representa con supresión condicionada.
+- El olvido de la inhibición (fig. 5.2) usa el modelo de recuperación de la extinción (entrega 8): la inhibición, como la extinción, se liga al momento en que se aprendió y se olvida con `forgettingDays` = 8 días, mientras que la excitación no se olvida.
+- Las fases con `reminder` no producen aprendizaje y solo se permiten con `retention`.
+
 ## Establecimiento de la ocasión (`src/engine/occasionSetting.ts`, entrega 25)
 
 Modelo inspirado en Bouton y Nelson (1998) y Swartzentruber y Rescorla (1994), fig. 5.13. Cada estímulo aprende una excitación E en los ensayos reforzados y una inhibición I en los no reforzados, como en la extinción. Un rasgo F puede aprender a modular la inhibición de un objetivo T (M[F][T]):

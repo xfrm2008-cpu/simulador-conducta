@@ -9,6 +9,7 @@
 import {
   BOXES,
   CER_BASELINE,
+  RETENTION,
   DEFAULT_ATTENTION_RATE,
   DEFAULT_RETRIEVAL_PARAMS,
   DEFAULT_OPERANT_PARAMS,
@@ -493,6 +494,10 @@ export class Lab {
             delete p.compound;
             delete p.trialSpacing;
             delete p.occasionSetting;
+            if (v !== 'rw') {
+              delete p.retention;
+              for (const ph of p.phases) delete ph.reminder;
+            }
             if (v === 'occasion') {
               p.occasionSetting = { model: 'bouton-nelson' };
               p.context.enabled = false;
@@ -518,6 +523,28 @@ export class Lab {
       model.append(
         num('Extinción que se generaliza a otra caja (0-1)', () => x.contextSimilarity, (v) => this.change(() => (x.contextSimilarity = v)), { min: 0, max: 1, step: 0.05, hint: '0 = la extinción solo funciona en su caja; 1 = funciona en todas (sin renovación).' }),
         num('Olvido de la extinción (días)', () => x.forgettingDays, (v) => this.change(() => (x.forgettingDays = v)), { min: 0.5, step: 1, hint: 'Cuanto menor, más recuperación espontánea tras unos días.' }),
+      );
+    }
+    if (!p.extinction && !p.attention && !p.timing && !p.compound && !p.occasionSetting) {
+      model.append(
+        check('Olvido con el tiempo y al cambiar de caja (cap. 5)', () => !!p.retention, (v) =>
+          this.change(() => {
+            if (v) p.retention = { ...RETENTION };
+            else {
+              delete p.retention;
+              for (const ph of p.phases) delete ph.reminder;
+            }
+          }, true),
+        ),
+      );
+    }
+    if (p.retention) {
+      const r = p.retention;
+      model.append(
+        num('Rapidez del olvido (días)', () => r.forgettingDays, (v) => this.change(() => (r.forgettingDays = v)), { min: 0.1, step: 0.5, hint: 'Cuanto menor, antes cuesta recuperar el recuerdo.' }),
+        num('Recuerdo que nunca se pierde (0-1)', () => r.floor, (v) => this.change(() => (r.floor = v)), { min: 0, max: 1, step: 0.05 }),
+        num('Recuerdo en otra caja (0-1)', () => r.contextSimilarity, (v) => this.change(() => (r.contextSimilarity = v)), { min: 0, max: 1, step: 0.05, hint: '1 = cambiar de caja no hace olvidar.' }),
+        num('Efecto de un recordatorio (días)', () => r.reminderDays, (v) => this.change(() => (r.reminderDays = v)), { min: 0.1, step: 0.5 }),
       );
     }
     model.append(
@@ -563,7 +590,10 @@ export class Lab {
     head.append(
       text('Fase', () => ph.name, (v) => this.change(() => (ph.name = v)), 18),
       select<PhaseDef['order']>('Orden', [['random', 'Aleatorio'], ['sequential', 'En el orden escrito']], () => ph.order, (v) => this.change(() => (ph.order = v))),
-      check('Hay aprendizaje (desmarque para una prueba)', () => ph.learning !== false, (v) => this.change(() => (ph.learning = v))),
+      check('Hay aprendizaje (desmarque para una prueba)', () => ph.learning !== false, (v) => this.change(() => {
+        ph.learning = v;
+        if (v) delete ph.reminder;
+      }, true)),
       select<string>('Caja (contexto)', BOXES.map((b): [string, string] => [b, `Caja ${b}`]), () => ph.box ?? 'A', (v) =>
         this.change(() => {
           if (v === 'A') delete ph.box;
@@ -576,6 +606,18 @@ export class Lab {
         hint: 'Días en la jaula hogar antes de esta fase (recuperación espontánea).',
       }),
     );
+    if (p.retention) {
+      head.append(
+        check('Es un recordatorio (sin aprendizaje)', () => !!ph.reminder, (v) =>
+          this.change(() => {
+            if (v) {
+              ph.reminder = true;
+              ph.learning = false;
+            } else delete ph.reminder;
+          }, true),
+        ),
+      );
+    }
     if (pi > 0) head.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as PhaseDef), true), 'small'));
     if (p.phases.length > 1) head.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
     box.append(head);

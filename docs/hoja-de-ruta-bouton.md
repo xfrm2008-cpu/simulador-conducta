@@ -97,8 +97,8 @@ Memoria, extinción y modulación. Son los fenómenos de extinción que el proye
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Olvido del miedo y de la inhibición con el tiempo | 160-163, fig. 5.1-5.2 | Recuperación | 🟡 |
-| Olvido por cambio de contexto; claves recordatorias | 163-165, fig. 5.3-5.4 | Recuperación | 🟡 |
+| Olvido del miedo y de la inhibición con el tiempo | 160-163, fig. 5.1-5.2 | RW y recuperación | ✅ |
+| Olvido por cambio de contexto; claves recordatorias | 163-165, fig. 5.3-5.4 | RW con recuperación de la memoria | ✅ |
 | **Renovación ABA** (Bouton y King, 1983) | 166-168, fig. 5.5 | Recuperación (contexto A/B) | ✅ ABA, AAB, ABC |
 | **Recuperación espontánea** | 169-171, fig. 5.7 | Recuperación (el tiempo como contexto) | ✅ |
 | Restablecimiento (reinstatement) y readquisición rápida | 171-172 | Recuperación + RW+ctx | ✅ |
@@ -209,8 +209,9 @@ Cada entrega es un PR pequeño con pruebas del motor.
 23. ✅ **Entrega 23**: **espaciamiento de los ensayos y bloqueo con razón de supresión** (cap. 3). Regla de la razón C/T de Gibbon y Balsam como factor del aprendizaje en RW (fig. 3.10), con tres grupos: masivo, espaciado y masivo lento. Bloqueo de Kamin con ratas que presionan la palanca y la razón de supresión como medida (fig. 3.15).
 24. ✅ **Entrega 24**: **aprendizaje configural** (cap. 4, pp. 150-153). Tres modelos de compuestos: Pearce (configural), RW con clave única y elementos reemplazados de Wagner. Plantillas: patrón negativo y patrón positivo con tres modelos, agregar o quitar estímulos (Brandon, Vogel y Wagner, fig. 4.18, que incluye la inhibición externa) y discriminaciones con un elemento común (Pearce y Redhead). El laboratorio libre ofrece los tres modelos.
 25. ✅ **Entrega 25**: **establecimiento de la ocasión** (cap. 5, pp. 178-186). El objetivo aprende excitación e inhibición, y el rasgo aprende a modular esa inhibición (Bouton y Nelson, fig. 5.13). Plantillas: rasgo positivo serial y simultáneo, con la forma de la respuesta (Ross y Holland, figs. 5.10 y 5.12); extinción del rasgo positivo (Rescorla, 1986); rasgo negativo emparejado con comida (Holland, 1984) y transferencia a un EC nuevo.
-25b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); olvido y claves recordatorias (cap. 5); sistemas de conducta según la duración del EC (cap. 5); procedimiento de pico (cap. 8); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
-26. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
+26. ✅ **Entrega 26**: **olvido y claves recordatorias** (cap. 5, pp. 160-165). El recuerdo no se borra: cuesta más recuperarlo con el tiempo y en otra caja, y un recordatorio lo reactiva. Plantillas: retención del miedo durante 60 días según la intensidad del choque (Hendersen, fig. 5.1), olvido de la inhibición (Hendersen, 1978, fig. 5.2), clave recordatoria (Gordon, Smith y Katz, fig. 5.3) y olvido por cambio de contexto (Gordon et al., fig. 5.4).
+26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); sistemas de conducta según la duración del EC (cap. 5); procedimiento de pico (cap. 8); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
+27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
 

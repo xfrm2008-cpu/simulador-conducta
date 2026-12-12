@@ -66,6 +66,12 @@ export interface PhaseDef {
    * the US by this fraction (0..1), as in Rescorla (1973); Bouton, 2016, pp. 81-82.
    */
   usHabituationRate?: number;
+  /**
+   * Reminder (Bouton, 2016, pp. 162-163): the trials present part of the
+   * training situation without learning, and reactivate the memory
+   * (needs `retention`).
+   */
+  reminder?: boolean;
 }
 
 /** Boxes available for phases; each one looks different in the UI. */
@@ -150,6 +156,23 @@ export interface PavlovianProtocol {
    * is not a cue, and it cannot be combined with other models.
    */
   occasionSetting?: { model: 'bouton-nelson' };
+  /**
+   * Retrieval of the memory at test (Bouton, 2016, pp. 160-165): the memory
+   * is intact, but harder to retrieve as time passes and outside the training
+   * box; a reminder reactivates it for a while. Only with plain RW.
+   */
+  retention?: RetentionDef;
+}
+
+export interface RetentionDef {
+  /** Time constant (days) of the loss of retrieval. */
+  forgettingDays: number;
+  /** Retrieval that is never lost (0..1). */
+  floor: number;
+  /** Retrieval in a box other than the training box (0..1). */
+  contextSimilarity: number;
+  /** A reminder keeps the memory retrievable for about this many days. */
+  reminderDays: number;
 }
 
 /** Half-rate point of the trial-spacing rule: C/T = 5 halves the learning rate. */
@@ -225,6 +248,14 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (p.timing || p.extinction || p.attention || p.trialSpacing || p.compound) fail('el establecimiento de la ocasión no se combina con otros modelos de aprendizaje');
     if (p.context.enabled) fail('con el establecimiento de la ocasión el contexto no actúa como estímulo');
   }
+  if (p.retention) {
+    const r = p.retention;
+    if (!(r.forgettingDays > 0 && r.reminderDays > 0)) fail('los tiempos de olvido y del recordatorio deben ser mayores que 0');
+    if (!(r.floor >= 0 && r.floor <= 1 && r.contextSimilarity >= 0 && r.contextSimilarity <= 1)) fail('el piso de recuperación y la similitud entre cajas deben estar entre 0 y 1');
+    if (p.timing || p.extinction || p.attention || p.compound || p.occasionSetting) fail('la recuperación de la memoria solo se combina con Rescorla-Wagner');
+  }
+  if (p.phases.some((ph) => ph.reminder) && !p.retention) fail('las fases de recordatorio necesitan el modelo de recuperación de la memoria');
+  if (p.phases.some((ph) => ph.reminder && ph.learning !== false)) fail('en una fase de recordatorio no hay aprendizaje');
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.csDurationS > 0)) fail(`la duración del EC en "${ph.name}" debe ser mayor que 0`);
