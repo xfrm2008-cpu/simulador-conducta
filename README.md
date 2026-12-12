@@ -15,7 +15,7 @@ npm test         # pruebas del motor
 npm run build    # versión estática en dist/
 ```
 
-**Versión de escritorio (Windows, macOS, Linux):** el flujo `.github/workflows/desktop.yml` compila con [Tauri](https://tauri.app) un instalador liviano para cada sistema y lo publica en *Releases* al crear una etiqueta `v…`. El repositorio puede seguir siendo privado. Instrucciones de instalación y de publicación en [docs/escritorio.md](docs/escritorio.md). Para compilarlo en un equipo propio hace falta Rust: `npm run desktop:dev` o `npm run desktop:build`.
+**Versión de escritorio (Windows, macOS, Linux):** el flujo `.github/workflows/desktop.yml` compila con [Tauri](https://tauri.app) un instalador liviano para cada sistema y lo publica en *Releases* (se lanza a mano desde *Actions* o con una etiqueta `v…`). El repositorio puede seguir siendo privado. Instrucciones de instalación y de publicación en [docs/escritorio.md](docs/escritorio.md). Para compilarlo en un equipo propio hace falta Rust: `npm run desktop:dev` o `npm run desktop:build`.
 
 **Publicar en internet (GitHub Pages, gratis):** el flujo `.github/workflows/pages.yml` compila y publica la página en cada cambio de `main`, pero solo si el repositorio es público (en un repositorio privado GitHub Pages exige un plan de pago). Para activarlo: en GitHub, *Settings → General → Change visibility* a público, y luego *Settings → Pages → Source: GitHub Actions*. La dirección será `https://xfrm2008-cpu.github.io/simulador-conducta/`.
 

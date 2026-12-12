@@ -1,7 +1,8 @@
 # Builds the desktop installers (Windows .exe, macOS .dmg, Linux AppImage/.deb)
-# with Tauri. Runs when a version tag (v*) is pushed or on demand; a tag also
-# publishes a GitHub Release with the installers attached. It does not run on
-# every push because macOS runners consume private-repo Actions minutes fast.
+# with Tauri and publishes them as the GitHub Release "v<version>" (version
+# from src-tauri/tauri.conf.json; the tag is created if missing). Runs on demand
+# or when a version tag (v*) is pushed. It does not run on every push because
+# macOS runners consume private-repo Actions minutes fast.
 name: Instaladores de escritorio
 
 on:
@@ -54,8 +55,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: 'Simulador de Conducta ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'Simulador de Conducta v__VERSION__'
           releaseBody: 'Instaladores de la versión de escritorio. Ver docs/escritorio.md para instalarlos.'
           releaseDraft: false
           prerelease: false
