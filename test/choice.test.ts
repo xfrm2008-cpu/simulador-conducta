@@ -66,11 +66,14 @@ describe('choice between two levers (chapter 7)', () => {
   });
 
   it('ratio schedules push preference further toward the richer lever than interval schedules', () => {
-    const g = run('eleccion-razon');
-    const ratio = shares(g['RV 20 (izq.) · RV 40 (der.)']!).b;
-    const interval = shares(g['IV 20 s (izq.) · IV 40 s (der.)']!).b;
-    expect(ratio).toBeGreaterThan(0.75);
-    expect(ratio).toBeGreaterThan(interval);
+    for (const seed of [5, 6, 7]) {
+      const g = run('eleccion-razon', seed);
+      const last = (m: readonly ChoiceMinute[]) => shares(m.slice(-50)).b;
+      const ratio = last(g['RV 20 (izq.) · RV 40 (der.)']!);
+      const interval = last(g['IV 20 s (izq.) · IV 40 s (der.)']!);
+      expect(ratio).toBeGreaterThan(0.8);
+      expect(ratio).toBeGreaterThan(interval + 0.05);
+    }
   });
 
   it('is deterministic for a given seed', () => {

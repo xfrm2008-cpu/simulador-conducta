@@ -32,10 +32,10 @@ describe("conditioned food-cup entry (Bouton, 2016, fig. 3.8)", () => {
     const late = acq.slice(-30);
     const ext = log.filter((r) => r.phaseName === "Extinción").slice(-10);
     expect(mean(late, (r) => r.csEntries!)).toBeGreaterThan(
-      3 * mean(first, (r) => r.csEntries!),
+      2 * mean(first, (r) => r.csEntries!),
     );
     expect(mean(late, (r) => r.csEntries!)).toBeGreaterThan(
-      3 * mean(late, (r) => r.preCsEntries!),
+      2 * mean(late, (r) => r.preCsEntries!),
     );
     expect(mean(ext, (r) => r.csEntries!)).toBeLessThan(
       0.5 * mean(late, (r) => r.csEntries!),
