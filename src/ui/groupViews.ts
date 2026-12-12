@@ -153,6 +153,7 @@ class PavlovianView implements GroupView {
   private readonly testBox?: HTMLElement;
   private readonly attention?: HTMLCanvasElement;
   private readonly goal?: HTMLCanvasElement;
+  private readonly search?: HTMLCanvasElement;
   private readonly byType?: HTMLCanvasElement;
   private readonly byTypeLegend?: HTMLElement;
   private readonly form?: HTMLElement;
@@ -218,6 +219,12 @@ class PavlovianView implements GroupView {
       const goalLegend = el('div', 'status');
       goalLegend.innerHTML = `<span style="color:${COLORS[1]}">━ durante el EC</span> &nbsp; <span style="color:${COLORS[2]}">━ antes del EC (mismo tiempo)</span>`;
       root.append(el('h3', undefined, `Entradas al comedero por ensayo, en bloques de ${GOAL_BLOCK} ensayos con EC (fig. 3.8B)`), this.goal, goalLegend);
+    }
+    if (protocol.behaviorSystem) {
+      this.search = chartCanvas(`Búsqueda focal y general durante el EC, ${name}`);
+      const legend = el('div', 'status');
+      legend.innerHTML = `<span style="color:${COLORS[1]}">━ búsqueda focal (entradas al comedero)</span> &nbsp; <span style="color:${COLORS[3]}">━ búsqueda general (recorridos de la caja)</span>`;
+      root.append(el('h3', undefined, `Por minuto de EC, menos antes del EC, en bloques de ${GOAL_BLOCK} ensayos (fig. 5.19)`), this.search, legend);
     }
     if (protocol.baseline) {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
@@ -288,6 +295,19 @@ class PavlovianView implements GroupView {
       this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
     }
     if (this.form) renderResponseForm(this.form, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
+    if (this.search) {
+      const blocks = searchBlocks(this.records);
+      drawLines(
+        this.search,
+        [
+          { label: 'Búsqueda focal', color: COLORS[1] as string, values: blocks.map((b) => b.focal) },
+          { label: 'Búsqueda general', color: COLORS[3] as string, values: blocks.map((b) => b.general) },
+        ],
+        `Bloques de ${GOAL_BLOCK} ensayos`,
+        4,
+        (v) => v.toFixed(1),
+      );
+    }
     if (this.goal) {
       const blocks = goalBlocks(this.records);
       drawLines(
@@ -356,6 +376,21 @@ export function goalBlocks(records: readonly TrialRecord[]): { cs: number; pre: 
     out.push({
       cs: chunk.reduce((a, r) => a + (r.csEntries ?? 0), 0) / chunk.length,
       pre: chunk.reduce((a, r) => a + (r.preCsEntries ?? 0), 0) / chunk.length,
+    });
+  }
+  return out;
+}
+
+/** Focal (food-cup entries) and general (crossings) search per minute of CS, minus pre-CS, in blocks of trials. */
+export function searchBlocks(records: readonly TrialRecord[]): { focal: number; general: number }[] {
+  const rows = records.filter((r) => r.csCrossings !== undefined);
+  const out: { focal: number; general: number }[] = [];
+  for (let i = 0; i < rows.length; i += GOAL_BLOCK) {
+    const chunk = rows.slice(i, i + GOAL_BLOCK);
+    const minutes = chunk.reduce((a, r) => a + (r.csDurationS ?? 0) / 60, 0) || 1;
+    out.push({
+      focal: chunk.reduce((a, r) => a + (r.csEntries ?? 0) - (r.preCsEntries ?? 0), 0) / minutes,
+      general: chunk.reduce((a, r) => a + (r.csCrossings ?? 0) - (r.preCsCrossings ?? 0), 0) / minutes,
     });
   }
   return out;

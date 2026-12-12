@@ -37,7 +37,7 @@ import {
 } from './habituationSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type BehaviorSystemDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -109,7 +109,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1866,6 +1866,40 @@ const OCCASION_SETTING_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/**
+ * Behavior systems (Bouton, 2016, pp. 193-197). Illustrative values; see
+ * docs/parametros.md.
+ */
+export const BEHAVIOR_SYSTEM: BehaviorSystemDef = { focalWindowS: 15, baseCrossingsPerMin: 1, gainCrossingsPerMin: 12 };
+
+const BEHAVIOR_SYSTEM_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'sistemas-conducta-duracion',
+    title: 'Sistemas de conducta: la duración del EC cambia la forma de la respuesta',
+    summary:
+      'Un tono anuncia una bolita de comida. En un grupo el tono dura 10 s; en otro, 2 minutos. Un tercer grupo recibe el tono largo y las bolitas por separado. Se registran dos conductas durante el tono: meter el hocico en el comedero (búsqueda focal) y recorrer la caja de un lado a otro (búsqueda general). Según Timberlake, cuando la comida está cerca la rata entra en el modo de búsqueda focal; cuando todavía falta mucho, en el de búsqueda general. Es la versión con ratas del experimento de Akins, Domjan y Gutiérrez (1994) con codornices.',
+    expected:
+      'Con el tono corto, la rata mete mucho el hocico en el comedero y casi no recorre la caja. Con el tono largo pasa lo contrario: entra menos al comedero (salvo al final del tono), pero recorre mucho más la caja (fig. 5.19). Si solo se midiera el comedero, parecería que el tono largo condiciona menos; en realidad cambia la clase de respuesta. El grupo no emparejado no muestra ninguna de las dos.',
+    source: { chapter: 5, pages: '193-197', figures: '5.17 y 5.19' },
+    figure: 'behavior-system',
+    groups: (
+      [
+        ['EC corto (10 s)', 10, true],
+        ['EC largo (2 min)', 120, true],
+        ['EC largo, no emparejado', 120, false],
+      ] as const
+    ).map(([name, csS, paired]) => {
+      const timing: Partial<PhaseDef> = { csDurationS: csS, itiMeanS: 240 };
+      const p = protocol(
+        `Sistemas de conducta: ${name}`,
+        [TONE],
+        [phase('Adquisición', paired ? [plus(['T'], 40)] : [minus(['T'], 40), plus([], 40)], timing)],
+      );
+      return { name, protocol: { ...p, rw: { betaReinforced: 0.2, betaNonreinforced: 0.1 }, goalTracking: GOAL_TRACKING, behaviorSystem: BEHAVIOR_SYSTEM } };
+    }),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -2222,6 +2256,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
   ...CONFIGURAL_TEMPLATES,
   ...OCCASION_SETTING_TEMPLATES,
+  ...BEHAVIOR_SYSTEM_TEMPLATES,
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,

@@ -43,7 +43,9 @@ export type RatActivity =
   | 'feeder'
   // Habituation: unconditioned responses to a noise or a light.
   | 'startle'
-  | 'orient';
+  | 'orient'
+  // Behavior systems: general search, crossing the box.
+  | 'pace';
 
 /** Length of a freezing / not-freezing bout (s). */
 export const FREEZE_BOUT_S = 1;

@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { spacingFactor, trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
@@ -25,6 +25,10 @@ const BEHAVIOR_SEED_SALT = 0x5bd1e995;
 const GOAL_SEED_SALT = 0x2545f491;
 /** How long one food-cup entry is shown (s). */
 const ENTRY_S = 1;
+/** Separate stream for box crossings (behavior systems). */
+const CROSS_SEED_SALT = 0x68e31da4;
+/** How long one crossing of the box takes (s). */
+export const CROSSING_S = 2;
 
 /**
  * Serial compounds X → Y (Bouton, 2016, pp. 82-84). Values are illustrative;
@@ -110,6 +114,11 @@ export interface TrialRecord {
   preCsEntries?: number;
   /** Goal tracking: food-cup entries during the CS. */
   csEntries?: number;
+  /** Behavior systems: CS duration (s), to turn counts into rates. */
+  csDurationS?: number;
+  /** Behavior systems: box crossings before and during the CS. */
+  preCsCrossings?: number;
+  csCrossings?: number;
 }
 
 export type SessionEvent =
@@ -185,6 +194,12 @@ export class PavlovianSession implements Steppable {
   private entryRatePerTick = 0;
   private entryUntil = -1;
   private eatUntil = -1;
+  /** Behavior systems: crossing stream, crossing ticks, predicted food of the segment and the trace length. */
+  private readonly crossRng: Rng | null;
+  private readonly crossTicks: number[] = [];
+  private crossUntil = -1;
+  private segmentValue = 0;
+  private traceTicks = 0;
 
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
@@ -221,6 +236,7 @@ export class PavlovianSession implements Steppable {
         else if (t.cues.length === 1) this.targets.add(t.cues[0] as string);
       }
     this.goalRng = protocol.goalTracking ? new Rng(seed ^ GOAL_SEED_SALT) : null;
+    this.crossRng = protocol.behaviorSystem ? new Rng(seed ^ CROSS_SEED_SALT) : null;
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -254,6 +270,7 @@ export class PavlovianSession implements Steppable {
     const trial = this.schedule[this.trialIdx] as ScheduledTrial;
     const kind = trial.segments[this.segmentIdx]?.kind;
     this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
+    if (this.crossRng) this.behaviorSystemStep(kind);
     if (this.goalRng && this.tick >= this.eatUntil && this.goalRng.chance(this.entryRatePerTick)) {
       this.entryTicks.push(this.tick);
       this.entryUntil = this.tick + secondsToTicks(ENTRY_S);
@@ -307,7 +324,32 @@ export class PavlovianSession implements Steppable {
     if (!this.goalRng) return rat;
     if (this.tick < this.eatUntil) return { ...rat, activity: 'eat' };
     if (this.tick < this.entryUntil) return { ...rat, activity: 'feeder' };
+    if (this.tick < this.crossUntil) return { ...rat, activity: 'pace' };
     return rat;
+  }
+
+  /**
+   * Behavior systems: during the CS, the predicted food is split between
+   * focal search (food-cup entries), weighted by exp(−time to US / τ), and
+   * general search (box crossings), weighted by the rest.
+   */
+  private behaviorSystemStep(kind: string | undefined): void {
+    const bs = this.protocol.behaviorSystem as BehaviorSystemDef;
+    const goal = this.protocol.goalTracking as GoalTrackingDef;
+    const perTick = (perMin: number) => (perMin / 60) * (TICK_MS / 1000);
+    let general = 0;
+    if (kind === 'cs') {
+      const toUsS = ((this.ticksLeft + this.traceTicks) * TICK_MS) / 1000;
+      const focal = Math.exp(-toUsS / bs.focalWindowS);
+      const v = Math.max(0, this.segmentValue);
+      this.entryRatePerTick = perTick(goal.baseEntriesPerMin + goal.gainEntriesPerMin * v * focal);
+      general = v * (1 - focal);
+    }
+    const busy = this.tick < this.eatUntil || this.tick < this.entryUntil || this.tick < this.crossUntil;
+    if (!busy && this.crossRng?.chance(perTick(bs.baseCrossingsPerMin + bs.gainCrossingsPerMin * general))) {
+      this.crossTicks.push(this.tick);
+      this.crossUntil = this.tick + secondsToTicks(CROSSING_S);
+    }
   }
 
   /** Box of the phase the session is in. */
@@ -357,6 +399,8 @@ export class PavlovianSession implements Steppable {
     if (goal) {
       // Appetitive: the cues raise food-cup entries instead of fear.
       this.fear = 0;
+      this.segmentValue = value;
+      this.traceTicks = secondsToTicks(this.protocol.phases[trial.phaseIndex]?.traceIntervalS ?? 0);
       const perMin = goal.baseEntriesPerMin + goal.gainEntriesPerMin * Math.max(0, value);
       this.entryRatePerTick = (perMin / 60) * (TICK_MS / 1000);
       if (seg.kind === 'us') this.eatUntil = this.tick + secondsToTicks(goal.eatDurationS);
@@ -425,6 +469,11 @@ export class PavlovianSession implements Steppable {
         // In a serial compound, the responses of interest are those to the target.
         const start = trial.then.length > 0 ? this.targetStartTick : this.csStartTick;
         record.csEntries = countIn(this.entryTicks, start, start + this.csTicks);
+      }
+      if (this.crossRng) {
+        record.csDurationS = (this.csTicks * TICK_MS) / 1000;
+        record.preCsCrossings = countIn(this.crossTicks, this.csStartTick - this.csTicks, this.csStartTick);
+        record.csCrossings = countIn(this.crossTicks, this.csStartTick, this.csStartTick + this.csTicks);
       }
       if (this.hasBaseline) {
         const pre = this.rat.countPresses(this.csStartTick - this.csTicks, this.csStartTick);

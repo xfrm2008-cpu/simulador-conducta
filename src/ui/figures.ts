@@ -347,3 +347,61 @@ export class HabituationFigure {
     this.phases.textContent = blockPhasesText(longest);
   }
 }
+
+/** Focal and general search per minute of CS (CS minus pre-CS), over the last trials with a CS. */
+export function searchRates(table: DataTable, lastTrials = 10): { focal: number; general: number } | null {
+  const rows = table.rows.filter((r) => r['recorridos_EC'] !== undefined && r['recorridos_EC'] !== '').slice(-lastTrials);
+  if (rows.length === 0) return null;
+  let focal = 0;
+  let general = 0;
+  let minutes = 0;
+  for (const r of rows) {
+    focal += Number(r['entradas_comedero_EC']) - Number(r['entradas_comedero_pre_EC']);
+    general += Number(r['recorridos_EC']) - Number(r['recorridos_pre_EC']);
+    minutes += Number(r['duracion_EC_s']) / 60;
+  }
+  return { focal: focal / minutes, general: general / minutes };
+}
+
+/** Behavior systems (fig. 5.19): focal search (food cup) and general search (crossings), one bar per group. */
+export class BehaviorSystemFigure {
+  private readonly focal = el('div', 'test-results');
+  private readonly general = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos: últimos 10 ensayos'),
+      el('h3', undefined, 'A. Búsqueda focal: entradas al comedero por minuto de EC, menos las de antes del EC'),
+      this.focal,
+      el('h3', undefined, 'B. Búsqueda general: recorridos de la caja por minuto de EC, menos los de antes del EC'),
+      this.general,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const values = tables.map((t) => searchRates(t));
+    this.bars(this.focal, values.map((v) => (v ? v.focal : null)));
+    this.bars(this.general, values.map((v) => (v ? v.general : null)));
+  }
+
+  private bars(box: HTMLElement, values: (number | null)[]): void {
+    box.innerHTML = '';
+    const max = Math.max(1, ...values.map((v) => v ?? 0));
+    values.forEach((value, i) => {
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${(100 * Math.max(0, value ?? 0)) / max}%`;
+      bar.style.background = this.colors[i % this.colors.length] as string;
+      track.append(bar);
+      row.append(el('span', 'test-label', this.names[i] ?? ''), track, el('span', 'test-value', value === null ? '—' : value.toFixed(1)));
+      box.append(row);
+    });
+  }
+}

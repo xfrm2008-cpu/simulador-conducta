@@ -67,6 +67,7 @@ export const ACTIVITY_LABEL: Record<RatActivity, string> = {
   feeder: 'esperando en el comedero',
   startle: 'sobresalto',
   orient: 'erguida, mirando hacia la luz',
+  pace: 'recorriendo la caja (búsqueda general)',
 };
 
 /** Where the rat stands for each approximation to the lever press (shaping). */
@@ -156,7 +157,10 @@ export class SkinnerBoxView {
     if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
     else if (activity === 'eat') a.targetX = RAT_X.cup;
     else if (APPROX_X[activity] !== undefined) a.targetX = APPROX_X[activity] as number;
-    else if (activity === 'explore') {
+    else if (activity === 'pace') {
+      // General search: back and forth along the whole box.
+      if (Math.abs(a.targetX - a.x) <= 2 || a.targetX < RAT_X.min) a.targetX = a.x < (RAT_X.min + RAT_X.max) / 2 ? RAT_X.max : RAT_X.min;
+    } else if (activity === 'explore') {
       a.wanderTimer -= dt;
       if (a.wanderTimer <= 0) {
         // Rats on a lever-press baseline stay mostly near the front panel.
@@ -176,7 +180,7 @@ export class SkinnerBoxView {
       if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
     }
     if (activity === 'orient') a.facing = -1;
-    else if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && Math.abs(a.targetX - a.x) <= 2) {
+    else if (activity !== 'explore' && activity !== 'pace' && activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && Math.abs(a.targetX - a.x) <= 2) {
       a.facing = (activity === 'press' && this.twoLevers && s?.side === 1) || activity === 'drink' ? 1 : -1;
     }
   }
