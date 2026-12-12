@@ -5,6 +5,15 @@
  * record and presses per minute.
  */
 import {
+  aversiveMinutesTable,
+  aversiveTrialsTable,
+  isAversive,
+  procedureLabel,
+  WARNING_CUE,
+  type AversiveMinute,
+  type AversiveProtocol,
+  type AversiveSnapshot,
+  type AversiveTrial,
   CONTEXT_CUE,
   isOperant,
   isShaping,
@@ -109,6 +118,7 @@ export function createGroupView(
   if (isShaping(p)) return new ShapingView(article, group.name, p, colorIndex, actions);
   if (isChoice(p)) return new ChoiceView(article, group.name, p);
   if (isDelayChoice(p)) return new DelayChoiceView(article, group.name, p);
+  if (isAversive(p)) return new AversiveView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -820,3 +830,134 @@ class DelayChoiceView implements GroupView {
   }
 }
 
+
+/** Trials per block in the avoidance charts. */
+const AVOID_BLOCK = 10;
+/** Minutes per block in the Sidman chart. */
+const SIDMAN_BLOCK_MIN = 5;
+
+/**
+ * Avoidance, escape and helplessness panel (ch. 10): the box with the
+ * warning tone and the grid, the share of trials avoided and escaped per
+ * block, the learned fear of the warning signal and control over shock, and,
+ * for Sidman avoidance, presses and shocks per minute.
+ */
+class AversiveView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly trials: AversiveTrial[] = [];
+  private readonly minutes: AversiveMinute[] = [];
+  private snapshot?: AversiveSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly hasTrials: boolean;
+  private readonly hasSidman: boolean;
+  private outcomes?: HTMLCanvasElement;
+  private learning?: HTMLCanvasElement;
+  private sidman?: HTMLCanvasElement;
+  private readonly protocol: AversiveProtocol;
+
+  constructor(root: HTMLElement, name: string, protocol: AversiveProtocol) {
+    this.protocol = protocol;
+    const bc = boxCanvas(name);
+    root.append(this.status, bc, this.counters);
+    this.hasTrials = protocol.phases.some((ph) => ph.procedure === 'signaled' || ph.procedure === 'escape' || ph.procedure === 'inescapable');
+    this.hasSidman = protocol.phases.some((ph) => ph.procedure === 'sidman');
+    if (this.hasTrials) {
+      this.outcomes = chartCanvas(`Proporción de ensayos con evitación y con escape, ${name}`);
+      this.learning = chartCanvas(`Miedo al aviso, control percibido y fuerza de la respuesta, ${name}`);
+      const l1 = el('div', 'status');
+      l1.innerHTML = `<span style="color:${COLORS[0]}">━ evita (presiona durante el aviso)</span> &nbsp; <span style="color:${COLORS[1]}">━ escapa (presiona durante el choque)</span>`;
+      const l2 = el('div', 'status');
+      l2.innerHTML = `<span style="color:${COLORS[1]}">━ miedo al aviso (factor 1)</span> &nbsp; <span style="color:${COLORS[2]}">━ control percibido sobre el choque</span> &nbsp; <span style="color:${COLORS[0]}">━ fuerza de la respuesta</span>`;
+      root.append(
+        el('h3', undefined, `Ensayos con evitación y con escape (bloques de ${AVOID_BLOCK} ensayos)`),
+        this.outcomes,
+        l1,
+        el('h3', undefined, 'Lo que aprende la rata (al final de cada bloque)'),
+        this.learning,
+        l2,
+      );
+    }
+    if (this.hasSidman) {
+      this.sidman = chartCanvas(`Presiones y choques por minuto, ${name}`);
+      const l = el('div', 'status');
+      l.innerHTML = `<span style="color:${COLORS[0]}">━ presiones por minuto</span> &nbsp; <span style="color:${COLORS[1]}">━ choques por minuto</span>`;
+      root.append(el('h3', undefined, `Presiones y choques por minuto (bloques de ${SIDMAN_BLOCK_MIN} min)`), this.sidman, l);
+    }
+    this.box = new SkinnerBoxView(bc, [{ id: WARNING_CUE, label: 'Tono', kind: 'tone', alpha: 0.3 }]);
+  }
+
+  table(): DataTable {
+    return this.hasTrials ? aversiveTrialsTable(this.trials) : aversiveMinutesTable(this.minutes);
+  }
+
+  update(run: RunUpdate): void {
+    this.trials.push(...run.newAversiveTrials);
+    this.minutes.push(...run.newAversiveMinutes);
+    this.snapshot = run.snapshot as AversiveSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      const ph = this.protocol.phases[s.phaseIndex];
+      const state = { iti: 'entre ensayos', warning: 'suena el aviso', shock: '¡choque!', free: '' }[s.state];
+      this.status.textContent = `${s.phaseName} · ${ph ? procedureLabel(ph) : ''}${state ? ` · ${state}` : ''} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      this.counters.textContent = [
+        `Rata: ${ACTIVITY_LABEL[s.rat.activity]}`,
+        `presiones ${s.rat.presses}`,
+        `choques ${s.shocks}`,
+        `miedo al aviso ${s.fearCs.toFixed(2)}`,
+        `miedo a la caja ${s.fearContext.toFixed(2)}`,
+        `control percibido ${s.control.toFixed(2)}`,
+        `fuerza de la respuesta ${s.strength.toFixed(2)}`,
+      ].join(' · ');
+    }
+    if (this.outcomes && this.learning) {
+      const blocks: AversiveTrial[][] = [];
+      for (let i = 0; i < this.trials.length; i += AVOID_BLOCK) blocks.push(this.trials.slice(i, i + AVOID_BLOCK));
+      const share = (o: AversiveTrial['outcome']) => blocks.map((b) => b.filter((t) => t.outcome === o).length / b.length);
+      const pctFmt = (v: number) => `${Math.round(v * 100)} %`;
+      drawLines(
+        this.outcomes,
+        [
+          { label: 'Evita', color: COLORS[0] as string, values: share('avoid') },
+          { label: 'Escapa', color: COLORS[1] as string, values: share('escape') },
+        ],
+        `Bloques de ${AVOID_BLOCK} ensayos`,
+        1,
+        pctFmt,
+      );
+      const last = (f: (t: AversiveTrial) => number) => blocks.map((b) => f(b[b.length - 1] as AversiveTrial));
+      drawLines(
+        this.learning,
+        [
+          { label: 'Miedo al aviso', color: COLORS[1] as string, values: last((t) => t.fearCs) },
+          { label: 'Control', color: COLORS[2] as string, values: last((t) => t.control) },
+          { label: 'Fuerza', color: COLORS[0] as string, values: last((t) => t.strength) },
+        ],
+        `Bloques de ${AVOID_BLOCK} ensayos`,
+        1,
+        (v) => v.toFixed(2),
+      );
+    }
+    if (this.sidman) {
+      const n = Math.ceil(this.minutes.length / SIDMAN_BLOCK_MIN);
+      const per = (key: 'presses' | 'shocks') =>
+        Array.from({ length: n }, (_, k) => {
+          const w = this.minutes.slice(k * SIDMAN_BLOCK_MIN, (k + 1) * SIDMAN_BLOCK_MIN);
+          return w.reduce((a, m) => a + m[key], 0) / w.length;
+        });
+      drawLines(
+        this.sidman,
+        [
+          { label: 'Presiones', color: COLORS[0] as string, values: per('presses') },
+          { label: 'Choques', color: COLORS[1] as string, values: per('shocks') },
+        ],
+        `Bloques de ${SIDMAN_BLOCK_MIN} minutos`,
+        12,
+      );
+    }
+  }
+}

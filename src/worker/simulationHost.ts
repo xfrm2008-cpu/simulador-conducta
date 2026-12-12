@@ -3,9 +3,11 @@
  * Kept free of `self`/`postMessage` so it can be unit-tested under Node.
  */
 import {
+  AversiveSession,
   ChoiceSession,
   DelayChoiceSession,
   FixedStepRunner,
+  isAversive,
   isChoice,
   isDelayChoice,
   isOperant,
@@ -26,13 +28,14 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
   if (isShaping(protocol)) return new ShapingSession(protocol, seed);
   if (isChoice(protocol)) return new ChoiceSession(protocol, seed);
   if (isDelayChoice(protocol)) return new DelayChoiceSession(protocol, seed);
+  if (isAversive(protocol)) return new AversiveSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -109,6 +112,8 @@ export class SimulationHost {
         newShapingMinutes: [],
         newChoiceMinutes: [],
         newDelayChoices: [],
+        newAversiveTrials: [],
+        newAversiveMinutes: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -116,6 +121,8 @@ export class SimulationHost {
       for (const e of r.session.drainEvents()) {
         if (e.type === 'trial_end') update.newTrials.push(e.record);
         else if (e.type === 'choice_trial') update.newDelayChoices.push(e.record);
+        else if (e.type === 'aversive_trial') update.newAversiveTrials.push(e.record);
+        else if (e.type === 'aversive_minute') update.newAversiveMinutes.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);

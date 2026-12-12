@@ -75,6 +75,10 @@ Algunas leyes solo se ven comparando grupos: la hipérbola de Herrnstein es un p
 
 El castigo no es un tipo de sesión aparte: es una contingencia más de cada fase (`punishment`), en la sesión de una palanca y en la de dos. Así, cualquier programa de comida se puede combinar con choques, y el laboratorio libre lo ofrece con una casilla. El aprendizaje vive en `PunishmentLearner` (`src/engine/punishment.ts`), que comparten ambas sesiones. Separa lo que se aprende sobre la caja (E-C) de lo que se aprende sobre la respuesta (R-C), porque esa distinción es el punto central del capítulo 10 (pp. 442-445). La figura común de razón de supresión (`figure: 'suppression'`) compara cada sesión con la línea base.
 
+## 6g. Evitación como sesión propia
+
+La evitación y el desamparo se organizan por ensayos de choque (aviso, choque, escape) o por relojes de choque (Sidman), y no por programas de comida. Por eso tienen su propio tipo de sesión (`AversiveSession`, `kind: "aversive"`), con registro por ensayo y por minuto, en vez de forzar la sesión operante. Su figura común (`figure: 'escape-test'`) compara los choques escapados en la última fase. Por ahora no se editan en el laboratorio libre.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

@@ -238,6 +238,28 @@ Notas:
 - En la sesión de elección, el valor de cada palanca (los reforzadores obtenidos elevados a la sensibilidad s) se multiplica por exp(−gP·P) de esa palanca. En Bolles et al. (1980, fig. 10.14) las dos respuestas eran empujar y tirar de la misma palanca; aquí son dos palancas, más parecido a la fig. 10.15.
 - No se modela la adaptación a un choque suave, que puede recuperar la conducta mientras el castigo sigue (Azrin, 1960). Tampoco se modela la renovación del castigo en otro contexto (Bouton y Schepers, 2015).
 
+## Evitación, escape y desamparo aprendido (`src/engine/avoidanceSession.ts`, entrega 17)
+
+Un tipo de sesión propio (`kind: "aversive"`) con cinco procedimientos por fase: evitación señalada, evitación de Sidman, choques escapables, choques inescapables y tiempo sin choques. El modelo sigue la teoría de los dos factores de Mowrer (Bouton, pp. 412-418) y añade la controlabilidad (pp. 431-436).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `fearLearningRate` | 0.25 por choque | el aviso (y el reloj de Sidman) gana miedo: V += 0.25·(1 − V) | Factor 1: condicionamiento pavloviano del aviso (fig. 10.2). |
+| `fearExtinctionRate` | 0.05 por evitación | el aviso que termina sin choque pierde miedo | Con la evitación ya establecida, el miedo al aviso baja (Kamin et al., 1963; fig. 10.3). |
+| `avoidanceLearningRate` | 0.15 × miedo eliminado | la presión que apaga el aviso o reinicia el reloj se refuerza en proporción al miedo que quita | Factor 2: refuerzo por reducción del miedo (pp. 413-414). |
+| Descuento del fin demorado del aviso | 1/(1 + 0.6·s) | si el tono sigue 10 s tras la presión, el refuerzo es 7 veces menor | Mowrer y Lamoureaux (1942): apagar el aviso enseguida produce mejor evitación. |
+| `escapeLearningRate` | 0.004 por escape | apagar el choque refuerza poco | Ilustrativo. Con un valor mayor, el escape por sí solo llevaba a evitar, y la diferencia de Mowrer y Lamoureaux desaparecía. |
+| `freezeGain` | 1.6 | fracción de tiempo congelada = 1 − exp(−1.6·miedo) | El congelamiento es una reacción de defensa propia de la especie (Bolles, 1970) que compite con la presión. Por eso la evitación con palanca es lenta e incompleta (p. 420). |
+| `pressRatePerMin`, `shockActivity` | 40 por min; 0.1 | durante el choque, la rata presiona por azar a 4 por min, y más a medida que aprende | Una rata ingenua suele escapar en los 30 s que dura el choque como máximo. |
+| Miedo al reloj de Sidman | V·exp(−s hasta el choque / 5 s) | el miedo crece a medida que se acerca el siguiente choque. Presionar refuerza si aleja el choque y castiga si lo acerca (R-C < C-C) | Anger (1963): el tiempo desde la última respuesta funciona como señal (p. 417). |
+| Control percibido C | (escapes + 2) / (escapes + finales sin respuesta + 4) | multiplica la actividad y el aprendizaje durante el choque por max(0.1, min(1, 2C)) | Desamparo aprendido: déficit motivacional y cognitivo (Seligman y Maier, 1967). Los conteos no se olvidan, y por eso el control previo protege (inmunización, p. 432). |
+| Miedo a la caja | 0.1 por choque; se apaga en 10 min sin choques | se suma al miedo del aviso; empieza en 0 al cambiar de caja | Condicionamiento del contexto. |
+| Duración de los choques inescapables | 5 s de media (exponencial) | iguala aproximadamente la latencia media de escape de la rata escapable | Simplificación del acoplamiento: en el original, cada animal acoplado recibía exactamente los choques de su pareja. |
+
+Notas:
+- Las cajas de dos compartimentos, la rueda y los perros de los experimentos originales se reemplazan por la palanca y la rata. Las comparaciones son de forma, no de valores.
+- Por simplicidad, no se modelan el sistema de conducta defensiva completo (Bolles y Fanselow), las señales de seguridad ni la teoría cognitiva de la evitación.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |
