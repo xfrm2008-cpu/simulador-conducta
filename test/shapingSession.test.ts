@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type ShapingSnapshot,
   DEFAULT_SHAPING_PARAMS,
   findTemplate,
   OperantSession,
@@ -93,8 +94,8 @@ describe('shaping by successive approximations (Bouton, 2016, pp. 52-54)', () =>
     host.handle({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed: 1 });
     host.handle({ type: 'reinforce', run: 0 });
     const last = messages.filter((m) => m.type === 'update').at(-1)!;
-    expect(last.runs[0]!.snapshot.rat.pellets).toBe(1);
-    expect(last.runs[1]!.snapshot.rat.pellets).toBe(0);
+    expect((last.runs[0]!.snapshot as ShapingSnapshot).rat.pellets).toBe(1);
+    expect((last.runs[1]!.snapshot as ShapingSnapshot).rat.pellets).toBe(0);
   });
 });
 

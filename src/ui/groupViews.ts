@@ -7,6 +7,11 @@
 import {
   isDrink,
   drinkRecordsTable,
+  isGeneralization,
+  keyComponentsTable,
+  type GeneralizationProtocol,
+  type GeneralizationSnapshot,
+  type KeyComponentRecord,
   type DrinkProtocol,
   type DrinkRecord,
   type DrinkSnapshot,
@@ -95,7 +100,7 @@ import {
   type Series,
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
-import { PIGEON_ACTIVITY_LABEL, PigeonBoxView } from './pigeonBox';
+import { PIGEON_ACTIVITY_LABEL, PigeonBoxView, wavelengthColor } from './pigeonBox';
 import { blockPhasesText, habituationBlocks, phaseSuppression } from './figures';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
@@ -164,6 +169,7 @@ export function createGroupView(
   if (isPit(p)) return new PitView(article, group.name, p);
   if (isEconomy(p)) return new EconomyView(article, group.name, p);
   if (isDrink(p)) return new DrinkView(article, group.name, p);
+  if (isGeneralization(p)) return new GeneralizationView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1617,6 +1623,110 @@ export function waterLabel(protocol: DrinkProtocol, cues: readonly string[]): st
  * Water-bottle panel (taste aversion, preparedness): the box with the bottle,
  * what the water carries, and the licks per minute of every drink.
  */
+/** Components of each kind per point in the training chart of generalization experiments. */
+const KEY_BLOCK = 10;
+
+/** Total pecks to each test stimulus, in order of value. */
+export function generalizationGradient(records: readonly KeyComponentRecord[]): { value: number; label: string; pecks: number }[] {
+  const by = new Map<number, { label: string; pecks: number }>();
+  for (const r of records) {
+    if (!r.test || r.value === null) continue;
+    const cur = by.get(r.value) ?? { label: r.label, pecks: 0 };
+    cur.pecks += r.pecks;
+    by.set(r.value, cur);
+  }
+  return [...by].sort((a, b) => a[0] - b[0]).map(([value, v]) => ({ value, ...v }));
+}
+
+/** Pigeons pecking keys that vary along a dimension (figs. 8.8-8.12). */
+class GeneralizationView implements GroupView {
+  readonly box: PigeonBoxView;
+  private readonly records: KeyComponentRecord[] = [];
+  private snapshot?: GeneralizationSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly training: HTMLCanvasElement;
+  private readonly gradient: HTMLCanvasElement;
+  private readonly trainLegend = el('div', 'status');
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: GeneralizationProtocol,
+  ) {
+    const bc = boxCanvas(name);
+    this.training = chartCanvas(`Picotazos por minuto en el entrenamiento, ${name}`);
+    this.gradient = chartCanvas(`Gradiente de generalización, ${name}`);
+    const d = protocol.dimension;
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, `Entrenamiento: picotazos por minuto en cada estímulo, bloques de ${KEY_BLOCK} componentes`),
+      this.training,
+      this.trainLegend,
+      el('h3', undefined, `Prueba en extinción: picotazos totales según ${d.label.toLowerCase()} (${d.unit})`),
+      this.gradient,
+    );
+    this.box = new PigeonBoxView(bc, []);
+  }
+
+  private look(id: string | null): { color: string; barDeg?: number; tone?: boolean } | null {
+    const st = id === null ? undefined : this.protocol.stimuli.find((x) => x.id === id);
+    if (!st) return null;
+    const d = this.protocol.dimension;
+    if (d.unit === 'nm' && st.value !== null) return { color: wavelengthColor(st.value) };
+    if (d.scale === 'circular180') return st.value === null ? { color: '#fbfaf5' } : { color: '#fbfaf5', barDeg: st.value };
+    return { color: '#fbfaf5', tone: st.value !== null };
+  }
+
+  update(run: RunUpdate): void {
+    this.records.push(...run.newKeyComponents);
+    const s = run.snapshot as GeneralizationSnapshot;
+    this.snapshot = s;
+    this.box.update({
+      activeCues: [],
+      hopperUp: s.hopperUp,
+      activity: s.hopperUp ? 'eat' : s.pecking ? 'peck' : s.stimulus ? 'near' : 'away',
+      pecks: s.pecks,
+      keyLook: this.look(s.stimulus),
+    });
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      const st = this.protocol.stimuli.find((x) => x.id === s.stimulus);
+      this.status.textContent = `${s.phaseName} · componente ${s.component}/${s.totalComponents} · ${st ? `tecla: ${st.label}` : 'tecla apagada'}${s.done ? ' · sesión terminada' : ''}`;
+      this.counters.textContent = `Paloma: ${s.hopperUp ? PIGEON_ACTIVITY_LABEL.eat : s.pecking ? PIGEON_ACTIVITY_LABEL.peck : st ? 'frente a la tecla' : 'esperando'} · picotazos ${s.pecks} · reforzadores ${s.reinforcers}`;
+    }
+    const train = this.records.filter((r) => !r.test);
+    const labels = [...new Set(train.map((r) => `${r.label}${r.reinforced ? ' (S+)' : ' (S−)'}`))];
+    const series = labels.map((label, i) => {
+      const rows = train.filter((r) => `${r.label}${r.reinforced ? ' (S+)' : ' (S−)'}` === label);
+      const values: number[] = [];
+      for (let k = 0; k + KEY_BLOCK <= rows.length; k += KEY_BLOCK) {
+        const b = rows.slice(k, k + KEY_BLOCK);
+        values.push(b.reduce((a, r) => a + (60 * r.pecks) / r.durationS, 0) / b.length);
+      }
+      return { label, color: COLORS[(i + 1) % COLORS.length] as string, values };
+    });
+    drawLines(this.training, series, `Bloques de ${KEY_BLOCK} componentes`, 60, (v) => String(Math.round(v)));
+    this.trainLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+    const g = generalizationGradient(this.records);
+    if (g.length > 0) {
+      drawLines(this.gradient, [{ label: 'Picotazos', color: COLORS[0] as string, values: g.map((p) => p.pecks) }], `${this.protocol.dimension.label} (${this.protocol.dimension.unit})`, 50, (v) => String(Math.round(v)), {
+        minPoints: g.length,
+        xTicks: g.map((p) => String(p.value)),
+      });
+    }
+  }
+
+  table(): DataTable {
+    return keyComponentsTable(this.records, this.protocol.dimension.unit === '°' ? 'grados' : this.protocol.dimension.unit);
+  }
+}
+
 class DrinkView implements GroupView {
   readonly box: SkinnerBoxView;
   private readonly records: DrinkRecord[] = [];

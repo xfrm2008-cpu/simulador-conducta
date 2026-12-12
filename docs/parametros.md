@@ -392,6 +392,22 @@ Notas:
 - Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
 - La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
 
+## Generalización y discriminación con palomas (`src/engine/generalizationSession.ts`, entrega 34)
+
+Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Harrison (1960, 1962); Honig et al. (1963); Hanson (1959). La paloma picotea en componentes de 30 s separados por 5 s de tecla apagada; en el S+ rige un intervalo variable de 30 s. V = Σ atención · activación · peso, sobre el contexto, los elementos (tecla blanca) y las unidades de la dimensión (activaciones gaussianas normalizadas a suma 1). Tras cada componente de entrenamiento, regla delta hacia λ = 1 (S+) o 0 (S−). Picotazos por minuto = 60 · V · (1 + 1) / (V + 1).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Longitud de onda: unidades, σ, α | 81 unidades de 460 a 660 nm, σ = 10 nm, α = 0.5 | ancho del gradiente de color | Da gradientes como los de las figs. 8.8 y 8.12. Ilustrativo. |
+| Tono: σ, σ fina, α | 0.4 y 0.04 octavas, α = 0.08 | el tono es poco saliente; las unidades finas permiten separar 950 de 1000 Hz | Fig. 8.9. Ilustrativo. |
+| Atención (solo fig. 8.9) | tasa 0.05, mínimo 0.05; las unidades finas empiezan con 0.1 | la atención se va al grupo que mejor predice | Mackintosh (1975), que el libro propone para este resultado (p. 308). |
+| Inclinación: σ, α | 22°, α = 0.4 (circular, 180° = 0°) | | Fig. 8.10. Ilustrativo. |
+| Tecla blanca, α | 0.4 | | Ilustrativo. |
+| α del contexto | 0.1 (0.3 en la fig. 8.9) | competencia del contexto | Ilustrativo. |
+| β | 0.5 | | Ilustrativo. |
+| IV, picoteo máximo | 30 s, 60 picotazos por minuto | | Ilustrativo. |
+| Entrenamiento y prueba | 100-200 componentes de cada tipo; 6 componentes de 30 s por estímulo de prueba, en extinción y sin aprendizaje | | Ilustrativo. |
+
 ## Palomas: automoldeamiento y seguimiento de señales (`signTracking` en `src/engine/pavlovianSession.ts`, entrega 33)
 
 Bouton (2016, pp. 63-64 y 87-89); Brown y Jenkins (1968); Hearst y Franklin (1977). Cada segundo, con probabilidad 0.5, la paloma vuelve a decidir si está junto a la tecla: P(junto) = `nearBase` + `approachGain` · V (V de la tecla si está encendida; 0 si está apagada), limitada a [0, 1]. Junto a la tecla encendida picotea a `maxPecksPerMin` · (V − umbral) / (1 − umbral) si V supera el umbral.

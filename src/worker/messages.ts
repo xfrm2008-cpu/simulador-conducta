@@ -1,5 +1,5 @@
 /** Message protocol between the UI thread and the simulation worker. */
-import type { AnyProtocol, DrinkRecord, DrinkSnapshot, EconomyDay, EconomySnapshot, PitSnapshot, PitTrial, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
+import type { AnyProtocol, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, KeyComponentRecord, EconomyDay, EconomySnapshot, PitSnapshot, PitTrial, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
 
 export type Speed = 1 | 10 | 100;
 
@@ -13,7 +13,7 @@ export type ToWorker =
 
 export interface RunUpdate {
   name: string;
-  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot | PitSnapshot | EconomySnapshot | DrinkSnapshot;
+  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot | PitSnapshot | EconomySnapshot | DrinkSnapshot | GeneralizationSnapshot;
   /** Pavlovian trials completed since the previous update. */
   newTrials: TrialRecord[];
   /** Operant minutes completed since the previous update. */
@@ -39,6 +39,8 @@ export interface RunUpdate {
   newEconomyDays: EconomyDay[];
   /** Drinks (water bottle) completed since the previous update. */
   newDrinks: DrinkRecord[];
+  /** Pigeon key components (generalization) completed since the previous update. */
+  newKeyComponents: KeyComponentRecord[];
   /** Ticks of lever presses since the previous update (for the cumulative record). */
   newPresses: number[];
   /** Ticks of reinforcers since the previous update (operant sessions). */

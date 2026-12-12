@@ -14,6 +14,33 @@ export interface PigeonBoxSnapshot {
   hopperUp: boolean;
   activity: PigeonActivity;
   pecks: number;
+  /** Generalization: how the single key looks (null = dark), overriding the key stimuli. */
+  keyLook?: { color: string; barDeg?: number; tone?: boolean } | null;
+}
+
+/** Approximate colour of a wavelength of light (nm), for drawing the key. */
+export function wavelengthColor(nm: number): string {
+  const stops: [number, number, number, number][] = [
+    [450, 70, 90, 220],
+    [490, 40, 170, 210],
+    [520, 60, 190, 80],
+    [550, 150, 200, 40],
+    [570, 225, 215, 40],
+    [590, 245, 170, 30],
+    [620, 235, 90, 30],
+    [660, 200, 40, 40],
+  ];
+  let a = stops[0] as [number, number, number, number];
+  if (nm <= a[0]) return `rgb(${a[1]}, ${a[2]}, ${a[3]})`;
+  for (const b of stops.slice(1)) {
+    if (nm <= b[0]) {
+      const t = (nm - a[0]) / (b[0] - a[0]);
+      const mix = (k: 1 | 2 | 3) => Math.round(a[k] + (b[k] - a[k]) * t);
+      return `rgb(${mix(1)}, ${mix(2)}, ${mix(3)})`;
+    }
+    a = b;
+  }
+  return `rgb(${a[1]}, ${a[2]}, ${a[3]})`;
 }
 
 export const PIGEON_ACTIVITY_LABEL: Record<PigeonActivity, string> = {
@@ -112,11 +139,17 @@ export class PigeonBoxView {
     ctx.fillStyle = "#b08a5a";
     ctx.fillRect(WALL_X - 2, 12, 6, FLOOR_Y - 12);
     // Keys: one per key stimulus (or a dark one).
-    const keys = this.stimuli.filter((st) => st.kind === "key");
+    const look = s?.keyLook;
+    const keys: StimulusDef[] =
+      look !== undefined
+        ? look
+          ? [{ id: "__look__", label: "", kind: "key", color: look.color, alpha: 0 }]
+          : []
+        : this.stimuli.filter((st) => st.kind === "key");
     const list = keys.length ? keys : [undefined];
     list.forEach((k, i) => {
       const y = KEY_Y + (i - (list.length - 1) / 2) * 30;
-      const on = k !== undefined && active.has(k.id);
+      const on = k !== undefined && (k.id === "__look__" || active.has(k.id));
       if (on) {
         const glow = ctx.createRadialGradient(
           WALL_X + 6,
@@ -126,10 +159,12 @@ export class PigeonBoxView {
           y,
           26,
         );
-        glow.addColorStop(0, `${k.color ?? "#e9c46a"}aa`);
+        glow.addColorStop(0, k.color ?? "#e9c46a");
         glow.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = glow;
+        ctx.globalAlpha = 0.65;
         ctx.fillRect(WALL_X, y - 26, 40, 52);
+        ctx.globalAlpha = 1;
       }
       ctx.beginPath();
       ctx.arc(WALL_X + 4, y, 9, 0, Math.PI * 2);
@@ -138,7 +173,29 @@ export class PigeonBoxView {
       ctx.strokeStyle = "#5e5546";
       ctx.lineWidth = 1.5;
       ctx.stroke();
+      if (on && look?.barDeg !== undefined) {
+        // Black line on the key; 90° = vertical.
+        const r = (look.barDeg * Math.PI) / 180;
+        ctx.strokeStyle = "#1f1b16";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(WALL_X + 4 - 7 * Math.cos(r), y + 7 * Math.sin(r));
+        ctx.lineTo(WALL_X + 4 + 7 * Math.cos(r), y - 7 * Math.sin(r));
+        ctx.stroke();
+      }
     });
+    if (look?.tone) {
+      ctx.strokeStyle = "#8a4f7d";
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.arc(W - 30, 40, 5 * i + 2 * Math.sin(this.timeS * 6), Math.PI * 0.75, Math.PI * 1.25);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#6f6656";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText("Tono", W - 46, 62);
+    }
     // Hopper opening; grain visible when raised.
     ctx.fillStyle = "#3b3328";
     ctx.fillRect(WALL_X - 2, HOPPER_Y - 12, 14, 24);
