@@ -14,7 +14,7 @@ export const TOUR_STORAGE_KEY = "simulador-conducta/guia-vista";
 export const TOUR_STEPS: TourStep[] = [
   {
     target: null,
-    title: "Bienvenida al simulador",
+    title: "Bienvenid@ al simulador",
     text: "Aquí puede repetir los experimentos clásicos del libro de Bouton (2016) con una rata o una paloma simuladas. En un minuto le mostramos cómo se usa. Puede salir de la guía cuando quiera.",
   },
   {
