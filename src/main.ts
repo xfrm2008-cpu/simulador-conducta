@@ -11,6 +11,7 @@ import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
+import { startTour, tourSeen } from './ui/tour';
 import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
@@ -229,4 +230,7 @@ $('csv').addEventListener('click', () => {
 window.addEventListener('resize', () => (dirty = true));
 
 select(location.hash.slice(1) || DEFAULT_TEMPLATE);
+$('tour-open').addEventListener('click', startTour);
+// First visit: wait until the experiment panels are on the page.
+if (!tourSeen()) setTimeout(startTour, 700);
 requestAnimationFrame(render);

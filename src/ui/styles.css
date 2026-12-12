@@ -159,3 +159,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .muted { color: var(--muted); }
 .test-row.wide { grid-template-columns: 6.5rem 1fr 3rem; }
+
+/* First-visit guide */
+.hero .help { margin-left: auto; flex: none; }
+.tour-backdrop { position: fixed; inset: 0; z-index: 50; background: transparent; }
+.tour-backdrop.dim { background: rgba(47, 42, 34, 0.45); }
+.tour-spot { position: fixed; z-index: 51; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(47, 42, 34, 0.45); outline: 3px solid var(--sun); pointer-events: none; transition: all 0.2s ease; }
+.tour-card { position: fixed; z-index: 52; width: min(360px, calc(100vw - 24px)); background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(47, 42, 34, 0.25); padding: 1rem 1.1rem 0.8rem; }
+.tour-card.centered { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 24px)); }
+.tour-card h2 { margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--leaf-dark); }
+.tour-card p { margin: 0 0 0.8rem; line-height: 1.45; }
+.tour-nav { display: flex; gap: 0.5rem; align-items: center; }
+.tour-count { margin-right: auto; color: var(--muted); font-size: 0.85rem; }
+.tour-skip { margin-top: 0.6rem; background: none; border: none; color: var(--muted); text-decoration: underline; padding: 0; cursor: pointer; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
