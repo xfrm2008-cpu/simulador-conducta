@@ -172,8 +172,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Entrada condicionada al comedero en ratas',
         pages: '89',
-        status: 'planned',
+        status: 'available',
         figures: '3.8',
+        templates: ['entrada-comedero'],
       },
       {
         title: 'Aversión condicionada al sabor',

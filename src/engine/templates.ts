@@ -37,7 +37,7 @@ import {
 } from './habituationSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -1269,7 +1269,37 @@ function linkGroups(
   }));
 }
 
+/**
+ * Food-cup entries (goal tracking). Values are illustrative; see
+ * docs/parametros.md ("Entrada al comedero").
+ */
+export const GOAL_TRACKING: GoalTrackingDef = { baseEntriesPerMin: 3, gainEntriesPerMin: 60, eatDurationS: 3 };
+
 const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'entrada-comedero',
+    title: 'Entrada condicionada al comedero (seguimiento de la meta)',
+    summary:
+      'Un tono de 10 s termina con la entrega de una bolita de comida en el comedero. La rata mete el hocico en el comedero cada vez más durante el tono, antes de que llegue la comida. La medida es el número de entradas durante el tono comparado con el mismo tiempo justo antes del tono. Un grupo control recibe los tonos y las bolitas por separado.',
+    expected:
+      'Grupo emparejado: las entradas durante el tono crecen en unos 30 ensayos y quedan muy por encima de las de antes del tono; en la extinción vuelven a bajar. Grupo no emparejado: el tono no aumenta las entradas; incluso las reduce, porque anuncia que no viene comida (se vuelve inhibidor). En cambio, las entradas antes del tono suben mucho, porque la caja misma se asocia con las bolitas sueltas. Por eso la respuesta condicionada se mide como la diferencia entre el tono y el periodo previo.',
+    source: { chapter: 3, pages: '89-90', figures: '3.8' },
+    groups: (
+      [
+        ['Tono-comida', [plus(['T'], 100)]],
+        ['No emparejado', [minus(['T'], 100), plus([], 100)]],
+      ] as const
+    ).map(([name, trials]) => {
+      const timing: Partial<PhaseDef> = { itiMeanS: 60, csDurationS: 10 };
+      const p = protocol(
+        `Entrada al comedero: ${name.toLowerCase()}`,
+        [TONE],
+        [phase('Adquisición', [...trials], timing), phase('Extinción', [minus(['T'], 40)], timing)],
+        { enabled: true, alpha: 0.05 },
+      );
+      return { name, protocol: { ...p, rw: { betaReinforced: 0.2, betaNonreinforced: 0.1 }, goalTracking: GOAL_TRACKING } };
+    }),
+  },
   {
     id: 'revaluacion-ei',
     title: 'Revaluación del EI por habituación (Rescorla, 1973)',

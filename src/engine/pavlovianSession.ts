@@ -19,6 +19,10 @@ import { Rng } from './rng';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
 const BEHAVIOR_SEED_SALT = 0x5bd1e995;
+/** Separate stream for food-cup entries, so protocols without them are unchanged. */
+const GOAL_SEED_SALT = 0x2545f491;
+/** How long one food-cup entry is shown (s). */
+const ENTRY_S = 1;
 
 /**
  * Serial compounds X → Y (Bouton, 2016, pp. 82-84). Values are illustrative;
@@ -96,6 +100,10 @@ export interface TrialRecord {
   csPresses?: number;
   /** CS / (pre-CS + CS); null when there were no presses in either period. */
   suppressionRatio?: number | null;
+  /** Goal tracking: food-cup entries in the period of equal length just before the CS. */
+  preCsEntries?: number;
+  /** Goal tracking: food-cup entries during the CS. */
+  csEntries?: number;
 }
 
 export type SessionEvent =
@@ -123,6 +131,10 @@ export interface SessionSnapshot {
   box: string;
   /** Current value of the US (1 unless it was habituated). */
   usValue: number;
+  /** What the US is: a shock on the grid or a food pellet (goal tracking). */
+  usKind: 'shock' | 'food';
+  /** Goal tracking: cumulative food-cup entries. */
+  entries?: number;
   /** What the rat is doing, plus cumulative presses and pellets. */
   rat: BehaviorSnapshot;
 }
@@ -152,6 +164,12 @@ export class PavlovianSession implements Steppable {
   /** Stimulus-stimulus links from serial compounds: ss[X][Y]. */
   private readonly ss = new Map<CueId, Map<CueId, number>>();
   private usValue = 1;
+  /** Goal tracking: entry stream, entry ticks and the current entry rate. */
+  private readonly goalRng: Rng | null;
+  private readonly entryTicks: number[] = [];
+  private entryRatePerTick = 0;
+  private entryUntil = -1;
+  private eatUntil = -1;
 
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
@@ -175,6 +193,7 @@ export class PavlovianSession implements Steppable {
 
     this.hasBaseline = protocol.baseline !== undefined;
     this.rat = new RatBehavior(protocol.baseline ?? NO_BASELINE, new Rng(seed ^ BEHAVIOR_SEED_SALT));
+    this.goalRng = protocol.goalTracking ? new Rng(seed ^ GOAL_SEED_SALT) : null;
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -207,7 +226,11 @@ export class PavlovianSession implements Steppable {
     this.tick++;
     const trial = this.schedule[this.trialIdx] as ScheduledTrial;
     const kind = trial.segments[this.segmentIdx]?.kind;
-    this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' });
+    this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
+    if (this.goalRng && this.tick >= this.eatUntil && this.goalRng.chance(this.entryRatePerTick)) {
+      this.entryTicks.push(this.tick);
+      this.entryUntil = this.tick + secondsToTicks(ENTRY_S);
+    }
     this.ticksLeft--;
     if (this.ticksLeft > 0) return;
 
@@ -242,12 +265,22 @@ export class PavlovianSession implements Steppable {
         trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs))
           ? [...(trial.segments[this.segmentIdx]?.cues ?? trial.cues)]
           : [],
-      usOn: segment === 'us',
+      usOn: segment === 'us' && !this.goalRng,
       strengths: this.model.snapshot(this.box),
       box: this.box,
       usValue: this.usValue,
-      rat: this.rat.snapshot(this.tick),
+      usKind: this.goalRng ? 'food' : 'shock',
+      ...(this.goalRng ? { entries: this.entryTicks.length } : {}),
+      rat: this.ratSnapshot(),
     };
+  }
+
+  private ratSnapshot(): BehaviorSnapshot {
+    const rat = this.rat.snapshot(this.tick);
+    if (!this.goalRng) return rat;
+    if (this.tick < this.eatUntil) return { ...rat, activity: 'eat' };
+    if (this.tick < this.entryUntil) return { ...rat, activity: 'feeder' };
+    return rat;
   }
 
   /** Box of the phase the session is in. */
@@ -284,7 +317,16 @@ export class PavlovianSession implements Steppable {
       this.csFreezeStart = this.rat.freezingTicks;
     }
     const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? (seg.cues ?? trial.cues) : [];
-    this.fear = fearFromStrength(this.response(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+    const goal = this.protocol.goalTracking;
+    if (goal) {
+      // Appetitive: the cues raise food-cup entries instead of fear.
+      this.fear = 0;
+      const perMin = goal.baseEntriesPerMin + goal.gainEntriesPerMin * Math.max(0, this.response(present, this.box));
+      this.entryRatePerTick = (perMin / 60) * (TICK_MS / 1000);
+      if (seg.kind === 'us') this.eatUntil = this.tick + secondsToTicks(goal.eatDurationS);
+    } else {
+      this.fear = fearFromStrength(this.response(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+    }
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
   }
@@ -324,6 +366,10 @@ export class PavlovianSession implements Steppable {
     if (attention) record.attention = attention;
     if (trial.cues.length > 0) {
       record.csFreezingPct = (100 * this.csFreezeTicks) / this.csTicks;
+      if (this.goalRng) {
+        record.preCsEntries = countIn(this.entryTicks, this.csStartTick - this.csTicks, this.csStartTick);
+        record.csEntries = countIn(this.entryTicks, this.csStartTick, this.csStartTick + this.csTicks);
+      }
       if (this.hasBaseline) {
         const pre = this.rat.countPresses(this.csStartTick - this.csTicks, this.csStartTick);
         const cs = this.rat.countPresses(this.csStartTick, this.csStartTick + this.csTicks);
@@ -376,6 +422,17 @@ export class PavlovianSession implements Steppable {
     }
     return total * this.usValue;
   }
+}
+
+/** Ticks in (from, to], scanning back from the end of a sorted list. */
+function countIn(ticks: readonly number[], from: number, to: number): number {
+  let n = 0;
+  for (let i = ticks.length - 1; i >= 0; i--) {
+    const t = ticks[i] as number;
+    if (t <= from) break;
+    if (t <= to) n++;
+  }
+  return n;
 }
 
 function drawIti(phase: PhaseDef, rng: Rng): number {
