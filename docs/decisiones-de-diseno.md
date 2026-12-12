@@ -177,3 +177,23 @@ Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de er
 - Al continuar, el worker vuelve a simular esos pasos con la misma semilla y entrega las bolitas en los mismos pasos (`replay` en `simulationHost.ts`). Como el motor es determinista, el resultado es idéntico al de no haber parado; `test/resume.test.ts` lo comprueba con el bloqueo y con el moldeamiento. Rehacer los pasos cuesta lo mismo que "Hasta el final" hasta ese punto.
 - Se guarda cada 4 segundos mientras corre, al pausar y al cerrar u ocultar la página. Un experimento terminado se borra. Hay una entrada por experimento, con un máximo de 12. Las del laboratorio libre guardan además el diseño y solo se ofrecen si el laboratorio tiene el mismo experimento.
 - Cada carga lleva un número (`loadId`) que el worker repite en sus mensajes, para no guardar por error datos de un experimento anterior.
+
+## 12. Rendimiento en equipos modestos (entrega 43)
+
+Medición (varía unos cuadros entre repeticiones) con Chromium sin GPU y la CPU frenada 4 veces (`Emulation.setCPUThrottlingRate`), una aproximación pesimista a un equipo de 2 núcleos con gráficos integrados. Cuadros por segundo con la simulación a ×100:
+
+| Caso | Antes | Después |
+|---|---|---|
+| Supresión condicionada, pestaña Gráficas | 27 | 38-46 |
+| Aversión con demoras (6 cajas), pestaña Caja | 31 | 47 |
+| Categorización (3 palomas), pestaña Caja | 26 | 43-58 |
+| Retención del miedo (6 grupos), Gráficas | 37 | 54-56 |
+| Resto de los casos medidos (×1 y ×100) | 58-60 | 60 |
+
+Cambios:
+
+- **Sin diseños forzados**: leer `clientWidth` después de cambiar textos obligaba al navegador a recalcular toda la página en cada gráfica y cada caja. Ahora un `ResizeObserver` guarda el tamaño de cada lienzo (`src/ui/canvasSize.ts`), y un lienzo oculto (pestaña cerrada) mide 0 y no se dibuja. Al abrirse, el observador avisa y se redibuja.
+- **Textos y gráficas a 10 por segundo** mientras corre la simulación (en pausa, al instante). Los datos siguen llegando unas 30 veces por segundo y nada se pierde: solo se dibuja menos a menudo.
+- **Cajas a la mitad de cuadros** cuando hay más de dos y el equipo no llega a unos 45 cuadros por segundo; la animación usa el tiempo acumulado, así que no se ralentiza.
+
+Otros datos: la memoria de JavaScript queda entre 3 y 6 MB; la carga inicial es de unos 250 kB comprimidos (código, estilos, fuentes e ícono); "Hasta el final" del experimento más largo tarda 0.4 s en un equipo actual (unos 2 s en uno lento), en el worker, sin congelar la página.

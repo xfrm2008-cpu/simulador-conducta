@@ -6,6 +6,7 @@
  * (where the bird wanders) uses Math.random because it never affects the
  * simulation results.
  */
+import { canvasSize } from "./canvasSize";
 import type { PigeonActivity, StimulusDef } from "../engine";
 
 export interface PigeonBoxSnapshot {
@@ -88,8 +89,8 @@ export class PigeonBoxView {
     this.timeS += dt;
     this.animate(dt);
     const dpr = window.devicePixelRatio || 1;
-    const cw = this.canvas.clientWidth;
-    const ch = this.canvas.clientHeight;
+    const { w: cw, h: ch } = canvasSize(this.canvas);
+    if (cw === 0 || ch === 0) return;
     if (
       this.canvas.width !== Math.round(cw * dpr) ||
       this.canvas.height !== Math.round(ch * dpr)

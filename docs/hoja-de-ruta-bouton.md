@@ -227,6 +227,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 32. ✅ **Entrega 40**: **guardar y continuar**: los experimentos sin terminar se guardan solos en el navegador y se retoman con "Continuar donde lo dejé".
 33. ✅ **Entrega 41**: **laboratorio libre ampliado**: elección entre dos palancas, autocontrol, evitación y escape, bebedero y palomas (automoldeamiento e igualación a la muestra demorada).
 34. ✅ **Entrega 42**: **transposición** (fig. 8.13, prueba de elección con dos teclas) y **categorización en palomas** (autos, sillas, flores y gatos; figs. 8.4-8.5).
+35. ✅ **Entrega 43**: **rendimiento en equipos modestos** (sin diseños forzados, gráficas a 10 por segundo, cajas a la mitad de cuadros si hace falta) y **publicación en GitHub Pages**.
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
