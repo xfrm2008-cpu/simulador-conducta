@@ -27,6 +27,36 @@ Ecuación (Bouton, 2016, pp. 115-117; Rescorla y Wagner, 1972):
 - **Limitaciones conocidas** (Bouton, pp. 128-129): RW predice que presentar solo un inhibidor lo extingue (no ocurre en los datos), no predice la inhibición latente y no explica todos los resultados de bloqueo de Mackintosh y Turner (1971). Hay una prueba automatizada que documenta la primera limitación. Los modelos de atención (Mackintosh, Pearce-Hall) se añadirán en una entrega posterior.
 - RW es un modelo **por ensayo**: el motor presenta los estímulos en tiempo real, pero la actualización ocurre al final de cada ensayo. La duración del EC, el intervalo de huella y el intervalo entre ensayos todavía **no** cambian el aprendizaje; eso requiere un modelo temporal (Bouton, pp. 144-148, SOP).
 
+## Conducta de la rata y supresión condicionada (`src/engine/ratBehavior.ts`)
+
+Procedimiento de supresión condicionada o respuesta emocional condicionada (Bouton, 2016, pp. 86-87, fig. 3.6; Estes y Skinner, 1941): la rata presiona una palanca por comida a una tasa estable y un EC emparejado con choque llega a suprimir las presiones porque provoca congelamiento.
+
+```
+miedo f = min(1, max(0, ganancia · ΣV))        ΣV de los estímulos presentes (incluye el contexto si es estímulo)
+P(congelarse en cada tramo de 1 s) = f
+tasa de presiones = tasa base · (1 − f)        (en promedio)
+razón de supresión = EC / (pre-EC + EC)        esperada: (1 − f) / (2 − f)
+```
+
+| Parámetro | Significado | Por defecto (plantilla) | Fuente y justificación |
+|---|---|---|---|
+| `pressRatePerMin` | Presiones por minuto cuando la rata no come, no está congelada ni recibe el choque | 15 | Valor ilustrativo del orden de las tasas de presión en programas de intervalo con ratas. Con un EC de 60 s da unas 15 presiones por período, suficientes para que la razón no sea puro ruido. |
+| `viMeanS` | Media del programa de intervalo variable (IV) que mantiene la línea base | 60 s | Bouton (p. 86) solo dice que la rata presiona "a una tasa regular" por comida. Un programa IV da una tasa estable sin pausas posrefuerzo, que es lo que se busca en la línea base. |
+| `eatDurationS` | Tiempo en el comedero tras cada bolita | 3 s | Valor ilustrativo; reduce la tasa global en torno a un 5 %. |
+| `fearGain` | Convierte ΣV en probabilidad de congelarse | 1 | Con λ = 1, un EC en su asíntota produce supresión casi total (razón ≈ 0), como al final de la fig. 3.6B. |
+| Tramo de congelamiento | Cada cuánto se vuelve a sortear si la rata está congelada | 1 s | El congelamiento se observa en episodios; Bouton (p. 87) señala que la rata deja de presionar porque el EC provoca congelamiento (Bouton y Bolles, 1980). El sorteo se repite también al encenderse o apagarse un estímulo. |
+| Duración del EC | — | 60 s | El libro da 30 s a 3 min (p. 87). |
+| Intervalo entre ensayos | — | 240 s de media, uniforme ±50 % | Siempre mayor que el EC, de modo que el período pre-EC (de igual duración que el EC) cae dentro del intervalo. |
+| `α` del tono | — | 0.5 | Con β = 0.5, la razón pasa de 0.5 a cerca de 0.1 hacia el ensayo 8, como en la fig. 3.6B ("fuerte tras 4 a 8 ensayos", p. 87). |
+
+### Notas
+
+- La razón de supresión del ensayo *n* refleja lo aprendido hasta el ensayo *n − 1*, porque Rescorla-Wagner actualiza V al final del ensayo. Por eso el primer ensayo siempre da ≈ 0.5.
+- Si la rata no presionó ni antes ni durante el EC, la razón no está definida y se registra como vacía (no como 0).
+- Durante el choque la rata no presiona y, si estaba comiendo, pierde la bolita. No se modela todavía el congelamiento posterior al choque ni la supresión de la línea base por el contexto salvo cuando el contexto está activo como estímulo.
+- Cada ensayo con EC registra además el porcentaje del EC que la rata pasó congelada, una medida alternativa útil en las plantillas sin línea base.
+- La conducta usa un generador aleatorio propio (semilla derivada de la de la sesión). Así, añadir la línea base no cambia el orden de los ensayos ni los valores de V; hay una prueba que lo verifica.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

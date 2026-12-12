@@ -14,6 +14,7 @@ Las páginas son las del libro impreso (no las del PDF; en el PDF del proyecto, 
   - **Temporal**: un modelo en tiempo real (p. ej. SOP de Wagner o un modelo de diferencias temporales) para efectos de intervalo EC-EI, huella, ensayos espaciados y momento de la respuesta.
   - **Recuperación**: extinción dependiente del contexto (Bouton) para renovación, recuperación espontánea y restablecimiento.
   - **Operante**: generador de respuestas (ley del efecto, programas de reforzamiento, ley de igualación).
+  - **Línea base**: presiones de palanca mantenidas por un programa IV de comida, que el miedo suprime (implementado; ver `docs/parametros.md`).
 - **Plantilla**: identificador de la plantilla en el simulador cuando ya existe.
 
 ---
@@ -25,7 +26,7 @@ Capítulo histórico y conceptual. No exige simulaciones propias, pero introduce
 | Tema | Páginas | Uso en el simulador | Estado |
 |---|---|---|---|
 | El experimento de condicionamiento (Pavlov, Thorndike y la caja problema) | 12-14 | Texto de introducción; la caja de Thorndike como antecedente de la caja operante | 🟡 (texto) |
-| Skinner y la caja operante | 17-20 | Escena principal de la caja de Skinner | 🟡 |
+| Skinner y la caja operante | 17-20 | Escena principal de la caja de Skinner | ✅ caja 2D con la rata (palanca, comedero, luz, altavoz, rejilla) |
 | Relaciones E-R-C (S, R, O) | 33-35 | Vocabulario común de la interfaz (EC, EI, R, reforzador) | 🟡 (texto) |
 
 ## Capítulo 2. Learning and Adaptation (pp. 41-77)
@@ -54,7 +55,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Experimento de Pavlov y terminología EC/EI/RC/RI | 80-81, fig. 3.1 | — | ✅ (vocabulario de la interfaz) |
 | Revaluación del EI (Rescorla, 1973) | 81-83, fig. 3.3 | RW + representación del EI | 🟡 |
 | Condicionamiento de segundo orden y precondicionamiento sensorial | 83-84, fig. 3.4 | Requiere asociaciones EC-EC | 🟡 |
-| **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + generador de presiones de palanca | 🟡 **prioritario**: es la medida que usará el simulador |
+| **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + línea base | ✅ `supresion-condicionada` (grupo tono-choque y control tono solo, con extinción) |
 | Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
 | Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + conducta de aproximación | 🟡 |
 | Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
@@ -67,7 +68,7 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | **Inhibición condicionada** (procedimiento de Pavlov L+/LN−) | 97-98 | RW | ✅ `inhibicion-condicionada` |
 | Pruebas de sumación y de retardo | 98-100, fig. 3.12-3.13 | RW | 🟡 (añadir fases de prueba en plantilla) |
 | **Contingencia EC-EI** (Rescorla) | 101-103, fig. 3.14 | RW+ctx | ✅ `contingencia-rescorla` |
-| **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` |
+| **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` · 🟡 medirlo con razón de supresión (EC de 3 min como Kamin) |
 | Desbloqueo | 105-106, fig. 3.16 | RW (aumento de λ) | 🟡 |
 | **Ensombrecimiento** | 106 | RW (α) | ✅ `ensombrecimiento` |
 | Validez relativa (Wagner et al.) | 106-108, fig. 3.17 | RW | 🟡 |
@@ -180,8 +181,8 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 
 Cada entrega es un PR pequeño con pruebas del motor.
 
-1. **Esta entrega**: andamiaje, motor determinista con paso fijo y Web Worker, Rescorla-Wagner, plantillas de los caps. 3-4 (adquisición/extinción, bloqueo, ensombrecimiento, inhibición condicionada, sobreexpectativa, contingencia).
-2. **Caja de Skinner 2D y rata animada** + generador de presiones de palanca + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en conducta observable y en razón de supresión.
+1. ✅ **Entrega 1**: andamiaje, motor determinista con paso fijo y Web Worker, Rescorla-Wagner, plantillas de los caps. 3-4 (adquisición/extinción, bloqueo, ensombrecimiento, inhibición condicionada, sobreexpectativa, contingencia).
+2. ✅ **Entrega 2**: **caja de Skinner 2D y rata animada** + línea base de presiones de palanca (IV 60 s) + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en congelamiento, en supresión de las presiones y en razón de supresión. La rata aparece en todos los experimentos; en los que no tienen línea base solo se observa el congelamiento.
 3. **Programas de reforzamiento** RF, RV, IF, IV, extinción operante y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 64-66).
 4. **Moldeamiento manual** (cap. 2, pp. 52-54) y **estímulos discriminativos** (cap. 7, pp. 252-254).
 5. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento (cap. 5, pp. 166-172).

@@ -48,6 +48,21 @@ export interface PhaseDef {
   itiDistribution: ItiDistribution;
 }
 
+/**
+ * Food-reinforced lever pressing that runs throughout the session, so that a
+ * CS can suppress it (conditioned suppression; Bouton, 2016, pp. 86-87).
+ */
+export interface OperantBaselineDef {
+  /** Lever presses per minute while the rat is not eating, freezing or shocked. */
+  pressRatePerMin: number;
+  /** Mean of the variable-interval food schedule (s). */
+  viMeanS: number;
+  /** Time spent at the food cup after each pellet (s). */
+  eatDurationS: number;
+  /** Converts ΣV of the cues present into fear (probability of freezing). */
+  fearGain: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -58,6 +73,8 @@ export interface PavlovianProtocol {
   context: { enabled: boolean; alpha: number };
   rw: { betaReinforced: number; betaNonreinforced: number };
   phases: PhaseDef[];
+  /** Optional lever-press baseline; enables the suppression ratio measure. */
+  baseline?: OperantBaselineDef;
 }
 
 /** Reserved cue id for the experimental context. */
@@ -75,6 +92,13 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (ids.has(s.id)) fail(`id de estímulo repetido: "${s.id}"`);
     if (!(s.alpha >= 0 && s.alpha <= 1)) fail(`α de "${s.id}" debe estar entre 0 y 1`);
     ids.add(s.id);
+  }
+  if (p.baseline) {
+    const b = p.baseline;
+    if (!(b.pressRatePerMin >= 0 && b.pressRatePerMin <= 300)) fail('la tasa de presiones debe estar entre 0 y 300 por minuto');
+    if (!(b.viMeanS > 0)) fail('el programa IV debe tener una media mayor que 0');
+    if (!(b.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
+    if (!(b.fearGain >= 0)) fail('la ganancia del miedo no puede ser negativa');
   }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {

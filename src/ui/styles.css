@@ -41,3 +41,5 @@ button:hover { border-color: var(--accent); }
 .lamp.us.on::before { background: var(--us); }
 canvas { width: 100%; height: 220px; display: block; }
 .error { color: #b42318; }
+.group h3 { font-size: 0.85rem; font-weight: 600; margin: 0.25rem 0 0; color: var(--muted); }
+canvas.box { height: auto; aspect-ratio: 20 / 11; max-height: 320px; background: #fafbfc; border-radius: 6px; }

@@ -1,0 +1,333 @@
+/**
+ * Side view of a rat Skinner box drawn with Canvas 2D (no libraries).
+ *
+ * The engine decides what the rat does (press, eat, freeze, shock, explore);
+ * this module only animates it: where the rat stands, its pose, and the state
+ * of the lever, food cup, cue lights, speaker and grid floor. Visual-only
+ * randomness (where the rat wanders) uses Math.random because it never
+ * affects the simulation results.
+ */
+import type { RatActivity, SessionSnapshot, StimulusDef } from '../engine';
+
+/** Logical drawing size; the canvas is scaled to fit its CSS box. */
+const W = 400;
+const H = 220;
+const FLOOR_Y = 182;
+const WALL_X = 22;
+const LEVER_Y = 128;
+const CUP_Y = 166;
+
+const RAT_X = { lever: 52, cup: 66, min: 90, max: 350 } as const;
+
+export const ACTIVITY_LABEL: Record<RatActivity, string> = {
+  explore: 'explorando',
+  press: 'presionando la palanca',
+  eat: 'comiendo',
+  freeze: 'congelada (inmóvil)',
+  shock: 'sobresalto por el choque',
+};
+
+interface RatAnim {
+  x: number;
+  targetX: number;
+  facing: 1 | -1;
+  wanderTimer: number;
+  lastPresses: number;
+  leverDown: number;
+  jump: number;
+}
+
+export class SkinnerBoxView {
+  private readonly ctx: CanvasRenderingContext2D | null;
+  private readonly anim: RatAnim = {
+    x: 200,
+    targetX: 200,
+    facing: -1,
+    wanderTimer: 0,
+    lastPresses: 0,
+    leverDown: 0,
+    jump: 0,
+  };
+  private snapshot?: SessionSnapshot;
+  private timeS = 0;
+  private labels: [string, number, number][] = [];
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    private readonly stimuli: readonly StimulusDef[],
+  ) {
+    this.ctx = canvas.getContext('2d');
+  }
+
+  update(snapshot: SessionSnapshot): void {
+    this.snapshot = snapshot;
+  }
+
+  /** Advance the animation by dt seconds of wall-clock time and redraw. */
+  draw(dt: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.timeS += dt;
+    this.animate(dt);
+    const dpr = window.devicePixelRatio || 1;
+    const cw = this.canvas.clientWidth;
+    const ch = this.canvas.clientHeight;
+    if (this.canvas.width !== Math.round(cw * dpr) || this.canvas.height !== Math.round(ch * dpr)) {
+      this.canvas.width = Math.round(cw * dpr);
+      this.canvas.height = Math.round(ch * dpr);
+    }
+    const scale = Math.min(cw / W, ch / H);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (cw - W * scale) / 2, dpr * (ch - H * scale) / 2);
+    ctx.clearRect(0, 0, W, H);
+    this.labels = [];
+    this.drawBox(ctx);
+    this.drawRat(ctx);
+    // Labels last so the rat never hides them.
+    ctx.fillStyle = '#5d636b';
+    ctx.font = '10px system-ui, sans-serif';
+    for (const [text, x, y] of this.labels) ctx.fillText(text, x, y);
+  }
+
+  private animate(dt: number): void {
+    const a = this.anim;
+    const s = this.snapshot;
+    const activity = s?.rat.activity ?? 'explore';
+    if (s && s.rat.presses !== a.lastPresses) {
+      a.leverDown = 0.25;
+      a.lastPresses = s.rat.presses;
+    }
+    a.leverDown = Math.max(0, a.leverDown - dt);
+    a.jump = activity === 'shock' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
+
+    if (activity === 'press') a.targetX = RAT_X.lever;
+    else if (activity === 'eat') a.targetX = RAT_X.cup;
+    else if (activity === 'explore') {
+      a.wanderTimer -= dt;
+      if (a.wanderTimer <= 0) {
+        // Rats on a lever-press baseline stay mostly near the front panel.
+        const nearPanel = (s?.rat.presses ?? 0) > 0 && Math.random() < 0.6;
+        a.targetX = nearPanel
+          ? RAT_X.min + Math.random() * 60
+          : RAT_X.min + Math.random() * (RAT_X.max - RAT_X.min);
+        a.wanderTimer = 1 + Math.random() * 2.5;
+      }
+    }
+    // Freezing and shock: the rat stays where it is.
+    const moving = activity === 'explore' || activity === 'press' || activity === 'eat';
+    if (moving) {
+      const dx = a.targetX - a.x;
+      const step = Math.sign(dx) * Math.min(Math.abs(dx), 160 * dt);
+      a.x += step;
+      if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
+    }
+    if (activity === 'press' || activity === 'eat') a.facing = -1;
+  }
+
+  private drawBox(ctx: CanvasRenderingContext2D): void {
+    const s = this.snapshot;
+    const active = new Set(s?.activeCues ?? []);
+    const shock = s?.usOn ?? false;
+
+    // Chamber walls.
+    ctx.fillStyle = '#eef1f4';
+    ctx.fillRect(WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 12);
+    ctx.strokeStyle = '#8a929b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(WALL_X, 12, W - WALL_X - 12, FLOOR_Y - 12);
+    // Front panel (left wall, stainless steel).
+    ctx.fillStyle = '#c9ced4';
+    ctx.fillRect(4, 12, WALL_X - 4, FLOOR_Y - 12);
+
+    // House light (always on, dim).
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath();
+    ctx.arc(W / 2, 16, 5, 0, Math.PI);
+    ctx.fill();
+
+    // Cue devices on the front panel and back wall, by stimulus kind.
+    let lightIdx = 0;
+    let speakerIdx = 0;
+    for (const st of this.stimuli) {
+      const on = active.has(st.id);
+      if (st.kind === 'light' || st.kind === 'other') {
+        const y = 44 + lightIdx * 26;
+        lightIdx++;
+        if (on) {
+          const g = ctx.createRadialGradient(WALL_X, y, 2, WALL_X, y, 70);
+          g.addColorStop(0, 'rgba(255, 214, 10, 0.55)');
+          g.addColorStop(1, 'rgba(255, 214, 10, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(WALL_X, y - 70, 80, 140);
+        }
+        ctx.fillStyle = on ? '#ffd60a' : '#6b7178';
+        ctx.beginPath();
+        ctx.arc(WALL_X + 2, y, 7, -Math.PI / 2, Math.PI / 2);
+        ctx.fill();
+        this.label(ctx, st.label, WALL_X + 12, y + 3);
+      } else {
+        const x = W - 46 - speakerIdx * 72;
+        speakerIdx++;
+        ctx.fillStyle = '#4b5158';
+        ctx.fillRect(x, 20, 26, 18);
+        ctx.fillStyle = '#2b2f33';
+        for (let i = 0; i < 3; i++) ctx.fillRect(x + 4, 24 + i * 5, 18, 2);
+        this.label(ctx, st.label, x, 50);
+        if (on) this.drawSound(ctx, x - 2, 29, st.kind === 'noise');
+      }
+    }
+
+    // Lever.
+    const leverTilt = this.anim.leverDown > 0 ? 6 : 0;
+    ctx.fillStyle = '#5d636b';
+    ctx.beginPath();
+    ctx.moveTo(WALL_X, LEVER_Y - 3);
+    ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + leverTilt);
+    ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + leverTilt);
+    ctx.lineTo(WALL_X, LEVER_Y + 3);
+    ctx.fill();
+    this.label(ctx, 'Palanca', WALL_X + 30, LEVER_Y - 6);
+
+    // Food cup with a pellet while the rat eats.
+    ctx.fillStyle = '#7a6a55';
+    ctx.fillRect(WALL_X, CUP_Y - 4, 20, 12);
+    ctx.fillStyle = '#3d342a';
+    ctx.fillRect(WALL_X + 2, CUP_Y - 2, 16, 4);
+    if (s?.rat.activity === 'eat') {
+      ctx.fillStyle = '#b5835a';
+      ctx.beginPath();
+      ctx.arc(WALL_X + 10, CUP_Y - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.label(ctx, 'Comedero', WALL_X + 24, CUP_Y - 8);
+
+    // Grid floor: rods glow and spark while the shock is on.
+    ctx.fillStyle = shock ? '#ffe066' : '#9aa0a6';
+    for (let x = WALL_X + 6; x < W - 12; x += 11) {
+      ctx.beginPath();
+      ctx.arc(x, FLOOR_Y + 3, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (shock) {
+      ctx.strokeStyle = '#f08c00';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 8; i++) {
+        const x = WALL_X + 20 + ((i * 47 + Math.floor(this.timeS * 20) * 13) % (W - WALL_X - 40));
+        ctx.beginPath();
+        ctx.moveTo(x, FLOOR_Y);
+        ctx.lineTo(x + 3, FLOOR_Y - 6);
+        ctx.lineTo(x - 2, FLOOR_Y - 9);
+        ctx.lineTo(x + 2, FLOOR_Y - 14);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#5d636b';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 18);
+    ctx.textAlign = 'left';
+  }
+
+  private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {
+    ctx.strokeStyle = '#2f6fdb';
+    ctx.lineWidth = 1.5;
+    const phase = (this.timeS * 3) % 1;
+    for (let i = 0; i < 3; i++) {
+      const r = 8 + (i + phase) * 7;
+      ctx.globalAlpha = 1 - (i + phase) / 3;
+      ctx.beginPath();
+      if (noise) {
+        for (let k = 0; k <= 10; k++) {
+          const ang = Math.PI * 0.75 + (k / 10) * Math.PI * 0.5;
+          const rr = r + ((k * 7 + i * 3 + Math.floor(this.timeS * 15)) % 5) - 2;
+          const px = x + Math.cos(ang) * rr;
+          const py = y + Math.sin(ang) * rr;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+      } else {
+        ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.25);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private label(_ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+    this.labels.push([text, x, y]);
+  }
+
+  private drawRat(ctx: CanvasRenderingContext2D): void {
+    const a = this.anim;
+    const activity = this.snapshot?.rat.activity ?? 'explore';
+    const walking = Math.abs(a.targetX - a.x) > 2 && activity !== 'freeze' && activity !== 'shock';
+    const bob = walking ? Math.sin(this.timeS * 18) * 1.2 : 0;
+    // Freezing: crouched and still, only slow breathing.
+    const breathe = activity === 'freeze' ? Math.sin(this.timeS * 4) * 0.4 : 0;
+    const crouch = activity === 'freeze' ? 3 : 0;
+    const lift = a.jump * 22;
+
+    ctx.save();
+    ctx.translate(a.x, FLOOR_Y - 12 + crouch - lift + bob);
+    ctx.scale(a.facing === -1 ? 1 : -1, 1);
+    // Pose: rearing at the lever, head down at the cup.
+    let tilt = 0;
+    // Positive tilt raises the head (the rat faces left before mirroring).
+    if (activity === 'press') tilt = 0.8;
+    else if (activity === 'eat') tilt = -0.08;
+    else if (activity === 'shock') tilt = 0.3;
+    // Tail stays on the floor; only the body rotates, around the hindquarters.
+    ctx.strokeStyle = '#c9a7a0';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(24, 6);
+    ctx.quadraticCurveTo(46, 12 + (walking ? Math.sin(this.timeS * 6) * 3 : 0), 62, 4);
+    ctx.stroke();
+    ctx.translate(24, 12);
+    ctx.rotate(tilt);
+    ctx.translate(-24, -12);
+
+    const fur = '#8d8478';
+    const dark = '#5f574d';
+    // Legs.
+    ctx.fillStyle = '#e3b5ae';
+    if (activity !== 'press') {
+      ctx.fillRect(-12, 9 - crouch, 4, 4 + crouch);
+      ctx.fillRect(14, 9 - crouch, 5, 4 + crouch);
+    } else {
+      ctx.fillRect(14, 9, 5, 4);
+    }
+    // Body.
+    ctx.fillStyle = fur;
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 22 + breathe, 11 + breathe, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Head.
+    ctx.beginPath();
+    ctx.ellipse(-17, -2, 11, 7.5, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-24, -6);
+    ctx.lineTo(-33, -1);
+    ctx.lineTo(-24, 3);
+    ctx.fill();
+    // Front paw reaching the lever when pressing.
+    if (activity === 'press') {
+      ctx.fillStyle = '#e3b5ae';
+      ctx.fillRect(-20, 6, 8, 3);
+    }
+    // Ear, eye, nose.
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.ellipse(-12, -9, 3.5, 4.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e3b5ae';
+    ctx.beginPath();
+    ctx.arc(-33, -1, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(-21, -4, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}

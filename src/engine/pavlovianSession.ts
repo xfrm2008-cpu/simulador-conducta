@@ -11,8 +11,12 @@
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { CONTEXT_CUE, trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { RescorlaWagner, type CueId } from './rescorlaWagner';
 import { Rng } from './rng';
+
+/** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
+const BEHAVIOR_SEED_SALT = 0x5bd1e995;
 
 export type SegmentKind = 'iti' | 'cs' | 'trace' | 'us';
 
@@ -50,6 +54,14 @@ export interface TrialRecord {
   strengths: Record<CueId, number>;
   /** Simulated time (s) at which the trial ended. */
   timeS: number;
+  /** Percentage of the CS period the rat spent freezing (trials with a CS only). */
+  csFreezingPct?: number;
+  /** Lever presses in the period of equal length just before the CS (needs a baseline). */
+  preCsPresses?: number;
+  /** Lever presses during the CS (needs a baseline). */
+  csPresses?: number;
+  /** CS / (pre-CS + CS); null when there were no presses in either period. */
+  suppressionRatio?: number | null;
 }
 
 export type SessionEvent =
@@ -73,6 +85,8 @@ export interface SessionSnapshot {
   activeCues: string[];
   usOn: boolean;
   strengths: Record<CueId, number>;
+  /** What the rat is doing, plus cumulative presses and pellets. */
+  rat: BehaviorSnapshot;
 }
 
 export class PavlovianSession implements Steppable {
@@ -89,6 +103,15 @@ export class PavlovianSession implements Steppable {
   private ticksLeft = 0;
   private finished = false;
 
+  private readonly rat: RatBehavior;
+  private readonly hasBaseline: boolean;
+  /** Fear produced by the cues present in the current segment. */
+  private fear = 0;
+  private csStartTick = -1;
+  private csTicks = 0;
+  private csFreezeStart = 0;
+  private csFreezeTicks = 0;
+
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
     this.protocol = protocol;
@@ -104,6 +127,8 @@ export class PavlovianSession implements Steppable {
     // Register every cue at V = 0 so snapshots list them from the start.
     for (const id of Object.keys(alpha)) this.model.setStrength(id, 0);
 
+    this.hasBaseline = protocol.baseline !== undefined;
+    this.rat = new RatBehavior(protocol.baseline ?? NO_BASELINE, new Rng(seed ^ BEHAVIOR_SEED_SALT));
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -134,10 +159,13 @@ export class PavlovianSession implements Steppable {
   step(): void {
     if (this.finished) return;
     this.tick++;
+    const trial = this.schedule[this.trialIdx] as ScheduledTrial;
+    const kind = trial.segments[this.segmentIdx]?.kind;
+    this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' });
     this.ticksLeft--;
     if (this.ticksLeft > 0) return;
 
-    const trial = this.schedule[this.trialIdx] as ScheduledTrial;
+    if (kind === 'cs') this.csFreezeTicks = this.rat.freezingTicks - this.csFreezeStart;
     if (this.segmentIdx + 1 < trial.segments.length) {
       this.enterSegment(this.segmentIdx + 1);
       return;
@@ -168,7 +196,13 @@ export class PavlovianSession implements Steppable {
         trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs)) ? [...trial.cues] : [],
       usOn: segment === 'us',
       strengths: this.model.snapshot(),
+      rat: this.rat.snapshot(this.tick),
     };
+  }
+
+  /** Tick of every lever press so far (read-only view). */
+  get pressTicks(): readonly number[] {
+    return this.rat.pressTicks;
   }
 
   private enterTrial(index: number): void {
@@ -187,6 +221,15 @@ export class PavlovianSession implements Steppable {
     const seg = trial.segments[index] as Segment;
     this.segmentIdx = index;
     this.ticksLeft = seg.ticks;
+    if (seg.kind === 'cs') {
+      this.csStartTick = this.tick;
+      this.csTicks = seg.ticks;
+      this.csFreezeStart = this.rat.freezingTicks;
+    }
+    const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? trial.cues : [];
+    const cues = this.protocol.context.enabled ? [...present, CONTEXT_CUE] : present;
+    this.fear = fearFromStrength(this.model.predict(cues), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+    this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
   }
 
@@ -211,6 +254,16 @@ export class PavlovianSession implements Steppable {
       strengths: this.model.snapshot(),
       timeS: (this.tick * TICK_MS) / 1000,
     };
+    if (trial.cues.length > 0) {
+      record.csFreezingPct = (100 * this.csFreezeTicks) / this.csTicks;
+      if (this.hasBaseline) {
+        const pre = this.rat.countPresses(this.csStartTick - this.csTicks, this.csStartTick);
+        const cs = this.rat.countPresses(this.csStartTick, this.csStartTick + this.csTicks);
+        record.preCsPresses = pre;
+        record.csPresses = cs;
+        record.suppressionRatio = suppressionRatio(pre, cs);
+      }
+    }
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
   }
