@@ -622,6 +622,11 @@ export class Lab {
       }),
       num('Bolitas por reforzador', () => ph.magnitude ?? 1, (v) => this.change(() => (ph.magnitude = v)), { min: 0.25, step: 1 }),
       num('Demora del reforzador (s)', () => ph.delayS ?? 0, (v) => this.change(() => (ph.delayS = v)), { min: 0, step: 1 }),
+      num('Saciedad (bolitas; 0 = sin límite)', () => ph.satiation ?? 0, (v) => this.change(() => (ph.satiation = v > 0 ? v : undefined)), {
+        min: 0,
+        step: 10,
+        hint: 'Economía cerrada: el hambre baja a medida que la rata come en la fase, hasta saciarse con este número de bolitas.',
+      }),
       check('Clic al presionar (salva la demora)', () => ph.delayCue ?? false, (v) => this.change(() => (ph.delayCue = v || undefined))),
     );
     this.scheduleFields(row, ph.schedule, (s) => this.change(() => {
