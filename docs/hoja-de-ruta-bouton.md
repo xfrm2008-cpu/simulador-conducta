@@ -1,0 +1,194 @@
+# Hoja de ruta: el simulador como complemento de Bouton (2016)
+
+Este documento relaciona cada capítulo de **Bouton, M. E. (2016). *Learning and Behavior: A Contemporary Synthesis* (2.ª ed.). Sinauer** con los experimentos clásicos que el simulador debería permitir recrear. La idea es que un estudiante pueda leer un capítulo y, a continuación, reproducir en el simulador los experimentos que el capítulo discute, en el mismo orden.
+
+Las páginas son las del libro impreso (no las del PDF; en el PDF del proyecto, página del libro = página del PDF − 19). Las figuras se citan con la numeración del libro.
+
+## Cómo leer las tablas
+
+- **Estado**: ✅ disponible en esta versión · 🟡 previsto para la fase 1 (ratas) · 🐦 fase 2 (palomas) · ⛔ fuera del alcance actual (otros aparatos o especies, humanos, laberintos).
+- **Modelo**: qué parte del motor hace falta para que el resultado salga de la simulación y no esté "programado a mano".
+  - **RW**: Rescorla-Wagner (implementado).
+  - **RW+ctx**: Rescorla-Wagner con el contexto como estímulo (implementado).
+  - **Atención**: Mackintosh o Pearce-Hall (α variable).
+  - **Temporal**: un modelo en tiempo real (p. ej. SOP de Wagner o un modelo de diferencias temporales) para efectos de intervalo EC-EI, huella, ensayos espaciados y momento de la respuesta.
+  - **Recuperación**: extinción dependiente del contexto (Bouton) para renovación, recuperación espontánea y restablecimiento.
+  - **Operante**: generador de respuestas (ley del efecto, programas de reforzamiento, ley de igualación).
+- **Plantilla**: identificador de la plantilla en el simulador cuando ya existe.
+
+---
+
+## Capítulo 1. Learning Theory: What It Is and How It Got This Way (pp. 3-39)
+
+Capítulo histórico y conceptual. No exige simulaciones propias, pero introduce los dos aparatos que el simulador reproduce.
+
+| Tema | Páginas | Uso en el simulador | Estado |
+|---|---|---|---|
+| El experimento de condicionamiento (Pavlov, Thorndike y la caja problema) | 12-14 | Texto de introducción; la caja de Thorndike como antecedente de la caja operante | 🟡 (texto) |
+| Skinner y la caja operante | 17-20 | Escena principal de la caja de Skinner | 🟡 |
+| Relaciones E-R-C (S, R, O) | 33-35 | Vocabulario común de la interfaz (EC, EI, R, reforzador) | 🟡 (texto) |
+
+## Capítulo 2. Learning and Adaptation (pp. 41-77)
+
+Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuado para las primeras prácticas con la rata.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Habituación (y su especificidad de estímulo) | 47-50, fig. 2.3-2.5 | Habituación simple | 🟡 |
+| Ley del efecto y reforzamiento | 51-52, fig. 2.6 | Operante | 🟡 |
+| Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | 🟡 |
+| Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · 🟡 operante |
+| Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | 🟡 |
+| Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | 🟡 |
+| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ λ configurable · 🟡 interfaz |
+| Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
+| Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
+| Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
+
+## Capítulo 3. The Nuts and Bolts of Classical Conditioning (pp. 79-111)
+
+El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles con ratas en la caja (supresión condicionada sobre la palanca o aproximación al comedero).
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Experimento de Pavlov y terminología EC/EI/RC/RI | 80-81, fig. 3.1 | — | ✅ (vocabulario de la interfaz) |
+| Revaluación del EI (Rescorla, 1973) | 81-83, fig. 3.3 | RW + representación del EI | 🟡 |
+| Condicionamiento de segundo orden y precondicionamiento sensorial | 83-84, fig. 3.4 | Requiere asociaciones EC-EC | 🟡 |
+| **Supresión condicionada en ratas** (razón de supresión) | 86-87, fig. 3.6 | RW + generador de presiones de palanca | 🟡 **prioritario**: es la medida que usará el simulador |
+| Automoldeamiento en palomas | 87-89, fig. 3.7 | RW + teclas | 🐦 |
+| Entrada condicionada al comedero en ratas | 89, fig. 3.8 | RW + conducta de aproximación | 🟡 |
+| Aversión condicionada al sabor | 90 | — | ⛔ por ahora |
+| Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | 🟡 (el motor ya presenta demora y huella; falta un modelo que distinga su efecto) |
+| Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | Temporal | 🟡 (IEE fijo, uniforme o exponencial ya implementado) |
+| Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall) | 🟡 |
+| Novedad del EI (preexposición al EI) | 93-94 | RW+ctx | 🟡 |
+| Intensidad del EC y del EI | 94-95 | RW (α, λ) | ✅ parámetros |
+| Pseudocondicionamiento y sensibilización (controles) | 95-97 | — | 🟡 |
+| **Inhibición condicionada** (procedimiento de Pavlov L+/LN−) | 97-98 | RW | ✅ `inhibicion-condicionada` |
+| Pruebas de sumación y de retardo | 98-100, fig. 3.12-3.13 | RW | 🟡 (añadir fases de prueba en plantilla) |
+| **Contingencia EC-EI** (Rescorla) | 101-103, fig. 3.14 | RW+ctx | ✅ `contingencia-rescorla` |
+| **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` |
+| Desbloqueo | 105-106, fig. 3.16 | RW (aumento de λ) | 🟡 |
+| **Ensombrecimiento** | 106 | RW (α) | ✅ `ensombrecimiento` |
+| Validez relativa (Wagner et al.) | 106-108, fig. 3.17 | RW | 🟡 |
+
+## Capítulo 4. Theories of Conditioning (pp. 113-157)
+
+Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lado de la conducta simulada, y comparar modelos con el mismo protocolo.
+
+| Experimento / predicción | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Curva de adquisición, efecto de λ y de α | 114-117, fig. 4.1-4.2 | RW | ✅ (pruebas automáticas reproducen la fórmula) |
+| Bloqueo y desbloqueo según RW | 117-119 | RW | ✅ bloqueo · 🟡 desbloqueo |
+| Extinción e inhibición según RW | 119-122, fig. 4.3-4.4 | RW | ✅ |
+| Sobreexpectativa (Kremer, 1978) | 122-124, fig. 4.5 | RW | ✅ `sobreexpectativa` |
+| Contingencias explicadas con el contexto | 125-127, fig. 4.6 | RW+ctx | ✅ |
+| Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971) | 128-129, fig. 4.7 | RW frente a Atención | 🟡 (la prueba de extinción de un inhibidor ya documenta el fallo de RW) |
+| Modelo de Mackintosh | 130-132 | Atención | 🟡 |
+| Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | 🟡 |
+| Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ⛔ por ahora |
+| SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | 🟡 (fase posterior) |
+| Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce configural | 🟡 (fase posterior) |
+
+## Capítulo 5. Whatever Happened to Behavior Anyway? (pp. 159-203)
+
+Memoria, extinción y modulación. Son los fenómenos de extinción que el proyecto exige (recuperación espontánea, renovación) y que RW por sí solo no predice.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Olvido del miedo y de la inhibición con el tiempo | 160-163, fig. 5.1-5.2 | Recuperación | 🟡 |
+| Olvido por cambio de contexto; claves recordatorias | 163-165, fig. 5.3-5.4 | Recuperación | 🟡 |
+| **Renovación ABA** (Bouton y King, 1983) | 166-168, fig. 5.5 | Recuperación (contexto A/B) | 🟡 **prioritario** |
+| **Recuperación espontánea** | 169-171, fig. 5.7 | Recuperación (el tiempo como contexto) | 🟡 **prioritario** |
+| Restablecimiento (reinstatement) y readquisición rápida | 171-172 | Recuperación + RW+ctx | 🟡 |
+| Reconsolidación | 173-176, fig. 5.8-5.9 | — | ⛔ |
+| Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo | 178-186, fig. 5.10-5.12 | Moduladores | 🟡 (fase posterior) |
+| Sistemas de conducta: forma de la RC según la duración del EC | 193-197, fig. 5.17-5.19 | Sistemas de conducta | 🟡 (animación de la rata en la caja) |
+
+## Capítulo 6. Are the Laws of Conditioning General? (pp. 205-243)
+
+Mayormente aversión al sabor, abejas y humanos. Interesa sobre todo para mostrar los límites del modelo.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Aprendizaje de un ensayo y con demoras largas (aversión al sabor) | 208-211, fig. 6.1-6.2 | — | ⛔ (requiere bebedero y malestar) |
+| Seguridad aprendida, potenciación por sabor | 211-220, fig. 6.3-6.5 | — | ⛔ |
+| Validez relativa en conejos, humanos y abejas | 222-223, fig. 6.6 | RW | 🟡 (la versión con ratas del cap. 3 basta) |
+| Bloqueo hacia atrás | 233-235, fig. 6.12-6.13 | RW modificado (Van Hamme y Wasserman) | ⛔ por ahora |
+
+## Capítulo 7. Behavior and Its Consequences (pp. 245-291)
+
+El núcleo del módulo operante con la rata y la palanca.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Control de estímulos: luz como E discriminativo | 252-254, fig. 7.5 | Operante + Ed | 🟡 **prioritario** |
+| Reforzamiento condicionado; cadenas de conducta | 254-257, fig. 7.6 | Operante | 🟡 |
+| **Registro acumulativo** | 257-258, fig. 7.7 | Visualización | 🟡 **prioritario** |
+| **Programas RF, RV, IF, IV** y sus registros típicos (pausa posrefuerzo, festón) | 257-260, fig. 7.8 | Operante | 🟡 **prioritario** |
+| Ley de igualación con programas concurrentes IV IV | 260-264, fig. 7.9-7.10 | Operante (igualación) | 🟡 (requiere dos palancas) |
+| Hipérbola de Herrnstein (tasa de respuesta vs. tasa de reforzamiento) | 264-266, fig. 7.11 | Operante | 🟡 |
+| Impulsividad y autocontrol; descuento por demora (Ainslie-Rachlin) | 266-271, fig. 7.12-7.14 | Operante + descuento hiperbólico | 🟡 |
+| Economía conductual: curvas de demanda | 272-276, fig. 7.15-7.16 | Operante | 🟡 (fase posterior) |
+| Principio de Premack y regulación conductual | 277-284, fig. 7.19-7.20 | — | ⛔ por ahora |
+
+## Capítulo 8. How Stimuli Guide Instrumental Action (pp. 293-361)
+
+Muchos experimentos son con palomas; quedan para la fase 2.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Categorización en palomas | 295-305, fig. 8.2-8.7 | — | ⛔ |
+| Gradiente de generalización (longitud de onda) | 305-308, fig. 8.8-8.9 | Generalización | 🐦 |
+| Gradientes excitatorios e inhibitorios | 308-309, fig. 8.10 | Generalización | 🐦 |
+| Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | 🐦 |
+| Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | — | 🐦 |
+| Laberinto radial, laberinto de agua | 328-355 | — | ⛔ |
+| **Temporización de intervalos: procedimiento de pico** | 336-340, fig. 8.28-8.29 | Temporal (reloj) | 🟡 (también da la inhibición de la demora) |
+
+## Capítulo 9. The Motivation of Instrumental Action (pp. 363-409)
+
+Motivación: corresponde a los parámetros de privación, magnitud y demora del proyecto.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción | 364-366, fig. 9.1 | Operante + motivación | 🟡 **prioritario** (parámetro de privación) |
+| Aprendizaje de incentivo | 368-371, fig. 9.4 | Operante + valor del reforzador | 🟡 |
+| Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | 🟡 |
+| Frustración (doble corredor) | 380-382, fig. 9.11 | — | ⛔ (corredor) |
+| **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | 🟡 **prioritario** |
+| Transferencia pavloviano-instrumental (PIT), general y específica | 387-394, fig. 9.15-9.16 | Pavloviano + operante | 🟡 (une ambos módulos) |
+| Teoría del proceso oponente | 396-399, fig. 9.18-9.19 | — | ⛔ por ahora |
+
+## Capítulo 10. A Synthetic Perspective on Instrumental Action (pp. 411-464)
+
+Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrificada.
+
+| Experimento | Páginas / figura | Modelo | Estado |
+|---|---|---|---|
+| Evitación señalada; teoría de los dos factores | 412-415, fig. 10.1-10.3 | Pavloviano (miedo) + operante | 🟡 (con palanca; la caja de dos compartimentos queda fuera) |
+| Evitación de Sidman (sin señal) | 416-417, fig. 10.4 | Operante + choque | 🟡 |
+| Desamparo aprendido (diseño triádico) | 431-436, fig. 10.11 | Operante + controlabilidad | 🟡 (fase posterior) |
+| "Superstición" de Skinner y conductas terminales/interinas | 437-440, fig. 10.13 | Operante (tiempo fijo) + sistemas de conducta | 🟡 |
+| Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | 🟡 |
+| Devaluación del reforzador | 446-452, fig. 10.17, 10.19 | Operante con representación R-O | 🟡 (fase posterior) |
+| Formación de hábitos con el sobreentrenamiento | 456-461, fig. 10.23 | Operante R-O vs. E-R | 🟡 (fase posterior) |
+
+---
+
+## Orden de entregas propuesto
+
+Cada entrega es un PR pequeño con pruebas del motor.
+
+1. **Esta entrega**: andamiaje, motor determinista con paso fijo y Web Worker, Rescorla-Wagner, plantillas de los caps. 3-4 (adquisición/extinción, bloqueo, ensombrecimiento, inhibición condicionada, sobreexpectativa, contingencia).
+2. **Caja de Skinner 2D y rata animada** + generador de presiones de palanca + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en conducta observable y en razón de supresión.
+3. **Programas de reforzamiento** RF, RV, IF, IV, extinción operante y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 64-66).
+4. **Moldeamiento manual** (cap. 2, pp. 52-54) y **estímulos discriminativos** (cap. 7, pp. 252-254).
+5. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento (cap. 5, pp. 166-172).
+6. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente (caps. 3-4).
+7. **Motivación**: privación, magnitud, demora del reforzador; PREE (cap. 9).
+8. **Editor de protocolos por fases**, guardado/carga en JSON, exportación a CSV.
+9. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento (caps. 2-4).
+10. Evitación, castigo y desamparo con la rejilla (cap. 10). Después, fase 2 con palomas (caps. 3 y 8).
+
+El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja.

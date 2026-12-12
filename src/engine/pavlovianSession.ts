@@ -1,0 +1,263 @@
+/**
+ * Time-based Pavlovian session.
+ *
+ * Runs a protocol tick by tick (see fixedStep.ts) so that the UI can show the
+ * CS and US switching on and off in real time, while learning itself is
+ * computed by the trial-level Rescorla-Wagner model at the end of each trial.
+ *
+ * Determinism: the whole trial schedule (order and ITIs) is drawn from the
+ * seeded RNG when the session is created, so the same protocol + seed always
+ * yields the same sequence of events and the same associative strengths.
+ */
+import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
+import { CONTEXT_CUE, trialLabel, validateProtocol, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { RescorlaWagner, type CueId } from './rescorlaWagner';
+import { Rng } from './rng';
+
+export type SegmentKind = 'iti' | 'cs' | 'trace' | 'us';
+
+interface Segment {
+  kind: SegmentKind;
+  ticks: number;
+}
+
+interface ScheduledTrial {
+  phaseIndex: number;
+  /** 1-based index within the phase. */
+  trialInPhase: number;
+  cues: string[];
+  us: boolean;
+  lambda: number;
+  label: string;
+  /** Delay conditioning: the CS stays on during the US (CS and US co-terminate). */
+  csOverlapsUs: boolean;
+  segments: Segment[];
+}
+
+/** One row of the trial log; also the row format for CSV export later. */
+export interface TrialRecord {
+  /** 1-based index over the whole session. */
+  trial: number;
+  phaseIndex: number;
+  phaseName: string;
+  trialInPhase: number;
+  label: string;
+  cues: string[];
+  us: boolean;
+  /** ΣV of the cues present (including context if enabled) before the update. */
+  prediction: number;
+  /** V of every cue after the trial. */
+  strengths: Record<CueId, number>;
+  /** Simulated time (s) at which the trial ended. */
+  timeS: number;
+}
+
+export type SessionEvent =
+  | { type: 'phase_start'; tick: number; phaseIndex: number; name: string }
+  | { type: 'segment_start'; tick: number; trial: number; segment: SegmentKind }
+  | { type: 'trial_end'; tick: number; record: TrialRecord }
+  | { type: 'session_end'; tick: number };
+
+/** Compact view of the current state for the UI. */
+export interface SessionSnapshot {
+  tick: number;
+  timeS: number;
+  done: boolean;
+  phaseIndex: number;
+  phaseName: string;
+  /** 1-based trial number over the session (0 before the first trial starts). */
+  trial: number;
+  totalTrials: number;
+  segment: SegmentKind | 'done';
+  /** Cues physically on right now (the CS segment, plus the US in delay conditioning). */
+  activeCues: string[];
+  usOn: boolean;
+  strengths: Record<CueId, number>;
+}
+
+export class PavlovianSession implements Steppable {
+  readonly protocol: PavlovianProtocol;
+  readonly seed: number;
+  private readonly model: RescorlaWagner;
+  private readonly schedule: ScheduledTrial[];
+  private readonly records: TrialRecord[] = [];
+  private events: SessionEvent[] = [];
+
+  private tick = 0;
+  private trialIdx = 0;
+  private segmentIdx = 0;
+  private ticksLeft = 0;
+  private finished = false;
+
+  constructor(protocol: PavlovianProtocol, seed: number) {
+    validateProtocol(protocol);
+    this.protocol = protocol;
+    this.seed = seed;
+    const alpha: Record<CueId, number> = {};
+    for (const s of protocol.stimuli) alpha[s.id] = s.alpha;
+    if (protocol.context.enabled) alpha[CONTEXT_CUE] = protocol.context.alpha;
+    this.model = new RescorlaWagner({
+      alpha,
+      betaReinforced: protocol.rw.betaReinforced,
+      betaNonreinforced: protocol.rw.betaNonreinforced,
+    });
+    // Register every cue at V = 0 so snapshots list them from the start.
+    for (const id of Object.keys(alpha)) this.model.setStrength(id, 0);
+
+    this.schedule = buildSchedule(protocol, new Rng(seed));
+    if (this.schedule.length === 0) {
+      this.finished = true;
+    } else {
+      this.enterTrial(0);
+    }
+  }
+
+  get done(): boolean {
+    return this.finished;
+  }
+
+  get totalTrials(): number {
+    return this.schedule.length;
+  }
+
+  get trialLog(): readonly TrialRecord[] {
+    return this.records;
+  }
+
+  /** Returns and clears the events produced since the last call. */
+  drainEvents(): SessionEvent[] {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  step(): void {
+    if (this.finished) return;
+    this.tick++;
+    this.ticksLeft--;
+    if (this.ticksLeft > 0) return;
+
+    const trial = this.schedule[this.trialIdx] as ScheduledTrial;
+    if (this.segmentIdx + 1 < trial.segments.length) {
+      this.enterSegment(this.segmentIdx + 1);
+      return;
+    }
+    this.endTrial(trial);
+    if (this.trialIdx + 1 < this.schedule.length) {
+      this.enterTrial(this.trialIdx + 1);
+    } else {
+      this.finished = true;
+      this.events.push({ type: 'session_end', tick: this.tick });
+    }
+  }
+
+  snapshot(): SessionSnapshot {
+    const trial = this.schedule[this.trialIdx];
+    const segment = this.finished ? 'done' : (trial?.segments[this.segmentIdx]?.kind ?? 'done');
+    const phaseIndex = trial?.phaseIndex ?? 0;
+    return {
+      tick: this.tick,
+      timeS: (this.tick * TICK_MS) / 1000,
+      done: this.finished,
+      phaseIndex,
+      phaseName: this.protocol.phases[phaseIndex]?.name ?? '',
+      trial: segment === 'iti' ? this.trialIdx : this.trialIdx + 1,
+      totalTrials: this.schedule.length,
+      segment,
+      activeCues:
+        trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs)) ? [...trial.cues] : [],
+      usOn: segment === 'us',
+      strengths: this.model.snapshot(),
+    };
+  }
+
+  private enterTrial(index: number): void {
+    const prev = this.schedule[index - 1];
+    const next = this.schedule[index] as ScheduledTrial;
+    this.trialIdx = index;
+    if (!prev || prev.phaseIndex !== next.phaseIndex) {
+      const phase = this.protocol.phases[next.phaseIndex] as PhaseDef;
+      this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: next.phaseIndex, name: phase.name });
+    }
+    this.enterSegment(0);
+  }
+
+  private enterSegment(index: number): void {
+    const trial = this.schedule[this.trialIdx] as ScheduledTrial;
+    const seg = trial.segments[index] as Segment;
+    this.segmentIdx = index;
+    this.ticksLeft = seg.ticks;
+    this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
+  }
+
+  private endTrial(trial: ScheduledTrial): void {
+    const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
+    const cues = this.protocol.context.enabled ? [...trial.cues, CONTEXT_CUE] : trial.cues;
+    let prediction: number;
+    if (phase.learning === false) {
+      prediction = this.model.predict(cues);
+    } else {
+      prediction = this.model.trial({ cues, lambda: trial.lambda }).prediction;
+    }
+    const record: TrialRecord = {
+      trial: this.records.length + 1,
+      phaseIndex: trial.phaseIndex,
+      phaseName: phase.name,
+      trialInPhase: trial.trialInPhase,
+      label: trial.label,
+      cues: [...trial.cues],
+      us: trial.us,
+      prediction,
+      strengths: this.model.snapshot(),
+      timeS: (this.tick * TICK_MS) / 1000,
+    };
+    this.records.push(record);
+    this.events.push({ type: 'trial_end', tick: this.tick, record });
+  }
+}
+
+function drawIti(phase: PhaseDef, rng: Rng): number {
+  switch (phase.itiDistribution) {
+    case 'fixed':
+      return phase.itiMeanS;
+    case 'uniform':
+      // ±50 % around the mean, a common "variable ITI" arrangement.
+      return rng.uniform(0.5 * phase.itiMeanS, 1.5 * phase.itiMeanS);
+    case 'exponential':
+      return rng.exponential(phase.itiMeanS);
+  }
+}
+
+function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] {
+  const out: ScheduledTrial[] = [];
+  protocol.phases.forEach((phase, phaseIndex) => {
+    const types: { cues: string[]; us: boolean; lambda: number; label: string }[] = [];
+    for (const t of phase.trials) {
+      for (let i = 0; i < t.count; i++) {
+        types.push({ cues: t.cues, us: t.us, lambda: t.us ? (t.usMagnitude ?? 1) : 0, label: trialLabel(t) });
+      }
+    }
+    if (phase.order === 'random') rng.shuffle(types);
+    types.forEach((t, i) => {
+      const hasCs = t.cues.length > 0;
+      const trace = phase.traceIntervalS ?? 0;
+      const segments: Segment[] = [{ kind: 'iti', ticks: secondsToTicks(drawIti(phase, rng)) }];
+      if (hasCs) segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
+      if (t.us) {
+        if (hasCs && trace > 0) segments.push({ kind: 'trace', ticks: secondsToTicks(trace) });
+        segments.push({ kind: 'us', ticks: secondsToTicks(phase.usDurationS) });
+      }
+      out.push({
+        phaseIndex,
+        trialInPhase: i + 1,
+        cues: [...t.cues],
+        us: t.us,
+        lambda: t.lambda,
+        label: t.label,
+        csOverlapsUs: hasCs && t.us && trace === 0,
+        segments,
+      });
+    });
+  });
+  return out;
+}

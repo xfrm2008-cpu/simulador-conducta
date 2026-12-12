@@ -1,0 +1,39 @@
+# Decisiones de diseño
+
+## 1. Motor separado de la interfaz
+
+`src/engine/` no importa nada del DOM. Se puede ejecutar en el hilo principal, en un Web Worker o en Node (las pruebas lo hacen así). La interfaz solo envía mensajes (`src/worker/messages.ts`) y recibe instantáneas del estado.
+
+## 2. Determinismo con semilla
+
+- Todo el azar pasa por `Rng` (`src/engine/rng.ts`, generador sfc32 sembrado con splitmix32). El motor nunca llama a `Math.random()`.
+- El orden de los ensayos y los intervalos entre ensayos se sortean al crear la sesión. La misma semilla y el mismo protocolo producen exactamente los mismos eventos y los mismos valores, y hay pruebas que lo verifican.
+- En los experimentos con varios grupos, cada grupo recibe una semilla derivada de la semilla principal (`groupSeed`), de modo que los grupos no comparten el mismo orden de ensayos pero el experimento completo es reproducible.
+
+## 3. Paso de tiempo fijo
+
+- La simulación avanza en pasos de **50 ms de tiempo simulado** (`TICK_MS`). Es lo bastante fino para la temporización de estímulos y respuestas de una rata y lo bastante grueso para simular horas de sesión en poco tiempo de cálculo.
+- `FixedStepRunner` convierte el tiempo real transcurrido × velocidad (x1, x10, x100) en un número entero de pasos. Como el paso no cambia, **los resultados son idénticos a cualquier velocidad**; hay una prueba que compara x1 con x100.
+- Hay un tope de pasos por llamada para que un equipo lento no se bloquee intentando recuperar tiempo atrasado.
+
+## 4. Web Worker
+
+- La simulación corre en `src/worker/simulation.worker.ts`. El worker envía actualizaciones a ~30 Hz, sin importar la velocidad: a x100 se agrupan muchos ensayos en un solo mensaje, en lugar de dibujar cada paso.
+- La lógica del worker está en `SimulationHost`, sin dependencias de `self`, para poder probarla en Node.
+- La interfaz dibuja con `requestAnimationFrame` solo cuando llegó información nueva.
+
+## 5. Protocolos como datos JSON
+
+`PavlovianProtocol` (`src/engine/protocol.ts`) es JSON puro: estímulos, contexto, parámetros del modelo y fases con sus tipos de ensayo. Tiene un campo `version` para poder migrar protocolos guardados si el formato cambia. Las plantillas de experimentos clásicos (`src/engine/templates.ts`) son protocolos con referencia a la página del libro.
+
+- Los diseños con grupo control se expresan como varios protocolos (uno por grupo) que se ejecutan lado a lado.
+- Una fase con `learning: false` presenta ensayos de prueba sin modificar las fuerzas asociativas.
+- Un ensayo sin estímulos con EI es un EI no señalado; sin EI, es una exposición al contexto solo (solo válido si el contexto está activo como estímulo).
+
+## 6. Pocas dependencias
+
+Solo dependencias de desarrollo: Vite, TypeScript y Vitest. La gráfica usa Canvas 2D directamente, sin librerías. La compilación actual pesa menos de 10 kB de JavaScript comprimido con gzip.
+
+## 7. Idiomas
+
+Código, comentarios y nombres en inglés; textos de la interfaz, mensajes de error para el usuario y documentación en español.
