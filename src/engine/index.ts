@@ -13,3 +13,4 @@ export * from './shapingSession';
 export * from './templates';
 export * from './csv';
 export * from './associativeModel';
+export * from './choiceSession';

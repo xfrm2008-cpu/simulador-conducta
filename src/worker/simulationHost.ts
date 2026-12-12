@@ -2,7 +2,17 @@
  * Owns the running sessions and turns wall-clock time into fixed ticks.
  * Kept free of `self`/`postMessage` so it can be unit-tested under Node.
  */
-import { FixedStepRunner, isOperant, isShaping, OperantSession, PavlovianSession, ShapingSession, type AnyProtocol } from '../engine';
+import {
+  ChoiceSession,
+  FixedStepRunner,
+  isChoice,
+  isOperant,
+  isShaping,
+  OperantSession,
+  PavlovianSession,
+  ShapingSession,
+  type AnyProtocol,
+} from '../engine';
 import type { FromWorker, RunUpdate, Speed, ToWorker } from './messages';
 
 interface Run {
@@ -14,11 +24,12 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
   if (isShaping(protocol)) return new ShapingSession(protocol, seed);
+  if (isChoice(protocol)) return new ChoiceSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -93,6 +104,7 @@ export class SimulationHost {
         newTrials: [],
         newMinutes: [],
         newShapingMinutes: [],
+        newChoiceMinutes: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -101,6 +113,7 @@ export class SimulationHost {
         if (e.type === 'trial_end') update.newTrials.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
+          else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);
           else update.newMinutes.push(e.record);
         }
       }

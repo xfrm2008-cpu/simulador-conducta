@@ -12,11 +12,12 @@
  */
 import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
+import { DEFAULT_CHOICE_PARAMS, validateChoiceProtocol, type ChoiceProtocol, type ChoicePhaseDef } from './choiceSession';
 import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
-/** Any protocol a template group can run: Pavlovian (trial-based), free-operant or shaping. */
-export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol;
+/** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
+export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -26,13 +27,18 @@ export function isShaping(p: AnyProtocol): p is ShapingProtocol {
   return (p as ShapingProtocol).kind === 'shaping';
 }
 
+export function isChoice(p: AnyProtocol): p is ChoiceProtocol {
+  return (p as ChoiceProtocol).kind === 'choice';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
   if (isOperant(p)) validateOperantProtocol(p);
   else if (isShaping(p)) validateShapingProtocol(p);
+  else if (isChoice(p)) validateChoiceProtocol(p);
   else validateProtocol(p);
 }
 
@@ -406,6 +412,60 @@ const ATTENTION_TEMPLATES: ExperimentTemplate[] = [
         ]),
         model,
       ),
+    })),
+  },
+];
+
+function choice(name: string, phases: ChoicePhaseDef[]): ChoiceProtocol {
+  return { version: 1, kind: 'choice', name, params: { ...DEFAULT_OPERANT_PARAMS, ...DEFAULT_CHOICE_PARAMS }, phases };
+}
+
+const CHOICE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'ley-de-igualacion',
+    title: 'Ley de igualación (Herrnstein)',
+    summary:
+      'La rata tiene dos palancas, cada una con su propio programa de intervalo variable, y puede ir de una a otra cuando quiera (con una demora de cambio de 2 s). Cada grupo recibe una combinación distinta de programas. Lo que importa es qué proporción de sus presiones dedica a la palanca izquierda.',
+    expected:
+      'La proporción de presiones en la palanca izquierda se acerca a la proporción de reforzadores obtenidos en ella (B1/(B1+B2) = R1/(R1+R2), fig. 7.9), con una ligera subigualación: la preferencia es algo menos extrema que la proporción de reforzadores.',
+    source: { chapter: 7, pages: '260-264', figures: '7.9' },
+    groups: (
+      [
+        [20, 180],
+        [30, 90],
+        [60, 60],
+        [90, 30],
+      ] as const
+    ).map(([left, right]) => ({
+      name: `IV ${left} s (izq.) · IV ${right} s (der.)`,
+      protocol: choice(`Igualación: IV ${left} / IV ${right}`, [
+        {
+          name: 'Concurrente IV IV',
+          schedules: [
+            { type: 'VI', value: left },
+            { type: 'VI', value: right },
+          ],
+          durationS: 3600,
+        },
+      ]),
+    })),
+  },
+  {
+    id: 'eleccion-razon',
+    title: 'Elección entre programas de razón',
+    summary:
+      'Con dos programas de razón variable, cada presión en la palanca más rica (RV 20) rinde el doble que en la otra (RV 40). A diferencia de los programas de intervalo, aquí los reforzadores no esperan: solo llegan presionando. Se compara con dos programas de intervalo con la misma proporción.',
+    expected:
+      'Con RV 20 / RV 40 la rata termina presionando casi solo la palanca rica: igualar los reforzadores obtenidos lleva aquí a la preferencia exclusiva, que además maximiza la comida (Herrnstein y Loveland, 1975; el libro discute igualación y maximización en pp. 263-264). Con IV 20 s / IV 40 s sigue repartiendo sus presiones, porque la palanca pobre también acumula reforzadores que esperan.',
+    source: { chapter: 7, pages: '263-264' },
+    groups: (
+      [
+        ['RV 20 (izq.) · RV 40 (der.)', { type: 'VR', value: 20 }, { type: 'VR', value: 40 }],
+        ['IV 20 s (izq.) · IV 40 s (der.)', { type: 'VI', value: 20 }, { type: 'VI', value: 40 }],
+      ] as const
+    ).map(([name, left, right]) => ({
+      name,
+      protocol: choice(`Elección: ${name}`, [{ name: 'Concurrente', schedules: [{ ...left }, { ...right }], durationS: 3600 }]),
     })),
   },
 ];
@@ -961,6 +1021,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...ATTENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
   ...OPERANT_TEMPLATES,
+  ...CHOICE_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

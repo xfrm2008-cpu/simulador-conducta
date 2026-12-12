@@ -16,6 +16,8 @@ export interface BoxSnapshot {
   rat: BehaviorSnapshot;
   /** Box (context) of the current phase; each one looks different. */
   box?: string;
+  /** Choice procedures: lever the rat is working on (0 = left, 1 = right). */
+  side?: 0 | 1;
 }
 
 /** Each box has its own walls, as in context experiments (different rooms, looks and smells). */
@@ -35,7 +37,7 @@ const CUP_Y = 166;
 
 /** The rat is drawn 20 % larger than its base shape so it reads well on small screens. */
 const RAT_SCALE = 1.2;
-const RAT_X = { lever: 55, cup: 66, min: 90, max: 350 } as const;
+const RAT_X = { lever: 55, rightLever: 345, cup: 66, min: 90, max: 350 } as const;
 
 /** ctx.roundRect with a plain rectangle fallback for older browsers. */
 function roundRect(
@@ -91,6 +93,9 @@ export class SkinnerBoxView {
   private labels: [string, number, number][] = [];
   /** Show which box (context) the rat is in: only for experiments that use several boxes. */
   showBoxName = false;
+  /** Choice procedures: a second lever on the right wall. */
+  twoLevers = false;
+  private pressedSide: 0 | 1 = 0;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -135,11 +140,12 @@ export class SkinnerBoxView {
     if (s && s.rat.presses !== a.lastPresses) {
       a.leverDown = 0.25;
       a.lastPresses = s.rat.presses;
+      this.pressedSide = s.side ?? 0;
     }
     a.leverDown = Math.max(0, a.leverDown - dt);
     a.jump = activity === 'shock' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
 
-    if (activity === 'press') a.targetX = RAT_X.lever;
+    if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
     else if (activity === 'eat') a.targetX = RAT_X.cup;
     else if (APPROX_X[activity] !== undefined) a.targetX = APPROX_X[activity] as number;
     else if (activity === 'explore') {
@@ -161,7 +167,9 @@ export class SkinnerBoxView {
       a.x += step;
       if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
     }
-    if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && Math.abs(a.targetX - a.x) <= 2) a.facing = -1;
+    if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && Math.abs(a.targetX - a.x) <= 2) {
+      a.facing = activity === 'press' && this.twoLevers && s?.side === 1 ? 1 : -1;
+    }
   }
 
   private drawBox(ctx: CanvasRenderingContext2D): void {
@@ -261,16 +269,29 @@ export class SkinnerBoxView {
       }
     }
 
-    // Lever.
-    const leverTilt = this.anim.leverDown > 0 ? 6 : 0;
+    // Lever(s).
+    const tiltOf = (side: 0 | 1) => (this.anim.leverDown > 0 && this.pressedSide === side ? 6 : 0);
     ctx.fillStyle = '#8c7a62';
     ctx.beginPath();
     ctx.moveTo(WALL_X, LEVER_Y - 3);
-    ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + leverTilt);
-    ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + leverTilt);
+    ctx.lineTo(WALL_X + 26, LEVER_Y - 3 + tiltOf(0));
+    ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + tiltOf(0));
     ctx.lineTo(WALL_X, LEVER_Y + 3);
     ctx.fill();
-    this.label(ctx, 'Palanca', WALL_X + 30, LEVER_Y - 6);
+    this.label(ctx, this.twoLevers ? 'Palanca izq.' : 'Palanca', WALL_X + 30, LEVER_Y - 6);
+    if (this.twoLevers) {
+      const rx = W - 12;
+      ctx.fillStyle = '#c89b67';
+      ctx.fillRect(rx - 3, LEVER_Y - 14, 3, 28);
+      ctx.fillStyle = '#8c7a62';
+      ctx.beginPath();
+      ctx.moveTo(rx, LEVER_Y - 3);
+      ctx.lineTo(rx - 26, LEVER_Y - 3 + tiltOf(1));
+      ctx.lineTo(rx - 26, LEVER_Y + 2 + tiltOf(1));
+      ctx.lineTo(rx, LEVER_Y + 3);
+      ctx.fill();
+      this.label(ctx, 'Palanca der.', rx - 82, LEVER_Y - 6);
+    }
 
     // Food cup with a pellet while the rat eats.
     ctx.fillStyle = '#7a6a55';
