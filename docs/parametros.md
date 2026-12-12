@@ -315,6 +315,26 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Establecimiento de la ocasión (`src/engine/occasionSetting.ts`, entrega 25)
+
+Modelo inspirado en Bouton y Nelson (1998) y Swartzentruber y Rescorla (1994), fig. 5.13. Cada estímulo aprende una excitación E en los ensayos reforzados y una inhibición I en los no reforzados, como en la extinción. Un rasgo F puede aprender a modular la inhibición de un objetivo T (M[F][T]):
+
+respuesta = Σ objetivos (E_T − I_T · g_T) + w · Σ rasgos (E_F − I_F), con g_T = 1 + Σ M[F][T], acotado entre 0 y 3.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `SERIAL_FEATURE_WEIGHT` (w) | 0.2 en compuestos seriales, 1 en simultáneos | peso de la asociación directa del rasgo | En el procedimiento serial el rasgo termina antes del objetivo y del EI, así que es un predictor directo débil; el establecimiento de la ocasión aparece cuando un rasgo débil anuncia si el objetivo será reforzado (Holland, 1989; Rescorla, 1988; p. 185). |
+| `MODULATION_RATE` | 0.4 | ΔM = 0.4 · (−δ) · I_T | La modulación compite por el mismo error que las asociaciones directas. Ilustrativo. |
+| `GATE_MAX` | 3 | límite de la compuerta sobre la inhibición | Ilustrativo. |
+| E e I | máximo 2 | evita que crezcan sin límite | Ilustrativo. |
+| β | 0.3 | | Ilustrativo. |
+| Respuesta | entradas al comedero (EI de comida) | | Ross y Holland (1981) usaron comida. |
+
+Notas:
+- En un compuesto simultáneo cada estímulo es a la vez rasgo y objetivo de los demás. Para repartir la respuesta (fig. 5.12), los objetivos son los estímulos que en la primera fase aparecen solos o en segundo lugar de un compuesto serial.
+- La "forma" de la respuesta se representa como la parte que viene del objetivo (sacudir la cabeza ante el tono) y la que viene de la asociación directa del rasgo (erguirse ante la luz).
+- El modelo no incluye el papel del contexto en el rasgo negativo que proponen Bouton y Nelson (1998).
+
 ## Compuestos: modelos configural y de elementos (`src/engine/configuralModel.ts`, entrega 24)
 
 Tres maneras de representar un compuesto de estímulos (Bouton, pp. 150-153, fig. 4.17-4.18), que se eligen con `compound` en el protocolo:

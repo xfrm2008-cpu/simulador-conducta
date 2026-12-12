@@ -153,6 +153,9 @@ class PavlovianView implements GroupView {
   private readonly testBox?: HTMLElement;
   private readonly attention?: HTMLCanvasElement;
   private readonly goal?: HTMLCanvasElement;
+  private readonly byType?: HTMLCanvasElement;
+  private readonly byTypeLegend?: HTMLElement;
+  private readonly form?: HTMLElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
     this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false ? [i] : [])));
@@ -197,6 +200,18 @@ class PavlovianView implements GroupView {
         ? 'Prueba (sin aprendizaje): respuesta predicha ΣV, contexto incluido'
         : 'Prueba (sin aprendizaje): respuesta predicha ΣV';
       root.append(el('h3', undefined, title), this.testBox);
+    }
+    if (protocol.occasionSetting) {
+      this.byType = chartCanvas(`Respuesta en cada tipo de ensayo del entrenamiento, ${name}`);
+      this.byTypeLegend = el('div', 'status');
+      this.form = el('div', 'test-results');
+      root.append(
+        el('h3', undefined, 'Respuesta en cada tipo de ensayo durante el entrenamiento (fig. 5.10)'),
+        this.byType,
+        this.byTypeLegend,
+        el('h3', undefined, 'De dónde viene la respuesta en la prueba (fig. 5.12)'),
+        this.form,
+      );
     }
     if (protocol.goalTracking) {
       this.goal = chartCanvas(`Entradas al comedero durante el EC y antes del EC, ${name}`);
@@ -262,6 +277,17 @@ class PavlovianView implements GroupView {
       );
     }
     if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!);
+    if (this.byType && this.byTypeLegend) {
+      const byLabel = new Map<string, number[]>();
+      for (const r of this.records) {
+        if (this.testPhases.has(r.phaseIndex) || r.cues.length === 0) continue;
+        byLabel.set(r.label, [...(byLabel.get(r.label) ?? []), r.prediction]);
+      }
+      const series = [...byLabel].map(([label, values], i) => ({ label, color: COLORS[(i + 1) % COLORS.length] as string, values }));
+      drawLines(this.byType, series, 'Ensayos de cada tipo', 1, (v) => v.toFixed(2));
+      this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+    }
+    if (this.form) renderResponseForm(this.form, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
     if (this.goal) {
       const blocks = goalBlocks(this.records);
       drawLines(
@@ -276,6 +302,46 @@ class PavlovianView implements GroupView {
       );
     }
   }
+}
+
+/**
+ * Occasion setting: for each compound test trial, how much of the response
+ * comes through the target (head jerk to the tone) and how much through the
+ * feature's direct association (rearing to the light).
+ */
+function renderResponseForm(box: HTMLElement, tests: readonly TrialRecord[]): void {
+  const rows = tests.filter((r) => r.viaFeature !== undefined && (r.cues.length > 1 || (r.then?.length ?? 0) > 0));
+  if (rows.length === 0) {
+    box.textContent = 'La prueba llega al final de la sesión.';
+    return;
+  }
+  box.innerHTML = '';
+  for (const r of rows) {
+    const t = Math.max(0, r.viaTarget ?? 0);
+    const f = Math.max(0, r.viaFeature ?? 0);
+    const total = t + f || 1;
+    const row = el('div', 'test-row wide');
+    const track = el('span', 'test-track');
+    const barT = el('span', 'test-bar');
+    barT.style.width = `${(100 * t) / total}%`;
+    barT.style.background = COLORS[2] as string;
+    barT.style.borderRadius = '0';
+    const barF = el('span', 'test-bar');
+    barF.style.width = `${(100 * f) / total}%`;
+    barF.style.background = COLORS[1] as string;
+    barF.style.borderRadius = '0';
+    track.style.display = 'flex';
+    track.append(barT, barF);
+    row.append(
+      el('span', 'test-label', r.label.replace(/[−+]$/, '')),
+      track,
+      el('span', 'test-value', `${Math.round((100 * t) / total)} % / ${Math.round((100 * f) / total)} %`),
+    );
+    box.append(row);
+  }
+  const legend = el('div', 'status');
+  legend.innerHTML = `<span style="color:${COLORS[2]}">━ por el estímulo objetivo (sacudir la cabeza ante el tono)</span> &nbsp; <span style="color:${COLORS[1]}">━ por la asociación directa del rasgo (erguirse ante la luz)</span>`;
+  box.append(legend);
 }
 
 /** Trials per block in the food-cup entry chart. */
