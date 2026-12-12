@@ -197,3 +197,5 @@ button:disabled { opacity: 0.5; cursor: default; }
 #groups[data-tab="graficas"] .figure,
 #groups[data-tab="comparacion"] .group:not(.figure) { display: none; }
 #groups[data-tab="caja"] canvas.box { max-height: 440px; }
+.resume-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin: 0.5rem 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--brand-soft); border: 1px solid var(--calm); }
+.resume-banner p { flex: 1 1 100%; margin: 0; }

@@ -28,6 +28,15 @@ Arriba aparece la ficha del experimento:
 | **↺ Reiniciar** | Vuelve a empezar desde cero. |
 | **Semilla** | Fija el azar. Con la misma semilla el resultado se repite; con otra, es como probar con otro animal. |
 
+### Dejarlo a medias y continuar otro día
+
+El simulador guarda solo, en el navegador, el punto al que llegó cada experimento sin terminar (también los del laboratorio libre y el moldeamiento, con las bolitas que usted dio). Al volver a abrir ese experimento aparece el aviso **"Dejó este experimento a medio hacer"** con dos botones:
+
+- **▶ Continuar donde lo dejé**: reconstruye el experimento exactamente como estaba, con sus gráficas, y queda en pausa para seguir.
+- **Empezar de nuevo**: borra lo guardado.
+
+Lo guardado queda en ese navegador y en ese equipo (no hay cuentas). Se guardan hasta 12 experimentos a medio hacer, y se borran solos al terminar. Si inicia el experimento otra vez sin pulsar "Continuar", lo nuevo reemplaza a lo guardado.
+
 ## 4. Mirar los resultados
 
 Debajo de los controles hay tres **pestañas**:

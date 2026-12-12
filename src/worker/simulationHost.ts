@@ -42,6 +42,8 @@ interface Run {
   /** How many presses / reinforcers were already sent to the UI. */
   sentPresses: number;
   sentReinforcers: number;
+  /** Ticks at which the student gave a pellet (shaping), for saving. */
+  pellets: number[];
 }
 
 export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession;
@@ -68,9 +70,31 @@ export function groupSeed(seed: number, groupIndex: number): number {
   return (Math.trunc(seed) + Math.imul(groupIndex, 0x9e3779b1)) | 0;
 }
 
+/** Re-run a group up to a saved tick, giving the saved pellets at the same ticks. */
+function replay(run: Run, steps: number, pellets: readonly number[]): void {
+  const queue = [...pellets].sort((a, b) => a - b);
+  let next = 0;
+  const give = () => {
+    while (next < queue.length && queue[next]! <= run.runner.steps) {
+      if (run.session instanceof ShapingSession) {
+        run.session.deliverPellet();
+        run.pellets.push(queue[next]!);
+      }
+      next++;
+    }
+  };
+  while (run.runner.steps < steps && !run.session.done) {
+    give();
+    run.runner.stepOnce();
+  }
+  give();
+}
+
 export class SimulationHost {
   private runs: Run[] = [];
   private speed: Speed = 1;
+  /** Echoed in updates so the UI can ignore ones from a previous experiment. */
+  private loadId = 0;
   playing = false;
 
   constructor(private readonly emit: (msg: FromWorker) => void) {}
@@ -79,10 +103,12 @@ export class SimulationHost {
     try {
       switch (msg.type) {
         case 'load':
+          this.loadId = msg.loadId ?? 0;
           this.runs = msg.runs.map((r, i) => {
             const session = createSession(r.protocol, groupSeed(msg.seed, i));
-            return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0 };
+            return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0, pellets: [] as number[] };
           });
+          if (msg.resume) this.runs.forEach((r, i) => replay(r, msg.resume!.steps[i] ?? 0, msg.resume!.pellets[i] ?? []));
           this.playing = false;
           this.flush();
           break;
@@ -97,10 +123,11 @@ export class SimulationHost {
         case 'reinforce': {
           const run = this.runs[msg.run];
           if (run?.session instanceof ShapingSession) {
+            run.pellets.push(run.runner.steps);
             run.session.deliverPellet();
             // While paused, apply the pellet at once so the student sees it.
             if (!this.playing) {
-              run.session.step();
+              run.runner.stepOnce();
               this.flush();
             }
           }
@@ -175,6 +202,13 @@ export class SimulationHost {
       }
       return update;
     });
-    this.emit({ type: 'update', runs, playing: this.playing });
+    this.emit({
+      type: 'update',
+      runs,
+      playing: this.playing,
+      progress: { steps: this.runs.map((r) => r.runner.steps), pellets: this.runs.map((r) => [...r.pellets]) },
+      done: this.runs.length > 0 && this.runs.every((r) => r.session.done),
+      loadId: this.loadId,
+    });
   }
 }
