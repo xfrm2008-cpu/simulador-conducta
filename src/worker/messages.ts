@@ -1,5 +1,5 @@
 /** Message protocol between the UI thread and the simulation worker. */
-import type { AnyProtocol, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
+import type { AnyProtocol, PitSnapshot, PitTrial, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
 
 export type Speed = 1 | 10 | 100;
 
@@ -13,7 +13,7 @@ export type ToWorker =
 
 export interface RunUpdate {
   name: string;
-  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot;
+  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot | PitSnapshot;
   /** Pavlovian trials completed since the previous update. */
   newTrials: TrialRecord[];
   /** Operant minutes completed since the previous update. */
@@ -33,6 +33,8 @@ export interface RunUpdate {
   newHabituationTrials: HabituationTrial[];
   /** Interval-timing trials completed since the previous update. */
   newTimingTrials: TimingTrial[];
+  /** PIT test presentations completed since the previous update. */
+  newPitTrials: PitTrial[];
   /** Ticks of lever presses since the previous update (for the cumulative record). */
   newPresses: number[];
   /** Ticks of reinforcers since the previous update (operant sessions). */

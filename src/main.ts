@@ -10,8 +10,8 @@ import { DEMAND_PRICES, isAversive, isOperant, mergeGroupTables, TEMPLATES, toCs
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
-import { COLORS, createGroupView, type GroupView } from './ui/groupViews';
-import { BehaviorSystemFigure, BisectionFigure, PeakFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
+import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
+import { BehaviorSystemFigure, BisectionFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
 
@@ -30,7 +30,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let speed: Speed = 1;
 let playing = false;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | null = null;
+let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -120,6 +120,7 @@ function load(): void {
                   names,
                   COLORS,
                   t.groups.map((g) => (isOperant(g.protocol) ? (g.protocol.phases.at(-1)?.name ?? '') : '')),
+                  t.source.figures,
                 )
               : t.figure === 'habituation'
                 ? new HabituationFigure(groupsBox, names, COLORS)
@@ -129,7 +130,9 @@ function load(): void {
                     ? new PeakFigure(groupsBox, names, COLORS)
                     : t.figure === 'bisection'
                       ? new BisectionFigure(groupsBox, names, COLORS)
-                      : null;
+                      : t.figure === 'pit'
+                        ? new PitFigure(groupsBox, names, renderPitBars)
+                        : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;

@@ -243,11 +243,12 @@ export class TestRateFigure {
     private readonly names: string[],
     private readonly colors: string[],
     private readonly testPhases: string[],
+    figureLabel = '10.23',
   ) {
     const panel = el('article', 'group figure');
     panel.append(
       el('h2', undefined, 'Prueba en extinción: todas las ratas juntas'),
-      el('h3', undefined, 'Presiones por minuto en la prueba (fig. 10.23)'),
+      el('h3', undefined, `Presiones por minuto en la prueba (fig. ${figureLabel})`),
       this.bars,
     );
     parent.append(panel);
@@ -544,5 +545,50 @@ export class BisectionFigure {
       (v) => `${Math.round(v * 100)} %`,
       { minPoints: n, xTicks: ref.map((p) => `×${(p.durationS / short).toFixed(1)}`) },
     );
+  }
+}
+
+/** PIT summary from a PIT table (same as pitSummary, but from the CSV columns). */
+export function pitSummaryFromTable(table: DataTable): { baseline: number; same: number; different: number; general: number } | null {
+  if (table.rows.length === 0) return null;
+  const acc: Record<string, [number, number]> = { baseline: [0, 0], mismo_resultado: [0, 0], otro_resultado: [0, 0], general: [0, 0] };
+  for (const r of table.rows) {
+    const min = Number(r['duracion_s']) / 60;
+    for (const side of ['izq', 'der']) {
+      const b = acc['baseline'] as [number, number];
+      b[0] += Number(r[`${side}_pre_EC`]);
+      b[1] += min;
+      const k = acc[String(r[`relacion_${side}`])] as [number, number];
+      k[0] += Number(r[`${side}_EC`]);
+      k[1] += min;
+    }
+  }
+  const per = (x: [number, number]) => (x[1] > 0 ? x[0] / x[1] : 0);
+  return { baseline: per(acc['baseline'] as [number, number]), same: per(acc['mismo_resultado'] as [number, number]), different: per(acc['otro_resultado'] as [number, number]), general: per(acc['general'] as [number, number]) };
+}
+
+/** PIT (fig. 9.16): the summary bars of every group on the same scale. */
+export class PitFigure {
+  private readonly boxes: HTMLElement[];
+
+  constructor(
+    parent: HTMLElement,
+    names: string[],
+    private readonly draw: (box: HTMLElement, summary: ReturnType<typeof pitSummaryFromTable>, max: number) => void,
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: presiones por minuto en la prueba (fig. 9.16B y C)'));
+    this.boxes = names.map((n) => {
+      const box = el('div', 'test-results');
+      panel.append(el('h3', undefined, n), box);
+      return box;
+    });
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const sums = tables.map((t) => pitSummaryFromTable(t));
+    const max = Math.max(1, ...sums.flatMap((x) => (x ? [x.baseline, x.same, x.different, x.general] : [])));
+    sums.forEach((x, i) => this.draw(this.boxes[i] as HTMLElement, x, max));
   }
 }

@@ -154,11 +154,11 @@ Motivación: corresponde a los parámetros de privación, magnitud y demora del 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
 | Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción | 364-366, fig. 9.1 | Operante + motivación | ✅ privación (Perin) |
-| Aprendizaje de incentivo | 368-371, fig. 9.4 | Operante + valor del reforzador | 🟡 |
+| Aprendizaje de incentivo | 368-371, fig. 9.4 | Operante + valor del reforzador aprendido en cada estado de hambre | ✅ `aprendizaje-incentivo`, `aprendizaje-incentivo-saciedad` |
 | Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | ✅ |
 | Frustración (doble corredor) | 380-382, fig. 9.11 | — | ⛔ (corredor) |
 | **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | ✅ |
-| Transferencia pavloviano-instrumental (PIT), general y específica | 387-394, fig. 9.15-9.16 | Pavloviano + operante | 🟡 (une ambos módulos) |
+| Transferencia pavloviano-instrumental (PIT), general y específica | 387-394, fig. 9.15-9.16 | Pavloviano + operante (sesión PIT) | ✅ fig. 9.16 `pit-especifico-general` · fig. 9.15 (perros, evitación) para leer |
 | Teoría del proceso oponente | 396-399, fig. 9.18-9.19 | — | ⛔ por ahora |
 
 ## Capítulo 10. A Synthetic Perspective on Instrumental Action (pp. 411-464)
@@ -172,7 +172,7 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 | Desamparo aprendido (diseño triádico) | 431-436, fig. 10.11 | Operante + controlabilidad | ✅ con inmunización |
 | "Superstición" de Skinner y conductas terminales/interinas | 437-440, fig. 10.13 | Operante (tiempo fijo) + sistemas de conducta | ✅ rata (fig. 10.13B) · 🐦 paloma (fig. 10.13A) |
 | Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | ✅ E-C y R-C con dos palancas |
-| Devaluación del reforzador | 446-452, fig. 10.17, 10.19 | Operante con representación R-O | ✅ fig. 10.17 · 🟡 aprendizaje de incentivo (fig. 10.19) |
+| Devaluación del reforzador | 446-452, fig. 10.17, 10.19 | Operante con representación R-O | ✅ fig. 10.17 y fig. 10.19 (`ondansetron-devaluacion`) |
 | Formación de hábitos con el sobreentrenamiento | 456-461, fig. 10.23 | Operante R-O vs. E-R | ✅ |
 
 ---
@@ -212,7 +212,8 @@ Cada entrega es un PR pequeño con pruebas del motor.
 26. ✅ **Entrega 26**: **olvido y claves recordatorias** (cap. 5, pp. 160-165). El recuerdo no se borra: cuesta más recuperarlo con el tiempo y en otra caja, y un recordatorio lo reactiva. Plantillas: retención del miedo durante 60 días según la intensidad del choque (Hendersen, fig. 5.1), olvido de la inhibición (Hendersen, 1978, fig. 5.2), clave recordatoria (Gordon, Smith y Katz, fig. 5.3) y olvido por cambio de contexto (Gordon et al., fig. 5.4).
 26c. ✅ **Entrega 27**: **sistemas de conducta** (cap. 5, pp. 193-197). Un EC de comida reparte la respuesta entre la búsqueda focal (entradas al comedero), cuando la comida está cerca, y la búsqueda general (recorrer la caja), cuando todavía falta. Plantilla: EC de 10 s frente a EC de 2 min y un control no emparejado, versión con ratas de Akins et al. (1994), fig. 5.19.
 26d. ✅ **Entrega 28**: **estimación temporal** (cap. 8, pp. 336-340), con la teoría de la expectativa escalar. Plantillas: procedimiento de pico con 20 y 40 s y la superposición en tiempo relativo (Roberts, fig. 8.28), y bisección temporal con 2/8 s y 4/16 s (Church y Deluty, 1977).
-26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); inhibición de la demora (fig. 8.29A); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
+26e. ✅ **Entrega 29**: **aprendizaje de incentivo y transferencia pavloviano-instrumental** (caps. 9 y 10). El hambre motiva solo a través del valor que la rata aprendió para las bolitas en ese estado (Balleine, 1992, fig. 9.4A y B); la devaluación con ondansetrón (fig. 10.19); y la PIT específica y general con tres estímulos y dos palancas, con y sin hambre (Corbit, Janak y Balleine, 2007, fig. 9.16).
+26b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); inhibición de la demora (fig. 8.29A); sustitutos y complementos (cap. 7).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
