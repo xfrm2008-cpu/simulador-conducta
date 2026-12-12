@@ -108,8 +108,8 @@ import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
 import { PIGEON_ACTIVITY_LABEL, PigeonBoxView, wavelengthColor } from './pigeonBox';
 import { blockPhasesText, habituationBlocks, phaseSuppression } from './figures';
 
-// Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
-export const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d', '#b08a2e'];
+// Samay palette: navy, orange, clinical blue, plus teal and plum for more groups (see styles.css).
+export const COLORS = ['#251777', '#f07800', '#5b6ee8', '#b23a7a', '#1f9e8a'];
 
 const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
   iti: 'intervalo entre ensayos',
@@ -558,9 +558,9 @@ const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
 /** Paper shown by default: a few minutes, like the records in fig. 7.8. */
 const RECORD_WINDOW_MIN = 5;
 // Phase colours for the rate bars: training in the group colour, then earth and sky.
-const PHASE_COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d'];
+const PHASE_COLORS = ['#251777', '#f07800', '#5b6ee8', '#b23a7a'];
 /** Chain links: earth (no signal), sky (second), sun (terminal), then the rest. */
-const LINK_COLORS = ['#8a5a35', '#3d7fa6', '#c4921f', '#8a4f7d', '#4f7a3a'];
+const LINK_COLORS = ['#5b5d78', '#5b6ee8', '#c4921f', '#b23a7a', '#251777'];
 const CHAIN_BLOCK_MIN = 5;
 
 class OperantView implements GroupView {
@@ -724,7 +724,7 @@ class OperantView implements GroupView {
         presses: m.presses,
         phaseIndex: m.component === undefined ? 0 : m.stimulus ? 1 : 2,
       }));
-      drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#8a5a35']);
+      drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#5b5d78']);
     } else {
       drawRateChart(this.rate, this.minutes, this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
     }
@@ -781,7 +781,7 @@ class OperantView implements GroupView {
         this.discrimination,
         [
           { label: 'Luz encendida', color: '#e8b33a', values: on },
-          { label: 'Luz apagada', color: '#8a5a35', values: off },
+          { label: 'Luz apagada', color: '#5b5d78', values: off },
         ],
         'Períodos de discriminación (1 min cada uno)',
         20,
@@ -789,7 +789,7 @@ class OperantView implements GroupView {
       const last = index.slice(-3).filter((v): v is number => v !== null);
       const di = last.length ? last.reduce((a, b) => a + b, 0) / last.length : null;
       this.legend.innerHTML =
-        '<span style="color:#c4921f">━ luz encendida</span> &nbsp; <span style="color:#8a5a35">━ luz apagada</span>' +
+        '<span style="color:#c4921f">━ luz encendida</span> &nbsp; <span style="color:#5b5d78">━ luz apagada</span>' +
         (di === null ? '' : ` &nbsp; · índice de discriminación (últimos 3 pares): <strong>${di.toFixed(2)}</strong> (0.5 = sin discriminación, 1 = perfecta)`);
     }
   }
@@ -1261,7 +1261,7 @@ class AversiveView implements GroupView {
   }
 }
 
-const PERIODIC_COLORS = ['#3d7fa6', '#8a4f7d', '#c0612b', '#a39a8a'];
+const PERIODIC_COLORS = ['#5b6ee8', '#b23a7a', '#f07800', '#a39a8a'];
 
 /**
  * Periodic free food panel (fig. 10.13B): the box with feeder, water bottle

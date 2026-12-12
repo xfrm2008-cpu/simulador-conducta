@@ -223,6 +223,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 28. ✅ **Entrega 36**: **guía de primera vez**: un recorrido paso a paso que señala cada parte de la página, el botón "? Cómo se usa" para repetirlo y la [guía de usuario](guia-de-usuario.md).
 29. ✅ **Entrega 37**: **preguntas para pensar** en cada experimento (antes de iniciar, después de ver los resultados y una variación para la clase) y la [guía para docentes](guia-docente.md).
 30. ✅ **Entrega 38**: **pestañas** (caja, gráficas de cada grupo y comparación de grupos) para que el animal animado sea el protagonista.
+31. ✅ **Entrega 39**: **identidad de Samay**: colores, tipografía e ícono de la guía de marca de Samay, Psicología integral.
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
@@ -230,5 +231,5 @@ El orden prioriza lo que el estudiante encontrará primero al leer el libro (cap
 ## Criterios generales del producto
 
 - **Recorrer el libro a la par**: cada capítulo tiene su lista de experimentos en el orden en que aparecen, con páginas y figura, una explicación breve y la predicción del modelo.
-- **Estilo**: simple, cálido e inspirado en la naturaleza, pensado para estudiantes; nada de estética de laboratorio frío. Debe seguir siendo liviano para equipos de gama media-baja.
+- **Estilo**: simple y amigable, con los colores y la tipografía de Samay, Psicología integral; nada de estética de laboratorio frío. Debe seguir siendo liviano para equipos de gama media-baja.
 - **Experimentos personalizados**: todo lo que hace una plantilla debe poder construirse y modificarse desde el laboratorio libre.

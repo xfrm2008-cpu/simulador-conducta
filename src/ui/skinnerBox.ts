@@ -140,8 +140,8 @@ export class SkinnerBoxView {
     this.drawBox(ctx);
     this.drawRat(ctx);
     // Labels last so the rat never hides them.
-    ctx.fillStyle = '#6f6656';
-    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillStyle = '#5b5d78';
+    ctx.font = '10px Montserrat, system-ui, sans-serif';
     for (const [text, x, y] of this.labels) ctx.fillText(text, x, y);
   }
 
@@ -345,8 +345,8 @@ export class SkinnerBoxView {
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#6f6656';
-    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillStyle = '#5b5d78';
+    ctx.font = '10px Montserrat, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 22);
     ctx.textAlign = 'left';
