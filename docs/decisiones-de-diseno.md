@@ -55,6 +55,10 @@
 
 `PavlovianSession` no usa Rescorla-Wagner directamente sino `AssociativeModel` (`src/engine/associativeModel.ts`), con tres implementaciones: `RWModel` (la de siempre), `RetrievalModel` (extinción dependiente del contexto, cap. 5) y `AttentionModel` (Pearce-Hall o Mackintosh, cap. 4). Así las plantillas de los caps. 3-4 siguen dando exactamente los mismos números, cada protocolo elige su modelo y el modelo temporal podrá añadirse igual. Las plantillas de atención usan esto para comparar modelos sobre el mismo protocolo, un grupo por modelo. Las cajas (A, B, C) y los días de descanso son datos de cada fase.
 
+## 6d. Sesiones de elección
+
+La elección entre dos palancas es un tipo de sesión propio (`ChoiceSession`, protocolo `kind: "choice"`) en lugar de una opción de `OperantSession`: tiene dos programas a la vez, demora de cambio y otra tabla de datos (presiones y reforzadores por palanca y minuto). Comparte con la sesión operante los parámetros de la rata (`DEFAULT_OPERANT_PARAMS`) y la ley del efecto para la tasa total. La caja dibuja una segunda palanca en la pared derecha solo en estos experimentos.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

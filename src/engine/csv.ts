@@ -6,6 +6,7 @@
 import { CONTEXT_CUE } from './protocol';
 import type { TrialRecord } from './pavlovianSession';
 import type { MinuteRecord } from './operantSession';
+import type { ChoiceMinute } from './choiceSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
 export type Cell = string | number | boolean | null | undefined;
@@ -111,5 +112,19 @@ export function shapingMinutesTable(minutes: readonly ShapingMinute[]): DataTabl
     classCols.forEach((c, i) => (row[c] = m.bouts[i] ?? 0));
     return row;
   });
+  return { columns, rows };
+}
+
+/** One row per minute of a choice session, with presses and reinforcers on each lever. */
+export function choiceMinutesTable(minutes: readonly ChoiceMinute[]): DataTable {
+  const columns = ['minuto', 'fase', 'presiones_izq', 'presiones_der', 'reforzadores_izq', 'reforzadores_der'];
+  const rows = minutes.map((m) => ({
+    minuto: m.minute,
+    fase: m.phaseName,
+    presiones_izq: m.pressesBySide[0],
+    presiones_der: m.pressesBySide[1],
+    reforzadores_izq: m.reinforcersBySide[0],
+    reforzadores_der: m.reinforcersBySide[1],
+  }));
   return { columns, rows };
 }

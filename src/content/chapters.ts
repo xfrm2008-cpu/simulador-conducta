@@ -467,8 +467,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Ley de igualación con programas concurrentes IV IV',
         pages: '260-264',
-        status: 'planned',
+        status: 'available',
         figures: '7.9-7.10',
+        templates: ['ley-de-igualacion', 'eleccion-razon'],
       },
       {
         title: 'Hipérbola de Herrnstein (tasa de respuesta vs. tasa de reforzamiento)',

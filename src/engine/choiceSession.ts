@@ -1,0 +1,323 @@
+/**
+ * Choice between two levers on concurrent schedules (Bouton, 2016, ch. 7,
+ * pp. 260-264). Each lever has its own schedule (VI, VR, FR, FI, CRF or
+ * extinction) and both run at the same time: an interval schedule keeps its
+ * reinforcer waiting until the rat collects it.
+ *
+ * The response model, like the single-lever one, is descriptive:
+ * - The rat presses at a rate set by its response strength (law of effect),
+ *   the ratio/interval class of the schedules and hunger.
+ * - The rat works in bouts on one lever; each time it chooses again, it
+ *   picks the left lever with probability
+ *     p = rL^s / (rL^s + rR^s),
+ *   where rL and rR are the rat's running estimates of the reinforcers it has
+ *   obtained on each side per minute, and s the sensitivity to reinforcement
+ *   (the generalized matching law; s = 1 is strict matching, s < 1
+ *   undermatching, Baum, 1974). The estimates decay with time, so the rat
+ *   tracks changes in the schedules.
+ * - Because p depends on *obtained* reinforcers, matching on concurrent VI VI
+ *   and near-exclusive preference for the richer lever on concurrent VR VR
+ *   (Herrnstein & Loveland, 1975) both emerge from the same rule.
+ * - Changeover delay (COD): a reinforcer is not delivered for a press made
+ *   less than COD seconds after switching levers, as in Herrnstein's (1961)
+ *   procedure; it waits for a later press.
+ *
+ * Determinism: all randomness uses the seeded Rng. Parameters and sources:
+ * docs/parametros.md.
+ */
+import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
+import { DEFAULT_OPERANT_PARAMS, scheduleLabel, type OperantParams, type ScheduleDef } from './operantSession';
+import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
+import { PRESS_DISPLAY_S } from './ratBehavior';
+import { Rng } from './rng';
+
+export type Side = 0 | 1;
+export const SIDE_LABEL = ['izquierda', 'derecha'] as const;
+
+export interface ChoicePhaseDef {
+  name: string;
+  /** Schedules of the left [0] and right [1] levers (no MULT). */
+  schedules: [ScheduleDef, ScheduleDef];
+  durationS: number;
+  /** Changeover delay (s). Default 2. */
+  changeoverDelayS?: number;
+}
+
+export interface ChoiceParams {
+  /** Sensitivity s of the generalized matching law. */
+  sensitivity: number;
+  /** Time constant (s) of the rat's estimate of the reinforcers obtained on each side. */
+  memoryS: number;
+}
+
+export interface ChoiceProtocol {
+  version: 1;
+  kind: 'choice';
+  name: string;
+  description?: string;
+  params: OperantParams & ChoiceParams;
+  phases: ChoicePhaseDef[];
+}
+
+export const DEFAULT_CHOICE_PARAMS: ChoiceParams = {
+  sensitivity: 0.85,
+  memoryS: 600,
+};
+
+/** One row per minute, split by lever. */
+export interface ChoiceMinute {
+  minute: number;
+  phaseIndex: number;
+  phaseName: string;
+  pressesBySide: [number, number];
+  reinforcersBySide: [number, number];
+}
+
+export interface ChoiceSnapshot {
+  kind: 'choice';
+  tick: number;
+  timeS: number;
+  done: boolean;
+  phaseIndex: number;
+  phaseName: string;
+  /** Labels of the two schedules in force. */
+  schedules: [string, string];
+  activeCues: string[];
+  usOn: boolean;
+  rat: BehaviorSnapshot;
+  /** Lever the rat is working on now. */
+  side: Side;
+  /** Probability that the next press goes to the left lever. */
+  pLeft: number;
+  strength: number;
+}
+
+export type ChoiceEvent =
+  | { type: 'phase_start'; tick: number; phaseIndex: number; name: string }
+  | { type: 'minute'; tick: number; record: ChoiceMinute }
+  | { type: 'session_end'; tick: number };
+
+const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
+/** The rat never stops sampling a lever completely. */
+const MIN_SIDE_P = 0.05;
+/**
+ * Probability that a press stays on the current lever without a new choice
+ * (mean bout of 1 / (1 − 0.8) = 5 presses). Bouts longer than the changeover
+ * delay let the rat collect the reinforcers that wait on the leaner lever.
+ */
+const BOUT_STAY = 0.8;
+
+export function validateChoiceProtocol(p: ChoiceProtocol): void {
+  const fail = (msg: string): never => {
+    throw new Error(`Protocolo no válido: ${msg}`);
+  };
+  if (p.version !== 1 || p.kind !== 'choice') fail('versión o tipo de protocolo no soportado');
+  const k = { ...DEFAULT_OPERANT_PARAMS, ...DEFAULT_CHOICE_PARAMS, ...p.params };
+  if (!(k.sensitivity > 0 && k.sensitivity <= 3)) fail('la sensibilidad al reforzamiento debe estar entre 0 y 3');
+  if (!(k.memoryS > 0)) fail('la memoria de los reforzadores debe ser mayor que 0 s');
+  if (p.phases.length === 0) fail('debe tener al menos una fase');
+  for (const ph of p.phases) {
+    if (!(ph.durationS > 0)) fail(`la duración de "${ph.name}" debe ser mayor que 0`);
+    if (!((ph.changeoverDelayS ?? 2) >= 0)) fail(`la demora de cambio en "${ph.name}" no puede ser negativa`);
+    for (const s of ph.schedules) {
+      if (s.type === 'MULT') fail(`no se admite un programa múltiple en una palanca ("${ph.name}")`);
+      if ((s.type === 'FR' || s.type === 'VR') && !(Number.isInteger(s.value) && (s.value as number) >= 1)) {
+        fail(`el valor de ${s.type} en "${ph.name}" debe ser un entero ≥ 1`);
+      }
+      if ((s.type === 'FI' || s.type === 'VI') && !((s.value ?? 0) > 0)) fail(`el intervalo de ${s.type} en "${ph.name}" debe ser mayor que 0`);
+    }
+  }
+}
+
+export class ChoiceSession implements Steppable {
+  readonly protocol: ChoiceProtocol;
+  readonly seed: number;
+  private readonly rng: Rng;
+  private readonly p: OperantParams & ChoiceParams;
+  private readonly phaseEnds: number[];
+
+  readonly pressTicks: number[] = [];
+  readonly reinforcerTicks: number[] = [];
+  private readonly minutes: ChoiceMinute[] = [];
+  private events: ChoiceEvent[] = [];
+
+  private tick = 0;
+  private phaseIdx = 0;
+  private finished = false;
+  private strength: number;
+  /** Running estimate of reinforcers per minute obtained on each side. */
+  private readonly obtained: [number, number] = [1, 1];
+  private side: Side = 0;
+  private codUntil = 0;
+  /** Per side: tick at which an interval schedule arms, and responses since its last reinforcer. */
+  private readonly armTick: [number, number] = [0, 0];
+  private readonly requirement: [number, number] = [1, 1];
+  private readonly count: [number, number] = [0, 0];
+  private readonly lastReinforcer: [number, number] = [0, 0];
+  private eatUntil = -1;
+  private pressShownUntil = -1;
+  private minutePresses: [number, number] = [0, 0];
+  private minuteReinforcers: [number, number] = [0, 0];
+
+  constructor(protocol: ChoiceProtocol, seed: number) {
+    validateChoiceProtocol(protocol);
+    this.protocol = protocol;
+    this.seed = seed;
+    this.p = { ...DEFAULT_OPERANT_PARAMS, ...DEFAULT_CHOICE_PARAMS, ...protocol.params };
+    this.rng = new Rng(seed);
+    this.strength = this.p.initialStrength;
+    let end = 0;
+    this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
+    this.enterPhase(0);
+  }
+
+  get done(): boolean {
+    return this.finished;
+  }
+
+  get minuteLog(): readonly ChoiceMinute[] {
+    return this.minutes;
+  }
+
+  drainEvents(): ChoiceEvent[] {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  private get phase(): ChoicePhaseDef {
+    return this.protocol.phases[this.phaseIdx] as ChoicePhaseDef;
+  }
+
+  /** Probability that a press goes to the left lever (generalized matching on obtained reinforcers). */
+  pLeft(): number {
+    const s = this.p.sensitivity;
+    const l = this.obtained[0] ** s;
+    const r = this.obtained[1] ** s;
+    return Math.min(1 - MIN_SIDE_P, Math.max(MIN_SIDE_P, l / (l + r)));
+  }
+
+  step(): void {
+    if (this.finished) return;
+    this.tick++;
+    // Estimates of obtained reinforcement decay with time.
+    const decay = Math.exp(-TICK_MS / 1000 / this.p.memoryS);
+    this.obtained[0] *= decay;
+    this.obtained[1] *= decay;
+    this.behave();
+    if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
+    if (this.tick >= (this.phaseEnds[this.phaseIdx] as number)) {
+      if (this.tick % TICKS_PER_MIN !== 0) this.closeMinute();
+      if (this.phaseIdx + 1 < this.protocol.phases.length) this.enterPhase(this.phaseIdx + 1);
+      else {
+        this.finished = true;
+        this.events.push({ type: 'session_end', tick: this.tick });
+      }
+    }
+  }
+
+  snapshot(): ChoiceSnapshot {
+    return {
+      kind: 'choice',
+      tick: this.tick,
+      timeS: (this.tick * TICK_MS) / 1000,
+      done: this.finished,
+      phaseIndex: this.phaseIdx,
+      phaseName: this.phase.name,
+      schedules: [scheduleLabel(this.phase.schedules[0]), scheduleLabel(this.phase.schedules[1])],
+      activeCues: [],
+      usOn: false,
+      rat: { activity: this.activity(), presses: this.pressTicks.length, pellets: this.reinforcerTicks.length, fear: 0 },
+      side: this.side,
+      pLeft: this.pLeft(),
+      strength: this.strength,
+    };
+  }
+
+  private activity(): RatActivity {
+    if (this.tick < this.eatUntil) return 'eat';
+    if (this.tick < this.pressShownUntil) return 'press';
+    return 'explore';
+  }
+
+  private behave(): void {
+    if (this.tick < this.eatUntil) return;
+    const ratio = this.phase.schedules.every((s) => s.type === 'FR' || s.type === 'VR');
+    const base = ratio ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
+    const rate = Math.max(base * this.strength, base * this.p.operantLevel);
+    if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
+
+    // The rat works in bouts: most presses stay on the current lever; now and
+    // then it chooses again, with the matching probability.
+    const side: Side = this.rng.chance(BOUT_STAY) ? this.side : this.rng.chance(this.pLeft()) ? 0 : 1;
+    if (side !== this.side) {
+      this.side = side;
+      this.codUntil = this.tick + secondsToTicks(this.phase.changeoverDelayS ?? 2);
+    }
+    this.pressTicks.push(this.tick);
+    this.minutePresses[side]++;
+    this.count[side]++;
+    this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
+    if (this.tick >= this.codUntil && this.isReinforced(side)) this.reinforce(side);
+  }
+
+  private isReinforced(side: Side): boolean {
+    const { type } = this.phase.schedules[side];
+    switch (type) {
+      case 'CRF':
+        return true;
+      case 'FR':
+      case 'VR':
+        return this.count[side] >= this.requirement[side];
+      case 'FI':
+      case 'VI':
+        return this.tick >= this.armTick[side];
+      default:
+        return false;
+    }
+  }
+
+  private reinforce(side: Side): void {
+    this.reinforcerTicks.push(this.tick);
+    this.minuteReinforcers[side]++;
+    // One more reinforcer per minute-equivalent of memory on this side.
+    this.obtained[side] += 60 / this.p.memoryS;
+    this.strength += this.p.reinforcedRate * (1 - this.strength);
+    this.lastReinforcer[side] = this.tick;
+    this.count[side] = 0;
+    this.eatUntil = this.tick + secondsToTicks(this.p.eatDurationS);
+    this.arm(side, this.tick);
+  }
+
+  private arm(side: Side, from: number): void {
+    const { type, value = 1 } = this.phase.schedules[side];
+    if (type === 'FR') this.requirement[side] = value;
+    else if (type === 'VR') this.requirement[side] = this.rng.int(1, 2 * value - 1);
+    else if (type === 'FI') this.armTick[side] = from + secondsToTicks(value);
+    else if (type === 'VI') this.armTick[side] = from + secondsToTicks(this.rng.exponential(value));
+    else if (type === 'EXT') this.armTick[side] = Infinity;
+  }
+
+  private enterPhase(index: number): void {
+    this.phaseIdx = index;
+    this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: index, name: this.phase.name });
+    for (const side of [0, 1] as const) {
+      this.count[side] = 0;
+      this.arm(side, this.tick);
+    }
+  }
+
+  private closeMinute(): void {
+    const record: ChoiceMinute = {
+      minute: this.minutes.length + 1,
+      phaseIndex: this.phaseIdx,
+      phaseName: this.phase.name,
+      pressesBySide: this.minutePresses,
+      reinforcersBySide: this.minuteReinforcers,
+    };
+    this.minutes.push(record);
+    this.events.push({ type: 'minute', tick: this.tick, record });
+    this.minutePresses = [0, 0];
+    this.minuteReinforcers = [0, 0];
+  }
+}

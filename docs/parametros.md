@@ -139,6 +139,20 @@ Por fase: `drive` (hambre, 1 = privación habitual), `magnitude` (bolitas por re
 | `delayDiscount` | 0.3 por s | el aprendizaje por reforzador se multiplica por 1/(1 + 0.3·demora) | descuento hiperbólico (Mazur); fig. 2.15A (pp. 66-68): unos segundos de demora ya dañan mucho el aprendizaje |
 | Extinción tras reforzamiento continuo | × (1 + 3·p) | p = proporción de respuestas reforzadas en el entrenamiento (1 en RFC, 1/n en RV n, ≈ 0.05 en IV 30 s) | efecto del reforzamiento parcial (pp. 384-387, fig. 9.13): tras RFC, la falta de comida es nueva y la extinción es rápida (idea de Amsel y Capaldi). `extinctionRate` queda calibrada para el reforzamiento intermitente, como antes. |
 
+## Elección entre dos palancas (`src/engine/choiceSession.ts`, entrega 11)
+
+Cada palanca tiene su propio programa, que avanza por separado (un IV sigue armándose aunque la rata esté en la otra palanca). La tasa total de presiones sigue la ley del efecto como en una sola palanca; lo nuevo es a qué palanca va cada presión.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `sensitivity` (s) | 0.85 | P(izq.) = Rᵢ^s / (Rᵢ^s + R_d^s), con R los reforzadores obtenidos en cada palanca | ley de igualación generalizada (Baum, 1974); s < 1 da la ligera subigualación típica de las ratas (pp. 262-263). Con s = 1 es la igualación estricta de Herrnstein (1961), fig. 7.9. |
+| `memoryS` | 600 s | los reforzadores obtenidos se olvidan con exp(−t/600 s) | la preferencia sigue a los reforzadores de los últimos ~10 min; ajustado para que se estabilice en unos 20 min de sesión |
+| Ráfagas (`BOUT_STAY`) | 0.8 | cada presión sigue en la misma palanca con probabilidad 0.8 (ráfagas de 5 presiones en promedio) | las ratas alternan en visitas, no presión por presión; sin ráfagas la demora de cambio impedía cobrar en la palanca pobre y la preferencia se volvía exclusiva |
+| Mínimo por lado (`MIN_SIDE_P`) | 0.05 | la rata nunca deja de probar una palanca | muestreo; evita que una palanca con poca historia quede sin presiones para siempre |
+| Demora de cambio (COD) | 2 s | tras cambiar de palanca, la primera presión que llega antes de 2 s no se refuerza | Herrnstein (1961) usó una COD de 1.5 s; impide que alternar por alternar se refuerce. En este modelo su efecto sobre la preferencia es pequeño. |
+
+Resultados de calibración (varias semillas, minutos 20-60): IV 20/180 s, presiones 0.86-0.96 en la izquierda frente a reforzadores 0.94-0.98; IV 60/60 s, 0.52-0.65 frente a 0.43-0.63; RV 20/40, 0.81-0.88 (la preferencia por la razón más rica es más extrema que con IV 20/40 s, 0.64-0.77).
+
 ## Moldeamiento por aproximaciones sucesivas (`src/engine/shapingSession.ts`)
 
 La conducta de la rata es una sucesión de episodios breves (media 2 s + 0.5 s). Cada episodio pertenece a una clase de una escala de aproximaciones a la presión de palanca: lejos · cerca · olfatea la palanca · se yergue frente a ella · está sobre la palanca y la toca · la presiona (Bouton, pp. 52-53: primero "cerca de la palanca", luego "sobre la palanca", y la presión aparece "accidentalmente").

@@ -156,3 +156,4 @@ button:disabled { opacity: 0.5; cursor: default; }
 .test-bar { display: block; height: 100%; background: var(--us); border-radius: 999px; }
 .test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .muted { color: var(--muted); }
+.test-row.wide { grid-template-columns: 6.5rem 1fr 3rem; }

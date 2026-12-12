@@ -8,6 +8,11 @@ import {
   CONTEXT_CUE,
   isOperant,
   isShaping,
+  isChoice,
+  choiceMinutesTable,
+  type ChoiceMinute,
+  type ChoiceProtocol,
+  type ChoiceSnapshot,
   SHAPING_CLASSES,
   SHAPING_LABEL,
   type ShapingMinute,
@@ -96,6 +101,7 @@ export function createGroupView(
   const p = group.protocol;
   if (isOperant(p)) return new OperantView(article, group.name, p, colorIndex);
   if (isShaping(p)) return new ShapingView(article, group.name, p, colorIndex, actions);
+  if (isChoice(p)) return new ChoiceView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -534,3 +540,92 @@ const SHAPING_SHORT: Record<(typeof SHAPING_CLASSES)[number], string> = {
   press: 'presiona',
 };
 
+
+/** Share (0..1) of a pair, or null when both are 0. */
+const share = (a: number, b: number) => (a + b === 0 ? null : a / (a + b));
+const pct = (x: number | null) => (x === null ? '—' : `${Math.round(100 * x)} %`);
+/** Window (minutes) of the running proportions in the choice chart. */
+const CHOICE_WINDOW_MIN = 10;
+
+/** Two levers on concurrent schedules: where the rat presses versus where the food came from. */
+class ChoiceView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly minutes: ChoiceMinute[] = [];
+  private snapshot?: ChoiceSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly bars = el('div', 'test-results');
+  private readonly chart: HTMLCanvasElement;
+
+  constructor(root: HTMLElement, name: string, _protocol: ChoiceProtocol) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Proporción de presiones y de reforzadores en la palanca izquierda, ${name}`);
+    const legend = el('div', 'status');
+    legend.innerHTML = `<span style="color:${COLORS[0]}">━ presiones en la izquierda</span> &nbsp; <span style="color:${COLORS[1]}">━ reforzadores en la izquierda</span> &nbsp; <span class="muted">(últimos ${CHOICE_WINDOW_MIN} min)</span>`;
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Igualación: proporción en la palanca izquierda (toda la sesión)'),
+      this.bars,
+      el('h3', undefined, 'Proporción en la palanca izquierda, minuto a minuto'),
+      this.chart,
+      legend,
+    );
+    this.box = new SkinnerBoxView(bc, []);
+    this.box.twoLevers = true;
+  }
+
+  table(): DataTable {
+    return choiceMinutesTable(this.minutes);
+  }
+
+  update(run: RunUpdate): void {
+    this.minutes.push(...run.newChoiceMinutes);
+    this.snapshot = run.snapshot as ChoiceSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    const total = (key: 'pressesBySide' | 'reinforcersBySide', side: 0 | 1) => this.minutes.reduce((a, m) => a + m[key][side], 0);
+    const b = [total('pressesBySide', 0), total('pressesBySide', 1)] as const;
+    const r = [total('reinforcersBySide', 0), total('reinforcersBySide', 1)] as const;
+    if (s) {
+      this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]} · t = ${(s.timeS / 60).toFixed(1)} min`;
+      this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}`;
+    }
+    this.bars.innerHTML = '';
+    for (const [label, value] of [
+      ['Presiones', share(b[0], b[1])],
+      ['Reforzadores', share(r[0], r[1])],
+    ] as const) {
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${100 * (value ?? 0)}%`;
+      if (label === 'Presiones') bar.style.background = COLORS[0] as string;
+      track.append(bar);
+      row.append(el('span', 'test-label', label), track, el('span', 'test-value', pct(value)));
+      this.bars.append(row);
+    }
+    const running = (key: 'pressesBySide' | 'reinforcersBySide') =>
+      this.minutes.map((_, i) => {
+        const w = this.minutes.slice(Math.max(0, i + 1 - CHOICE_WINDOW_MIN), i + 1);
+        return share(
+          w.reduce((a, m) => a + m[key][0], 0),
+          w.reduce((a, m) => a + m[key][1], 0),
+        );
+      });
+    drawLines(
+      this.chart,
+      [
+        { label: 'Presiones', color: COLORS[0] as string, values: running('pressesBySide') },
+        { label: 'Reforzadores', color: COLORS[1] as string, values: running('reinforcersBySide') },
+      ],
+      'Minutos',
+      1,
+      (v) => `${Math.round(v * 100)} %`,
+    );
+  }
+}
