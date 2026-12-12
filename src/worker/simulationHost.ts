@@ -20,6 +20,8 @@ import {
   DrinkSession,
   isGeneralization,
   GeneralizationSession,
+  isDmts,
+  DmtsSession,
   HabituationSession,
   PeriodicSession,
   isChoice,
@@ -42,7 +44,7 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
@@ -57,6 +59,7 @@ export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isEconomy(protocol)) return new EconomySession(protocol, seed);
   if (isDrink(protocol)) return new DrinkSession(protocol, seed);
   if (isGeneralization(protocol)) return new GeneralizationSession(protocol, seed);
+  if (isDmts(protocol)) return new DmtsSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -142,6 +145,7 @@ export class SimulationHost {
         newEconomyDays: [],
         newDrinks: [],
         newKeyComponents: [],
+        newDmtsTrials: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -158,6 +162,7 @@ export class SimulationHost {
         else if (e.type === 'economy_day') update.newEconomyDays.push(e.record);
         else if (e.type === 'drink_record') update.newDrinks.push(e.record);
         else if (e.type === 'key_component') update.newKeyComponents.push(e.record);
+        else if (e.type === 'dmts_trial') update.newDmtsTrials.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);

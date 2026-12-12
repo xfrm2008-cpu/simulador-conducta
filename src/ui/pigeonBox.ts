@@ -16,6 +16,8 @@ export interface PigeonBoxSnapshot {
   pecks: number;
   /** Generalization: how the single key looks (null = dark), overriding the key stimuli. */
   keyLook?: { color: string; barDeg?: number; tone?: boolean } | null;
+  /** Matching-to-sample: several keys, top to bottom (null = dark). */
+  keyLooks?: ({ color: string } | null)[];
 }
 
 /** Approximate colour of a wavelength of light (nm), for drawing the key. */
@@ -146,7 +148,9 @@ export class PigeonBoxView {
           ? [{ id: "__look__", label: "", kind: "key", color: look.color, alpha: 0 }]
           : []
         : this.stimuli.filter((st) => st.kind === "key");
-    const list = keys.length ? keys : [undefined];
+    let list: (StimulusDef | undefined)[] = keys.length ? keys : [undefined];
+    // A row of keys with given looks (matching-to-sample): undefined = dark key.
+    if (s?.keyLooks) list = s.keyLooks.map((l) => (l ? { id: "__look__", label: "", kind: "key", color: l.color, alpha: 0 } : undefined));
     list.forEach((k, i) => {
       const y = KEY_Y + (i - (list.length - 1) / 2) * 30;
       const on = k !== undefined && (k.id === "__look__" || active.has(k.id));
@@ -225,7 +229,7 @@ export class PigeonBoxView {
     ctx.fillStyle = "#6f6656";
     ctx.font = "10px system-ui, sans-serif";
     ctx.fillText(
-      keys.length > 1 ? "Teclas" : "Tecla",
+      list.length > 1 ? "Teclas" : "Tecla",
       WALL_X + 14,
       KEY_Y - 16 - (list.length - 1) * 15,
     );

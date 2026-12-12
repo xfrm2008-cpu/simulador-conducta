@@ -875,3 +875,82 @@ export class GeneralizationFigure {
     );
   }
 }
+
+/** % correct by delay from a matching-to-sample table, optionally only same/different previous sample. */
+export function dmtsFromTable(table: DataTable, same?: boolean): { delayS: number; pct: number }[] {
+  const rows = table.rows.filter((r) => same === undefined || r['igual_que_anterior'] === same);
+  const delays = [...new Set(rows.map((r) => Number(r['demora_s'])))].sort((a, b) => a - b);
+  return delays.map((d) => {
+    const xs = rows.filter((r) => Number(r['demora_s']) === d);
+    return { delayS: d, pct: (100 * xs.filter((r) => r['acierto'] === true).length) / xs.length };
+  });
+}
+
+/** Delayed matching-to-sample, every group: retention curves (fig. 8.21) or proactive interference. */
+export class DmtsFigure {
+  private readonly canvas = el('canvas');
+  private readonly boxes: HTMLElement[] = [];
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly mode: 'dmts-retention' | 'dmts-interference',
+  ) {
+    const panel = el('article', 'group figure');
+    if (mode === 'dmts-retention') {
+      const legend = el('div', 'status');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      this.canvas.setAttribute('role', 'img');
+      this.canvas.setAttribute('aria-label', 'Porcentaje de aciertos según la demora, todos los grupos');
+      panel.append(el('h2', undefined, 'Todos los grupos juntos: porcentaje de aciertos según la demora (fig. 8.21)'), this.canvas, legend);
+    } else {
+      panel.append(el('h2', undefined, 'Todos los grupos juntos: aciertos según la muestra del ensayo anterior'));
+      this.boxes = names.map((n) => {
+        const box = el('div', 'test-results');
+        panel.append(el('h3', undefined, n), box);
+        return box;
+      });
+    }
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    if (this.mode === 'dmts-retention') {
+      const curves = tables.map((t) => dmtsFromTable(t));
+      const ref = curves.find((c) => c.length > 0);
+      if (!ref) return;
+      drawLines(
+        this.canvas,
+        curves.map((c, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: c.length === ref.length ? c.map((p) => p.pct) : [] })),
+        'Demora (s)',
+        100,
+        (v) => `${Math.round(v)} %`,
+        { minPoints: ref.length, xTicks: ref.map((p) => String(p.delayS)) },
+      );
+      return;
+    }
+    tables.forEach((t, i) => {
+      const box = this.boxes[i] as HTMLElement;
+      box.innerHTML = '';
+      const pct = (same: boolean) => {
+        const rows = t.rows.filter((r) => r['igual_que_anterior'] === same);
+        return rows.length ? (100 * rows.filter((r) => r['acierto'] === true).length) / rows.length : null;
+      };
+      for (const [label, value, color] of [
+        ['Muestra anterior igual', pct(true), this.colors[2]],
+        ['Muestra anterior distinta', pct(false), this.colors[1]],
+      ] as const) {
+        if (value === null) continue;
+        const row = el('div', 'test-row wide');
+        const track = el('span', 'test-track');
+        const bar = el('span', 'test-bar');
+        bar.style.width = `${value}%`;
+        bar.style.background = color as string;
+        track.append(bar);
+        row.append(el('span', 'test-label', label), track, el('span', 'test-value', `${Math.round(value)} %`));
+        box.append(row);
+      }
+    });
+  }
+}

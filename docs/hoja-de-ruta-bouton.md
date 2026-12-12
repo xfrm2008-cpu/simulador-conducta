@@ -143,7 +143,7 @@ Muchos experimentos son con palomas; quedan para la fase 2.
 | Gradiente de generalización (longitud de onda) | 305-308, fig. 8.8-8.9 | Unidades con sintonía gaussiana + RW; atención de Mackintosh en la fig. 8.9 | ✅ entrega 34 (`generalizacion-color`, `gradiente-entrenamiento`) |
 | Gradientes excitatorios e inhibitorios | 308-309, fig. 8.10 | Generalización de la excitación y de la inhibición | ✅ entrega 34 (`gradientes-excitatorio-inhibitorio`) |
 | Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | ✅ desplazamiento del máximo, entrega 34 (`desplazamiento-maximo`); la transposición (fig. 8.13) queda como lectura |
-| Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | — | 🐦 |
+| Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | Huella que se desvanece + detección de señales; interferencia proactiva | ✅ entrega 35 (`igualacion-demorada`, `interferencia-proactiva`) |
 | Laberinto radial, laberinto de agua | 328-355 | — | ⛔ |
 | **Temporización de intervalos: procedimiento de pico** y bisección temporal | 336-340, fig. 8.28 | Expectativa escalar (reloj, memoria y comparación, fig. 8.30) | ✅ `procedimiento-pico`, `biseccion-temporal` · ✅ inhibición de la demora (fig. 8.29A, `inhibicion-demora`, entrega 32) |
 
@@ -219,6 +219,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 26h. ✅ **Entrega 32**: **inhibición de la demora** (cap. 8, fig. 8.29A; cap. 3, p. 98). Supresión condicionada con tonos de 50 a 200 s que terminan en choque; con el entrenamiento la supresión se concentra al final del tono y las curvas en tiempo relativo se superponen.
 27a. ✅ **Entrega 33** (primera de la fase 2): **caja de palomas** con teclas iluminadas y comedero de grano. Automoldeamiento (fig. 3.7) y seguimiento de señales positivo, negativo y aleatorio (fig. 2.13).
 27b. ✅ **Entrega 34**: **generalización y discriminación con palomas** (cap. 8). Nuevo tipo de sesión con una tecla cuyo color, tono o línea varía en una dimensión, con intervalo variable y prueba en extinción. Plantillas: Guttman y Kalish (fig. 8.8), Jenkins y Harrison (fig. 8.9), Honig y colaboradores (fig. 8.10) y Hanson (fig. 8.12).
+27c. ✅ **Entrega 35**: **igualación a la muestra demorada** (cap. 8). Memoria de trabajo de la paloma según la demora y los picotazos a la muestra (fig. 8.21) e interferencia proactiva con intervalos entre ensayos cortos y largos.
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

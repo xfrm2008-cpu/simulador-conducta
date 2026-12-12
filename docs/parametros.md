@@ -392,6 +392,20 @@ Notas:
 - Que el estímulo de la otra palanca no transfiera se debe a que la rata aprendió que esa palanca no da ese resultado (Laurent y Balleine, 2015).
 - La PIT aversiva con perros (Rescorla y LoLordo, 1965; fig. 9.15) queda para leer.
 
+## Igualación a la muestra demorada (`src/engine/dmtsSession.ts`, entrega 35)
+
+Bouton (2016, pp. 326-328, fig. 8.21); Roberts (1972); Grant (1975); Roberts (1980). Recuerdo inicial d0 = `memoryBase` + `memoryGain` · ln(picotazos a la muestra); tras la demora, d = d0 · e^(−demora/`decayS`). La huella de la muestra anterior, q = d0 · e^(−tiempo desde que se apagó/`interferenceDecayS`), se suma si era del mismo color y se resta si era del otro. P(acierto) = Φ((d ± q)/√2).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `memoryBase` | 1.09 | recuerdo con 1 picotazo | Fig. 8.21: cerca de 78 % de aciertos sin demora con 1 picotazo. |
+| `memoryGain` | 0.34 | mejora con más picotazos | Fig. 8.21: cerca de 92 % con 15 picotazos. |
+| `decayS` | 3.9 s | olvido | Fig. 8.21: cerca del azar a los 6 s. |
+| `interferenceDecayS` | 15 s | cuánto dura la interferencia de la muestra anterior | Ilustrativo; la interferencia se debilita con IEE largos (Roberts, 1980). |
+| `pecksPerS` | 2 | ritmo de picoteo a la muestra | Ilustrativo. |
+| Elección, comedero | 1 s, 3 s | | Ilustrativo. |
+| Plantillas | demoras 0, 1, 3 y 6 s (100 ensayos cada una), IEE 20 s; interferencia: 5 picotazos, demoras 0, 2 y 4 s, IEE 4 o 40 s | | Roberts (1972); ilustrativo. |
+
 ## Generalización y discriminación con palomas (`src/engine/generalizationSession.ts`, entrega 34)
 
 Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Harrison (1960, 1962); Honig et al. (1963); Hanson (1959). La paloma picotea en componentes de 30 s separados por 5 s de tecla apagada; en el S+ rige un intervalo variable de 30 s. V = Σ atención · activación · peso, sobre el contexto, los elementos (tecla blanca) y las unidades de la dimensión (activaciones gaussianas normalizadas a suma 1). Tras cada componente de entrenamiento, regla delta hacia λ = 1 (S+) o 0 (S−). Picotazos por minuto = 60 · V · (1 + 1) / (V + 1).
