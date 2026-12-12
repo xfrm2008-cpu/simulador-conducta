@@ -34,7 +34,10 @@ function formatCell(v: Cell): string {
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean') return v ? 'sí' : 'no';
   if (typeof v === 'number') return Number.isFinite(v) ? String(round(v)).replace('.', ',') : '';
-  return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  // A text starting with = + - @ (or a tab/CR) would run as a formula in a
+  // spreadsheet; names can come from a shared file, so neutralise it with a quote.
+  const text = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export function toCsv(table: DataTable): string {

@@ -692,7 +692,7 @@ const CHOICE_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, left, right]) => ({
       name,
-      protocol: choice(`Elección: ${name}`, [{ name: 'Concurrente', schedules: [{ ...left }, { ...right }], durationS: 3600 }]),
+      protocol: choice(`Elección: ${name}`, [{ name: 'Concurrente', schedules: [{ ...left }, { ...right }], durationS: 7200 }]),
     })),
   },
 ];
@@ -2351,8 +2351,8 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
     groups: (
       [
         ['Control: sin discriminación', null, 200],
-        ['S+ 1000 Hz, S− sin tono', 'silencio', 100],
-        ['S+ 1000 Hz, S− 950 Hz', 't950', 100],
+        ['S+ 1000 Hz, S− sin tono', 'silencio', 200],
+        ['S+ 1000 Hz, S− 950 Hz', 't950', 200],
       ] as const
     ).map(([name, minus, count]) => ({
       name,

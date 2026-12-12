@@ -47,12 +47,14 @@ describe("pigeons: stimulus generalization (Bouton, 2016, ch. 8)", () => {
   });
 
   it("Jenkins and Harrison: flat without discrimination, sharpest with 950 Hz as S− (fig. 8.9)", () => {
-    const [control, silence, near] = [0, 1, 2].map((i) =>
-      gradient("gradiente-entrenamiento", i),
-    );
-    expect(share(control!, 1000)).toBeLessThan(0.2);
-    expect(share(silence!, 1000)).toBeGreaterThan(0.25);
-    expect(share(near!, 1000)).toBeGreaterThan(share(silence!, 1000) + 0.05);
+    // Mean share of pecks at 1000 Hz over three pigeons per group (one
+    // pigeon's six test presentations per tone are noisy).
+    const at1000 = (group: number) =>
+      [1, 2, 3].reduce((a, seed) => a + share(gradient("gradiente-entrenamiento", group, seed), 1000), 0) / 3;
+    const [control, silence, near] = [0, 1, 2].map(at1000) as [number, number, number];
+    expect(control).toBeLessThan(0.2);
+    expect(silence).toBeGreaterThan(0.25);
+    expect(near).toBeGreaterThan(silence + 0.05);
   });
 
   it("Honig: excitatory and inhibitory gradients around the vertical line (fig. 8.10)", () => {

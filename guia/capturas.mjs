@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * One screenshot per experiment for the study guide (guia/.capturas/<id>.jpg),
+ * taken from the built simulator (run `npm run build` first) with seed 1:
+ * the "Comparación de grupos" tab when the experiment has one, otherwise the
+ * charts of the first groups.
+ *
+ * Usage: node guia/capturas.mjs [id ...]
+ */
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist');
+const OUT = join(ROOT, 'guia', '.capturas');
+mkdirSync(OUT, { recursive: true });
+if (!existsSync(join(DIST, 'index.html'))) throw new Error('Falta dist/: ejecute npm run build');
+
+const ids = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : [...readFileSync(join(ROOT, 'src/engine/templates.ts'), 'utf8').matchAll(/^\s+id: '([a-z0-9-]+)'/gm)].map((m) => m[1]);
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const server = createServer((req, res) => {
+  let p = join(DIST, decodeURIComponent(req.url.split('?')[0]));
+  if (p.endsWith('/')) p += 'index.html';
+  if (!p.startsWith(DIST) || !existsSync(p)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' });
+  res.end(readFileSync(p));
+}).listen(0);
+const url = `http://localhost:${server.address().port}/`;
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 1.5 });
+await page.goto(url);
+await page.evaluate(() => localStorage.setItem('simulador-conducta/guia-vista', '1'));
+await page.reload();
+
+// Views of the interface for the guide's introduction.
+if (!process.argv.slice(2).length) {
+  await page.evaluate(() => { location.hash = 'supresion-condicionada'; });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(OUT, 'tour-indice.jpg'), type: 'jpeg', quality: 82 });
+  await page.locator('[data-speed="10"]').click();
+  await page.locator('#play').click();
+  await page.waitForTimeout(9000);
+  await page.locator('#play').click();
+  await page.locator('#groups').screenshot({ path: join(OUT, 'tour-caja.jpg'), type: 'jpeg', quality: 82 });
+  await page.locator('#reset').click();
+}
+
+for (const id of ids) {
+  await page.evaluate((x) => { location.hash = x; }, id);
+  await page.waitForTimeout(300);
+  const comparison = page.locator('[role=tab][data-tab="comparacion"]');
+  if (id === 'moldeamiento') {
+    await page.locator('[role=tab][data-tab="caja"]').click();
+    await page.locator('[data-speed="10"]').click();
+    await page.locator('#play').click();
+    const give = page.getByRole('button', { name: /Dar bolita/ });
+    for (let i = 0; i < 16; i++) { await page.waitForTimeout(500); await give.click(); }
+    await page.waitForTimeout(4000);
+    await page.locator('#play').click();
+  } else {
+    await page.locator('#end').click();
+    await page.waitForFunction(() => document.querySelector('#play')?.textContent?.includes('Iniciar') || document.querySelector('#play')?.disabled, null, { timeout: 30000 }).catch(() => {});
+    await page.waitForTimeout(700);
+  }
+  if (id === 'moldeamiento') { /* keep the box: the student's rat and the helper */ }
+  else if (await comparison.isVisible()) await comparison.click();
+  else await page.locator('[role=tab][data-tab="graficas"]').click();
+  await page.waitForTimeout(500);
+  const box = await page.locator('#groups').boundingBox();
+  await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 82, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 760) } });
+  process.stdout.write(`\r${id}                         `);
+}
+process.stdout.write('\n');
+await browser.close();
+server.close();

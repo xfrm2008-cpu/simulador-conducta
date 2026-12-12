@@ -198,6 +198,20 @@ Cambios:
 
 Otros datos: la memoria de JavaScript queda entre 3 y 6 MB; la carga inicial es de unos 250 kB comprimidos (código, estilos, fuentes e ícono); "Hasta el final" del experimento más largo tarda 0.4 s en un equipo actual (unos 2 s en uno lento), en el worker, sin congelar la página.
 
+## Validez frente al azar: barrido de semillas (auditoría de diciembre de 2026)
+
+Cada prueba del motor usa semillas fijas. Para saber si un resultado del libro aparece de forma fiable, y no solo con esas semillas, `npm run barrido -- 20` corre todas las pruebas 20 veces, cada vez con todas las semillas desplazadas (`test/setup/seedOffset.ts`, que solo actúa cuando existe la variable `SEED_OFFSET`), y cuenta cuántas veces falla cada prueba.
+
+Criterio: el sentido del efecto (qué grupo responde más, hacia dónde va la curva) debe verse en al menos 9 de cada 10 corridas con una sola rata o paloma por grupo. Los umbrales de tamaño ("el triple", "menos de la mitad") se comprueban con varias semillas o con promedios, porque un solo animal simulado varía como uno real.
+
+Cambios tras el primer barrido:
+
+- `gradiente-entrenamiento` (Jenkins y Harrison): 200 componentes de entrenamiento en vez de 100 (ver parametros.md).
+- `eleccion-razon`: sesión de 2 h para que la preferencia exclusiva con RV 20/RV 40 llegue a verse.
+- Pruebas que exigían más que lo que promete el texto de la plantilla: superstición con TV ("no hay un pico final tan marcado", no "plano"), entrada al comedero (2 veces la línea base, no 3), contraste negativo (desde el minuto 2, cuando la rata ya probó la recompensa pequeña) y Jenkins y Harrison (promedio de tres palomas).
+
+Resultados que siguen variando de una corrida a otra (el efecto aparece en la mayoría, no en todas): devaluación con dos palancas (en unas 3 de cada 100 corridas la palanca devaluada no queda por debajo), castigo de una de dos palancas (en unas 7 de cada 100 la palanca castigada no queda claramente más baja al final) y devaluación con ondansetrón (unas 3 de cada 100). Para clase conviene correr esas plantillas con dos o tres semillas.
+
 ## 13. Versión de escritorio con Tauri (entrega 44)
 
 El docente prefirió no hacer público el código, y GitHub Pages en un repositorio privado requiere un plan de pago. Se añade una versión de escritorio que se reparte como archivo.

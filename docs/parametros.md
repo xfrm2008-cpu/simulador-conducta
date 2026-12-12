@@ -151,7 +151,7 @@ Cada palanca tiene su propio programa, que avanza por separado (un IV sigue arm�
 | Mínimo por lado (`MIN_SIDE_P`) | 0.05 | la rata nunca deja de probar una palanca | muestreo; evita que una palanca con poca historia quede sin presiones para siempre |
 | Demora de cambio (COD) | 2 s | tras cambiar de palanca, la primera presión que llega antes de 2 s no se refuerza | Herrnstein (1961) usó una COD de 1.5 s; impide que alternar por alternar se refuerce. En este modelo su efecto sobre la preferencia es pequeño. |
 
-Resultados de calibración (varias semillas, minutos 20-60): IV 20/180 s, presiones 0.86-0.96 en la izquierda frente a reforzadores 0.94-0.98; IV 60/60 s, 0.52-0.65 frente a 0.43-0.63; RV 20/40, 0.81-0.88 (la preferencia por la razón más rica es más extrema que con IV 20/40 s, 0.64-0.77).
+Resultados de calibración (varias semillas, minutos 20-60): IV 20/180 s, presiones 0.86-0.96 en la izquierda frente a reforzadores 0.94-0.98; IV 60/60 s, 0.52-0.65 frente a 0.43-0.63; RV 20/40, 0.81-0.88 (la preferencia por la razón más rica es más extrema que con IV 20/40 s, 0.64-0.77). Con RV 20/40 la preferencia sigue creciendo pasada la primera hora, así que la plantilla `eleccion-razon` dura 2 h: en los últimos 30 min la rata presiona la izquierda un 93 % en promedio (mínimo 78 % en 40 semillas), frente a un 68 % con IV 20/40 s (auditoría de diciembre de 2026).
 
 ## Moldeamiento por aproximaciones sucesivas (`src/engine/shapingSession.ts`)
 
@@ -433,7 +433,7 @@ Bouton (2016, pp. 326-328, fig. 8.21); Roberts (1972); Grant (1975); Roberts (19
 
 ## Generalización y discriminación con palomas (`src/engine/generalizationSession.ts`, entrega 34)
 
-Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Harrison (1960, 1962); Honig et al. (1963); Hanson (1959). La paloma picotea en componentes de 30 s separados por 5 s de tecla apagada; en el S+ rige un intervalo variable de 30 s. V = Σ atención · activación · peso, sobre el contexto, los elementos (tecla blanca) y las unidades de la dimensión (activaciones gaussianas normalizadas a suma 1). Tras cada componente de entrenamiento, regla delta hacia λ = 1 (S+) o 0 (S−). Picotazos por minuto = 60 · V · (1 + 1) / (V + 1).
+Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Harrison (1960, 1962); Honig et al. (1963); Hanson (1959). La paloma picotea en componentes de 30 s separados por 5 s de tecla apagada; en el S+ rige un intervalo variable de 30 s. V = Σ atención · activación · peso, sobre el contexto, los elementos (tecla blanca) y las unidades de la dimensión (activaciones gaussianas normalizadas a suma 1). Tras cada componente de entrenamiento, regla delta hacia λ = 1 (S+) o 0 (S−). Picotazos por minuto = 60 · V · (1 + 1) / (V + 1). En Jenkins y Harrison (`gradiente-entrenamiento`) los grupos con discriminación reciben 200 componentes de S+ y 200 de S−: con 100, la discriminación 1000/950 Hz no se había aprendido del todo en una de cada cuatro palomas y su gradiente no salía más agudo que el del grupo con silencio (con 200, en 40 de 40 semillas sí).
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
