@@ -47,7 +47,14 @@ export const ACTIVITY_LABEL: Record<RatActivity, string> = {
   eat: 'comiendo',
   freeze: 'congelada (inmóvil)',
   shock: 'sobresalto por el choque',
+  approach: 'cerca de la palanca',
+  sniff: 'olfateando la palanca',
+  rear: 'erguida frente a la palanca',
+  touch: 'sobre la palanca, tocándola',
 };
+
+/** Where the rat stands for each approximation to the lever press (shaping). */
+const APPROX_X: Partial<Record<RatActivity, number>> = { approach: 125, sniff: 62, rear: 88, touch: 55 };
 
 interface RatAnim {
   x: number;
@@ -123,6 +130,7 @@ export class SkinnerBoxView {
 
     if (activity === 'press') a.targetX = RAT_X.lever;
     else if (activity === 'eat') a.targetX = RAT_X.cup;
+    else if (APPROX_X[activity] !== undefined) a.targetX = APPROX_X[activity] as number;
     else if (activity === 'explore') {
       a.wanderTimer -= dt;
       if (a.wanderTimer <= 0) {
@@ -135,14 +143,14 @@ export class SkinnerBoxView {
       }
     }
     // Freezing and shock: the rat stays where it is.
-    const moving = activity === 'explore' || activity === 'press' || activity === 'eat';
+    const moving = activity !== 'freeze' && activity !== 'shock';
     if (moving) {
       const dx = a.targetX - a.x;
       const step = Math.sign(dx) * Math.min(Math.abs(dx), 160 * dt);
       a.x += step;
       if (Math.abs(dx) > 2) a.facing = dx < 0 ? -1 : 1;
     }
-    if (activity === 'press' || activity === 'eat') a.facing = -1;
+    if (activity !== 'explore' && activity !== 'freeze' && activity !== 'shock' && Math.abs(a.targetX - a.x) <= 2) a.facing = -1;
   }
 
   private drawBox(ctx: CanvasRenderingContext2D): void {
@@ -321,7 +329,8 @@ export class SkinnerBoxView {
     // Pose: rearing at the lever, head down at the cup.
     let tilt = 0;
     // Positive tilt raises the head (the rat faces left before mirroring).
-    if (activity === 'press') tilt = 0.8;
+    if (activity === 'press' || activity === 'touch' || activity === 'rear') tilt = 0.8;
+    else if (activity === 'sniff') tilt = 0.15;
     else if (activity === 'eat') tilt = -0.08;
     else if (activity === 'shock') tilt = 0.3;
     // Tail stays on the floor; only the body rotates, around the hindquarters.
@@ -339,7 +348,7 @@ export class SkinnerBoxView {
     const dark = '#5f574d';
     // Legs.
     ctx.fillStyle = '#e3b5ae';
-    if (activity !== 'press') {
+    if (tilt < 0.5) {
       ctx.fillRect(-12, 9 - crouch, 4, 4 + crouch);
       ctx.fillRect(14, 9 - crouch, 5, 4 + crouch);
     } else {
@@ -360,7 +369,7 @@ export class SkinnerBoxView {
     ctx.lineTo(-24, 3);
     ctx.fill();
     // Front paw reaching the lever when pressing.
-    if (activity === 'press') {
+    if (activity === 'press' || activity === 'touch') {
       ctx.fillStyle = '#e3b5ae';
       ctx.fillRect(-20, 6, 8, 3);
     }

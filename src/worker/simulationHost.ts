@@ -2,20 +2,24 @@
  * Owns the running sessions and turns wall-clock time into fixed ticks.
  * Kept free of `self`/`postMessage` so it can be unit-tested under Node.
  */
-import { FixedStepRunner, isOperant, OperantSession, PavlovianSession, type AnyProtocol } from '../engine';
+import { FixedStepRunner, isOperant, isShaping, OperantSession, PavlovianSession, ShapingSession, type AnyProtocol } from '../engine';
 import type { FromWorker, RunUpdate, Speed, ToWorker } from './messages';
 
 interface Run {
   name: string;
-  session: PavlovianSession | OperantSession;
+  session: AnySession;
   runner: FixedStepRunner;
   /** How many presses / reinforcers were already sent to the UI. */
   sentPresses: number;
   sentReinforcers: number;
 }
 
-export function createSession(protocol: AnyProtocol, seed: number): PavlovianSession | OperantSession {
-  return isOperant(protocol) ? new OperantSession(protocol, seed) : new PavlovianSession(protocol, seed);
+export type AnySession = PavlovianSession | OperantSession | ShapingSession;
+
+export function createSession(protocol: AnyProtocol, seed: number): AnySession {
+  if (isOperant(protocol)) return new OperantSession(protocol, seed);
+  if (isShaping(protocol)) return new ShapingSession(protocol, seed);
+  return new PavlovianSession(protocol, seed);
 }
 
 /** Derive a distinct but reproducible seed for each group of an experiment. */
@@ -49,6 +53,18 @@ export class SimulationHost {
           this.playing = false;
           this.flush();
           break;
+        case 'reinforce': {
+          const run = this.runs[msg.run];
+          if (run?.session instanceof ShapingSession) {
+            run.session.deliverPellet();
+            // While paused, apply the pellet at once so the student sees it.
+            if (!this.playing) {
+              run.session.step();
+              this.flush();
+            }
+          }
+          break;
+        }
         case 'runToEnd':
           for (const r of this.runs) r.runner.runToEnd();
           this.playing = false;
@@ -76,15 +92,19 @@ export class SimulationHost {
         snapshot: r.session.snapshot(),
         newTrials: [],
         newMinutes: [],
+        newShapingMinutes: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
       r.sentPresses += update.newPresses.length;
       for (const e of r.session.drainEvents()) {
         if (e.type === 'trial_end') update.newTrials.push(e.record);
-        else if (e.type === 'minute') update.newMinutes.push(e.record);
+        else if (e.type === 'minute') {
+          if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
+          else update.newMinutes.push(e.record);
+        }
       }
-      if (r.session instanceof OperantSession) {
+      if (!(r.session instanceof PavlovianSession)) {
         update.newReinforcers = r.session.reinforcerTicks.slice(r.sentReinforcers);
         r.sentReinforcers += update.newReinforcers.length;
       }

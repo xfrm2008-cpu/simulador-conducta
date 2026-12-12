@@ -9,4 +9,5 @@ export * from './protocol';
 export * from './ratBehavior';
 export * from './pavlovianSession';
 export * from './operantSession';
+export * from './shapingSession';
 export * from './templates';

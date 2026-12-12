@@ -322,3 +322,117 @@ export function drawRateChart(
   ctx.textBaseline = 'top';
   ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 14);
 }
+
+/**
+ * Distribution of behaviour over the approximations to a lever press, like
+ * the curves of fig. 2.7: bars for the current distribution, an outline for
+ * the starting one, and the trainer's criterion shaded.
+ */
+export function drawDistributionChart(
+  canvas: HTMLCanvasElement,
+  current: readonly number[],
+  initial: readonly number[],
+  labels: readonly string[],
+  color: string,
+  criterion: number | null,
+): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
+  const pad = { left: 40, right: 10, top: 10, bottom: 34 };
+  const plotW = w - pad.left - pad.right;
+  const plotH = h - pad.top - pad.bottom;
+  const n = current.length;
+  const bw = plotW / n;
+  const y = (v: number) => pad.top + plotH * (1 - v);
+
+  ctx.strokeStyle = '#ece4d4';
+  ctx.fillStyle = '#6f6656';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let v = 0; v <= 1 + 1e-9; v += 0.25) {
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y(v));
+    ctx.lineTo(w - pad.right, y(v));
+    ctx.stroke();
+    ctx.fillText(`${Math.round(v * 100)} %`, pad.left - 4, y(v));
+  }
+  if (criterion !== null) {
+    ctx.fillStyle = 'rgba(232, 179, 58, 0.18)';
+    ctx.fillRect(pad.left + criterion * bw, pad.top, (n - criterion) * bw, plotH);
+  }
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = color;
+    const v = current[i] as number;
+    ctx.fillRect(pad.left + i * bw + 4, y(v), bw - 8, y(0) - y(v));
+    ctx.strokeStyle = '#8a5a35';
+    ctx.setLineDash([3, 2]);
+    ctx.strokeRect(pad.left + i * bw + 4, y(initial[i] as number), bw - 8, y(0) - y(initial[i] as number));
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#6f6656';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '10px system-ui, sans-serif';
+    const words = (labels[i] as string).split(' ');
+    ctx.fillText(words[0] as string, pad.left + (i + 0.5) * bw, y(0) + 4);
+    if (words.length > 1) ctx.fillText(words.slice(1).join(' '), pad.left + (i + 0.5) * bw, y(0) + 16);
+  }
+}
+
+/** Two or more lines over a shared x axis (e.g. responses with the light on vs off, fig. 7.5). */
+export function drawLines(
+  canvas: HTMLCanvasElement,
+  series: { label: string; color: string; values: (number | null)[] }[],
+  xLabel: string,
+  yMaxMin = 1,
+  yFormat: (v: number) => string = (v) => String(Math.round(v)),
+): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
+  const plotW = w - PAD.left - PAD.right;
+  const plotH = h - PAD.top - PAD.bottom;
+  let yMax = yMaxMin;
+  let n = 10;
+  for (const s of series) {
+    n = Math.max(n, s.values.length);
+    for (const v of s.values) if (v !== null && v > yMax) yMax = v;
+  }
+  const x = (i: number) => PAD.left + (plotW * (i + 0.5)) / n;
+  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+  ctx.strokeStyle = '#ece4d4';
+  ctx.fillStyle = '#6f6656';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let k = 0; k <= 4; k++) {
+    const v = (yMax * k) / 4;
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y(v));
+    ctx.lineTo(w - PAD.right, y(v));
+    ctx.stroke();
+    ctx.fillText(yFormat(v), PAD.left - 4, y(v));
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(xLabel, PAD.left + plotW / 2, h - 14);
+  for (const s of series) {
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    s.values.forEach((v, i) => {
+      if (v === null) return;
+      if (started) ctx.lineTo(x(i), y(v));
+      else ctx.moveTo(x(i), y(v));
+      started = true;
+    });
+    ctx.stroke();
+    s.values.forEach((v, i) => {
+      if (v === null) return;
+      ctx.beginPath();
+      ctx.arc(x(i), y(v), 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}

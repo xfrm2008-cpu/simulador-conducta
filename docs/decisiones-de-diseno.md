@@ -37,10 +37,11 @@
 - A x10 y x100 la escena muestra el estado más reciente en cada actualización; los contadores y las gráficas muestran todos los datos.
 - La caja se dibuja con Canvas 2D, con figuras simples (elipses y rectángulos) y sin imágenes, para que la carga siga siendo liviana y el dibujo barato en gráficos integrados.
 
-## 6b. Dos tipos de sesión
+## 6b. Tipos de sesión
 
-- `PavlovianSession` (por ensayos) y `OperantSession` (operante libre, por fases con un programa de reforzamiento) comparten el paso fijo, la semilla y la forma de la instantánea que necesita la caja (`activeCues`, `usOn`, `rat`).
+- `PavlovianSession` (por ensayos), `OperantSession` (operante libre, por fases con un programa de reforzamiento, incluidos los programas múltiples con estímulos discriminativos) y `ShapingSession` (moldeamiento) comparten el paso fijo, la semilla y la forma de la instantánea que necesita la caja (`activeCues`, `usOn`, `rat`).
 - Las plantillas aceptan cualquiera de los dos protocolos (`AnyProtocol`; los operantes llevan `kind: 'operant'`). El worker crea la sesión adecuada y envía, además de los ensayos, las presiones, los reforzadores y los registros por minuto nuevos, para que la interfaz dibuje el registro acumulativo sin recibir todo el historial en cada mensaje.
+- En el moldeamiento, el botón "Dar bolita" envía al worker un mensaje `reinforce`; si la simulación está en pausa, la bolita se aplica al instante. Una sesión manual es reproducible solo con los mismos clics, porque son una entrada externa; el ayudante automático es determinista con la semilla.
 - El registro acumulativo muestra por defecto una tira de 5 minutos que avanza como el papel de un registrador (así se ven las pausas y el festón) y la sesión completa al terminar; el estudiante puede cambiarlo.
 
 ## 7. Estilo y recorrido por el libro

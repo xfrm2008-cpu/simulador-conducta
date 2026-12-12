@@ -1,5 +1,5 @@
 /** Message protocol between the UI thread and the simulation worker. */
-import type { AnyProtocol, MinuteRecord, OperantSnapshot, SessionSnapshot, TrialRecord } from '../engine';
+import type { AnyProtocol, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
 
 export type Speed = 1 | 10 | 100;
 
@@ -7,15 +7,19 @@ export type ToWorker =
   | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number }
   | { type: 'play'; speed: Speed }
   | { type: 'pause' }
-  | { type: 'runToEnd' };
+  | { type: 'runToEnd' }
+  /** Shaping: the student delivers a pellet to the rat of run `run`. */
+  | { type: 'reinforce'; run: number };
 
 export interface RunUpdate {
   name: string;
-  snapshot: SessionSnapshot | OperantSnapshot;
+  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot;
   /** Pavlovian trials completed since the previous update. */
   newTrials: TrialRecord[];
   /** Operant minutes completed since the previous update. */
   newMinutes: MinuteRecord[];
+  /** Shaping minutes completed since the previous update. */
+  newShapingMinutes: ShapingMinute[];
   /** Ticks of lever presses since the previous update (for the cumulative record). */
   newPresses: number[];
   /** Ticks of reinforcers since the previous update (operant sessions). */

@@ -115,3 +115,9 @@ canvas.box { height: auto; aspect-ratio: 20 / 11; max-height: 330px; border-radi
 .toggle { display: inline-flex; gap: 0.35rem; }
 .toggle button { font-size: 0.78rem; padding: 0.15rem 0.7rem; }
 .toggle button.active { background: var(--earth); border-color: var(--earth); color: #fff; }
+.reinforce-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
+button.reinforce { font-size: 1.05rem; padding: 0.55rem 1.3rem; }
+button.reinforce:active { transform: scale(0.97); }
+button:disabled { opacity: 0.5; cursor: default; }
+.reinforce-row .hint { font-size: 0.8rem; color: var(--muted); flex: 1 1 14rem; }
+.status.now strong { color: var(--leaf-dark); }

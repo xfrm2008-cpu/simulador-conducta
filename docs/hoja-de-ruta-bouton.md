@@ -37,7 +37,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 |---|---|---|---|
 | Habituación (y su especificidad de estímulo) | 47-50, fig. 2.3-2.5 | Habituación simple | 🟡 |
 | Ley del efecto y reforzamiento | 51-52, fig. 2.6 | Operante | ✅ `ley-del-efecto` |
-| Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | 🟡 |
+| Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | ✅ `moldeamiento` (manual con el botón "Dar bolita", ayudante automático y control) |
 | Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · ✅ operante (`extincion-operante`, con estallido inicial) |
 | Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | 🟡 |
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | 🟡 |
@@ -123,7 +123,7 @@ El núcleo del módulo operante con la rata y la palanca.
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Control de estímulos: luz como E discriminativo | 252-254, fig. 7.5 | Operante + Ed | 🟡 **prioritario** |
+| Control de estímulos: luz como E discriminativo | 252-254, fig. 7.5 | Operante + Ed | ✅ `discriminacion-luz` (programa múltiple IV / extinción) |
 | Reforzamiento condicionado; cadenas de conducta | 254-257, fig. 7.6 | Operante | 🟡 |
 | **Registro acumulativo** | 257-258, fig. 7.7 | Visualización | ✅ en todas las plantillas operantes (`programas-reforzamiento`) |
 | **Programas RF, RV, IF, IV** y sus registros típicos (pausa posrefuerzo, festón) | 257-260, fig. 7.8 | Operante | ✅ `programas-reforzamiento` |
@@ -185,13 +185,13 @@ Cada entrega es un PR pequeño con pruebas del motor.
 2. ✅ **Entrega 2**: **caja de Skinner 2D y rata animada** + línea base de presiones de palanca (IV 60 s) + **supresión condicionada** (cap. 3, pp. 86-87): convierte V en congelamiento, en supresión de las presiones y en razón de supresión. La rata aparece en todos los experimentos; en los que no tienen línea base solo se observa el congelamiento.
 3. ✅ **Entrega 3**: **estilo visual "naturaleza"** y recorrido por capítulos: paleta cálida (verdes de hoja, tierra, crema, madera), esquinas redondeadas, tipografía amable e ilustraciones simples; la caja deja de parecer un laboratorio frío (madera clara, viruta, una rata más expresiva). La página se organiza como un índice del libro: capítulo → experimentos → "leer en el libro" (páginas y figura) → simular. El índice está en `src/content/chapters.ts` y repite las tablas de este documento; al añadir una plantilla hay que actualizar ambos (una prueba comprueba que toda plantilla aparece en el índice).
 4. ✅ **Entrega 4**: **programas de reforzamiento** RFC, RF, RV, IF, IV, extinción operante con estallido inicial, ley del efecto y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 51-52 y 64-66). Queda para más adelante la "superstición" con tiempo fijo (cap. 10, pp. 437-440).
-5. **Moldeamiento manual** (cap. 2, pp. 52-54), **estímulos discriminativos** (cap. 7, pp. 252-254), reforzamiento condicionado y cadenas (cap. 7, pp. 254-257).
+5. ✅ **Entrega 5**: **moldeamiento** por aproximaciones sucesivas, manual y con ayudante automático (cap. 2, pp. 52-54) y **estímulo discriminativo** con programa múltiple (cap. 7, pp. 252-254). El reforzamiento condicionado y las cadenas (cap. 7, pp. 254-257) pasan a la entrega 11, junto con la elección.
 6. **Laboratorio libre (experimentos personalizados)**: editor por formularios, sin programar, donde el estudiante elige estímulos, saliencias, magnitud del EI, número y tipo de ensayos, fases (línea base, entrenamiento, extinción, prueba), programa de reforzamiento y parámetros de motivación; puede partir de cualquier plantilla, comparar grupos, guardar y cargar el experimento en JSON y exportar los datos a CSV.
 7. **Más experimentos pavlovianos de los caps. 2-4**: habituación, desbloqueo, validez relativa, pruebas de sumación y retardo, entrada condicionada al comedero, preexposición al EI, controles de pseudocondicionamiento, condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI.
 8. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento, olvido y claves recordatorias (cap. 5, pp. 160-172).
 9. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente, Hall y Pearce (1979), Mackintosh y Turner (caps. 3-4), con comparación de modelos sobre el mismo protocolo.
 10. **Motivación**: privación, magnitud, demora del reforzador y del castigo, aprendizaje de incentivo, contraste sucesivo negativo, PREE y transferencia pavloviano-instrumental (caps. 2 y 9).
-11. **Elección**: dos palancas, ley de igualación con IV IV concurrentes, hipérbola de Herrnstein, autocontrol y descuento por demora, curvas de demanda (cap. 7, pp. 260-276).
+11. **Elección y cadenas**: reforzamiento condicionado y cadenas de conducta (cap. 7, pp. 254-257); dos palancas, ley de igualación con IV IV concurrentes, hipérbola de Herrnstein, autocontrol y descuento por demora, curvas de demanda (cap. 7, pp. 260-276).
 12. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento, condicionamiento hacia atrás, procedimiento de pico (caps. 2-4 y 8).
 13. **Rejilla y conducta aversiva**: evitación señalada y de Sidman, castigo, desamparo aprendido (cap. 10); devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).
 14. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).

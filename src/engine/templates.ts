@@ -11,17 +11,27 @@
  * See docs/parametros.md for the rationale of every default.
  */
 import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
+import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
-/** Any protocol a template group can run: Pavlovian (trial-based) or free-operant. */
-export type AnyProtocol = PavlovianProtocol | OperantProtocol;
+/** Any protocol a template group can run: Pavlovian (trial-based), free-operant or shaping. */
+export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
 }
 
+export function isShaping(p: AnyProtocol): p is ShapingProtocol {
+  return (p as ShapingProtocol).kind === 'shaping';
+}
+
+export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
+  return !isOperant(p) && !isShaping(p);
+}
+
 export function validateAnyProtocol(p: AnyProtocol): void {
   if (isOperant(p)) validateOperantProtocol(p);
+  else if (isShaping(p)) validateShapingProtocol(p);
   else validateProtocol(p);
 }
 
@@ -95,7 +105,62 @@ function operant(name: string, phases: OperantPhaseDef[], params: Partial<Operan
   return { version: 1, kind: 'operant', name, params: { ...DEFAULT_OPERANT_PARAMS, ...params }, phases };
 }
 
+const shaping = (name: string, trainer: ShapingProtocol['trainer']): ShapingProtocol => ({
+  version: 1,
+  kind: 'shaping',
+  name,
+  durationS: 1200,
+  trainer,
+  params: DEFAULT_SHAPING_PARAMS,
+});
+
 const OPERANT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'moldeamiento',
+    title: 'Moldeamiento por aproximaciones sucesivas',
+    summary:
+      'Una rata que nunca ha presionado la palanca. En el primer panel usted es quien entrena: pulse "Dar bolita" cuando la rata haga algo un poco más parecido a presionar la palanca que antes (acercarse, olfatearla, erguirse frente a ella, tocarla). En el segundo, un ayudante automático hace lo mismo y sube la exigencia cada 4 bolitas. El tercero no recibe comida: muestra el nivel operante.',
+    expected:
+      'Reforzar aproximaciones cada vez más cercanas desplaza la distribución de conductas hacia la palanca (fig. 2.7) hasta que aparecen las presiones; desde ahí, cada presión se refuerza sola. Reforzar tarde, o reforzar conductas lejanas, retrasa el aprendizaje. Sin reforzamiento casi no hay presiones.',
+    source: { chapter: 2, pages: '52-54', figures: '2.7' },
+    groups: [
+      { name: 'Usted entrena (manual)', protocol: shaping('Moldeamiento manual', 'manual') },
+      { name: 'Ayudante automático', protocol: shaping('Moldeamiento automático', 'auto') },
+      { name: 'Sin reforzamiento (control)', protocol: shaping('Sin reforzamiento', 'none') },
+    ],
+  },
+  {
+    id: 'discriminacion-luz',
+    title: 'Control de estímulos: la luz como estímulo discriminativo',
+    summary:
+      'Una rata entrenada a presionar la palanca (IV 30 s) pasa a un programa múltiple: cuando la luz está encendida las presiones se refuerzan (IV 30 s); cuando está apagada, no (extinción). Los períodos de luz y oscuridad se alternan cada minuto.',
+    expected:
+      'Al principio la rata presiona igual con y sin luz. Poco a poco limita sus presiones a los períodos con luz: la luz se convierte en un estímulo discriminativo (Ed) que señala la ocasión para responder. El índice de discriminación sube de 0.5 hacia 1.',
+    source: { chapter: 7, pages: '252-254', figures: '7.5' },
+    groups: [
+      {
+        name: 'Luz: IV 30 s · oscuridad: extinción',
+        protocol: {
+          ...operant('Discriminación luz/oscuridad', [
+            { name: 'Entrenamiento (IV 30 s)', schedule: { type: 'VI', value: 30 }, durationS: 600 },
+            {
+              name: 'Discriminación',
+              schedule: {
+                type: 'MULT',
+                componentS: 60,
+                components: [
+                  { stimulus: 'L', schedule: { type: 'VI', value: 30 } },
+                  { stimulus: null, schedule: { type: 'EXT' } },
+                ],
+              },
+              durationS: 5400,
+            },
+          ]),
+          stimuli: [{ id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 }],
+        },
+      },
+    ],
+  },
   {
     id: 'ley-del-efecto',
     title: 'Ley del efecto: adquisición de la presión de palanca',
