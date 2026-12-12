@@ -41,7 +41,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · ✅ operante (`extincion-operante`, con estallido inicial) |
 | Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | 🟡 |
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | 🟡 |
-| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ λ configurable · 🟡 interfaz |
+| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ plantilla «Magnitud del EI» (pavloviano) · 🟡 operante (entrega 10) |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
 | Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
@@ -62,16 +62,16 @@ El núcleo del módulo pavloviano. Casi todos sus experimentos son reproducibles
 | Arreglos temporales: demora, huella, simultáneo, hacia atrás | 91-92, fig. 3.9 | Temporal | 🟡 (el motor ya presenta demora y huella; falta un modelo que distinga su efecto) |
 | Espaciamiento de ensayos (IEE) | 92-93, fig. 3.10 | Temporal | 🟡 (IEE fijo, uniforme o exponencial ya implementado) |
 | Novedad del EC: inhibición latente | 93-94 | Atención (Pearce-Hall) | 🟡 |
-| Novedad del EI (preexposición al EI) | 93-94 | RW+ctx | 🟡 |
-| Intensidad del EC y del EI | 94-95 | RW (α, λ) | ✅ parámetros |
-| Pseudocondicionamiento y sensibilización (controles) | 95-97 | — | 🟡 |
+| Novedad del EI (preexposición al EI) | 93-94 | RW+ctx | ✅ |
+| Intensidad del EC y del EI | 94-95 | RW (α, λ) | ✅ plantillas |
+| Pseudocondicionamiento y sensibilización (controles) | 95-97 | RW+ctx | ✅ (sin sensibilización no asociativa) |
 | **Inhibición condicionada** (procedimiento de Pavlov L+/LN−) | 97-98 | RW | ✅ `inhibicion-condicionada` |
-| Pruebas de sumación y de retardo | 98-100, fig. 3.12-3.13 | RW | 🟡 (añadir fases de prueba en plantilla) |
+| Pruebas de sumación y de retardo | 98-100, fig. 3.12-3.13 | RW | ✅ dos plantillas |
 | **Contingencia EC-EI** (Rescorla) | 101-103, fig. 3.14 | RW+ctx | ✅ `contingencia-rescorla` |
 | **Bloqueo** (Kamin) | 103-105, fig. 3.15 | RW | ✅ `bloqueo-kamin` · 🟡 medirlo con razón de supresión (EC de 3 min como Kamin) |
-| Desbloqueo | 105-106, fig. 3.16 | RW (aumento de λ) | 🟡 |
+| Desbloqueo | 105-106, fig. 3.16 | RW (aumento de λ) | ✅ |
 | **Ensombrecimiento** | 106 | RW (α) | ✅ `ensombrecimiento` |
-| Validez relativa (Wagner et al.) | 106-108, fig. 3.17 | RW | 🟡 |
+| Validez relativa (Wagner et al.) | 106-108, fig. 3.17 | RW (β+ > β−) | ✅ |
 
 ## Capítulo 4. Theories of Conditioning (pp. 113-157)
 
@@ -80,7 +80,7 @@ Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lad
 | Experimento / predicción | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
 | Curva de adquisición, efecto de λ y de α | 114-117, fig. 4.1-4.2 | RW | ✅ (pruebas automáticas reproducen la fórmula) |
-| Bloqueo y desbloqueo según RW | 117-119 | RW | ✅ bloqueo · 🟡 desbloqueo |
+| Bloqueo y desbloqueo según RW | 117-119 | RW | ✅ |
 | Extinción e inhibición según RW | 119-122, fig. 4.3-4.4 | RW | ✅ |
 | Sobreexpectativa (Kremer, 1978) | 122-124, fig. 4.5 | RW | ✅ `sobreexpectativa` |
 | Contingencias explicadas con el contexto | 125-127, fig. 4.6 | RW+ctx | ✅ |
@@ -187,7 +187,8 @@ Cada entrega es un PR pequeño con pruebas del motor.
 4. ✅ **Entrega 4**: **programas de reforzamiento** RFC, RF, RV, IF, IV, extinción operante con estallido inicial, ley del efecto y **registro acumulativo** (cap. 7, pp. 257-260; cap. 2, pp. 51-52 y 64-66). Queda para más adelante la "superstición" con tiempo fijo (cap. 10, pp. 437-440).
 5. ✅ **Entrega 5**: **moldeamiento** por aproximaciones sucesivas, manual y con ayudante automático (cap. 2, pp. 52-54) y **estímulo discriminativo** con programa múltiple (cap. 7, pp. 252-254). El reforzamiento condicionado y las cadenas (cap. 7, pp. 254-257) pasan a la entrega 11, junto con la elección.
 6. ✅ **Entrega 6**: **laboratorio libre**: editor por formularios, sin programar, donde el estudiante parte de cualquier plantilla (salvo el moldeamiento, que ya es interactivo) o de un diseño pavloviano u operante en blanco; cambia estímulos, saliencias, β, contexto, línea base de presiones, magnitud del EI, número y tipo de ensayos, fases (con o sin aprendizaje, para las pruebas), demora y huella, intervalo entre ensayos, programas de reforzamiento (incluido el múltiple con estímulo discriminativo) y parámetros de la rata; añade, duplica y quita grupos; guarda y abre el experimento en un archivo JSON. Todos los experimentos, del libro o propios, exportan sus datos a **CSV**. Los parámetros de motivación (privación, magnitud y demora del reforzador) se añadirán al editor en la entrega 10, cuando el motor los modele.
-7. **Más experimentos pavlovianos de los caps. 2-4**: habituación, desbloqueo, validez relativa, pruebas de sumación y retardo, entrada condicionada al comedero, preexposición al EI, controles de pseudocondicionamiento, condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI.
+7. ✅ **Entrega 7**: **más experimentos pavlovianos de los caps. 2-4** que el modelo de Rescorla-Wagner explica: magnitud del EI (λ), intensidad del EC (α), desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI y controles de pseudocondicionamiento. Las fases de prueba (sin aprendizaje) muestran ahora la respuesta predicha ΣV de cada compuesto.
+7b. **Pendientes del cap. 2-3 que necesitan otro modelo**: habituación (modelo propio), entrada condicionada al comedero (conducta de aproximación al comedero), condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI (asociaciones EC-EI con representación del EI, no las cubre RW); los arreglos temporales y el espaciamiento de ensayos van con el modelo temporal (entrega 12) y la inhibición latente con los modelos de atención (entrega 9).
 8. **Extinción como aprendizaje dependiente del contexto**: renovación ABA, recuperación espontánea, restablecimiento, olvido y claves recordatorias (cap. 5, pp. 160-172).
 9. **Modelos de atención** (Pearce-Hall, Mackintosh): inhibición latente, Hall y Pearce (1979), Mackintosh y Turner (caps. 3-4), con comparación de modelos sobre el mismo protocolo.
 10. **Motivación**: privación, magnitud, demora del reforzador y del castigo, aprendizaje de incentivo, contraste sucesivo negativo, PREE y transferencia pavloviano-instrumental (caps. 2 y 9).

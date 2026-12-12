@@ -147,3 +147,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .lab button.danger { color: #9b2c1d; }
 .lab button.danger:hover { border-color: #c56b5b; background: #fdf1ee; }
 .lab-actions { margin-top: 0.9rem; }
+
+/* Test trials (phases without learning) */
+.test-results { display: grid; gap: 0.3rem; margin: 0.2rem 0 0.6rem; font-size: 0.86rem; }
+.test-row { display: grid; grid-template-columns: 3.2rem 1fr 3rem; gap: 0.5rem; align-items: center; }
+.test-label { font-weight: 600; }
+.test-track { height: 0.8rem; background: #f1ebde; border-radius: 999px; overflow: hidden; }
+.test-bar { display: block; height: 100%; background: var(--us); border-radius: 999px; }
+.test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
