@@ -27,6 +27,14 @@ import {
   type DelayChoiceProtocol,
 } from './delayChoiceSession';
 import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
+import {
+  DEFAULT_HABITUATION_PARAMS,
+  validateHabituationProtocol,
+  type HabituationParams,
+  type HabituationPhaseDef,
+  type HabituationProtocol,
+  type HabituationStimulusDef,
+} from './habituationSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
@@ -39,7 +47,8 @@ export type AnyProtocol =
   | ChoiceProtocol
   | DelayChoiceProtocol
   | AversiveProtocol
-  | PeriodicProtocol;
+  | PeriodicProtocol
+  | HabituationProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -65,8 +74,12 @@ export function isPeriodic(p: AnyProtocol): p is PeriodicProtocol {
   return (p as PeriodicProtocol).kind === 'periodic';
 }
 
+export function isHabituation(p: AnyProtocol): p is HabituationProtocol {
+  return (p as HabituationProtocol).kind === 'habituation';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -76,6 +89,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isDelayChoice(p)) validateDelayChoiceProtocol(p);
   else if (isAversive(p)) validateAversiveProtocol(p);
   else if (isPeriodic(p)) validatePeriodicProtocol(p);
+  else if (isHabituation(p)) validateHabituationProtocol(p);
   else validateProtocol(p);
 }
 
@@ -95,7 +109,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1305,6 +1319,147 @@ const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const STARTLE_NOISE: HabituationStimulusDef = { id: 'N', label: 'Ruido', kind: 'noise', intensity: 1, response: 'startle' };
+const habPhase = (name: string, stimulus: string, count: number, isiS: number, restBeforeS?: number): HabituationPhaseDef =>
+  restBeforeS === undefined ? { name, stimulus, count, isiS } : { name, stimulus, count, isiS, restBeforeS };
+const habituation = (
+  name: string,
+  stimuli: HabituationStimulusDef[],
+  phases: HabituationPhaseDef[],
+  blockSize = 10,
+  params: Partial<HabituationParams> = {},
+): HabituationProtocol => ({
+  version: 1,
+  kind: 'habituation',
+  name,
+  stimuli,
+  params: { ...DEFAULT_HABITUATION_PARAMS, ...params },
+  phases,
+  blockSize,
+});
+
+const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'habituacion-sobresalto',
+    title: 'Habituación del sobresalto y recuperación espontánea',
+    summary:
+      'Un ruido breve y fuerte hace que la rata se sobresalte. Si el ruido se repite cada pocos segundos, el sobresalto se vuelve cada vez menos probable: es la habituación. Después de un descanso fuera de la caja, la respuesta vuelve en parte. Un grupo descansa una hora, como en Marlin y Miller (1981), y el otro un día.',
+    expected:
+      'El porcentaje de sobresaltos baja rápido al principio y luego más despacio. Al empezar la segunda sesión vuelve a subir, pero no hasta el nivel inicial (recuperación espontánea parcial), y vuelve a bajar más rápido que en la primera sesión. Tras un día se recupera algo más que tras una hora.',
+    source: { chapter: 2, pages: '47-48', figures: '2.3C' },
+    figure: 'habituation',
+    groups: (
+      [
+        ['Descanso de 1 hora', 3600],
+        ['Descanso de 1 día', 86400],
+      ] as const
+    ).map(([name, rest]) => ({
+      name,
+      protocol: habituation(
+        `Habituación del sobresalto: ${name.toLowerCase()}`,
+        [STARTLE_NOISE],
+        [habPhase('Sesión 1', 'N', 100, 5), habPhase('Sesión 2', 'N', 100, 5, rest)],
+        5,
+        { longTermRate: 0.006 },
+      ),
+    })),
+  },
+  {
+    id: 'habituacion-orientacion',
+    title: 'Habituación de la respuesta de orientación a una luz',
+    summary:
+      'La rata se yergue y mira hacia una luz nueva (respuesta de orientación). Cada día recibe 8 presentaciones de la luz, durante 20 días, como en Hall y Channell (1985). La medida es en cuántos de los 8 ensayos del día se orienta.',
+    expected:
+      'La orientación baja de un día a otro, primero rápido y luego más despacio, hasta quedar en uno de cada ocho ensayos más o menos. Lo que queda de un día para otro es la habituación a largo plazo.',
+    source: { chapter: 2, pages: '47', figures: '2.3B' },
+    groups: [
+      {
+        name: 'Luz, 8 presentaciones por día',
+        protocol: habituation(
+          'Habituación de la orientación',
+          [{ id: 'L', label: 'Luz', kind: 'light', intensity: 1, response: 'orient' }],
+          Array.from({ length: 20 }, (_, i) => habPhase(`Día ${i + 1}`, 'L', 8, 60, i === 0 ? undefined : 86400)),
+          8,
+          { baseResponse: 0.65, longTermRate: 0.06, longTermForgetDays: 10 },
+        ),
+      },
+    ],
+  },
+  {
+    id: 'habituacion-especificidad',
+    title: 'Especificidad de estímulo y deshabituación',
+    summary:
+      'Primero la rata se habitúa a un ruido. Luego un grupo vuelve a oír el ruido, otro oye un tono nuevo y un tercero ve un destello fuerte justo antes del ruido. El experimento muestra lo que Bouton describe con la comida (fig. 2.5): la habituación es específica del estímulo y un estímulo nuevo e intenso devuelve la respuesta habituada.',
+    expected:
+      'Ruido de nuevo: el sobresalto sigue bajo. Tono nuevo: el sobresalto vuelve al nivel inicial, porque la habituación no se generaliza al estímulo nuevo. Destello y luego ruido: el sobresalto al ruido sube por un rato (deshabituación), porque el destello sensibiliza a la rata.',
+    source: { chapter: 2, pages: '48-50', figures: '2.4-2.5' },
+    figure: 'habituation',
+    groups: (
+      [
+        ['Prueba con el mismo ruido', [habPhase('Prueba', 'N', 5, 10)]],
+        ['Prueba con un tono nuevo', [habPhase('Prueba', 'T', 5, 10)]],
+        ['Destello y luego ruido', [habPhase('Destello', 'F', 1, 10), habPhase('Prueba', 'N', 5, 10)]],
+      ] as const
+    ).map(([name, test]) => ({
+      name,
+      protocol: habituation(
+        `Especificidad y deshabituación: ${name.toLowerCase()}`,
+        [
+          STARTLE_NOISE,
+          { id: 'T', label: 'Tono', kind: 'tone', intensity: 1, response: 'startle' },
+          { id: 'F', label: 'Destello', kind: 'light', intensity: 2, response: 'startle' },
+        ],
+        [habPhase('Habituación', 'N', 60, 10), ...test],
+        5,
+      ),
+    })),
+  },
+  {
+    id: 'sensibilizacion',
+    title: 'Sensibilización: la intensidad del estímulo (teoría de los dos procesos)',
+    summary:
+      'Tres grupos oyen 80 veces un ruido débil, moderado o intenso. Según la teoría de los dos procesos de Groves y Thompson (1970), cada presentación activa un proceso de habituación, propio del estímulo, y uno de sensibilización, un estado general de activación. Lo que se observa depende del balance entre ambos.',
+    expected:
+      'Con el ruido débil y el moderado domina la habituación y el sobresalto baja. Con el ruido intenso la sensibilización mantiene la respuesta alta durante las primeras presentaciones y la habituación es mucho más lenta.',
+    source: { chapter: 2, pages: '49-50', figures: '2.5B' },
+    figure: 'habituation',
+    groups: (
+      [
+        ['Ruido débil', 0.7],
+        ['Ruido moderado', 1],
+        ['Ruido intenso', 1.8],
+      ] as const
+    ).map(([name, intensity]) => ({
+      name,
+      protocol: habituation(`Sensibilización: ${name.toLowerCase()}`, [{ ...STARTLE_NOISE, intensity }], [habPhase('Presentaciones', 'N', 80, 10)], 5),
+    })),
+  },
+  {
+    id: 'habituacion-espaciamiento',
+    title: 'Habituación a corto y a largo plazo: estímulos masivos y espaciados (Davis, 1970)',
+    summary:
+      'Dos grupos oyen 100 ruidos: uno cada 2 s (masivo) y otro cada 16 s (espaciado). Cinco minutos después, ambos reciben una prueba con ruidos cada 16 s. La habituación a corto plazo se forma mejor con ensayos masivos; la de largo plazo, con ensayos espaciados. Wagner lo explica así: un estímulo que acaba de ocurrir sigue en la memoria a corto plazo, no sorprende y se procesa menos.',
+    expected:
+      'Durante el entrenamiento el grupo masivo responde mucho menos que el espaciado. En la prueba se invierte: el grupo masivo se sobresalta más que el espaciado, porque su habituación era sobre todo de corto plazo y se disipó en el descanso.',
+    source: { chapter: 9, pages: '403-404 (cap. 4, pp. 147-149)' },
+    figure: 'habituation',
+    groups: (
+      [
+        ['Masivo (cada 2 s)', 2],
+        ['Espaciado (cada 16 s)', 16],
+      ] as const
+    ).map(([name, isi]) => ({
+      name,
+      protocol: habituation(
+        `Masivo y espaciado: ${name.toLowerCase()}`,
+        [STARTLE_NOISE],
+        [habPhase('Entrenamiento', 'N', 100, isi), habPhase('Prueba (5 min después)', 'N', 20, 16, 300)],
+        10,
+      ),
+    })),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1668,6 +1823,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...AVOIDANCE_TEMPLATES,
   ...HABIT_TEMPLATES,
   ...SUPERSTITION_TEMPLATES,
+  ...HABITUATION_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

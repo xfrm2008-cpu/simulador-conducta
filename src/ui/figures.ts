@@ -273,3 +273,77 @@ export class TestRateFigure {
     });
   }
 }
+
+/** One habituation block: share of presentations with a response, and the mean model probability. */
+export interface HabituationBlock {
+  block: number;
+  phase: string;
+  responded: number;
+  probability: number;
+}
+
+/** Per-block summary of a habituation trial table (see habituationTrialsTable). */
+export function habituationBlocks(table: DataTable): HabituationBlock[] {
+  const out: HabituationBlock[] = [];
+  const n: number[] = [];
+  for (const r of table.rows) {
+    const b = Number(r['bloque']) - 1;
+    const cur = out[b] ?? { block: b + 1, phase: String(r['fase']), responded: 0, probability: 0 };
+    cur.responded += Number(r['responde']);
+    cur.probability += Number(r['probabilidad']);
+    out[b] = cur;
+    n[b] = (n[b] ?? 0) + 1;
+  }
+  return out.map((x, i) => ({ ...x, responded: x.responded / (n[i] as number), probability: x.probability / (n[i] as number) }));
+}
+
+/** Text that says which blocks belong to which phase. */
+export function blockPhasesText(blocks: readonly HabituationBlock[]): string {
+  const ranges: { phase: string; from: number; to: number }[] = [];
+  for (const b of blocks) {
+    const last = ranges.at(-1);
+    if (last && last.phase === b.phase) last.to = b.block;
+    else ranges.push({ phase: b.phase, from: b.block, to: b.block });
+  }
+  if (ranges.length > 6 && ranges.every((r) => r.from === r.to)) return `Cada bloque es una fase (${ranges[0]?.phase} … ${ranges.at(-1)?.phase}).`;
+  return ranges.map((r) => `${r.from === r.to ? `bloque ${r.from}` : `bloques ${r.from}-${r.to}`}: ${r.phase}`).join(' · ');
+}
+
+/** Habituation curves of every group together (probability of responding per block). */
+export class HabituationFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+  private readonly phases = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Probabilidad de respuesta por bloque en todos los grupos');
+    this.legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos'),
+      el('h3', undefined, 'Probabilidad de respuesta por bloque de presentaciones (promedio del modelo)'),
+      this.canvas,
+      this.legend,
+      this.phases,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const blocks = tables.map(habituationBlocks);
+    drawLines(
+      this.canvas,
+      blocks.map((b, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: b.map((x) => x.probability) })),
+      'Bloques',
+      1,
+      (v) => `${Math.round(v * 100)} %`,
+    );
+    const longest = blocks.reduce((a, b) => (b.length > a.length ? b : a), [] as HabituationBlock[]);
+    this.phases.textContent = blockPhasesText(longest);
+  }
+}

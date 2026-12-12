@@ -9,6 +9,8 @@ import {
   FixedStepRunner,
   isAversive,
   isPeriodic,
+  isHabituation,
+  HabituationSession,
   PeriodicSession,
   isChoice,
   isDelayChoice,
@@ -30,7 +32,7 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
@@ -39,6 +41,7 @@ export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isDelayChoice(protocol)) return new DelayChoiceSession(protocol, seed);
   if (isAversive(protocol)) return new AversiveSession(protocol, seed);
   if (isPeriodic(protocol)) return new PeriodicSession(protocol, seed);
+  if (isHabituation(protocol)) return new HabituationSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -118,6 +121,7 @@ export class SimulationHost {
         newAversiveTrials: [],
         newAversiveMinutes: [],
         newPeriodicMinutes: [],
+        newHabituationTrials: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
@@ -128,6 +132,7 @@ export class SimulationHost {
         else if (e.type === 'aversive_trial') update.newAversiveTrials.push(e.record);
         else if (e.type === 'aversive_minute') update.newAversiveMinutes.push(e.record);
         else if (e.type === 'periodic_minute') update.newPeriodicMinutes.push(e.record);
+        else if (e.type === 'habituation_trial') update.newHabituationTrials.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);

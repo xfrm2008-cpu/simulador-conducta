@@ -40,7 +40,10 @@ export type RatActivity =
   // Periodic free food (superstition): water bottle, running wheel, feeder.
   | 'drink'
   | 'wheel'
-  | 'feeder';
+  | 'feeder'
+  // Habituation: unconditioned responses to a noise or a light.
+  | 'startle'
+  | 'orient';
 
 /** Length of a freezing / not-freezing bout (s). */
 export const FREEZE_BOUT_S = 1;

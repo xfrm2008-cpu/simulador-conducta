@@ -62,8 +62,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Habituación (y su especificidad de estímulo)',
         pages: '47-50',
-        status: 'planned',
+        status: 'available',
         figures: '2.3-2.5',
+        templates: ['habituacion-sobresalto', 'habituacion-orientacion', 'habituacion-especificidad', 'sensibilizacion', 'habituacion-espaciamiento'],
       },
       {
         title: 'Ley del efecto y reforzamiento',

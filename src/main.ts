@@ -11,7 +11,7 @@ import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
 import { COLORS, createGroupView, type GroupView } from './ui/groupViews';
-import { DemandFigure, EscapeTestFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
+import { DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure } from './ui/figures';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
 
@@ -30,7 +30,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let speed: Speed = 1;
 let playing = false;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | null = null;
+let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -121,7 +121,9 @@ function load(): void {
                   COLORS,
                   t.groups.map((g) => (isOperant(g.protocol) ? (g.protocol.phases.at(-1)?.name ?? '') : '')),
                 )
-              : null;
+              : t.figure === 'habituation'
+                ? new HabituationFigure(groupsBox, names, COLORS)
+                : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;
