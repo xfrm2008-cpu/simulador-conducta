@@ -54,8 +54,11 @@ export interface ModelSetup {
 export interface AssociativeModel {
   /** Predicted US (ΣV) for these stimuli in this box, context strength included. */
   predict(cues: readonly CueId[], box: BoxId): number;
-  /** Learn from one trial; returns the prediction made before learning. */
-  trial(cues: readonly CueId[], lambda: number, box: BoxId): number;
+  /**
+   * Learn from one trial; returns the prediction made before learning.
+   * `rateScale` multiplies the learning rate (trial spacing; plain RW only).
+   */
+  trial(cues: readonly CueId[], lambda: number, box: BoxId, rateScale?: number): number;
   /** Let time pass between sessions (spontaneous recovery, forgetting). */
   rest(days: number): void;
   /** Net strength of every stimulus in this box, plus CONTEXT_CUE = V of the box. */
@@ -91,8 +94,8 @@ export class RWModel implements AssociativeModel {
     return this.rw.predict(this.withContext(cues, box));
   }
 
-  trial(cues: readonly CueId[], lambda: number, box: BoxId): number {
-    return this.rw.trial({ cues: this.withContext(cues, box), lambda }).prediction;
+  trial(cues: readonly CueId[], lambda: number, box: BoxId, rateScale = 1): number {
+    return this.rw.trial({ cues: this.withContext(cues, box), lambda, rateScale }).prediction;
   }
 
   rest(): void {

@@ -1277,6 +1277,57 @@ export const GOAL_TRACKING: GoalTrackingDef = { baseEntriesPerMin: 3, gainEntrie
 
 const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
   {
+    id: 'espaciamiento-ensayos',
+    title: 'Espaciamiento de los ensayos: masivos y espaciados',
+    summary:
+      'Tres grupos reciben 12 emparejamientos de un tono con un choque. Masivo: tono de 10 s cada 30 s. Espaciado: tono de 10 s cada 2 minutos. "Masivo" lento: todo multiplicado por 6, tono de 60 s cada 3 minutos. La regla de Gibbon y Balsam dice que lo que importa es la razón entre el tiempo entre EI (C) y la duración del EC (T).',
+    expected:
+      'El grupo espaciado aprende más rápido que el masivo. El grupo "masivo lento" aprende tan despacio como el masivo, aunque sus ensayos estén más separados: su razón C/T es la misma (3), mientras que la del espaciado es 13. Con la idea del repaso (Wagner, Rudy y Whitlow) en cambio, el grupo lento debería aprender mejor que el masivo.',
+    source: { chapter: 3, pages: '92-93', figures: '3.10' },
+    groups: (
+      [
+        ['Masivo (EC 10 s, cada 30 s)', 10, 20],
+        ['Espaciado (EC 10 s, cada 2 min)', 10, 110],
+        ['Masivo lento (EC 60 s, cada 3 min)', 60, 120],
+      ] as const
+    ).map(([name, cs, iti]) => ({
+      name,
+      protocol: {
+        ...protocol(`Espaciamiento: ${name.toLowerCase()}`, [TONE], [
+          phase('Condicionamiento', [plus(['T'], 12)], { csDurationS: cs, itiMeanS: iti, itiDistribution: 'fixed', usDurationS: 0.5 }),
+          test(['T']),
+        ]),
+        trialSpacing: { model: 'ratio' as const },
+      },
+    })),
+  },
+  {
+    id: 'bloqueo-supresion',
+    title: 'Bloqueo medido con la razón de supresión (Kamin, 1969)',
+    summary:
+      'El diseño original de Kamin, con ratas que presionan la palanca por comida. Grupo de bloqueo: primero un ruido se empareja con el choque; luego el ruido y una luz juntos se emparejan con el choque. Grupo control: solo los ensayos del compuesto. Al final se prueba la luz sola y se mide cuánto suprime las presiones.',
+    expected:
+      'En la prueba, la luz casi no suprime las presiones en el grupo de bloqueo (razón cerca de 0.5) y las suprime mucho en el control (razón cerca de 0). El ruido ya anunciaba el choque, así que la luz no añadía información.',
+    source: { chapter: 3, pages: '103-105', figures: '3.15' },
+    groups: (
+      [
+        ['Bloqueo', true],
+        ['Control', false],
+      ] as const
+    ).map(([name, pretrain]) => ({
+      name,
+      protocol: {
+        ...protocol(`Bloqueo con supresión: ${name.toLowerCase()}`, [{ ...LIGHT, alpha: 0.5 }, { ...NOISE, alpha: 0.5 }], [
+          ...(pretrain ? [cerPhase('Fase 1: ruido-choque', [plus(['N'], 16)])] : []),
+          cerPhase('Fase 2: ruido + luz-choque', [plus(['L', 'N'], 8)]),
+          { ...cerPhase('Prueba', [minus(['L'], 3)]), learning: false },
+        ]),
+        // Twice the usual fear gain: Kamin's controls suppressed almost completely.
+        baseline: { ...CER_BASELINE, fearGain: 2 },
+      },
+    })),
+  },
+  {
     id: 'entrada-comedero',
     title: 'Entrada condicionada al comedero (seguimiento de la meta)',
     summary:

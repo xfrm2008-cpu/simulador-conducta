@@ -315,6 +315,19 @@ Notas:
 - Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
 - La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
 
+## Espaciamiento de los ensayos (`trialSpacing` en `src/engine/protocol.ts`, entrega 23)
+
+El condicionamiento es mejor con ensayos espaciados que con ensayos masivos, pero si la duración del EC y el tiempo entre ensayos se multiplican por el mismo factor, no hay beneficio (Bouton, pp. 92-93, fig. 3.10). La regla de Gibbon y Balsam (1981) dice que lo que importa es la razón C/T: C es el tiempo entre EI (ciclo completo) y T es el intervalo EC-EI.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Factor de aprendizaje | r / (r + 5), con r = C/T | multiplica β en cada ensayo de la fase | Con C/T = 3 (masivo) el factor es 0.375; con C/T = 13 (espaciado), 0.72. Ilustrativo: solo importa que crezca con C/T. |
+| `TRIAL_SPACING_K` | 5 | C/T en el que el factor vale 0.5 | Ilustrativo. |
+
+Notas:
+- Solo funciona con Rescorla-Wagner simple. El modelo SOP tiene su propio efecto del espaciamiento por el cebado autogenerado, pero con los parámetros actuales no lo produce de forma clara, así que la plantilla usa la regla de la razón.
+- La explicación del repaso (Wagner, Rudy y Whitlow, 1973) predice otra cosa para el grupo "masivo lento"; la plantilla lo dice en el texto.
+
 ## Entrada al comedero (`goalTracking` en `src/engine/pavlovianSession.ts`, entrega 22)
 
 En el condicionamiento apetitivo con ratas, la medida es cuántas veces la rata mete el hocico en el comedero (seguimiento de la meta; Bouton, p. 89, fig. 3.8). El EI es una bolita de comida en vez de un choque, y el EC no produce miedo sino entradas al comedero. Las entradas siguen un proceso de Poisson cuya tasa depende de la comida que anuncian los estímulos presentes (ΣV, contexto incluido):

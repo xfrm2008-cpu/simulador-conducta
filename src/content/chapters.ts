@@ -191,8 +191,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Espaciamiento de ensayos (IEE)',
         pages: '92-93',
-        status: 'planned',
+        status: 'available',
         figures: '3.10',
+        templates: ['espaciamiento-ensayos'],
       },
       {
         title: 'Novedad del EC: inhibición latente',
@@ -243,7 +244,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '103-105',
         status: 'available',
         figures: '3.15',
-        templates: ['bloqueo-kamin'],
+        templates: ['bloqueo-kamin', 'bloqueo-supresion'],
       },
       {
         title: 'Desbloqueo',
