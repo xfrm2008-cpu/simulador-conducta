@@ -43,6 +43,11 @@ export interface PhaseDef {
   csDurationS: number;
   /** Gap between CS offset and US onset. 0 = delay conditioning, > 0 = trace. */
   traceIntervalS?: number;
+  /**
+   * Backward conditioning: the US comes first and the CS starts this many
+   * seconds after the US ends (overrides the trace interval). Absent = forward.
+   */
+  backwardGapS?: number;
   usDurationS: number;
   itiMeanS: number;
   itiDistribution: ItiDistribution;
@@ -92,6 +97,12 @@ export interface PavlovianProtocol {
    * Absent = fixed α. Cannot be combined with `extinction`.
    */
   attention?: { model: 'pearce-hall' | 'mackintosh'; rate: number };
+  /**
+   * Real-time model. 'sop' = Wagner's SOP (ch. 4, pp. 144-148): learning
+   * depends on when CS and US happen within and between trials. Cannot be
+   * combined with `extinction` or `attention`; the context is not a cue.
+   */
+  timing?: { model: 'sop' };
 }
 
 /** Reserved cue id for the experimental context. */
@@ -128,12 +139,18 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(p.attention.rate > 0 && p.attention.rate <= 1)) fail('la tasa de cambio de la atención debe estar entre 0 y 1');
     if (p.extinction) fail('no se puede combinar un modelo de atención con el modelo de extinción de Bouton');
   }
+  if (p.timing) {
+    if (p.timing.model !== 'sop') fail('modelo temporal desconocido');
+    if (p.extinction || p.attention) fail('el modelo SOP no se puede combinar con otros modelos de aprendizaje');
+    if (p.context.enabled) fail('con el modelo SOP el contexto no actúa como estímulo');
+  }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.csDurationS > 0)) fail(`la duración del EC en "${ph.name}" debe ser mayor que 0`);
     if (!(ph.usDurationS > 0)) fail(`la duración del EI en "${ph.name}" debe ser mayor que 0`);
     if (!(ph.itiMeanS > 0)) fail(`el intervalo entre ensayos en "${ph.name}" debe ser mayor que 0`);
     if ((ph.traceIntervalS ?? 0) < 0) fail(`el intervalo de huella en "${ph.name}" no puede ser negativo`);
+    if ((ph.backwardGapS ?? 0) < 0) fail(`el intervalo entre EI y EC en "${ph.name}" no puede ser negativo`);
     if (ph.box !== undefined && !(BOXES as readonly string[]).includes(ph.box)) fail(`caja desconocida "${ph.box}" en "${ph.name}"`);
     if (!((ph.restDaysBefore ?? 0) >= 0)) fail(`los días de descanso antes de "${ph.name}" no pueden ser negativos`);
     for (const t of ph.trials) {

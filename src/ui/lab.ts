@@ -33,7 +33,7 @@ const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
 type EditableProtocol = PavlovianProtocol | OperantProtocol;
-type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh';
+type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop';
 
 export interface LabDraft {
   title: string;
@@ -464,13 +464,18 @@ export class Lab {
           ['retrieval', 'Bouton: la extinción depende del contexto (cap. 5)'],
           ['pearce-hall', 'Pearce-Hall: atención variable (cap. 4)'],
           ['mackintosh', 'Mackintosh: atención variable (cap. 4)'],
+          ['sop', 'SOP de Wagner: en tiempo real (cap. 4)'],
         ],
-        () => (p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
+        () => (p.timing ? 'sop' : p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
         (v) =>
           this.change(() => {
             delete p.extinction;
             delete p.attention;
-            if (v === 'retrieval') p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };
+            delete p.timing;
+            if (v === 'sop') {
+              p.timing = { model: 'sop' };
+              p.context.enabled = false;
+            } else if (v === 'retrieval') p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };
             else if (v !== 'rw') p.attention = { model: v, rate: DEFAULT_ATTENTION_RATE[v] };
           }, true),
       ),
@@ -547,6 +552,7 @@ export class Lab {
     times.append(
       num('Duración del EC (s)', () => ph.csDurationS, (v) => this.change(() => (ph.csDurationS = v)), { min: 0.05 }),
       num('Huella (s)', () => ph.traceIntervalS ?? 0, (v) => this.change(() => (ph.traceIntervalS = v)), { min: 0, hint: '0 = condicionamiento de demora; > 0 = de huella.' }),
+      check('EI antes del EC (hacia atrás)', () => ph.backwardGapS !== undefined, (v) => this.change(() => (ph.backwardGapS = v ? 10 : undefined), true)),
       num('Duración del EI (s)', () => ph.usDurationS, (v) => this.change(() => (ph.usDurationS = v)), { min: 0.05 }),
       num('Intervalo entre ensayos (s)', () => ph.itiMeanS, (v) => this.change(() => (ph.itiMeanS = v)), { min: 1 }),
       select<PhaseDef['itiDistribution']>(
@@ -556,6 +562,14 @@ export class Lab {
         (v) => this.change(() => (ph.itiDistribution = v)),
       ),
     );
+    if (ph.backwardGapS !== undefined) {
+      times.append(
+        num('Del fin del EI al EC (s)', () => ph.backwardGapS ?? 0, (v) => this.change(() => (ph.backwardGapS = v)), {
+          min: 0,
+          hint: 'Condicionamiento hacia atrás: el EC empieza este tiempo después de que termina el EI.',
+        }),
+      );
+    }
     box.append(times);
     const table = el('div', 'lab-trials');
     ph.trials.forEach((t, ti) => {
