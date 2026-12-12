@@ -2,6 +2,10 @@
 
 Esta guía propone cómo usar el simulador en clases de psicología del aprendizaje, a la par de Bouton (2016), *Learning and Behavior* (2.ª ed.). Complementa la [guía de usuario](guia-de-usuario.md), que explica los botones y las pantallas.
 
+## Repartir el simulador
+
+El simulador se reparte como un programa instalable. Descargue los instaladores de la versión más reciente en *Releases* del repositorio (o pídalos a quien mantiene el proyecto) y compártalos por el aula virtual, Drive o una memoria USB. Casi todos los estudiantes necesitarán solo el de Windows (`…x64-setup.exe`, 1.4 MB); quien tenga Mac, el `.dmg`. Los estudiantes no necesitan cuenta ni internet una vez instalado. Conviene instalarlo antes en el equipo del aula y avisar a la clase del mensaje *"Windows protegió su PC"* (se sigue con **Más información → Ejecutar de todas formas**). Los detalles están en [la versión de escritorio](escritorio.md).
+
 ## Qué ofrece cada experimento
 
 Al cargar un experimento aparece una ficha con:
@@ -31,7 +35,7 @@ Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los
 
 ## Datos y gráficas
 
-El botón **"⬇ Datos (CSV)"** entrega una tabla por ensayo o por bloque que se abre en Excel, LibreOffice u hojas de cálculo de Google. Los nombres de las columnas están en español. Con ella los estudiantes pueden hacer sus propias gráficas, calcular promedios por grupo o comparar semillas.
+El botón **"⬇ Datos (CSV)"** entrega una tabla por ensayo o por bloque que se abre en Excel, LibreOffice u hojas de cálculo de Google (en el programa instalado queda en la carpeta Descargas). Los nombres de las columnas están en español. Con ella los estudiantes pueden hacer sus propias gráficas, calcular promedios por grupo o comparar semillas.
 
 Con la misma semilla y los mismos parámetros, el simulador da siempre los mismos resultados. Así, el docente puede preparar una clase sabiendo qué verán los estudiantes, o asignar semillas distintas a cada grupo de trabajo.
 
