@@ -2,13 +2,20 @@
  * Owns the running sessions and turns wall-clock time into fixed ticks.
  * Kept free of `self`/`postMessage` so it can be unit-tested under Node.
  */
-import { FixedStepRunner, PavlovianSession } from '../engine';
+import { FixedStepRunner, isOperant, OperantSession, PavlovianSession, type AnyProtocol } from '../engine';
 import type { FromWorker, RunUpdate, Speed, ToWorker } from './messages';
 
 interface Run {
   name: string;
-  session: PavlovianSession;
+  session: PavlovianSession | OperantSession;
   runner: FixedStepRunner;
+  /** How many presses / reinforcers were already sent to the UI. */
+  sentPresses: number;
+  sentReinforcers: number;
+}
+
+export function createSession(protocol: AnyProtocol, seed: number): PavlovianSession | OperantSession {
+  return isOperant(protocol) ? new OperantSession(protocol, seed) : new PavlovianSession(protocol, seed);
 }
 
 /** Derive a distinct but reproducible seed for each group of an experiment. */
@@ -28,8 +35,8 @@ export class SimulationHost {
       switch (msg.type) {
         case 'load':
           this.runs = msg.runs.map((r, i) => {
-            const session = new PavlovianSession(r.protocol, groupSeed(msg.seed, i));
-            return { name: r.name, session, runner: new FixedStepRunner(session) };
+            const session = createSession(r.protocol, groupSeed(msg.seed, i));
+            return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0 };
           });
           this.playing = false;
           this.flush();
@@ -64,10 +71,24 @@ export class SimulationHost {
 
   private flush(): void {
     const runs: RunUpdate[] = this.runs.map((r) => {
-      const newTrials = r.session
-        .drainEvents()
-        .flatMap((e) => (e.type === 'trial_end' ? [e.record] : []));
-      return { name: r.name, snapshot: r.session.snapshot(), newTrials };
+      const update: RunUpdate = {
+        name: r.name,
+        snapshot: r.session.snapshot(),
+        newTrials: [],
+        newMinutes: [],
+        newPresses: r.session.pressTicks.slice(r.sentPresses),
+        newReinforcers: [],
+      };
+      r.sentPresses += update.newPresses.length;
+      for (const e of r.session.drainEvents()) {
+        if (e.type === 'trial_end') update.newTrials.push(e.record);
+        else if (e.type === 'minute') update.newMinutes.push(e.record);
+      }
+      if (r.session instanceof OperantSession) {
+        update.newReinforcers = r.session.reinforcerTicks.slice(r.sentReinforcers);
+        r.sentReinforcers += update.newReinforcers.length;
+      }
+      return update;
     });
     this.emit({ type: 'update', runs, playing: this.playing });
   }

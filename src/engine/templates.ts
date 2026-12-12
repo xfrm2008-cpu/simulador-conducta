@@ -10,11 +10,24 @@
  * the model's qualitative prediction visible; they are not fitted to data.
  * See docs/parametros.md for the rationale of every default.
  */
-import type { OperantBaselineDef, PavlovianProtocol, PhaseDef, StimulusDef, TrialTypeDef } from './protocol';
+import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
+import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
+
+/** Any protocol a template group can run: Pavlovian (trial-based) or free-operant. */
+export type AnyProtocol = PavlovianProtocol | OperantProtocol;
+
+export function isOperant(p: AnyProtocol): p is OperantProtocol {
+  return (p as OperantProtocol).kind === 'operant';
+}
+
+export function validateAnyProtocol(p: AnyProtocol): void {
+  if (isOperant(p)) validateOperantProtocol(p);
+  else validateProtocol(p);
+}
 
 export interface ExperimentGroup {
   name: string;
-  protocol: PavlovianProtocol;
+  protocol: AnyProtocol;
 }
 
 export interface ExperimentTemplate {
@@ -77,6 +90,68 @@ const cerPhase = (name: string, trials: TrialTypeDef[]) =>
   phase(name, trials, { csDurationS: 60, itiMeanS: 240, order: 'sequential' });
 
 const test = (cues: string[]) => phase('Prueba', [minus(cues, 1)], { learning: false });
+
+function operant(name: string, phases: OperantPhaseDef[], params: Partial<OperantParams> = {}): OperantProtocol {
+  return { version: 1, kind: 'operant', name, params: { ...DEFAULT_OPERANT_PARAMS, ...params }, phases };
+}
+
+const OPERANT_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'ley-del-efecto',
+    title: 'Ley del efecto: adquisición de la presión de palanca',
+    summary:
+      'Una rata sin entrenamiento presiona la palanca muy de vez en cuando (nivel operante). Cada presión produce una bolita de comida (reforzamiento continuo, RFC). Por la ley del efecto, la respuesta reforzada se fortalece y se vuelve cada vez más frecuente.',
+    expected:
+      'La tasa de presiones sube desde casi 0 en los primeros minutos y se estabiliza; con RFC el techo lo pone el tiempo que la rata tarda en comer cada bolita. En el registro acumulativo la pendiente se hace más empinada.',
+    source: { chapter: 2, pages: '51-52', figures: '2.6' },
+    groups: [
+      {
+        name: 'Rata sin entrenamiento',
+        protocol: operant('Ley del efecto', [{ name: 'Entrenamiento con RFC', schedule: { type: 'CRF' }, durationS: 1800 }], {
+          initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel,
+        }),
+      },
+    ],
+  },
+  {
+    id: 'programas-reforzamiento',
+    title: 'Programas de reforzamiento: RF, RV, IF e IV',
+    summary:
+      'Cuatro ratas bien entrenadas presionan la palanca durante 30 minutos con distintos programas: razón fija (cada 30 presiones), razón variable (30 en promedio), intervalo fijo (la primera presión después de 60 s) e intervalo variable (60 s en promedio). Las marcas en el registro acumulativo indican cada bolita de comida.',
+    expected:
+      'RF: pausa después de cada bolita y luego carrera rápida ("pausa y carrera"). RV: tasa alta y constante. IF: pocas presiones al principio del intervalo que se aceleran al acercarse el final (festón). IV: tasa moderada y constante. Los programas de razón producen tasas más altas que los de intervalo.',
+    source: { chapter: 7, pages: '257-260', figures: '7.7, 7.8' },
+    groups: (
+      [
+        ['Razón fija (RF 30)', { type: 'FR', value: 30 }],
+        ['Razón variable (RV 30)', { type: 'VR', value: 30 }],
+        ['Intervalo fijo (IF 60 s)', { type: 'FI', value: 60 }],
+        ['Intervalo variable (IV 60 s)', { type: 'VI', value: 60 }],
+      ] as const
+    ).map(([name, schedule]) => ({
+      name,
+      protocol: operant(name, [{ name: 'Sesión', schedule: { ...schedule }, durationS: 1800 }]),
+    })),
+  },
+  {
+    id: 'extincion-operante',
+    title: 'Extinción operante',
+    summary:
+      'La rata presiona la palanca por comida en un programa de intervalo variable de 30 s. Después la comida deja de llegar (extinción). Al principio la rata presiona aún más (estallido de extinción, atribuido a la frustración) y luego la respuesta decae poco a poco.',
+    expected:
+      'Tasa estable en el entrenamiento, aumento breve al comenzar la extinción y luego una caída gradual hacia el nivel operante.',
+    source: { chapter: 2, pages: '64-66', figures: '2.14' },
+    groups: [
+      {
+        name: 'IV 30 s → extinción',
+        protocol: operant('Extinción operante', [
+          { name: 'Entrenamiento (IV 30 s)', schedule: { type: 'VI', value: 30 }, durationS: 1200 },
+          { name: 'Extinción', schedule: { type: 'EXT' }, durationS: 2700 },
+        ]),
+      },
+    ],
+  },
+];
 
 export const TEMPLATES: ExperimentTemplate[] = [
   {
@@ -244,6 +319,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
       ),
     })),
   },
+  ...OPERANT_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

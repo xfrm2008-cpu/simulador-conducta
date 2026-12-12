@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PavlovianSession, TEMPLATES, findTemplate, validateProtocol, type ExperimentTemplate } from '../src/engine';
+import { PavlovianSession, TEMPLATES, findTemplate, validateAnyProtocol, type ExperimentTemplate, type PavlovianProtocol } from '../src/engine';
 
 /** Final V of a cue for each group of a template, with a fixed seed. */
 function finalV(template: ExperimentTemplate, cue: string, seed = 12345): Record<string, number> {
   const out: Record<string, number> = {};
   for (const g of template.groups) {
-    const s = new PavlovianSession(g.protocol, seed);
+    const s = new PavlovianSession(g.protocol as PavlovianProtocol, seed);
     while (!s.done) s.step();
     out[g.name] = s.trialLog.at(-1)!.strengths[cue] ?? 0;
   }
@@ -22,7 +22,7 @@ describe('experiment templates', () => {
   it('are valid and survive a JSON round trip', () => {
     for (const t of TEMPLATES) {
       for (const g of t.groups) {
-        validateProtocol(g.protocol);
+        validateAnyProtocol(g.protocol);
         expect(JSON.parse(JSON.stringify(g.protocol))).toEqual(g.protocol);
       }
       expect(t.source.chapter).toBeGreaterThan(0);
@@ -32,7 +32,7 @@ describe('experiment templates', () => {
 
   it('acquisition and extinction: V rises then falls', () => {
     const t = get('adquisicion-extincion');
-    const s = new PavlovianSession(t.groups[0]!.protocol, 1);
+    const s = new PavlovianSession((t.groups[0]!.protocol as PavlovianProtocol), 1);
     while (!s.done) s.step();
     const log = s.trialLog;
     expect(log[19]!.strengths.T).toBeGreaterThan(0.9);
