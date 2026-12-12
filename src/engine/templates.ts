@@ -13,11 +13,17 @@
 import { DEFAULT_OPERANT_PARAMS, validateOperantProtocol, type OperantParams, type OperantPhaseDef, type OperantProtocol } from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
 import { DEFAULT_CHOICE_PARAMS, validateChoiceProtocol, type ChoiceProtocol, type ChoicePhaseDef } from './choiceSession';
+import {
+  DEFAULT_DELAY_CHOICE_PARAMS,
+  validateDelayChoiceProtocol,
+  type DelayChoicePhaseDef,
+  type DelayChoiceProtocol,
+} from './delayChoiceSession';
 import { DEFAULT_ATTENTION_RATE, DEFAULT_RETRIEVAL_PARAMS } from './associativeModel';
 import { validateProtocol, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
-export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol;
+export type AnyProtocol = PavlovianProtocol | OperantProtocol | ShapingProtocol | ChoiceProtocol | DelayChoiceProtocol;
 
 export function isOperant(p: AnyProtocol): p is OperantProtocol {
   return (p as OperantProtocol).kind === 'operant';
@@ -31,14 +37,19 @@ export function isChoice(p: AnyProtocol): p is ChoiceProtocol {
   return (p as ChoiceProtocol).kind === 'choice';
 }
 
+export function isDelayChoice(p: AnyProtocol): p is DelayChoiceProtocol {
+  return (p as DelayChoiceProtocol).kind === 'delay-choice';
+}
+
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
   if (isOperant(p)) validateOperantProtocol(p);
   else if (isShaping(p)) validateShapingProtocol(p);
   else if (isChoice(p)) validateChoiceProtocol(p);
+  else if (isDelayChoice(p)) validateDelayChoiceProtocol(p);
   else validateProtocol(p);
 }
 
@@ -798,6 +809,35 @@ const REINFORCEMENT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Green et al. (1981) design: the small reward comes `d` s after the choice, the large one 4 s later. */
+function selfControl(name: string, small: number, large: number): DelayChoiceProtocol {
+  const phases: DelayChoicePhaseDef[] = [0, 2, 4, 8, 16, 24].map((d) => ({
+    name: `Elección ${d + 4} s antes de la recompensa grande`,
+    trials: 30,
+    options: [
+      { magnitude: small, delayS: d },
+      { magnitude: large, delayS: d + 4 },
+    ],
+  }));
+  return { version: 1, kind: 'delay-choice', name, params: { ...DEFAULT_DELAY_CHOICE_PARAMS }, phases };
+}
+
+const SELF_CONTROL_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'autocontrol',
+    title: 'Impulsividad y autocontrol (regla de Ainslie-Rachlin)',
+    summary:
+      'En cada ensayo la rata elige entre dos palancas. La izquierda da una recompensa pequeña antes (2 bolitas) y la derecha una más grande 4 s después (3 bolitas). De un bloque a otro, ambas recompensas se alejan del momento de la elección por igual: la diferencia de 4 s nunca cambia. Cada bloque empieza con 4 ensayos forzados (una sola palanca) para que la rata conozca ambas opciones. En el segundo grupo, la recompensa grande es de 5 bolitas.',
+    expected:
+      'Cuando la elección ocurre poco antes de las recompensas, la rata es impulsiva y elige la pequeña. Cuando la elección ocurre mucho antes, prefiere la grande: autocontrol (fig. 7.14, Green et al., 1981). El valor de cada recompensa cae con su demora de forma hiperbólica (fig. 7.12), así que las curvas se cruzan (fig. 7.13). Aumentar la recompensa demorada favorece el autocontrol a cualquier distancia (pp. 269-270).',
+    source: { chapter: 7, pages: '266-271', figures: '7.12-7.14' },
+    groups: [
+      { name: '2 bolitas antes o 3 bolitas 4 s después', protocol: selfControl('Autocontrol: 2 vs 3 bolitas', 2, 3) },
+      { name: '2 bolitas antes o 5 bolitas 4 s después', protocol: selfControl('Autocontrol: 2 vs 5 bolitas', 2, 5) },
+    ],
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1153,6 +1193,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,
+  ...SELF_CONTROL_TEMPLATES,
 ];
 
 export function findTemplate(id: string): ExperimentTemplate | undefined {

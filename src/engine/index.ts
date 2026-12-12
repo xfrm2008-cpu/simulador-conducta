@@ -15,3 +15,4 @@ export * from './csv';
 export * from './associativeModel';
 export * from './choiceSession';
 export * from './analysis';
+export * from './delayChoiceSession';

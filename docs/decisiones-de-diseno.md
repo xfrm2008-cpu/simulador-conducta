@@ -59,6 +59,10 @@
 
 La elección entre dos palancas es un tipo de sesión propio (`ChoiceSession`, protocolo `kind: "choice"`) en lugar de una opción de `OperantSession`: tiene dos programas a la vez, demora de cambio y otra tabla de datos (presiones y reforzadores por palanca y minuto). Comparte con la sesión operante los parámetros de la rata (`DEFAULT_OPERANT_PARAMS`) y la ley del efecto para la tasa total. La caja dibuja una segunda palanca en la pared derecha solo en estos experimentos.
 
+## 6d-bis. Ensayos discretos de elección
+
+El autocontrol se estudia con ensayos discretos (las palancas salen, la rata elige una vez y espera), no con programas libres. Por eso es otro tipo de sesión (`DelayChoiceSession`, `kind: "delay-choice"`) con su propio registro por ensayo, en vez de forzar la sesión de elección concurrente.
+
 ## 6e. Figuras entre grupos
 
 Algunas leyes solo se ven comparando grupos: la hipérbola de Herrnstein es un punto por rata. Una plantilla puede pedir una figura común (`figure: 'herrnstein'`), que se dibuja sobre los paneles de los grupos con los mismos datos que exporta el CSV. El ajuste de la curva (`fitHyperbola` en `src/engine/analysis.ts`) es una función pura y probada.
