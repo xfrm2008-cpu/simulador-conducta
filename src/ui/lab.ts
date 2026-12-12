@@ -161,7 +161,23 @@ function loadDraft(): LabDraft {
 }
 
 /** Validate a file opened by the student; throws a Spanish message if it is not usable. */
+/** Limits for files opened in the lab, so a damaged or malicious file cannot freeze the browser. */
+export const FILE_LIMITS = { bytes: 2_000_000, groups: 16, number: 1_000_000, trials: 5000 } as const;
+
+/** Throws if any number is not finite or too large, or a trial count would make the run endless. */
+function checkNumbers(x: unknown, key = ''): void {
+  if (typeof x === 'number') {
+    if (!Number.isFinite(x) || Math.abs(x) > FILE_LIMITS.number) throw new Error(`El archivo tiene un valor fuera de rango (${key || 'número'}).`);
+    if ((key === 'trials' || key === 'count') && x > FILE_LIMITS.trials) throw new Error(`El archivo pide demasiados ensayos (${x}); el máximo es ${FILE_LIMITS.trials} por fase.`);
+  } else if (Array.isArray(x)) {
+    for (const v of x) checkNumbers(v, key);
+  } else if (x !== null && typeof x === 'object') {
+    for (const [k, v] of Object.entries(x)) checkNumbers(v, k);
+  }
+}
+
 export function parseLabFile(text: string): LabDraft {
+  if (text.length > FILE_LIMITS.bytes) throw new Error('El archivo es demasiado grande para ser un experimento de este simulador.');
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -172,8 +188,10 @@ export function parseLabFile(text: string): LabDraft {
   if (f.format !== FILE_FORMAT || f.version !== 1 || !Array.isArray(f.groups) || f.groups.length === 0) {
     throw new Error('El archivo no es un experimento de este simulador.');
   }
+  if (f.groups.length > FILE_LIMITS.groups) throw new Error(`El archivo tiene demasiados grupos (máximo ${FILE_LIMITS.groups}).`);
   for (const g of f.groups) {
-    if (typeof g?.name !== 'string' || typeof g.protocol !== 'object') throw new Error('Hay un grupo sin nombre o sin protocolo.');
+    if (typeof g?.name !== 'string' || typeof g.protocol !== 'object' || g.protocol === null) throw new Error('Hay un grupo sin nombre o sin protocolo.');
+    checkNumbers(g.protocol);
     if (isShaping(g.protocol)) throw new Error('El moldeamiento no se puede editar en el laboratorio.');
     if (isPeriodic(g.protocol)) throw new Error('Los experimentos de comida periódica aún no se pueden editar en el laboratorio.');
     if (isGeneralization(g.protocol)) throw new Error('Los experimentos de generalización con palomas aún no se pueden editar en el laboratorio.');

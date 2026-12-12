@@ -102,6 +102,7 @@ import {
   type TrialRecord,
 } from '../engine';
 import type { RunUpdate } from '../worker/messages';
+import { esc } from './html';
 import {
   drawCumulativeRecord,
   drawDistributionChart,
@@ -230,7 +231,7 @@ class PavlovianView implements GroupView {
     this.lamps.set('__US__', usLamp);
     const legend = el('div', 'status');
     legend.innerHTML = this.series
-      .map((s) => `<span style="color:${s.color}">━ V(${s.cue === CONTEXT_CUE ? 'Contexto' : s.label})</span>`)
+      .map((s) => `<span style="color:${esc(s.color)}">━ V(${s.cue === CONTEXT_CUE ? 'Contexto' : esc(s.label)})</span>`)
       .join(' &nbsp; ');
     if (protocol.extinction) {
       legend.innerHTML += ' &nbsp; <span class="muted">┄ aprendizaje original (la extinción no lo borra)</span>';
@@ -244,7 +245,7 @@ class PavlovianView implements GroupView {
       const attLegend = el('div', 'status');
       attLegend.innerHTML = this.series
         .filter((s) => s.cue !== CONTEXT_CUE)
-        .map((s) => `<span style="color:${s.color}">━ α(${s.label})</span>`)
+        .map((s) => `<span style="color:${esc(s.color)}">━ α(${esc(s.label)})</span>`)
         .join(' &nbsp; ');
       root.append(el('h3', undefined, `Atención (α) según ${modelName}`), this.attention, attLegend);
     }
@@ -377,7 +378,7 @@ class PavlovianView implements GroupView {
       }
       const series = [...byLabel].map(([label, values], i) => ({ label, color: COLORS[(i + 1) % COLORS.length] as string, values }));
       drawLines(this.byType, series, 'Ensayos de cada tipo', 1, (v) => v.toFixed(2));
-      this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+      this.byTypeLegend.innerHTML = series.map((x) => `<span style="color:${esc(x.color)}">━ ${esc(x.label)}</span>`).join(' &nbsp; ');
     }
     if (this.form) renderResponseForm(this.form, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
     if (this.pecks && this.near) {
@@ -768,7 +769,7 @@ class OperantView implements GroupView {
       this.chainLegend.innerHTML = series
         .map((sr) => {
           const last = sr.values.filter((v): v is number => v !== null).at(-1);
-          return `<span style="color:${sr.color}">━ ${sr.label}${last === undefined ? '' : `: ${last.toFixed(0)}`}</span>`;
+          return `<span style="color:${esc(sr.color)}">━ ${esc(sr.label)}${last === undefined ? '' : `: ${last.toFixed(0)}`}</span>`;
         })
         .join(' &nbsp; ');
     }
@@ -1041,7 +1042,7 @@ class ChoiceView implements GroupView {
         { label: `Palanca ${sideName(q)} (${this.otherLabel})`, color: COLORS[0] as string, values: perSide(q) },
       ];
       drawLines(this.punishChart, series, 'Bloques de 5 minutos', 10);
-      this.punishLegend.innerHTML = series.map((sr) => `<span style="color:${sr.color}">━ ${sr.label}</span>`).join(' &nbsp; ');
+      this.punishLegend.innerHTML = series.map((sr) => `<span style="color:${esc(sr.color)}">━ ${esc(sr.label)}</span>`).join(' &nbsp; ');
     }
   }
 }
@@ -1583,7 +1584,7 @@ class EconomyView implements GroupView {
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Consumo diario de A y de B según el precio de A, ${name}`);
     const legend = el('div', 'status');
-    legend.innerHTML = `<span style="color:${COLORS[1]}">━ A: ${protocol.commodities[0]} (palanca izq., precio que sube)</span> &nbsp; <span style="color:${COLORS[2]}">━ B: ${protocol.commodities[1]} (palanca der., RF fijo)</span>`;
+    legend.innerHTML = `<span style="color:${COLORS[1]}">━ A: ${esc(protocol.commodities[0])} (palanca izq., precio que sube)</span> &nbsp; <span style="color:${COLORS[2]}">━ B: ${esc(protocol.commodities[1])} (palanca der., RF fijo)</span>`;
     root.append(this.status, bc, this.counters, el('h3', undefined, 'Unidades consumidas cada día según el precio de A (fig. 7.16)'), this.chart, legend);
     this.box = new SkinnerBoxView(bc, []);
     this.box.twoLevers = true;
@@ -1711,7 +1712,7 @@ class DmtsView implements GroupView {
       { label: 'Muestra anterior distinta', color: COLORS[1] as string, values: diff.map((p) => p.pct) },
     ];
     drawLines(this.chart, series, 'Demora (s)', 100, (v) => `${Math.round(v)} %`, { minPoints: acc.length, xTicks: acc.map((p) => String(p.delayS)) });
-    this.legend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+    this.legend.innerHTML = series.map((x) => `<span style="color:${esc(x.color)}">━ ${esc(x.label)}</span>`).join(' &nbsp; ');
   }
 
   table(): DataTable {
@@ -1924,7 +1925,7 @@ class GeneralizationView implements GroupView {
       return { label, color: COLORS[(i + 1) % COLORS.length] as string, values };
     });
     drawLines(this.training, series, `Bloques de ${KEY_BLOCK} componentes`, 60, (v) => String(Math.round(v)));
-    this.trainLegend.innerHTML = series.map((x) => `<span style="color:${x.color}">━ ${x.label}</span>`).join(' &nbsp; ');
+    this.trainLegend.innerHTML = series.map((x) => `<span style="color:${esc(x.color)}">━ ${esc(x.label)}</span>`).join(' &nbsp; ');
     if (this.choice.isConnected) renderChoiceBars(this.choice, choicePairs(this.records), COLORS[0] as string);
     const g = generalizationGradient(this.records);
     if (g.length > 0) {

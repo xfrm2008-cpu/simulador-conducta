@@ -4,6 +4,7 @@
  */
 import { fitHyperbola, type DataTable, type RatePoint } from '../engine';
 import { drawLines, drawScatter } from './chart';
+import { esc } from './html';
 
 /** Minutes left out at the start, while the rate settles. */
 const WARMUP_MIN = 10;
@@ -109,7 +110,7 @@ export class DemandFigure {
       xTicks: this.prices.map((p) => `RF ${p}`),
     });
     this.legend.innerHTML = series
-      .map((s) => `<span style="color:${s.color}">━ ${s.label}</span>`)
+      .map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`)
       .join(' &nbsp; ');
   }
 }
@@ -173,7 +174,7 @@ export class SuppressionFigure {
     }));
     drawLines(this.canvas, series, 'Sesión', 0.6, (v) => v.toFixed(2), { minPoints: n, xTicks: this.phaseNames });
     this.legend.innerHTML =
-      series.map((s) => `<span style="color:${s.color}">━ ${s.label}</span>`).join(' &nbsp; ') +
+      series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ') +
       ' &nbsp; · <span class="muted">0.5 = sin supresión; 0 = la rata dejó de presionar</span>';
   }
 }
@@ -324,7 +325,7 @@ export class HabituationFigure {
     const panel = el('article', 'group figure');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Probabilidad de respuesta por bloque en todos los grupos');
-    this.legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    this.legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     panel.append(
       el('h2', undefined, 'Todos los grupos juntos'),
       el('h3', undefined, 'Probabilidad de respuesta por bloque de presentaciones (promedio del modelo)'),
@@ -443,7 +444,7 @@ export class PeakFigure {
   ) {
     const panel = el('article', 'group figure');
     const legend = el('div', 'status');
-    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     this.absolute.setAttribute('role', 'img');
     this.absolute.setAttribute('aria-label', 'Tasa de presiones según el tiempo, todos los grupos');
     this.relative.setAttribute('role', 'img');
@@ -519,7 +520,7 @@ export class BisectionFigure {
   ) {
     const panel = el('article', 'group figure');
     const legend = el('div', 'status');
-    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Elecciones de larga según la duración relativa, todos los grupos');
     panel.append(
@@ -631,7 +632,7 @@ export class DrinkFigure {
       });
     } else {
       const legend = el('div', 'status');
-      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
       this.canvas.setAttribute('role', 'img');
       this.canvas.setAttribute('aria-label', 'Lametones por minuto en cada bebida, todos los grupos');
       panel.append(el('h2', undefined, `Todos los grupos juntos: lametones por minuto en cada bebida (fig. ${figureLabel})`), this.canvas, legend);
@@ -696,7 +697,7 @@ export class DelayInhibitionFigure {
   ) {
     const panel = el('article', 'group figure');
     const legend = el('div', 'status');
-    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Razón de supresión según la proporción del EC, todos los grupos');
     panel.append(
@@ -761,7 +762,7 @@ export class PigeonFigure {
     const panel = el('article', 'group figure');
     if (mode === 'autoshaping') {
       const legend = el('div', 'status');
-      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
       this.canvas.setAttribute('role', 'img');
       this.canvas.setAttribute('aria-label', 'Picotazos por segundo en bloques de 20 ensayos, todos los grupos');
       panel.append(el('h2', undefined, 'Todos los grupos juntos: picotazos por segundo a la tecla iluminada, bloques de 20 ensayos (fig. 3.7B)'), this.canvas, legend);
@@ -886,7 +887,7 @@ export class CategorizationFigure {
     const panel = el('article', 'group figure');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Aciertos con imágenes viejas y nuevas según el tamaño de la categoría');
-    this.legend.innerHTML = `<span style="color:${colors[0]}">━ Imágenes del entrenamiento</span> &nbsp; <span style="color:${colors[1]}">━ Imágenes nuevas</span> &nbsp; <span class="muted">25 % = azar</span>`;
+    this.legend.innerHTML = `<span style="color:${esc(colors[0])}">━ Imágenes del entrenamiento</span> &nbsp; <span style="color:${esc(colors[1])}">━ Imágenes nuevas</span> &nbsp; <span class="muted">25 % = azar</span>`;
     panel.append(el('h2', undefined, 'Todos los grupos juntos: aciertos en la prueba de transferencia según el tamaño de la categoría (fig. 8.5)'), this.canvas, this.legend);
     parent.append(panel);
   }
@@ -961,7 +962,7 @@ export class GeneralizationFigure {
   ) {
     const panel = el('article', 'group figure');
     const legend = el('div', 'status');
-    legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'Gradientes de generalización, todos los grupos');
     panel.append(
@@ -1022,7 +1023,7 @@ export class DmtsFigure {
     const panel = el('article', 'group figure');
     if (mode === 'dmts-retention') {
       const legend = el('div', 'status');
-      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
       this.canvas.setAttribute('role', 'img');
       this.canvas.setAttribute('aria-label', 'Porcentaje de aciertos según la demora, todos los grupos');
       panel.append(el('h2', undefined, 'Todos los grupos juntos: porcentaje de aciertos según la demora (fig. 8.21)'), this.canvas, legend);
