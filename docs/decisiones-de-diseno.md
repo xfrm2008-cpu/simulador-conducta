@@ -141,6 +141,8 @@ La memoria de trabajo (entrega 35) se simula con una paloma que ya domina la tar
 
 ## 7b. Laboratorio libre y exportación
 
+- Desde la entrega 41, el laboratorio edita también la elección entre dos palancas, el autocontrol, la evitación y el escape, el bebedero, la paloma pavloviana (estímulo "tecla iluminada" con color) y la igualación a la muestra demorada (`src/ui/labEditors.ts`). Cada "diseño nuevo" de estos tipos parte del primer grupo de una plantilla del libro ya calibrada, para que funcione de entrada; luego el estudiante cambia lo que quiera. Las ayudas de formulario están en `src/ui/labFields.ts`.
+
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.
 - El borrador se guarda en `localStorage` en cada cambio para no perder el trabajo al recargar; no hay cuentas ni servidor.
 - El moldeamiento no se edita en el laboratorio porque es interactivo (el estudiante ya decide cuándo reforzar).

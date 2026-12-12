@@ -29,6 +29,11 @@ import {
   PUNISHABLE,
   TEMPLATES,
   validateAnyProtocol,
+  type AversiveProtocol,
+  type ChoiceProtocol,
+  type DelayChoiceProtocol,
+  type DmtsProtocol,
+  type DrinkProtocol,
   type ExperimentTemplate,
   type OperantPhaseDef,
   type OperantProtocol,
@@ -39,11 +44,13 @@ import {
   type StimulusDef,
 } from '../engine';
 import { LAB_ID } from './toc';
+import { button, check, el, num, select, text } from './labFields';
+import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor } from './labEditors';
 
 const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
-type EditableProtocol = PavlovianProtocol | OperantProtocol;
+type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol;
 type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced' | 'occasion';
 
 export interface LabDraft {
@@ -98,8 +105,38 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol) && !isAversive(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isDrink(g.protocol) && !isGeneralization(g.protocol) && !isDmts(g.protocol) && !(g.protocol as { signTracking?: unknown }).signTracking),
+  t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol)),
 );
+
+/** Blank starting designs: the first group of a calibrated book template. */
+export const BLANK_DESIGNS: { label: string; template: string; title: string }[] = [
+  { label: 'Pavloviano (rata)', template: '', title: 'Mi experimento pavloviano' },
+  { label: 'Operante (rata)', template: '', title: 'Mi experimento operante' },
+  { label: 'Elección entre dos palancas', template: 'ley-de-igualacion', title: 'Mi experimento de elección' },
+  { label: 'Autocontrol: pequeña y pronta o grande y demorada', template: 'autocontrol', title: 'Mi experimento de autocontrol' },
+  { label: 'Evitación y escape', template: 'evitacion-senalada', title: 'Mi experimento de evitación' },
+  { label: 'Bebedero: aversión al sabor', template: 'garcia-koelling', title: 'Mi experimento de aversión al sabor' },
+  { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas' },
+  { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria' },
+];
+
+export function blankDesign(i: number): LabDraft {
+  const d = BLANK_DESIGNS[i] ?? BLANK_DESIGNS[0]!;
+  const t = TEMPLATES.find((x) => x.id === d.template);
+  const protocol: EditableProtocol = t ? (clone(t.groups[0]!.protocol) as EditableProtocol) : i === 1 ? blankOperant() : blankPavlovian();
+  return { title: d.title, description: '', groups: [{ name: 'Grupo 1', protocol }] };
+}
+
+/** Spanish name of a group's kind, for the editor's legend. */
+function kindLabel(p: EditableProtocol): string {
+  if (isOperant(p)) return 'operante';
+  if (isChoice(p)) return 'dos palancas';
+  if (isDelayChoice(p)) return 'autocontrol';
+  if (isAversive(p)) return 'evitación y escape';
+  if (isDrink(p)) return 'bebedero';
+  if (isDmts(p)) return 'paloma · igualación a la muestra';
+  return (p as PavlovianProtocol).signTracking ? 'paloma · pavloviano' : 'pavloviano';
+}
 
 function draftFromTemplate(t: ExperimentTemplate): LabDraft {
   return {
@@ -137,11 +174,7 @@ export function parseLabFile(text: string): LabDraft {
   for (const g of f.groups) {
     if (typeof g?.name !== 'string' || typeof g.protocol !== 'object') throw new Error('Hay un grupo sin nombre o sin protocolo.');
     if (isShaping(g.protocol)) throw new Error('El moldeamiento no se puede editar en el laboratorio.');
-    if (isChoice(g.protocol) || isDelayChoice(g.protocol)) throw new Error('Los experimentos de elección aún no se pueden editar en el laboratorio.');
-    if (isAversive(g.protocol)) throw new Error('Los experimentos de evitación aún no se pueden editar en el laboratorio.');
     if (isPeriodic(g.protocol)) throw new Error('Los experimentos de comida periódica aún no se pueden editar en el laboratorio.');
-    if (isDrink(g.protocol)) throw new Error('Los experimentos con bebedero aún no se pueden editar en el laboratorio.');
-    if (isDmts(g.protocol)) throw new Error('La igualación a la muestra aún no se puede editar en el laboratorio.');
     if (isGeneralization(g.protocol)) throw new Error('Los experimentos de generalización con palomas aún no se pueden editar en el laboratorio.');
     if (isEconomy(g.protocol)) throw new Error('Los experimentos de economía con dos reforzadores aún no se pueden editar en el laboratorio.');
     if (isPit(g.protocol)) throw new Error('Los experimentos de transferencia pavloviano-instrumental aún no se pueden editar en el laboratorio.');
@@ -176,85 +209,6 @@ export function draftToExperiment(d: LabDraft): ExperimentTemplate {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Small DOM helpers
-// ---------------------------------------------------------------------------
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function button(text: string, onClick: () => void, className = ''): HTMLButtonElement {
-  const b = el('button', className, text);
-  b.type = 'button';
-  b.addEventListener('click', onClick);
-  return b;
-}
-
-interface NumOpts {
-  min?: number;
-  max?: number;
-  step?: number;
-  hint?: string;
-  /** Shown value = stored value × scale (e.g. seconds shown as minutes: 1/60). */
-  scale?: number;
-}
-
-function num(label: string, get: () => number, set: (v: number) => void, opts: NumOpts = {}): HTMLLabelElement {
-  const scale = opts.scale ?? 1;
-  const wrap = el('label', 'field');
-  wrap.append(el('span', undefined, label));
-  const input = el('input');
-  input.type = 'number';
-  if (opts.min !== undefined) input.min = String(opts.min);
-  if (opts.max !== undefined) input.max = String(opts.max);
-  input.step = String(opts.step ?? 'any');
-  input.value = String(Math.round(get() * scale * 1000) / 1000);
-  input.addEventListener('input', () => {
-    const v = Number.parseFloat(input.value);
-    if (Number.isFinite(v)) set(v / scale);
-  });
-  wrap.append(input);
-  if (opts.hint) wrap.title = opts.hint;
-  return wrap;
-}
-
-function text(label: string, get: () => string, set: (v: string) => void, size = 14): HTMLLabelElement {
-  const wrap = el('label', 'field');
-  wrap.append(el('span', undefined, label));
-  const input = el('input');
-  input.type = 'text';
-  input.size = size;
-  input.value = get();
-  input.addEventListener('input', () => set(input.value));
-  wrap.append(input);
-  return wrap;
-}
-
-function select<T extends string>(label: string, options: [T, string][], get: () => T, set: (v: T) => void): HTMLLabelElement {
-  const wrap = el('label', 'field');
-  wrap.append(el('span', undefined, label));
-  const s = el('select');
-  for (const [value, name] of options) s.add(new Option(name, value));
-  s.value = get();
-  s.addEventListener('change', () => set(s.value as T));
-  wrap.append(s);
-  return wrap;
-}
-
-function check(label: string, get: () => boolean, set: (v: boolean) => void): HTMLLabelElement {
-  const wrap = el('label', 'check');
-  const input = el('input');
-  input.type = 'checkbox';
-  input.checked = get();
-  input.addEventListener('change', () => set(input.checked));
-  wrap.append(input, document.createTextNode(` ${label}`));
-  return wrap;
-}
-
 const SCHEDULES: [ScheduleType, string][] = [
   ['CRF', 'RFC: reforzamiento continuo'],
   ['FR', 'RF: razón fija'],
@@ -280,6 +234,8 @@ export interface LabCallbacks {
 
 export class Lab {
   private draft: LabDraft = loadDraft();
+  /** Last blank design chosen, kept selected after the form re-renders. */
+  private lastBlank = 0;
   private readonly form = el('div', 'lab-form');
   private readonly error = el('p', 'error');
 
@@ -336,14 +292,20 @@ export class Lab {
         const t = EDITABLE_TEMPLATES.find((x) => x.id === tpl.value);
         if (t) this.change(() => (this.draft = draftFromTemplate(t)), true);
       }),
-      button('Nuevo pavloviano', () =>
-        this.change(() => (this.draft = { title: 'Mi experimento pavloviano', description: '', groups: [{ name: 'Grupo 1', protocol: blankPavlovian() }] }), true),
-      ),
-      button('Nuevo operante', () =>
-        this.change(() => (this.draft = { title: 'Mi experimento operante', description: '', groups: [{ name: 'Grupo 1', protocol: blankOperant() }] }), true),
-      ),
     );
-    f.append(start);
+    const fresh = el('div', 'lab-row');
+    const kind = el('select');
+    BLANK_DESIGNS.forEach((d, i) => kind.add(new Option(d.label, String(i))));
+    kind.value = String(this.lastBlank);
+    fresh.append(
+      el('span', 'lab-label', 'O empezar un diseño nuevo:'),
+      kind,
+      button('Nuevo diseño', () => this.change(() => {
+        this.lastBlank = Number(kind.value);
+        this.draft = blankDesign(this.lastBlank);
+      }, true)),
+    );
+    f.append(start, fresh);
 
     const meta = el('div', 'lab-row');
     meta.append(
@@ -407,7 +369,7 @@ export class Lab {
   private groupEditor(g: LabDraft['groups'][number], gi: number): HTMLElement {
     const box = el('fieldset', 'lab-group');
     const legend = el('legend');
-    legend.textContent = `Grupo ${gi + 1} · ${isOperant(g.protocol) ? 'operante' : 'pavloviano'}`;
+    legend.textContent = `Grupo ${gi + 1} · ${kindLabel(g.protocol)}`;
     box.append(legend);
     const head = el('div', 'lab-row');
     head.append(
@@ -418,8 +380,15 @@ export class Lab {
       head.append(button('Quitar grupo', () => this.change(() => this.draft.groups.splice(gi, 1), true), 'danger'));
     }
     box.append(head);
-    if (isOperant(g.protocol)) this.operantEditor(box, g.protocol);
-    else this.pavlovianEditor(box, g.protocol);
+    const change = (fn: () => void, rerender = false) => this.change(fn, rerender);
+    const p = g.protocol;
+    if (isOperant(p)) this.operantEditor(box, p);
+    else if (isChoice(p)) choiceEditor(box, p, change);
+    else if (isDelayChoice(p)) delayChoiceEditor(box, p, change);
+    else if (isAversive(p)) aversiveEditor(box, p, change);
+    else if (isDrink(p)) drinkEditor(box, p, change);
+    else if (isDmts(p)) dmtsEditor(box, p, change);
+    else this.pavlovianEditor(box, p);
     return box;
   }
 
@@ -438,13 +407,33 @@ export class Lab {
             ['tone', 'Tono'],
             ['light', 'Luz'],
             ['noise', 'Ruido'],
+            ['key', 'Tecla iluminada (paloma)'],
             ['other', 'Otro'],
           ],
           () => s.kind,
-          (v) => this.change(() => (s.kind = v)),
+          (v) => this.change(() => {
+            s.kind = v;
+            if (v === 'key') s.color ??= '#e9c46a';
+          }, true),
         ),
         num('Saliencia α (0-1)', () => s.alpha, (v) => this.change(() => (s.alpha = v)), { min: 0, max: 1, step: 0.05, hint: 'Qué tan notorio es el estímulo: cambia la velocidad del aprendizaje.' }),
       );
+      if (s.kind === 'key') {
+        row.append(
+          select<string>(
+            'Color de la tecla',
+            [
+              ['#e9c46a', 'Amarillo'],
+              ['#d9534f', 'Rojo'],
+              ['#4caf50', 'Verde'],
+              ['#4a7bd0', 'Azul'],
+              ['#f4f4f4', 'Blanco'],
+            ],
+            () => s.color ?? '#e9c46a',
+            (v) => this.change(() => (s.color = v)),
+          ),
+        );
+      }
       if (p.stimuli.length > 1) {
         row.append(
           button('Quitar', () =>

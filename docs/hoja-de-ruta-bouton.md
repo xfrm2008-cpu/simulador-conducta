@@ -225,6 +225,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 30. ✅ **Entrega 38**: **pestañas** (caja, gráficas de cada grupo y comparación de grupos) para que el animal animado sea el protagonista.
 31. ✅ **Entrega 39**: **identidad de Samay**: colores, tipografía e ícono de la guía de marca de Samay, Psicología integral.
 32. ✅ **Entrega 40**: **guardar y continuar**: los experimentos sin terminar se guardan solos en el navegador y se retoman con "Continuar donde lo dejé".
+33. ✅ **Entrega 41**: **laboratorio libre ampliado**: elección entre dos palancas, autocontrol, evitación y escape, bebedero y palomas (automoldeamiento e igualación a la muestra demorada).
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
