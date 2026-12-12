@@ -16,6 +16,7 @@ Arriba aparece la ficha del experimento:
 
 - **Qué se hace**: el procedimiento, grupo por grupo.
 - **Qué esperar**: el resultado que describe el libro. Léalo antes de empezar y compruebe si la simulación lo reproduce.
+- **Preguntas para pensar** (se despliega al pulsarla): una predicción para antes de iniciar, una pregunta para después de ver los resultados y una variación para probar.
 
 ## 3. Correr el experimento
 
