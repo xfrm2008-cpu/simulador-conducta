@@ -89,8 +89,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Demora del reforzador y del castigo',
         pages: '66-68',
-        status: 'planned',
+        status: 'available',
         figures: '2.15',
+        templates: ['demora-reforzador'],
       },
       {
         title: 'Intervalo EC-EI (contigüidad temporal)',
@@ -103,7 +104,7 @@ export const CHAPTERS: BookChapter[] = [
         pages: '69-70',
         status: 'available',
         figures: '2.17-2.18',
-        templates: ['magnitud-ei'],
+        templates: ['magnitud-ei', 'magnitud-reforzador'],
       },
       {
         title: 'Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque)',
@@ -553,8 +554,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción',
         pages: '364-366',
-        status: 'planned',
+        status: 'available',
         figures: '9.1',
+        templates: ['privacion-extincion'],
       },
       {
         title: 'Aprendizaje de incentivo',
@@ -565,8 +567,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Contraste sucesivo negativo (Crespi; Flaherty)',
         pages: '376-378',
-        status: 'planned',
+        status: 'available',
         figures: '9.8-9.9',
+        templates: ['contraste-negativo'],
       },
       {
         title: 'Frustración (doble corredor)',
@@ -577,8 +580,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Efecto del reforzamiento parcial en la extinción (PREE)',
         pages: '384-387',
-        status: 'planned',
+        status: 'available',
         figures: '9.13-9.14',
+        templates: ['reforzamiento-parcial'],
       },
       {
         title: 'Transferencia pavloviano-instrumental (PIT), general y específica',

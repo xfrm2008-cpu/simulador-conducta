@@ -608,6 +608,14 @@ export class Lab {
     row.append(
       text('Fase', () => ph.name, (v) => this.change(() => (ph.name = v)), 18),
       num('Duración (min)', () => ph.durationS, (v) => this.change(() => (ph.durationS = v)), { min: 0.5, scale: 1 / 60 }),
+      num('Hambre (1 = habitual)', () => ph.drive ?? 1, (v) => this.change(() => (ph.drive = v)), {
+        min: 0,
+        max: 2,
+        step: 0.1,
+        hint: 'Privación de comida: 1 ≈ 22 h sin comer; 0.4 ≈ 3 h; 0 = saciada.',
+      }),
+      num('Bolitas por reforzador', () => ph.magnitude ?? 1, (v) => this.change(() => (ph.magnitude = v)), { min: 0.25, step: 1 }),
+      num('Demora del reforzador (s)', () => ph.delayS ?? 0, (v) => this.change(() => (ph.delayS = v)), { min: 0, step: 1 }),
     );
     this.scheduleFields(row, ph.schedule, (s) => this.change(() => {
       ph.schedule = s;
