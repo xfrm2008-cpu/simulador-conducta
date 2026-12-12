@@ -62,6 +62,8 @@ export interface AssociativeModel {
   snapshot(box: BoxId): Record<CueId, number>;
   /** Excitatory (original) learning per stimulus, when the model keeps it apart. */
   excitation(): Record<CueId, number> | undefined;
+  /** Attention models: current α of each stimulus. */
+  attention?(): Record<CueId, number>;
 }
 
 const contextCueOf = (box: BoxId) => (box === DEFAULT_BOX ? CONTEXT_CUE : `${CONTEXT_CUE}:${box}`);
@@ -201,5 +203,121 @@ export class RetrievalModel implements AssociativeModel {
 
   excitation(): Record<CueId, number> {
     return Object.fromEntries(this.e);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Attention models (Bouton, 2016, ch. 4, pp. 128-134)
+// ---------------------------------------------------------------------------
+
+export interface AttentionParams {
+  model: 'pearce-hall' | 'mackintosh';
+  /**
+   * Pearce-Hall: γ, weight of the last trial's surprise in the new α.
+   * Mackintosh: θ, step of the change in α toward 1 or toward the floor.
+   */
+  rate: number;
+}
+
+export const DEFAULT_ATTENTION_RATE: Record<AttentionParams['model'], number> = {
+  'pearce-hall': 0.1,
+  mackintosh: 0.2,
+};
+
+/** Lowest attention a cue can reach in Mackintosh's model (it never stops being noticed). */
+const MACKINTOSH_MIN_ALPHA = 0.05;
+
+/**
+ * Rescorla-Wagner learning whose α changes with experience.
+ *
+ * - Pearce-Hall (1980), in the hybrid form of Pearce, Kaye and Hall (1982):
+ *   ΔV = S · α · β · (λ − ΣV), where S is the fixed salience (intensity) of
+ *   the cue and α its associability, which starts at 1 for a novel cue and
+ *   after each trial becomes α ← γ·|λ − ΣV| + (1 − γ)·α. Attention goes to
+ *   cues whose consequences are still uncertain: it falls when the outcome is
+ *   well predicted (latent inhibition, Hall-Pearce negative transfer).
+ * - Mackintosh (1975): ΔV_A = α_A · β · (λ − ΣV), and α_A grows (toward 1) when A predicts the
+ *   outcome better than the other cues present, |λ − V_A| < |λ − V_others|,
+ *   and shrinks (toward a floor) otherwise, ties included. Attention goes to
+ *   the best predictors: a redundant cue is ignored (Mackintosh and Turner,
+ *   1971), and so is a cue that predicts nothing (latent inhibition).
+ *   Mackintosh's original rule used each cue's own error (λ − V_A); with it a
+ *   redundant cue still learns a lot on its first trials. Here the common
+ *   error of RW is kept, as later hybrid models do, so that only attention
+ *   differs between the models being compared (see docs/parametros.md).
+ */
+export class AttentionModel implements AssociativeModel {
+  private readonly v = new Map<CueId, number>();
+  private readonly alpha = new Map<CueId, number>();
+  private readonly ctx = new Map<BoxId, number>();
+
+  constructor(
+    private readonly setup: ModelSetup,
+    private readonly params: AttentionParams,
+  ) {
+    for (const [id, a] of Object.entries(setup.alpha)) {
+      this.v.set(id, 0);
+      this.alpha.set(id, params.model === 'pearce-hall' ? 1 : a);
+    }
+  }
+
+  private others(present: readonly CueId[], cue: CueId, box: BoxId): number {
+    let sum = this.setup.contextAlpha === null ? 0 : (this.ctx.get(box) ?? 0);
+    for (const c of present) if (c !== cue) sum += this.v.get(c) ?? 0;
+    return sum;
+  }
+
+  predict(cues: readonly CueId[], box: BoxId): number {
+    let sum = this.setup.contextAlpha === null ? 0 : (this.ctx.get(box) ?? 0);
+    for (const c of new Set(cues)) sum += this.v.get(c) ?? 0;
+    return sum;
+  }
+
+  trial(cues: readonly CueId[], lambda: number, box: BoxId): number {
+    const present = [...new Set(cues)];
+    const prediction = this.predict(present, box);
+    const error = lambda - prediction;
+    const beta = lambda > 0 ? this.setup.betaReinforced : this.setup.betaNonreinforced;
+    const { model, rate } = this.params;
+    // All changes use the values from before the trial.
+    const newV = new Map<CueId, number>();
+    const newAlpha = new Map<CueId, number>();
+    for (const c of present) {
+      const v = this.v.get(c) ?? 0;
+      const a = this.alpha.get(c) ?? 0;
+      if (model === 'pearce-hall') {
+        newV.set(c, v + (this.setup.alpha[c] ?? 0) * a * beta * error);
+        newAlpha.set(c, rate * Math.abs(error) + (1 - rate) * a);
+      } else {
+        newV.set(c, v + a * beta * error);
+        const better = Math.abs(lambda - v) < Math.abs(lambda - this.others(present, c, box));
+        newAlpha.set(c, better ? a + rate * (1 - a) : a - rate * (a - MACKINTOSH_MIN_ALPHA));
+      }
+    }
+    for (const [c, v] of newV) this.v.set(c, v);
+    for (const [c, a] of newAlpha) this.alpha.set(c, a);
+    if (this.setup.contextAlpha !== null) {
+      const v = this.ctx.get(box) ?? 0;
+      this.ctx.set(box, v + this.setup.contextAlpha * beta * error);
+    }
+    return prediction;
+  }
+
+  rest(): void {
+    // Attention models have no notion of time between sessions.
+  }
+
+  snapshot(box: BoxId): Record<CueId, number> {
+    const out: Record<CueId, number> = Object.fromEntries(this.v);
+    if (this.setup.contextAlpha !== null) out[CONTEXT_CUE] = this.ctx.get(box) ?? 0;
+    return out;
+  }
+
+  excitation(): undefined {
+    return undefined;
+  }
+
+  attention(): Record<CueId, number> {
+    return Object.fromEntries(this.alpha);
   }
 }

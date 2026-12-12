@@ -87,6 +87,11 @@ export interface PavlovianProtocol {
    * 'retrieval' = Bouton's context-dependent extinction (see associativeModel.ts).
    */
   extinction?: { model: 'retrieval'; contextSimilarity: number; forgettingDays: number };
+  /**
+   * Attention model: α changes with experience (Pearce-Hall or Mackintosh).
+   * Absent = fixed α. Cannot be combined with `extinction`.
+   */
+  attention?: { model: 'pearce-hall' | 'mackintosh'; rate: number };
 }
 
 /** Reserved cue id for the experimental context. */
@@ -117,6 +122,11 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (x.model !== 'retrieval') fail('modelo de extinción desconocido');
     if (!(x.contextSimilarity >= 0 && x.contextSimilarity <= 1)) fail('la generalización de la extinción entre cajas debe estar entre 0 y 1');
     if (!(x.forgettingDays > 0)) fail('el tiempo de olvido de la extinción debe ser mayor que 0 días');
+  }
+  if (p.attention) {
+    if (p.attention.model !== 'pearce-hall' && p.attention.model !== 'mackintosh') fail('modelo de atención desconocido');
+    if (!(p.attention.rate > 0 && p.attention.rate <= 1)) fail('la tasa de cambio de la atención debe estar entre 0 y 1');
+    if (p.extinction) fail('no se puede combinar un modelo de atención con el modelo de extinción de Bouton');
   }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {

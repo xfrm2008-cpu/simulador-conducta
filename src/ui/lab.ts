@@ -9,6 +9,7 @@
 import {
   BOXES,
   CER_BASELINE,
+  DEFAULT_ATTENTION_RATE,
   DEFAULT_RETRIEVAL_PARAMS,
   DEFAULT_OPERANT_PARAMS,
   isOperant,
@@ -30,6 +31,7 @@ const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
 type EditableProtocol = PavlovianProtocol | OperantProtocol;
+type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh';
 
 export interface LabDraft {
   title: string;
@@ -449,13 +451,30 @@ export class Lab {
       model.append(num('α del contexto', () => p.context.alpha, (v) => this.change(() => (p.context.alpha = v)), { min: 0, max: 1, step: 0.05 }));
     }
     model.append(
-      check('La extinción no borra lo aprendido (modelo de Bouton, cap. 5)', () => !!p.extinction, (v) =>
-        this.change(() => {
-          if (v) p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };
-          else delete p.extinction;
-        }, true),
+      select<LearningModel>(
+        'Modelo de aprendizaje',
+        [
+          ['rw', 'Rescorla-Wagner (la extinción borra)'],
+          ['retrieval', 'Bouton: la extinción depende del contexto (cap. 5)'],
+          ['pearce-hall', 'Pearce-Hall: atención variable (cap. 4)'],
+          ['mackintosh', 'Mackintosh: atención variable (cap. 4)'],
+        ],
+        () => (p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
+        (v) =>
+          this.change(() => {
+            delete p.extinction;
+            delete p.attention;
+            if (v === 'retrieval') p.extinction = { model: 'retrieval', ...DEFAULT_RETRIEVAL_PARAMS };
+            else if (v !== 'rw') p.attention = { model: v, rate: DEFAULT_ATTENTION_RATE[v] };
+          }, true),
       ),
     );
+    if (p.attention) {
+      const att = p.attention;
+      model.append(
+        num('Rapidez del cambio de atención (0-1)', () => att.rate, (v) => this.change(() => (att.rate = v)), { min: 0.01, max: 1, step: 0.05 }),
+      );
+    }
     if (p.extinction) {
       const x = p.extinction;
       model.append(

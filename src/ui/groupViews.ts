@@ -112,6 +112,7 @@ class PavlovianView implements GroupView {
   /** Phases without learning (tests): their trials are listed with the predicted response ΣV. */
   private readonly testPhases: Set<number>;
   private readonly testBox?: HTMLElement;
+  private readonly attention?: HTMLCanvasElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
     this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false ? [i] : [])));
@@ -140,6 +141,16 @@ class PavlovianView implements GroupView {
     const bc = boxCanvas(name);
     this.canvas = chartCanvas(`Fuerza asociativa por ensayo, ${name}`);
     root.append(lampsRow, this.status, bc, this.counters, el('h3', undefined, 'Fuerza asociativa (V)'), this.canvas, legend);
+    if (protocol.attention) {
+      const modelName = protocol.attention.model === 'pearce-hall' ? 'Pearce-Hall' : 'Mackintosh';
+      this.attention = chartCanvas(`Atención a cada estímulo por ensayo, ${name}`);
+      const attLegend = el('div', 'status');
+      attLegend.innerHTML = this.series
+        .filter((s) => s.cue !== CONTEXT_CUE)
+        .map((s) => `<span style="color:${s.color}">━ α(${s.label})</span>`)
+        .join(' &nbsp; ');
+      root.append(el('h3', undefined, `Atención (α) según ${modelName}`), this.attention, attLegend);
+    }
     if (this.testPhases.size > 0) {
       this.testBox = el('div', 'test-results');
       const title = protocol.context.enabled
@@ -191,6 +202,17 @@ class PavlovianView implements GroupView {
     }
     drawStrengthChart(this.canvas, this.records, this.series);
     if (this.testBox) this.renderTests(this.testBox);
+    if (this.attention) {
+      drawLines(
+        this.attention,
+        this.series
+          .filter((s) => s.cue !== CONTEXT_CUE)
+          .map((s) => ({ label: s.label, color: s.color, values: this.records.map((r) => r.attention?.[s.cue] ?? null) })),
+        'Ensayos',
+        1,
+        (v) => v.toFixed(2),
+      );
+    }
     if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!);
   }
 }
