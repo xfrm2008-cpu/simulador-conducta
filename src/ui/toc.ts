@@ -6,6 +6,9 @@
 import type { ExperimentTemplate } from '../engine';
 import type { BookChapter, ExperimentStatus } from '../content/chapters';
 
+/** Id of the free lab entry (also its URL hash). */
+export const LAB_ID = 'laboratorio';
+
 const STATUS_LABEL: Record<Exclude<ExperimentStatus, 'available'>, string> = {
   planned: 'próximamente',
   pigeon: 'con palomas, más adelante',
@@ -31,6 +34,15 @@ export function renderToc(
   const heading = document.createElement('h2');
   heading.textContent = 'Recorrido por el libro';
   root.append(heading);
+
+  // The free lab sits above the chapters: students reach it from anywhere.
+  const lab = document.createElement('button');
+  lab.type = 'button';
+  lab.className = 'toc-lab';
+  lab.innerHTML = '<span aria-hidden="true">🧪</span> <span><strong>Laboratorio libre</strong><small>Diseñe su propio experimento</small></span>';
+  lab.addEventListener('click', () => onSelect(LAB_ID));
+  root.append(lab);
+  buttons.set(LAB_ID, [lab]);
 
   for (const ch of chapters) {
     const details = document.createElement('details');

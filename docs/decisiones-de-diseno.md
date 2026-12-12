@@ -51,6 +51,13 @@
 - La barra lateral es el índice del libro (`src/content/chapters.ts`): cada capítulo lista todos sus experimentos en el orden del libro, con páginas y figura. Los disponibles tienen un botón **Simular**; los demás se marcan como "próximamente", "con palomas, más adelante" o "para leer en el libro".
 - Cada experimento tiene su dirección propia (`#supresion-condicionada`, `#bloqueo-kamin`…), para que un docente pueda compartir el enlace directo.
 
+## 7b. Laboratorio libre y exportación
+
+- El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.
+- El borrador se guarda en `localStorage` en cada cambio para no perder el trabajo al recargar; no hay cuentas ni servidor.
+- El moldeamiento no se edita en el laboratorio porque es interactivo (el estudiante ya decide cuándo reforzar).
+- La exportación CSV (`src/engine/csv.ts`) es una función pura y probada: una fila por ensayo (pavloviano) o por minuto (operante y moldeamiento), con una columna `grupo`. Usa `;` y coma decimal, más una marca BOM, porque así la abren sin configuración las hojas de cálculo en español.
+
 ## 8. Pocas dependencias
 
 Solo dependencias de desarrollo: Vite, TypeScript y Vitest. La gráfica usa Canvas 2D directamente, sin librerías. La compilación actual pesa menos de 10 kB de JavaScript comprimido con gzip.

@@ -16,6 +16,10 @@ import {
   secondsToTicks,
   TICK_MS,
   type ExperimentGroup,
+  type DataTable,
+  trialsTable,
+  operantMinutesTable,
+  shapingMinutesTable,
   type MinuteRecord,
   type OperantProtocol,
   type OperantSnapshot,
@@ -51,6 +55,8 @@ export interface GroupView {
   update(run: RunUpdate): void;
   /** Redraw text and charts (called only when new data arrived). */
   render(): void;
+  /** Results so far, for the CSV export. */
+  table(): DataTable;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -132,6 +138,10 @@ class PavlovianView implements GroupView {
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
     }
     this.box = new SkinnerBoxView(bc, protocol.stimuli);
+  }
+
+  table(): DataTable {
+    return trialsTable(this.records);
   }
 
   update(run: RunUpdate): void {
@@ -257,6 +267,10 @@ class OperantView implements GroupView {
     });
     row.append(...this.toggleButtons.map(([b]) => b));
     return row;
+  }
+
+  table(): DataTable {
+    return operantMinutesTable(this.minutes);
   }
 
   update(run: RunUpdate): void {
@@ -402,6 +416,10 @@ class ShapingView implements GroupView {
       this.record,
     );
     this.box = new SkinnerBoxView(bc, []);
+  }
+
+  table(): DataTable {
+    return shapingMinutesTable(this.minutes);
   }
 
   update(run: RunUpdate): void {
