@@ -211,3 +211,14 @@ Cambios tras el primer barrido:
 - Pruebas que exigían más que lo que promete el texto de la plantilla: superstición con TV ("no hay un pico final tan marcado", no "plano"), entrada al comedero (2 veces la línea base, no 3), contraste negativo (desde el minuto 2, cuando la rata ya probó la recompensa pequeña) y Jenkins y Harrison (promedio de tres palomas).
 
 Resultados que siguen variando de una corrida a otra (el efecto aparece en la mayoría, no en todas): devaluación con dos palancas (en unas 3 de cada 100 corridas la palanca devaluada no queda por debajo), castigo de una de dos palancas (en unas 7 de cada 100 la palanca castigada no queda claramente más baja al final) y devaluación con ondansetrón (unas 3 de cada 100). Para clase conviene correr esas plantillas con dos o tres semillas.
+
+## 13. Versión de escritorio con Tauri (entrega 44)
+
+El docente prefirió no hacer público el código, y GitHub Pages en un repositorio privado requiere un plan de pago. Se añade una versión de escritorio que se reparte como archivo.
+
+- **Tauri 2 en lugar de Electron.** Tauri usa el motor web que ya trae el sistema (WebView2 en Windows, WebKit en macOS y Linux), así que el instalador pesa unos pocos MB en vez de ~100 MB y el programa consume mucha menos memoria, algo importante en equipos de 4 GB. Electron incluye su propio Chromium y daría el mismo comportamiento en todos los sistemas, pero el simulador solo usa Canvas 2D, Web Workers módulo y `localStorage`, que funcionan igual en los tres motores (se probó en WebKitGTK: guía, worker, caja animada y descarga de CSV).
+- **La aplicación web no cambia.** `src-tauri/` solo abre la ventana con la compilación estática de `dist/` (que ya usaba rutas relativas) y no expone ninguna API nativa a la página (permisos `core:default`).
+- **Descargas.** Los visores web integrados no guardan por sí solos los archivos de `<a download>`. El envoltorio intercepta la descarga y la guarda en la carpeta Descargas con el nombre propuesto, sin sobrescribir archivos existentes. Es lo más parecido a lo que hace un navegador y no requiere cambiar la interfaz.
+- **Sin firma de código.** Firmar para Windows y macOS cuesta dinero cada año. Sin firma, el sistema muestra un aviso la primera vez. [escritorio.md](escritorio.md) explica cómo continuar.
+- **Compilación en GitHub Actions** solo con etiquetas `v…` o a mano, porque los minutos de macOS en repositorios privados cuentan diez veces. En macOS se compila un binario universal (Intel y Apple Silicon).
+- **Perfil de compilación** orientado a tamaño (`opt-level = "s"`, LTO, `strip`): el código Rust es solo el envoltorio, así que su velocidad no influye en la simulación.
