@@ -25,6 +25,7 @@
     <div class="layout">
       <nav id="toc" class="toc" aria-label="Capítulos del libro"></nav>
       <main>
+        <section id="lab" class="lab card" aria-label="Laboratorio libre" hidden></section>
         <section id="info" class="info card" aria-live="polite"></section>
         <section class="controls card" aria-label="Controles de la simulación">
           <label>
@@ -40,6 +41,7 @@
             </span>
             <button id="end" type="button">⏭ Hasta el final</button>
             <button id="reset" type="button">↺ Reiniciar</button>
+            <button id="csv" type="button" title="Descarga los datos de todos los grupos para abrirlos en Excel, LibreOffice o Google Sheets">⬇ Datos (CSV)</button>
           </div>
           <p class="hint">La semilla fija el azar: con la misma semilla, el experimento da siempre el mismo resultado.</p>
         </section>

@@ -1,0 +1,111 @@
+/**
+ * CSV export of session results, in the format Spanish-locale spreadsheets
+ * (Excel, LibreOffice, Google Sheets) open directly: ';' as separator and a
+ * decimal comma. Pure functions, so the export is tested like the engine.
+ */
+import { CONTEXT_CUE } from './protocol';
+import type { TrialRecord } from './pavlovianSession';
+import type { MinuteRecord } from './operantSession';
+import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
+
+export type Cell = string | number | boolean | null | undefined;
+
+/** A table: column names and rows keyed by column name. */
+export interface DataTable {
+  columns: string[];
+  rows: Record<string, Cell>[];
+}
+
+const round = (x: number, digits = 4) => Number(x.toFixed(digits));
+
+function formatCell(v: Cell): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(round(v)).replace('.', ',') : '';
+  return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+export function toCsv(table: DataTable): string {
+  const lines = [table.columns.map(formatCell).join(';')];
+  for (const row of table.rows) lines.push(table.columns.map((c) => formatCell(row[c])).join(';'));
+  // BOM so Excel recognises UTF-8 (accents, Greek letters).
+  return `﻿${lines.join('\r\n')}\r\n`;
+}
+
+/** Stack the tables of several groups into one, adding a "grupo" column and the union of columns. */
+export function mergeGroupTables(groups: { name: string; table: DataTable }[]): DataTable {
+  const columns = ['grupo'];
+  for (const g of groups) for (const c of g.table.columns) if (!columns.includes(c)) columns.push(c);
+  const rows = groups.flatMap((g) => g.table.rows.map((r) => ({ grupo: g.name, ...r })));
+  return { columns, rows };
+}
+
+const cueName = (id: string) => (id === CONTEXT_CUE ? 'contexto' : id);
+
+/** One row per Pavlovian trial: what was presented and the associative strengths after it. */
+export function trialsTable(records: readonly TrialRecord[]): DataTable {
+  const cueIds: string[] = [];
+  for (const r of records) for (const id of Object.keys(r.strengths)) if (!cueIds.includes(id)) cueIds.push(id);
+  const vCols = cueIds.map((id) => `V(${cueName(id)})`);
+  const columns = ['ensayo', 'fase', 'ensayo_en_fase', 'tipo', 'EI', 'tiempo_s', 'prediccion', ...vCols];
+  const hasBehavior = records.some((r) => r.csFreezingPct !== undefined);
+  const hasBaseline = records.some((r) => r.csPresses !== undefined);
+  if (hasBehavior) columns.push('congelamiento_pct');
+  if (hasBaseline) columns.push('presiones_pre_EC', 'presiones_EC', 'razon_supresion');
+  const rows = records.map((r) => {
+    const row: Record<string, Cell> = {
+      ensayo: r.trial,
+      fase: r.phaseName,
+      ensayo_en_fase: r.trialInPhase,
+      tipo: r.label,
+      EI: r.us,
+      tiempo_s: r.timeS,
+      prediccion: r.prediction,
+      congelamiento_pct: r.csFreezingPct,
+      presiones_pre_EC: r.preCsPresses,
+      presiones_EC: r.csPresses,
+      razon_supresion: r.suppressionRatio,
+    };
+    cueIds.forEach((id, i) => (row[vCols[i] as string] = r.strengths[id]));
+    return row;
+  });
+  return { columns, rows };
+}
+
+/** One row per minute of an operant session. */
+export function operantMinutesTable(minutes: readonly MinuteRecord[]): DataTable {
+  const multiple = minutes.some((m) => m.component !== undefined);
+  const columns = ['minuto', 'fase', 'respuestas', 'reforzadores', 'fuerza'];
+  if (multiple) columns.push('componente', 'estimulo');
+  const rows = minutes.map((m) => ({
+    minuto: m.minute,
+    fase: m.phaseName,
+    respuestas: m.presses,
+    reforzadores: m.reinforcers,
+    fuerza: m.strength,
+    componente: m.component === undefined ? undefined : m.component + 1,
+    estimulo: m.component === undefined ? undefined : (m.stimulus ?? 'ninguno'),
+  }));
+  return { columns, rows };
+}
+
+const SHAPING_COLUMN: Record<(typeof SHAPING_CLASSES)[number], string> = {
+  far: 'lejos',
+  near: 'cerca',
+  sniff: 'olfatea',
+  rear: 'erguida',
+  touch: 'toca',
+  press: 'presiona',
+};
+
+/** One row per minute of shaping, with the bouts of each response class. */
+export function shapingMinutesTable(minutes: readonly ShapingMinute[]): DataTable {
+  const classCols = SHAPING_CLASSES.map((c) => `episodios_${SHAPING_COLUMN[c]}`);
+  const columns = ['minuto', 'presiones', 'reforzadores', ...classCols];
+  const rows = minutes.map((m) => {
+    const row: Record<string, Cell> = { minuto: m.minute, presiones: m.presses, reforzadores: m.reinforcers };
+    classCols.forEach((c, i) => (row[c] = m.bouts[i] ?? 0));
+    return row;
+  });
+  return { columns, rows };
+}

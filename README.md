@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: quinta entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y doce experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. La extinción dependiente del contexto y el laboratorio libre para crear experimentos propios llegan en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
+> Estado: sexta entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y doce experimentos clásicos de los capítulos 2, 3, 4 y 7: supresión condicionada, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. La extinción dependiente del contexto llega en las próximas entregas (ver la [hoja de ruta](docs/hoja-de-ruta-bouton.md)).
 
 ## Uso
 
@@ -16,6 +16,8 @@ npm run build    # versión estática en dist/
 ```
 
 En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simular** en un experimento, fije una semilla, pulse **Iniciar** y cambie la velocidad (x1, x10, x100) o vaya **hasta el final**. Cada grupo muestra la caja de Skinner con la rata (palanca, comedero, luz, altavoz y rejilla), qué está haciendo la rata, los estímulos encendidos y la fuerza asociativa (V) de cada estímulo ensayo a ensayo. En la supresión condicionada se ven además las presiones de palanca y la razón de supresión de cada ensayo.
+
+**Laboratorio libre** (arriba del índice, o la dirección `#laboratorio`): elija una plantilla del libro o un diseño en blanco, cambie lo que quiera (estímulos, fases, ensayos, programas, parámetros, grupos) y pulse **Ejecutar experimento**. El borrador se conserva en el navegador; con **Guardar en un archivo** y **Abrir archivo** puede compartirlo con la clase. El botón **Datos (CSV)** descarga los resultados de todos los grupos (separador `;` y coma decimal, se abren directamente en Excel, LibreOffice o Google Sheets).
 
 ## Experimentos disponibles
 

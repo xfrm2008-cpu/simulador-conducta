@@ -1,0 +1,622 @@
+/**
+ * Laboratorio libre: a form-based editor where students build their own
+ * experiments without programming. They start from a blank Pavlovian or
+ * operant design or from any book template, edit stimuli, phases, trials,
+ * schedules and parameters, add groups, run the experiment in the main view,
+ * and save or open it as a JSON file. The current draft is kept in
+ * localStorage so it survives a page reload.
+ */
+import {
+  CER_BASELINE,
+  DEFAULT_OPERANT_PARAMS,
+  isOperant,
+  isShaping,
+  TEMPLATES,
+  validateAnyProtocol,
+  type ExperimentTemplate,
+  type OperantPhaseDef,
+  type OperantProtocol,
+  type PavlovianProtocol,
+  type PhaseDef,
+  type ScheduleDef,
+  type ScheduleType,
+  type StimulusDef,
+} from '../engine';
+import { LAB_ID } from './toc';
+
+const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
+const FILE_FORMAT = 'simulador-conducta/experimento';
+
+type EditableProtocol = PavlovianProtocol | OperantProtocol;
+
+export interface LabDraft {
+  title: string;
+  description: string;
+  groups: { name: string; protocol: EditableProtocol }[];
+}
+
+interface LabFile extends LabDraft {
+  format: typeof FILE_FORMAT;
+  version: 1;
+}
+
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+function blankPavlovian(): PavlovianProtocol {
+  return {
+    version: 1,
+    name: 'Grupo 1',
+    stimuli: [{ id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 }],
+    context: { enabled: false, alpha: 0.1 },
+    rw: { betaReinforced: 0.5, betaNonreinforced: 0.5 },
+    phases: [
+      {
+        name: 'Adquisición',
+        trials: [{ cues: ['T'], us: true, count: 10 }],
+        order: 'random',
+        csDurationS: 10,
+        traceIntervalS: 0,
+        usDurationS: 0.5,
+        itiMeanS: 120,
+        itiDistribution: 'uniform',
+      },
+    ],
+  };
+}
+
+function blankOperant(): OperantProtocol {
+  return {
+    version: 1,
+    kind: 'operant',
+    name: 'Grupo 1',
+    params: { ...DEFAULT_OPERANT_PARAMS },
+    phases: [{ name: 'Sesión', schedule: { type: 'VI', value: 60 }, durationS: 1200 }],
+  };
+}
+
+const OPERANT_STIMULI: StimulusDef[] = [
+  { id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 },
+  { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 },
+];
+
+/** Templates the lab can edit (shaping is interactive and has its own page). */
+export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) => t.groups.every((g) => !isShaping(g.protocol)));
+
+function draftFromTemplate(t: ExperimentTemplate): LabDraft {
+  return {
+    title: `${t.title} (versión propia)`,
+    description: t.summary,
+    groups: t.groups.map((g) => ({ name: g.name, protocol: clone(g.protocol) as EditableProtocol })),
+  };
+}
+
+function loadDraft(): LabDraft {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw) as LabDraft;
+      if (Array.isArray(d.groups) && d.groups.length > 0) return d;
+    }
+  } catch {
+    // Ignore unreadable drafts and start fresh.
+  }
+  return draftFromTemplate(EDITABLE_TEMPLATES[0] as ExperimentTemplate);
+}
+
+/** Validate a file opened by the student; throws a Spanish message if it is not usable. */
+export function parseLabFile(text: string): LabDraft {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('El archivo no es un JSON válido.');
+  }
+  const f = data as Partial<LabFile>;
+  if (f.format !== FILE_FORMAT || f.version !== 1 || !Array.isArray(f.groups) || f.groups.length === 0) {
+    throw new Error('El archivo no es un experimento de este simulador.');
+  }
+  for (const g of f.groups) {
+    if (typeof g?.name !== 'string' || typeof g.protocol !== 'object') throw new Error('Hay un grupo sin nombre o sin protocolo.');
+    if (isShaping(g.protocol)) throw new Error('El moldeamiento no se puede editar en el laboratorio.');
+    validateAnyProtocol(g.protocol);
+  }
+  return { title: String(f.title ?? 'Experimento'), description: String(f.description ?? ''), groups: f.groups };
+}
+
+export function serializeLabDraft(d: LabDraft): string {
+  const file: LabFile = { format: FILE_FORMAT, version: 1, ...d };
+  return JSON.stringify(file, null, 2);
+}
+
+/** Turn a draft into an experiment the main view can run; throws if a group is invalid. */
+export function draftToExperiment(d: LabDraft): ExperimentTemplate {
+  d.groups.forEach((g, i) => {
+    try {
+      validateAnyProtocol(g.protocol);
+    } catch (err) {
+      throw new Error(`Grupo ${i + 1} ("${g.name}"): ${err instanceof Error ? err.message : String(err)}`);
+    }
+  });
+  return {
+    id: LAB_ID,
+    title: d.title || 'Experimento personalizado',
+    summary: d.description || 'Experimento creado en el laboratorio libre.',
+    expected: 'Usted definió este experimento: compare los grupos y piense qué predice el modelo antes de ejecutarlo.',
+    source: { chapter: 0, pages: '' },
+    groups: d.groups.map((g) => ({ name: g.name, protocol: clone({ ...g.protocol, name: g.name }) })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Small DOM helpers
+// ---------------------------------------------------------------------------
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function button(text: string, onClick: () => void, className = ''): HTMLButtonElement {
+  const b = el('button', className, text);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+interface NumOpts {
+  min?: number;
+  max?: number;
+  step?: number;
+  hint?: string;
+  /** Shown value = stored value × scale (e.g. seconds shown as minutes: 1/60). */
+  scale?: number;
+}
+
+function num(label: string, get: () => number, set: (v: number) => void, opts: NumOpts = {}): HTMLLabelElement {
+  const scale = opts.scale ?? 1;
+  const wrap = el('label', 'field');
+  wrap.append(el('span', undefined, label));
+  const input = el('input');
+  input.type = 'number';
+  if (opts.min !== undefined) input.min = String(opts.min);
+  if (opts.max !== undefined) input.max = String(opts.max);
+  input.step = String(opts.step ?? 'any');
+  input.value = String(Math.round(get() * scale * 1000) / 1000);
+  input.addEventListener('input', () => {
+    const v = Number.parseFloat(input.value);
+    if (Number.isFinite(v)) set(v / scale);
+  });
+  wrap.append(input);
+  if (opts.hint) wrap.title = opts.hint;
+  return wrap;
+}
+
+function text(label: string, get: () => string, set: (v: string) => void, size = 14): HTMLLabelElement {
+  const wrap = el('label', 'field');
+  wrap.append(el('span', undefined, label));
+  const input = el('input');
+  input.type = 'text';
+  input.size = size;
+  input.value = get();
+  input.addEventListener('input', () => set(input.value));
+  wrap.append(input);
+  return wrap;
+}
+
+function select<T extends string>(label: string, options: [T, string][], get: () => T, set: (v: T) => void): HTMLLabelElement {
+  const wrap = el('label', 'field');
+  wrap.append(el('span', undefined, label));
+  const s = el('select');
+  for (const [value, name] of options) s.add(new Option(name, value));
+  s.value = get();
+  s.addEventListener('change', () => set(s.value as T));
+  wrap.append(s);
+  return wrap;
+}
+
+function check(label: string, get: () => boolean, set: (v: boolean) => void): HTMLLabelElement {
+  const wrap = el('label', 'check');
+  const input = el('input');
+  input.type = 'checkbox';
+  input.checked = get();
+  input.addEventListener('change', () => set(input.checked));
+  wrap.append(input, document.createTextNode(` ${label}`));
+  return wrap;
+}
+
+const SCHEDULES: [ScheduleType, string][] = [
+  ['CRF', 'RFC: reforzamiento continuo'],
+  ['FR', 'RF: razón fija'],
+  ['VR', 'RV: razón variable'],
+  ['FI', 'IF: intervalo fijo'],
+  ['VI', 'IV: intervalo variable'],
+  ['EXT', 'Extinción'],
+  ['MULT', 'Múltiple (con estímulo discriminativo)'],
+];
+
+function defaultValue(type: ScheduleType): number | undefined {
+  return type === 'FR' || type === 'VR' ? 10 : type === 'FI' || type === 'VI' ? 30 : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// The editor
+// ---------------------------------------------------------------------------
+
+export interface LabCallbacks {
+  run(experiment: ExperimentTemplate): void;
+}
+
+export class Lab {
+  private draft: LabDraft = loadDraft();
+  private readonly form = el('div', 'lab-form');
+  private readonly error = el('p', 'error');
+
+  constructor(
+    readonly root: HTMLElement,
+    private readonly callbacks: LabCallbacks,
+  ) {
+    this.error.hidden = true;
+    this.error.setAttribute('role', 'alert');
+    root.append(this.form);
+    this.render();
+  }
+
+  /** The experiment as currently drafted (throws if invalid). */
+  experiment(): ExperimentTemplate {
+    return draftToExperiment(this.draft);
+  }
+
+  private save(): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.draft));
+    } catch {
+      // Private mode or full storage: the draft simply is not kept.
+    }
+  }
+
+  /** Mutate the draft; re-render when the structure changed. */
+  private change(fn: () => void, rerender = false): void {
+    fn();
+    this.save();
+    if (rerender) this.render();
+  }
+
+  private render(): void {
+    const f = this.form;
+    f.innerHTML = '';
+    f.append(
+      el('h2', undefined, 'Laboratorio libre'),
+      el(
+        'p',
+        'lab-intro',
+        'Diseñe su propio experimento: parta de una plantilla del libro o de un diseño en blanco, cambie los estímulos, las fases, los ensayos, los programas y los parámetros, y pulse "Ejecutar". Puede guardar el experimento en un archivo y abrirlo después.',
+      ),
+    );
+
+    // Start points.
+    const start = el('div', 'lab-row');
+    const tpl = el('select');
+    for (const t of EDITABLE_TEMPLATES) tpl.add(new Option(t.title, t.id));
+    start.append(
+      el('span', 'lab-label', 'Partir de:'),
+      tpl,
+      button('Usar esta plantilla', () => {
+        const t = EDITABLE_TEMPLATES.find((x) => x.id === tpl.value);
+        if (t) this.change(() => (this.draft = draftFromTemplate(t)), true);
+      }),
+      button('Nuevo pavloviano', () =>
+        this.change(() => (this.draft = { title: 'Mi experimento pavloviano', description: '', groups: [{ name: 'Grupo 1', protocol: blankPavlovian() }] }), true),
+      ),
+      button('Nuevo operante', () =>
+        this.change(() => (this.draft = { title: 'Mi experimento operante', description: '', groups: [{ name: 'Grupo 1', protocol: blankOperant() }] }), true),
+      ),
+    );
+    f.append(start);
+
+    const meta = el('div', 'lab-row');
+    meta.append(
+      text('Título', () => this.draft.title, (v) => this.change(() => (this.draft.title = v)), 40),
+      text('Descripción (opcional)', () => this.draft.description, (v) => this.change(() => (this.draft.description = v)), 50),
+    );
+    f.append(meta);
+
+    this.draft.groups.forEach((g, gi) => f.append(this.groupEditor(g, gi)));
+
+    const actions = el('div', 'lab-row lab-actions');
+    const fileInput = el('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.json,application/json';
+    fileInput.hidden = true;
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        const d = parseLabFile(await file.text());
+        this.change(() => (this.draft = d), true);
+        this.showError(null);
+      } catch (err) {
+        this.showError(err instanceof Error ? err.message : String(err));
+      }
+      fileInput.value = '';
+    });
+    actions.append(
+      button('▶ Ejecutar experimento', () => this.runDraft(), 'primary'),
+      button('💾 Guardar en un archivo', () => this.download()),
+      button('📂 Abrir archivo', () => fileInput.click()),
+      fileInput,
+    );
+    f.append(actions, this.error);
+  }
+
+  private runDraft(): void {
+    try {
+      const exp = this.experiment();
+      this.showError(null);
+      this.callbacks.run(exp);
+    } catch (err) {
+      this.showError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  private showError(msg: string | null): void {
+    this.error.hidden = msg === null;
+    this.error.textContent = msg ?? '';
+  }
+
+  private download(): void {
+    const blob = new Blob([serializeLabDraft(this.draft)], { type: 'application/json' });
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(this.draft.title || 'experimento').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  private groupEditor(g: LabDraft['groups'][number], gi: number): HTMLElement {
+    const box = el('fieldset', 'lab-group');
+    const legend = el('legend');
+    legend.textContent = `Grupo ${gi + 1} · ${isOperant(g.protocol) ? 'operante' : 'pavloviano'}`;
+    box.append(legend);
+    const head = el('div', 'lab-row');
+    head.append(
+      text('Nombre del grupo', () => g.name, (v) => this.change(() => (g.name = v)), 24),
+      button('Duplicar grupo', () => this.change(() => this.draft.groups.splice(gi + 1, 0, { name: `${g.name} (copia)`, protocol: clone(g.protocol) }), true)),
+    );
+    if (this.draft.groups.length > 1) {
+      head.append(button('Quitar grupo', () => this.change(() => this.draft.groups.splice(gi, 1), true), 'danger'));
+    }
+    box.append(head);
+    if (isOperant(g.protocol)) this.operantEditor(box, g.protocol);
+    else this.pavlovianEditor(box, g.protocol);
+    return box;
+  }
+
+  // ----- Pavlovian -----
+
+  private pavlovianEditor(box: HTMLElement, p: PavlovianProtocol): void {
+    box.append(el('h4', undefined, 'Estímulos condicionados (EC)'));
+    p.stimuli.forEach((s, si) => {
+      const row = el('div', 'lab-row');
+      row.append(
+        text('Letra', () => s.id, (v) => this.change(() => this.renameStimulus(p, s, v.trim().toUpperCase())), 3),
+        text('Nombre', () => s.label, (v) => this.change(() => (s.label = v)), 10),
+        select<StimulusDef['kind']>(
+          'Tipo',
+          [
+            ['tone', 'Tono'],
+            ['light', 'Luz'],
+            ['noise', 'Ruido'],
+            ['other', 'Otro'],
+          ],
+          () => s.kind,
+          (v) => this.change(() => (s.kind = v)),
+        ),
+        num('Saliencia α (0-1)', () => s.alpha, (v) => this.change(() => (s.alpha = v)), { min: 0, max: 1, step: 0.05, hint: 'Qué tan notorio es el estímulo: cambia la velocidad del aprendizaje.' }),
+      );
+      if (p.stimuli.length > 1) {
+        row.append(
+          button('Quitar', () =>
+            this.change(() => {
+              p.stimuli.splice(si, 1);
+              for (const ph of p.phases) for (const t of ph.trials) t.cues = t.cues.filter((c) => c !== s.id);
+            }, true),
+          'danger small'),
+        );
+      }
+      box.append(row);
+    });
+    box.append(
+      button('+ Añadir estímulo', () =>
+        this.change(() => {
+          const id = ['L', 'N', 'T', 'A', 'B', 'C', 'D'].find((x) => !p.stimuli.some((s) => s.id === x)) ?? `E${p.stimuli.length}`;
+          p.stimuli.push({ id, label: id === 'L' ? 'Luz' : id === 'N' ? 'Ruido' : id === 'T' ? 'Tono' : `Estímulo ${id}`, kind: id === 'L' ? 'light' : id === 'N' ? 'noise' : id === 'T' ? 'tone' : 'other', alpha: 0.3 });
+        }, true),
+      'small'),
+    );
+
+    box.append(el('h4', undefined, 'Modelo de Rescorla-Wagner y conducta'));
+    const model = el('div', 'lab-row');
+    model.append(
+      num('β con EI', () => p.rw.betaReinforced, (v) => this.change(() => (p.rw.betaReinforced = v)), { min: 0, max: 1, step: 0.05 }),
+      num('β sin EI', () => p.rw.betaNonreinforced, (v) => this.change(() => (p.rw.betaNonreinforced = v)), { min: 0, max: 1, step: 0.05 }),
+      check('El contexto actúa como estímulo', () => p.context.enabled, (v) => this.change(() => (p.context.enabled = v), true)),
+    );
+    if (p.context.enabled) {
+      model.append(num('α del contexto', () => p.context.alpha, (v) => this.change(() => (p.context.alpha = v)), { min: 0, max: 1, step: 0.05 }));
+    }
+    model.append(
+      check('La rata presiona la palanca por comida (mide la razón de supresión)', () => !!p.baseline, (v) =>
+        this.change(() => {
+          if (v) p.baseline = { ...CER_BASELINE };
+          else delete p.baseline;
+        }, true),
+      ),
+    );
+    box.append(model);
+    if (p.baseline) {
+      const b = p.baseline;
+      const row = el('div', 'lab-row');
+      row.append(
+        num('Presiones por minuto', () => b.pressRatePerMin, (v) => this.change(() => (b.pressRatePerMin = v)), { min: 0, max: 300 }),
+        num('Programa IV de comida (s)', () => b.viMeanS, (v) => this.change(() => (b.viMeanS = v)), { min: 1 }),
+        num('Ganancia del miedo', () => b.fearGain, (v) => this.change(() => (b.fearGain = v)), { min: 0, step: 0.1, hint: '1 = un EC en su asíntota suprime casi por completo las presiones.' }),
+      );
+      box.append(row);
+    }
+
+    box.append(el('h4', undefined, 'Fases'));
+    p.phases.forEach((ph, pi) => box.append(this.pavlovianPhase(p, ph, pi)));
+    box.append(
+      button('+ Añadir fase', () => this.change(() => p.phases.push({ ...clone(p.phases[p.phases.length - 1] as PhaseDef), name: `Fase ${p.phases.length + 1}` }), true), 'small'),
+    );
+  }
+
+  private renameStimulus(p: PavlovianProtocol, s: StimulusDef, id: string): void {
+    if (!id || p.stimuli.some((x) => x !== s && x.id === id)) return;
+    for (const ph of p.phases) for (const t of ph.trials) t.cues = t.cues.map((c) => (c === s.id ? id : c));
+    s.id = id;
+  }
+
+  private pavlovianPhase(p: PavlovianProtocol, ph: PhaseDef, pi: number): HTMLElement {
+    const box = el('div', 'lab-phase');
+    const head = el('div', 'lab-row');
+    head.append(
+      text('Fase', () => ph.name, (v) => this.change(() => (ph.name = v)), 18),
+      select<PhaseDef['order']>('Orden', [['random', 'Aleatorio'], ['sequential', 'En el orden escrito']], () => ph.order, (v) => this.change(() => (ph.order = v))),
+      check('Hay aprendizaje (desmarque para una prueba)', () => ph.learning !== false, (v) => this.change(() => (ph.learning = v))),
+    );
+    if (pi > 0) head.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as PhaseDef), true), 'small'));
+    if (p.phases.length > 1) head.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
+    box.append(head);
+    const times = el('div', 'lab-row');
+    times.append(
+      num('Duración del EC (s)', () => ph.csDurationS, (v) => this.change(() => (ph.csDurationS = v)), { min: 0.05 }),
+      num('Huella (s)', () => ph.traceIntervalS ?? 0, (v) => this.change(() => (ph.traceIntervalS = v)), { min: 0, hint: '0 = condicionamiento de demora; > 0 = de huella.' }),
+      num('Duración del EI (s)', () => ph.usDurationS, (v) => this.change(() => (ph.usDurationS = v)), { min: 0.05 }),
+      num('Intervalo entre ensayos (s)', () => ph.itiMeanS, (v) => this.change(() => (ph.itiMeanS = v)), { min: 1 }),
+      select<PhaseDef['itiDistribution']>(
+        'Variabilidad del intervalo',
+        [['fixed', 'Fijo'], ['uniform', 'Uniforme ±50 %'], ['exponential', 'Exponencial']],
+        () => ph.itiDistribution,
+        (v) => this.change(() => (ph.itiDistribution = v)),
+      ),
+    );
+    box.append(times);
+    const table = el('div', 'lab-trials');
+    ph.trials.forEach((t, ti) => {
+      const row = el('div', 'lab-row trial');
+      row.append(el('span', 'lab-label', 'Ensayos:'));
+      for (const s of p.stimuli) {
+        row.append(
+          check(s.label, () => t.cues.includes(s.id), (v) =>
+            this.change(() => {
+              t.cues = v ? [...t.cues, s.id] : t.cues.filter((c) => c !== s.id);
+            }),
+          ),
+        );
+      }
+      row.append(
+        check('con EI', () => t.us, (v) => this.change(() => (t.us = v), true)),
+      );
+      if (t.us) row.append(num('Magnitud del EI (λ)', () => t.usMagnitude ?? 1, (v) => this.change(() => (t.usMagnitude = v)), { min: 0, step: 0.1 }));
+      row.append(num('Cuántos', () => t.count, (v) => this.change(() => (t.count = Math.max(0, Math.round(v)))), { min: 0, step: 1 }));
+      if (ph.trials.length > 1) row.append(button('Quitar', () => this.change(() => ph.trials.splice(ti, 1), true), 'danger small'));
+      table.append(row);
+    });
+    table.append(
+      button('+ Otro tipo de ensayo', () => this.change(() => ph.trials.push({ cues: [p.stimuli[0]?.id ?? 'T'], us: false, count: 5 }), true), 'small'),
+    );
+    box.append(table);
+    return box;
+  }
+
+  // ----- Operant -----
+
+  private operantEditor(box: HTMLElement, p: OperantProtocol): void {
+    const k = p.params;
+    box.append(el('h4', undefined, 'La rata'));
+    const row = el('div', 'lab-row');
+    row.append(
+      num('Fuerza inicial de la respuesta (0-1)', () => k.initialStrength, (v) => this.change(() => (k.initialStrength = v)), { min: 0, max: 1, step: 0.05, hint: '1 = rata ya entrenada; 0.03 = rata sin entrenar (nivel operante).' }),
+      num('Tasa en razón (presiones/min)', () => k.ratioRatePerMin, (v) => this.change(() => (k.ratioRatePerMin = v)), { min: 1, max: 300 }),
+      num('Tasa en intervalo (presiones/min)', () => k.intervalRatePerMin, (v) => this.change(() => (k.intervalRatePerMin = v)), { min: 1, max: 300 }),
+      num('Aprendizaje por bolita', () => k.reinforcedRate, (v) => this.change(() => (k.reinforcedRate = v)), { min: 0, max: 1, step: 0.01 }),
+      num('Extinción por presión', () => k.extinctionRate, (v) => this.change(() => (k.extinctionRate = v)), { min: 0, max: 1, step: 0.001 }),
+      num('Frustración (estallido)', () => k.frustrationGain, (v) => this.change(() => (k.frustrationGain = v)), { min: 0, step: 0.1 }),
+      num('Tiempo comiendo (s)', () => k.eatDurationS, (v) => this.change(() => (k.eatDurationS = v)), { min: 0.5, step: 0.5 }),
+    );
+    box.append(row);
+    box.append(el('h4', undefined, 'Fases'));
+    p.phases.forEach((ph, pi) => box.append(this.operantPhase(p, ph, pi)));
+    box.append(
+      button('+ Añadir fase', () => this.change(() => p.phases.push({ name: `Fase ${p.phases.length + 1}`, schedule: { type: 'EXT' }, durationS: 1200 }), true), 'small'),
+    );
+  }
+
+  private operantPhase(p: OperantProtocol, ph: OperantPhaseDef, pi: number): HTMLElement {
+    const box = el('div', 'lab-phase');
+    const row = el('div', 'lab-row');
+    row.append(
+      text('Fase', () => ph.name, (v) => this.change(() => (ph.name = v)), 18),
+      num('Duración (min)', () => ph.durationS, (v) => this.change(() => (ph.durationS = v)), { min: 0.5, scale: 1 / 60 }),
+    );
+    this.scheduleFields(row, ph.schedule, (s) => this.change(() => {
+      ph.schedule = s;
+      if (s.type === 'MULT') p.stimuli = clone(OPERANT_STIMULI);
+    }, true), false);
+    if (pi > 0) row.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as OperantPhaseDef), true), 'small'));
+    if (p.phases.length > 1) row.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
+    box.append(row);
+    if (ph.schedule.type === 'MULT') {
+      const sch = ph.schedule;
+      const comps = el('div', 'lab-trials');
+      comps.append(num('Duración de cada componente (s)', () => sch.componentS ?? 60, (v) => this.change(() => (sch.componentS = v)), { min: 5 }));
+      (sch.components ?? []).forEach((c, ci) => {
+        const r = el('div', 'lab-row trial');
+        r.append(
+          el('span', 'lab-label', `Componente ${ci + 1}:`),
+          select<string>(
+            'Estímulo presente',
+            [['', 'Ninguno'], ...OPERANT_STIMULI.map((s): [string, string] => [s.id, s.label])],
+            () => c.stimulus ?? '',
+            (v) => this.change(() => (c.stimulus = v === '' ? null : v)),
+          ),
+        );
+        this.scheduleFields(r, c.schedule, (s) => this.change(() => (c.schedule = s), true), true);
+        comps.append(r);
+      });
+      box.append(comps);
+    }
+    return box;
+  }
+
+  private scheduleFields(row: HTMLElement, s: ScheduleDef, replace: (s: ScheduleDef) => void, nested: boolean): void {
+    row.append(
+      select<ScheduleType>(
+        'Programa',
+        nested ? SCHEDULES.filter(([t]) => t !== 'MULT') : SCHEDULES,
+        () => s.type,
+        (type) =>
+          replace(
+            type === 'MULT'
+              ? {
+                  type,
+                  componentS: 60,
+                  components: [
+                    { stimulus: 'L', schedule: { type: 'VI', value: 30 } },
+                    { stimulus: null, schedule: { type: 'EXT' } },
+                  ],
+                }
+              : { type, value: defaultValue(type) },
+          ),
+      ),
+    );
+    if (s.type === 'FR' || s.type === 'VR') {
+      row.append(num('Respuestas', () => s.value ?? 10, (v) => this.change(() => (s.value = Math.max(1, Math.round(v)))), { min: 1, step: 1 }));
+    } else if (s.type === 'FI' || s.type === 'VI') {
+      row.append(num('Segundos', () => s.value ?? 30, (v) => this.change(() => (s.value = v)), { min: 1 }));
+    }
+  }
+}

@@ -2,12 +2,14 @@
  * Main page: browse the book chapter by chapter, pick an experiment, run it in the worker and
  * watch the rat in the Skinner box with the charts that fit the procedure
  * (associative strength, suppression ratio, cumulative record, response rate).
- * The protocol editor and CSV export come later.
+ * The free lab (#laboratorio) lets students design their own experiments, and every
+ * experiment's data can be downloaded as CSV.
  */
 import './ui/styles.css';
-import { TEMPLATES, type ExperimentTemplate } from './engine';
+import { mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate } from './engine';
 import { CHAPTERS } from './content/chapters';
-import { renderToc } from './ui/toc';
+import { LAB_ID, renderToc } from './ui/toc';
+import { Lab } from './ui/lab';
 import { createGroupView, type GroupView } from './ui/groupViews';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
@@ -18,6 +20,7 @@ const playButton = $<HTMLButtonElement>('play');
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
+const labBox = $<HTMLElement>('lab');
 
 
 const worker = new Worker(new URL('./worker/simulation.worker.ts', import.meta.url), { type: 'module' });
@@ -37,20 +40,49 @@ const toc = renderToc($('toc'), CHAPTERS, TEMPLATES, (id) => {
   if (window.matchMedia('(max-width: 860px)').matches) infoBox.scrollIntoView({ behavior: 'smooth' });
 });
 
-function currentTemplate(): ExperimentTemplate {
+// The lab is built the first time it is opened; its last run experiment is kept here.
+let lab: Lab | null = null;
+let labExperiment: ExperimentTemplate | null = null;
+
+function currentTemplate(): ExperimentTemplate | null {
+  if (currentId === LAB_ID) return labExperiment;
   return TEMPLATES.find((t) => t.id === currentId) ?? (TEMPLATES[0] as ExperimentTemplate);
 }
 
 function select(id: string): void {
-  currentId = TEMPLATES.some((t) => t.id === id) ? id : DEFAULT_TEMPLATE;
+  currentId = id === LAB_ID || TEMPLATES.some((t) => t.id === id) ? id : DEFAULT_TEMPLATE;
   toc.setActive(currentId);
+  labBox.hidden = currentId !== LAB_ID;
+  if (currentId === LAB_ID && !lab) {
+    lab = new Lab(labBox, {
+      run(experiment) {
+        labExperiment = experiment;
+        load();
+        infoBox.scrollIntoView({ behavior: 'smooth' });
+      },
+    });
+    try {
+      labExperiment = lab.experiment();
+    } catch {
+      labExperiment = null;
+    }
+  }
   load();
 }
 
 function load(): void {
   const t = currentTemplate();
-  const { chapter, pages, figures } = t.source;
   infoBox.innerHTML = '';
+  groupsBox.innerHTML = '';
+  views = [];
+  setPlaying(false);
+  errorBox.hidden = true;
+  infoBox.hidden = !t;
+  if (!t) {
+    send({ type: 'pause' });
+    return;
+  }
+  const { chapter, pages, figures } = t.source;
   const p = (text: string, cls?: string) => {
     const el = document.createElement('p');
     el.textContent = text;
@@ -60,15 +92,17 @@ function load(): void {
   const h = document.createElement('h2');
   h.textContent = t.title;
   infoBox.append(h);
-  p(`Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`, 'source');
+  p(
+    chapter === 0
+      ? 'Experimento personalizado · laboratorio libre'
+      : `Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`,
+    'source',
+  );
   p(t.summary);
   p(`Qué esperar: ${t.expected}`, 'expected');
 
-  groupsBox.innerHTML = '';
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
-  setPlaying(false);
-  errorBox.hidden = true;
   const seed = Number.parseInt(seedInput.value, 10) || 0;
   send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed });
 }
@@ -123,6 +157,17 @@ document.querySelectorAll<HTMLButtonElement>('.speed button').forEach((btn) => {
     document.querySelectorAll('.speed button').forEach((b) => b.classList.toggle('active', b === btn));
     if (playing) send({ type: 'play', speed });
   });
+});
+$('csv').addEventListener('click', () => {
+  const t = currentTemplate();
+  if (!t || views.length === 0) return;
+  const table = mergeGroupTables(views.map((v, i) => ({ name: t.groups[i]?.name ?? `Grupo ${i + 1}`, table: v.table() })));
+  const blob = new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${t.id}-semilla-${Number.parseInt(seedInput.value, 10) || 0}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 window.addEventListener('resize', () => (dirty = true));
 
