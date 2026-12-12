@@ -9,7 +9,12 @@ import {
   isOperant,
   isShaping,
   isChoice,
+  isDelayChoice,
   choiceMinutesTable,
+  delayChoiceTrialsTable,
+  type DelayChoiceProtocol,
+  type DelayChoiceSnapshot,
+  type DelayChoiceTrial,
   type ChoiceMinute,
   type ChoiceProtocol,
   type ChoiceSnapshot,
@@ -102,6 +107,7 @@ export function createGroupView(
   if (isOperant(p)) return new OperantView(article, group.name, p, colorIndex);
   if (isShaping(p)) return new ShapingView(article, group.name, p, colorIndex, actions);
   if (isChoice(p)) return new ChoiceView(article, group.name, p);
+  if (isDelayChoice(p)) return new DelayChoiceView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -671,3 +677,95 @@ class ChoiceView implements GroupView {
     );
   }
 }
+
+const STATE_LABEL: Record<DelayChoiceSnapshot['state'], string> = {
+  iti: 'intervalo entre ensayos (palancas retiradas)',
+  choose: 'palancas disponibles: eligiendo',
+  delay: 'esperando la comida',
+  eat: 'comiendo',
+};
+
+const optionLabel = (o: { magnitude: number; delayS: number }) =>
+  `${o.magnitude} ${o.magnitude === 1 ? 'bolita' : 'bolitas'} a los ${o.delayS} s`;
+
+/**
+ * Self-control panel (fig. 7.13-7.14): the two-lever box in discrete trials,
+ * the share of free choices of the large, later reward in each block and the
+ * value the rat has learned for each lever.
+ */
+class DelayChoiceView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly trials: DelayChoiceTrial[] = [];
+  private snapshot?: DelayChoiceSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly bars = el('div', 'test-results');
+  private readonly chart: HTMLCanvasElement;
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: DelayChoiceProtocol,
+  ) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Valor aprendido de cada palanca, ${name}`);
+    const legend = el('div', 'status');
+    legend.innerHTML = `<span style="color:${COLORS[1]}">━ palanca izquierda (pequeña, antes)</span> &nbsp; <span style="color:${COLORS[0]}">━ palanca derecha (grande, después)</span>`;
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Elecciones de la recompensa grande en cada bloque (ensayos libres, fig. 7.14)'),
+      this.bars,
+      el('h3', undefined, 'Valor de cada palanca para la rata: bolitas descontadas por la demora (fig. 7.12)'),
+      this.chart,
+      legend,
+    );
+    this.box = new SkinnerBoxView(bc, []);
+    this.box.twoLevers = true;
+  }
+
+  table(): DataTable {
+    return delayChoiceTrialsTable(this.trials);
+  }
+
+  update(run: RunUpdate): void {
+    this.trials.push(...run.newDelayChoices);
+    this.snapshot = run.snapshot as DelayChoiceSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (s) {
+      this.status.textContent = `${s.phaseName} · izquierda: ${optionLabel(s.options[0])} · derecha: ${optionLabel(s.options[1])} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      const free = this.trials.filter((t) => !t.forced);
+      this.counters.textContent = `Rata: ${STATE_LABEL[s.state]}${s.state === 'delay' || s.state === 'eat' ? ` (eligió la ${s.side === 0 ? 'izquierda' : 'derecha'})` : ''} · ensayos ${this.trials.length} (${free.length} libres) · bolitas ${s.rat.pellets}`;
+    }
+    this.bars.innerHTML = '';
+    this.protocol.phases.forEach((ph, i) => {
+      const free = this.trials.filter((t) => t.phaseIndex === i && !t.forced);
+      const value = free.length ? free.filter((t) => t.choice === 1).length / free.length : null;
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${100 * (value ?? 0)}%`;
+      bar.style.background = COLORS[0] as string;
+      track.append(bar);
+      row.title = ph.name;
+      row.append(el('span', 'test-label', `${ph.options[1].delayS} s antes`), track, el('span', 'test-value', pct(value)));
+      this.bars.append(row);
+    });
+    drawLines(
+      this.chart,
+      [
+        { label: 'Izquierda', color: COLORS[1] as string, values: this.trials.map((t) => t.values[0]) },
+        { label: 'Derecha', color: COLORS[0] as string, values: this.trials.map((t) => t.values[1]) },
+      ],
+      'Ensayos',
+      1,
+      (v) => v.toFixed(1),
+    );
+  }
+}
+

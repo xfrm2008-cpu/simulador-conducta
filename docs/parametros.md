@@ -179,6 +179,16 @@ La conducta de la rata es una sucesión de episodios breves (media 2 s + 0.5 s).
 
 Desde esta entrega, la fuerza de la respuesta, el intervalo esperado entre reforzadores y el valor condicionado se guardan **por estímulo** (luz, tono o ninguno) y no por la posición del componente. Así, lo aprendido con la luz en un programa múltiple sigue con la luz en una cadena posterior.
 
+## Impulsividad y autocontrol (`src/engine/delayChoiceSession.ts`, entrega 13)
+
+Ensayos discretos: intervalo entre ensayos de 20 s, salen las palancas, la rata elige (latencia media de 2 s), espera la demora de la opción elegida y come (1.5 s por bolita). Cada bloque empieza con 4 ensayos forzados que alternan las palancas, como en Green et al. (1981).
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `delayDiscount` (k) | 1 por s | valor de una recompensa de m bolitas a D s de la elección: V = m/(1 + k·D) | descuento hiperbólico (Mazur, 1987; fig. 7.12, pp. 266-267). Los valores de k para comida en ratas y palomas son del orden de 0.1 a 1 por s. Con 2 bolitas frente a 3 bolitas 4 s después, el cruce de preferencias está a unos 7 s de la recompensa pequeña. |
+| `sensitivity` (s) | 4 | P(grande) = V_g^s/(V_p^s + V_g^s) | regla de igualación afinada: con s = 1 las preferencias quedarían cerca del 50 %. Con 4, la rata pasa de casi nunca elegir la grande a elegirla en unos dos tercios de los ensayos, el rango de la fig. 7.14. |
+| `valueLearningRate` | 0.3 | Q ← Q + 0.3·(V − Q); la primera recompensa de cada bloque fija Q directamente | la rata aprende el valor de cada palanca por experiencia, no por cálculo |
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

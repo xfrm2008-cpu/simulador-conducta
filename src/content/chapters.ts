@@ -482,8 +482,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Impulsividad y autocontrol; descuento por demora (Ainslie-Rachlin)',
         pages: '266-271',
-        status: 'planned',
+        status: 'available',
         figures: '7.12-7.14',
+        templates: ['autocontrol'],
       },
       {
         title: 'Economía conductual: curvas de demanda',

@@ -7,6 +7,7 @@ import { CONTEXT_CUE } from './protocol';
 import type { TrialRecord } from './pavlovianSession';
 import type { MinuteRecord } from './operantSession';
 import type { ChoiceMinute } from './choiceSession';
+import type { DelayChoiceTrial } from './delayChoiceSession';
 import { SHAPING_CLASSES, type ShapingMinute } from './shapingSession';
 
 export type Cell = string | number | boolean | null | undefined;
@@ -134,6 +135,21 @@ export function choiceMinutesTable(minutes: readonly ChoiceMinute[]): DataTable 
     presiones_der: m.pressesBySide[1],
     reforzadores_izq: m.reinforcersBySide[0],
     reforzadores_der: m.reinforcersBySide[1],
+  }));
+  return { columns, rows };
+}
+
+/** One row per self-control trial: which lever, forced or free, and the learned values. */
+export function delayChoiceTrialsTable(trials: readonly DelayChoiceTrial[]): DataTable {
+  const columns = ['ensayo', 'fase', 'forzado', 'eleccion', 'latencia_s', 'valor_izq', 'valor_der'];
+  const rows = trials.map((t) => ({
+    ensayo: t.trial,
+    fase: t.phaseName,
+    forzado: t.forced ? 'sí' : 'no',
+    eleccion: t.choice === 0 ? 'izquierda' : 'derecha',
+    latencia_s: t.latencyS,
+    valor_izq: t.values[0],
+    valor_der: t.values[1],
   }));
   return { columns, rows };
 }

@@ -14,6 +14,7 @@ import {
   DEFAULT_OPERANT_PARAMS,
   isOperant,
   isChoice,
+  isDelayChoice,
   isShaping,
   TEMPLATES,
   validateAnyProtocol,
@@ -86,7 +87,7 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol)),
+  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol)),
 );
 
 function draftFromTemplate(t: ExperimentTemplate): LabDraft {
@@ -125,7 +126,7 @@ export function parseLabFile(text: string): LabDraft {
   for (const g of f.groups) {
     if (typeof g?.name !== 'string' || typeof g.protocol !== 'object') throw new Error('Hay un grupo sin nombre o sin protocolo.');
     if (isShaping(g.protocol)) throw new Error('El moldeamiento no se puede editar en el laboratorio.');
-    if (isChoice(g.protocol)) throw new Error('Los experimentos de elección aún no se pueden editar en el laboratorio.');
+    if (isChoice(g.protocol) || isDelayChoice(g.protocol)) throw new Error('Los experimentos de elección aún no se pueden editar en el laboratorio.');
     validateAnyProtocol(g.protocol);
   }
   return { title: String(f.title ?? 'Experimento'), description: String(f.description ?? ''), groups: f.groups };

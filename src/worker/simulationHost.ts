@@ -4,8 +4,10 @@
  */
 import {
   ChoiceSession,
+  DelayChoiceSession,
   FixedStepRunner,
   isChoice,
+  isDelayChoice,
   isOperant,
   isShaping,
   OperantSession,
@@ -24,12 +26,13 @@ interface Run {
   sentReinforcers: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession;
 
 export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
   if (isShaping(protocol)) return new ShapingSession(protocol, seed);
   if (isChoice(protocol)) return new ChoiceSession(protocol, seed);
+  if (isDelayChoice(protocol)) return new DelayChoiceSession(protocol, seed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -105,12 +108,14 @@ export class SimulationHost {
         newMinutes: [],
         newShapingMinutes: [],
         newChoiceMinutes: [],
+        newDelayChoices: [],
         newPresses: r.session.pressTicks.slice(r.sentPresses),
         newReinforcers: [],
       };
       r.sentPresses += update.newPresses.length;
       for (const e of r.session.drainEvents()) {
         if (e.type === 'trial_end') update.newTrials.push(e.record);
+        else if (e.type === 'choice_trial') update.newDelayChoices.push(e.record);
         else if (e.type === 'minute') {
           if ('bouts' in e.record) update.newShapingMinutes.push(e.record);
           else if ('pressesBySide' in e.record) update.newChoiceMinutes.push(e.record);
