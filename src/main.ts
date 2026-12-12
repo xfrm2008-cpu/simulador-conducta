@@ -19,6 +19,7 @@ import type { FromWorker, Speed, ToWorker } from './worker/messages';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
+import { QUESTIONS } from './content/questions';
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
@@ -104,6 +105,26 @@ function load(): void {
   );
   p(t.summary);
   p(`Qué esperar: ${t.expected}`, 'expected');
+  const q = QUESTIONS[t.id];
+  if (q) {
+    const d = document.createElement('details');
+    d.className = 'questions';
+    const s = document.createElement('summary');
+    s.textContent = 'Preguntas para pensar';
+    d.append(s);
+    for (const [label, text] of [
+      ['Antes de iniciar', q.predict],
+      ['Después de ver los resultados', q.reflect],
+      ['Para probar en clase', q.tryIt],
+    ] as const) {
+      const el = document.createElement('p');
+      const b = document.createElement('strong');
+      b.textContent = `${label}: `;
+      el.append(b, text);
+      d.append(el);
+    }
+    infoBox.append(d);
+  }
 
   const names = t.groups.map((g) => g.name);
   figure =
