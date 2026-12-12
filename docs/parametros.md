@@ -126,6 +126,19 @@ Cada condición de estímulo (por ejemplo, luz encendida y luz apagada) tiene su
 - Cada minuto se registra el número de presiones, de reforzadores y la fuerza S; son los datos de la gráfica de tasa y los que se exportarán a CSV.
 - Limitaciones: el modelo no produce todavía el efecto del reforzamiento parcial en la extinción (PREE) con su tamaño real, la recuperación espontánea ni la renovación; están previstos en las entregas de extinción y motivación.
 
+## Motivación (`src/engine/operantSession.ts`, entrega 10)
+
+Por fase: `drive` (hambre, 1 = privación habitual), `magnitude` (bolitas por reforzador, 1 por defecto) y `delayS` (demora en segundos, 0 por defecto). Parámetros globales nuevos, con valores por defecto para los protocolos guardados antes:
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Hambre (`drive`) | 1; 0.4 ≈ 3 h sin comer | multiplica la tasa (D × H) y divide la tasa de extinción | Hull; Perin (1942), fig. 9.1 (pp. 364-366). El efecto sobre la extinción es ilustrativo: reproduce la dirección de la figura. |
+| Magnitud | 1 bolita | el aprendizaje por reforzador se multiplica por √magnitud | fig. 2.17 (pp. 69-70): reforzadores mayores, aprendizaje más rápido |
+| `incentiveRate` | 0.1 | la expectativa de incentivo I sigue al tamaño recibido: I += 0.1·(m − I); la tasa se multiplica por 2I/(I + 1) | Crespi (1942), fig. 9.8 |
+| `contrastGain` | 1 | si m < I, la tasa se multiplica por 1 − (I − m)/I hasta el siguiente reforzador | contraste sucesivo negativo (pp. 376-378, fig. 9.8-9.9). Con estos valores, tras pasar de 4 a 1 bolita la tasa queda debajo del grupo de 1 bolita unos 10 minutos con IV 30 s. |
+| `delayDiscount` | 0.3 por s | el aprendizaje por reforzador se multiplica por 1/(1 + 0.3·demora) | descuento hiperbólico (Mazur); fig. 2.15A (pp. 66-68): unos segundos de demora ya dañan mucho el aprendizaje |
+| Extinción tras reforzamiento continuo | × (1 + 3·p) | p = proporción de respuestas reforzadas en el entrenamiento (1 en RFC, 1/n en RV n, ≈ 0.05 en IV 30 s) | efecto del reforzamiento parcial (pp. 384-387, fig. 9.13): tras RFC, la falta de comida es nueva y la extinción es rápida (idea de Amsel y Capaldi). `extinctionRate` queda calibrada para el reforzamiento intermitente, como antes. |
+
 ## Moldeamiento por aproximaciones sucesivas (`src/engine/shapingSession.ts`)
 
 La conducta de la rata es una sucesión de episodios breves (media 2 s + 0.5 s). Cada episodio pertenece a una clase de una escala de aproximaciones a la presión de palanca: lejos · cerca · olfatea la palanca · se yergue frente a ella · está sobre la palanca y la toca · la presiona (Bouton, pp. 52-53: primero "cerca de la palanca", luego "sobre la palanca", y la presión aparece "accidentalmente").

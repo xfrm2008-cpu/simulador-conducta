@@ -2,7 +2,7 @@
 
 Simulador web educativo de condicionamiento pavloviano y operante, pensado como complemento de estudio de **Bouton (2016), *Learning and Behavior*** para estudiantes y docentes de psicología. Corre en el navegador, sin instalación ni servidor.
 
-> Estado: novena entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y veintiocho experimentos clásicos de los capítulos 2, 3, 4, 5 y 7: supresión condicionada, bloqueo y desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI, controles de pseudocondicionamiento, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. Desde la octava entrega, la extinción del capítulo 5 se simula como aprendizaje dependiente del contexto: renovación, recuperación espontánea, restablecimiento y readquisición rápida. La novena añade los modelos de atención de Pearce-Hall y Mackintosh (inhibición latente, Hall y Pearce, Mackintosh y Turner), comparados con Rescorla-Wagner sobre el mismo protocolo. Lo que sigue está en la [hoja de ruta](docs/hoja-de-ruta-bouton.md).
+> Estado: décima entrega. La página es un recorrido por los 10 capítulos del libro, con estilo cálido inspirado en la naturaleza. Incluye el motor de simulación, el modelo de Rescorla-Wagner, la caja de Skinner 2D con la rata animada y treinta y tres experimentos clásicos de los capítulos 2, 3, 4, 5, 7 y 9: supresión condicionada, bloqueo y desbloqueo, validez relativa, pruebas de sumación y de retardo, preexposición al EI, controles de pseudocondicionamiento, programas de reforzamiento con registro acumulativo, ley del efecto, extinción operante, moldeamiento (el estudiante entrena a la rata con el botón "Dar bolita") y control de estímulos con una luz. Con el **laboratorio libre** el estudiante diseña sus propios experimentos por formularios y los guarda en un archivo, y todos los resultados se pueden descargar en CSV. Desde la octava entrega, la extinción del capítulo 5 se simula como aprendizaje dependiente del contexto: renovación, recuperación espontánea, restablecimiento y readquisición rápida. La novena añade los modelos de atención de Pearce-Hall y Mackintosh (inhibición latente, Hall y Pearce, Mackintosh y Turner), comparados con Rescorla-Wagner sobre el mismo protocolo. La décima añade la motivación: hambre, magnitud y demora del reforzador, contraste negativo y el efecto del reforzamiento parcial en la extinción. Lo que sigue está en la [hoja de ruta](docs/hoja-de-ruta-bouton.md).
 
 ## Uso
 
@@ -49,6 +49,11 @@ En la página: abra un capítulo en el **Recorrido por el libro**, pulse **Simul
 | Recuperación espontánea | cap. 5, pp. 169-171, fig. 5.7 |
 | Restablecimiento (reinstatement) | cap. 5, pp. 171-172 |
 | Readquisición rápida | cap. 5, pp. 171-172 |
+| Magnitud del reforzador | cap. 2, pp. 69-70, fig. 2.17 |
+| Demora del reforzador | cap. 2, pp. 66-68, fig. 2.15 |
+| Contraste sucesivo negativo (Crespi) | cap. 9, pp. 376-378, fig. 9.8-9.9 |
+| Privación y resistencia a la extinción (Perin, 1942) | cap. 9, pp. 364-366, fig. 9.1 |
+| Efecto del reforzamiento parcial en la extinción | cap. 9, pp. 384-387, fig. 9.13 |
 | Control de estímulos: la luz como estímulo discriminativo | cap. 7, pp. 252-254, fig. 7.5 |
 | Programas de reforzamiento: RF, RV, IF e IV | cap. 7, pp. 257-260, fig. 7.7-7.8 |
 

@@ -512,6 +512,100 @@ const OPERANT_TEMPLATES: ExperimentTemplate[] = [
       },
     ],
   },
+  {
+    id: 'magnitud-reforzador',
+    title: 'Magnitud del reforzador',
+    summary:
+      'Dos ratas sin entrenar aprenden a presionar la palanca en un programa de intervalo variable de 15 s. Una recibe 1 bolita cada vez y la otra 4. El tamaño del reforzador cambia cuánto se aprende con cada uno y cuánto se esfuerza la rata por obtenerlo.',
+    expected: 'Con 4 bolitas la respuesta se adquiere más rápido y la tasa final es más alta que con 1 bolita (fig. 2.17).',
+    source: { chapter: 2, pages: '69-70', figures: '2.17' },
+    groups: ([1, 4] as const).map((magnitude) => ({
+      name: magnitude === 1 ? '1 bolita' : `${magnitude} bolitas`,
+      protocol: operant(
+        `Magnitud del reforzador: ${magnitude}`,
+        [{ name: 'Adquisición (IV 15 s)', schedule: { type: 'VI', value: 15 }, durationS: 1800, magnitude }],
+        { initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel },
+      ),
+    })),
+  },
+  {
+    id: 'demora-reforzador',
+    title: 'Demora del reforzador',
+    summary:
+      'Tres ratas sin entrenar aprenden a presionar la palanca en un programa de intervalo variable de 15 s. La bolita cae enseguida, a los 4 s o a los 16 s de la presión que la produce. Mientras esperan, las ratas hacen otras cosas, y la comida queda menos ligada a la presión.',
+    expected: 'Unos pocos segundos de demora bastan para que el aprendizaje sea mucho más lento (fig. 2.15A); con 16 s la rata apenas aprende en la sesión.',
+    source: { chapter: 2, pages: '66-68', figures: '2.15' },
+    groups: ([0, 4, 16] as const).map((delayS) => ({
+      name: delayS === 0 ? 'Sin demora' : `Demora de ${delayS} s`,
+      protocol: operant(
+        `Demora del reforzador: ${delayS} s`,
+        [{ name: 'Adquisición (IV 15 s)', schedule: { type: 'VI', value: 15 }, durationS: 2400, delayS }],
+        { initialStrength: DEFAULT_OPERANT_PARAMS.operantLevel },
+      ),
+    })),
+  },
+  {
+    id: 'contraste-negativo',
+    title: 'Contraste sucesivo negativo (Crespi)',
+    summary:
+      'Dos ratas bien entrenadas presionan la palanca en un programa IV 30 s. Una siempre recibe 1 bolita; la otra recibe 4 bolitas y, a mitad de la sesión, pasa a recibir 1. Desde ese momento ambas reciben exactamente lo mismo.',
+    expected:
+      'Al bajar de 4 a 1 bolita, la tasa cae por debajo de la del grupo que siempre recibió 1 (fig. 9.8-9.9) y se recupera poco a poco: el valor de un reforzador depende de lo que se esperaba.',
+    source: { chapter: 9, pages: '376-378', figures: '9.8, 9.9' },
+    groups: (
+      [
+        ['Siempre 1 bolita', 1],
+        ['4 bolitas → 1 bolita', 4],
+      ] as const
+    ).map(([name, before]) => ({
+      name,
+      protocol: operant(`Contraste negativo: ${name}`, [
+        { name: `Antes del cambio (${before === 1 ? '1 bolita' : '4 bolitas'})`, schedule: { type: 'VI', value: 30 }, durationS: 1200, magnitude: before },
+        { name: 'Después del cambio (1 bolita)', schedule: { type: 'VI', value: 30 }, durationS: 1800, magnitude: 1 },
+      ]),
+    })),
+  },
+  {
+    id: 'privacion-extincion',
+    title: 'Privación y resistencia a la extinción (Perin, 1942)',
+    summary:
+      'Dos ratas aprenden igual con la misma hambre. En la extinción, una lleva 3 horas sin comer y la otra 22 horas. Para Hull, la conducta es el producto del hábito (lo aprendido) por el impulso (el hambre): con el mismo hábito, más hambre significa más respuestas.',
+    expected: 'Con 22 horas de privación la rata presiona más durante la extinción y tarda más en dejar de hacerlo que con 3 horas (fig. 9.1).',
+    source: { chapter: 9, pages: '364-366', figures: '9.1' },
+    groups: (
+      [
+        ['3 h sin comer', 0.4],
+        ['22 h sin comer', 1],
+      ] as const
+    ).map(([name, drive]) => ({
+      name,
+      protocol: operant(`Privación: ${name}`, [
+        { name: 'Entrenamiento (IV 30 s)', schedule: { type: 'VI', value: 30 }, durationS: 900 },
+        { name: `Extinción (${name})`, schedule: { type: 'EXT' }, durationS: 2700, drive },
+      ]),
+    })),
+  },
+  {
+    id: 'reforzamiento-parcial',
+    title: 'Efecto del reforzamiento parcial en la extinción',
+    summary:
+      'Una rata recibe una bolita por cada presión (RFC); la otra, en promedio una de cada cinco (RV 5). Después, ambas pasan a extinción. Después del reforzamiento parcial, la falta de comida es una situación conocida.',
+    expected:
+      'La rata entrenada con RV 5 sigue presionando mucho más tiempo en la extinción que la entrenada con RFC, aunque recibió menos comida (fig. 9.13): es el efecto del reforzamiento parcial en la extinción.',
+    source: { chapter: 9, pages: '384-387', figures: '9.13' },
+    groups: (
+      [
+        ['Continuo (RFC)', { type: 'CRF' }],
+        ['Parcial (RV 5)', { type: 'VR', value: 5 }],
+      ] as const
+    ).map(([name, schedule]) => ({
+      name,
+      protocol: operant(`Reforzamiento parcial: ${name}`, [
+        { name: 'Entrenamiento', schedule: { ...schedule }, durationS: 900 },
+        { name: 'Extinción', schedule: { type: 'EXT' }, durationS: 2700 },
+      ]),
+    })),
+  },
 ];
 
 export const TEMPLATES: ExperimentTemplate[] = [

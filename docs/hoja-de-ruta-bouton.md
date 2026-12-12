@@ -39,9 +39,9 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Ley del efecto y reforzamiento | 51-52, fig. 2.6 | Operante | ✅ `ley-del-efecto` |
 | Moldeamiento por aproximaciones sucesivas (fuerza de presión de palanca) | 52-54, fig. 2.7 | Operante (moldeamiento manual) | ✅ `moldeamiento` (manual con el botón "Dar bolita", ayudante automático y control) |
 | Extinción instrumental y pavloviana | 64-66, fig. 2.14 | RW / Operante | ✅ pavloviana (`adquisicion-extincion`) · ✅ operante (`extincion-operante`, con estallido inicial) |
-| Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | 🟡 |
+| Demora del reforzador y del castigo | 66-68, fig. 2.15 | Operante | ✅ reforzador · 🟡 castigo (entrega 13) |
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | 🟡 |
-| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ plantilla «Magnitud del EI» (pavloviano) · 🟡 operante (entrega 10) |
+| Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano y operante |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | 🟡 (requiere bebedero) |
 | Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
 | Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | Sistemas de conducta | 🐦 |
@@ -153,11 +153,11 @@ Motivación: corresponde a los parámetros de privación, magnitud y demora del 
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción | 364-366, fig. 9.1 | Operante + motivación | 🟡 **prioritario** (parámetro de privación) |
+| Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción | 364-366, fig. 9.1 | Operante + motivación | ✅ privación (Perin) |
 | Aprendizaje de incentivo | 368-371, fig. 9.4 | Operante + valor del reforzador | 🟡 |
-| Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | 🟡 |
+| Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | ✅ |
 | Frustración (doble corredor) | 380-382, fig. 9.11 | — | ⛔ (corredor) |
-| **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | 🟡 **prioritario** |
+| **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | ✅ |
 | Transferencia pavloviano-instrumental (PIT), general y específica | 387-394, fig. 9.15-9.16 | Pavloviano + operante | 🟡 (une ambos módulos) |
 | Teoría del proceso oponente | 396-399, fig. 9.18-9.19 | — | ⛔ por ahora |
 
@@ -191,7 +191,7 @@ Cada entrega es un PR pequeño con pruebas del motor.
 7b. **Pendientes del cap. 2-3 que necesitan otro modelo**: habituación (modelo propio), entrada condicionada al comedero (conducta de aproximación al comedero), condicionamiento de segundo orden, precondicionamiento sensorial y revaluación del EI (asociaciones EC-EI con representación del EI, no las cubre RW); los arreglos temporales y el espaciamiento de ensayos van con el modelo temporal (entrega 12) y la inhibición latente con los modelos de atención (entrega 9).
 8. ✅ **Entrega 8**: **extinción como aprendizaje dependiente del contexto** (cap. 5, pp. 166-172): modelo de recuperación de Bouton (la extinción crea una asociación inhibitoria ligada a la caja y al momento; el aprendizaje original queda intacto y se dibuja como línea punteada), cajas A, B y C con aspecto distinto, días de descanso entre fases, y plantillas de renovación (ABA de Bouton y King, y ABA/AAB/ABC), recuperación espontánea (con un grupo de comparación según RW), restablecimiento y readquisición rápida. El laboratorio libre permite elegir caja, días de descanso y el modelo de extinción. Quedan para después el olvido del miedo y las claves recordatorias (cap. 5, pp. 160-165).
 9. ✅ **Entrega 9**: **modelos de atención** (Pearce-Hall y Mackintosh, cap. 4, pp. 128-134): la atención α cambia con la experiencia y se dibuja en su propia gráfica. Plantillas que comparan modelos sobre el mismo protocolo: inhibición latente (Pearce-Hall, Mackintosh y RW), transferencia negativa de Hall y Pearce (1979) y Mackintosh y Turner (1971). El laboratorio libre permite elegir el modelo de aprendizaje.
-10. **Motivación**: privación, magnitud, demora del reforzador y del castigo, aprendizaje de incentivo, contraste sucesivo negativo, PREE y transferencia pavloviano-instrumental (caps. 2 y 9).
+10. ✅ **Entrega 10**: **motivación** en el motor operante (caps. 2 y 9): hambre por fase (impulso de Hull, D × H), magnitud y demora del reforzador, expectativa de incentivo con contraste negativo, y extinción más lenta tras reforzamiento parcial. Plantillas: magnitud del reforzador, demora del reforzador, contraste sucesivo negativo, privación y resistencia a la extinción (Perin, 1942) y efecto del reforzamiento parcial en la extinción. El laboratorio libre permite fijar hambre, bolitas y demora en cada fase. Quedan para después el aprendizaje de incentivo (Balleine), la transferencia pavloviano-instrumental y la demora del castigo.
 11. **Elección y cadenas**: reforzamiento condicionado y cadenas de conducta (cap. 7, pp. 254-257); dos palancas, ley de igualación con IV IV concurrentes, hipérbola de Herrnstein, autocontrol y descuento por demora, curvas de demanda (cap. 7, pp. 260-276).
 12. **Modelo temporal** (SOP o diferencias temporales): demora vs. huella, intervalo EC-EI, espaciamiento, condicionamiento hacia atrás, procedimiento de pico (caps. 2-4 y 8).
 13. **Rejilla y conducta aversiva**: evitación señalada y de Sidman, castigo, desamparo aprendido (cap. 10); devaluación del reforzador y formación de hábitos (cap. 10); establecimiento de la ocasión y aprendizaje configural (caps. 4-5); preparación con bebedero (Garcia y Koelling, cap. 2).

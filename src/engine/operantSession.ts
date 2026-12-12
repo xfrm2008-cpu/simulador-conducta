@@ -22,6 +22,14 @@
  * - FI: the rat times the interval (scalar timing noise per interval) and its
  *   rate accelerates as the next reinforcer nears: the scallop (p. 259).
  * - VI: steady, moderate rate (p. 259).
+ * - Motivation (ch. 2, pp. 66-70; ch. 9, pp. 364-387): hunger (Drive)
+ *   multiplies performance (Hull: D × H); bigger reinforcers are learned
+ *   faster and sustain an incentive expectation that multiplies the rate; a
+ *   smaller reinforcer than expected depresses responding for a while
+ *   (successive negative contrast, Crespi); delayed reinforcers are learned
+ *   hyperbolically less; after partial reinforcement, nonreinforcement is
+ *   familiar and extinction is slower (partial reinforcement extinction
+ *   effect).
  *
  * Determinism: all randomness uses the seeded Rng.
  */
@@ -51,6 +59,12 @@ export interface OperantPhaseDef {
   name: string;
   schedule: ScheduleDef;
   durationS: number;
+  /** Hunger (Drive) during the phase: 1 = usual deprivation (about 85 % of body weight). Default 1. */
+  drive?: number;
+  /** Pellets per reinforcer. Default 1. */
+  magnitude?: number;
+  /** Delay between the reinforced response and the pellet (s). Default 0. */
+  delayS?: number;
 }
 
 export interface OperantParams {
@@ -79,6 +93,12 @@ export interface OperantParams {
    * condition that generalises to the others (0 = none, 1 = no discrimination).
    */
   stimulusGeneralization: number;
+  /** How fast the incentive expectation follows the reinforcers obtained (0..1). */
+  incentiveRate: number;
+  /** Depression of responding when the reinforcer is smaller than expected (0..1). */
+  contrastGain: number;
+  /** Hyperbolic discount of delayed reinforcers per second: value = 1 / (1 + k · delay). */
+  delayDiscount: number;
 }
 
 export interface OperantProtocol {
@@ -104,7 +124,25 @@ export const DEFAULT_OPERANT_PARAMS: OperantParams = {
   timingCv: 0.2,
   eatDurationS: 3,
   stimulusGeneralization: 0.1,
+  incentiveRate: 0.1,
+  contrastGain: 1,
+  delayDiscount: 0.3,
 };
+
+/**
+ * Partial reinforcement extinction effect: `extinctionRate` is the rate after
+ * intermittent reinforcement (where almost no single response is reinforced);
+ * it is multiplied by 1 + CRF_EXTINCTION_BOOST · p, where p is the share of
+ * responses that were reinforced in training (1 on CRF, 1/n on FR/VR n).
+ * After CRF, nonreinforcement is new and extinction is fast (see
+ * docs/parametros.md).
+ */
+const CRF_EXTINCTION_BOOST = 3;
+/** Hunger levels are kept away from 0 so that a sated rat still presses now and then. */
+const MIN_DRIVE = 0.1;
+
+/** Incentive factor of an expected reinforcer size I: 1 for one pellet, saturating for big ones. */
+export const incentiveFactor = (i: number) => (2 * i) / (i + 1);
 
 /** Spanish notation for a schedule, e.g. "RF 30", "IV 60 s", "Extinción". */
 export function scheduleLabel(s: ScheduleDef): string {
@@ -131,7 +169,7 @@ export function validateOperantProtocol(p: OperantProtocol): void {
     throw new Error(`Protocolo no válido: ${msg}`);
   };
   if (p.version !== 1 || p.kind !== 'operant') fail('versión o tipo de protocolo no soportado');
-  const k = p.params;
+  const k = { ...DEFAULT_OPERANT_PARAMS, ...p.params };
   const unit = (x: number) => Number.isFinite(x) && x >= 0 && x <= 1;
   if (!unit(k.initialStrength) || !unit(k.operantLevel)) fail('la fuerza de la respuesta debe estar entre 0 y 1');
   if (!unit(k.reinforcedRate) || !unit(k.extinctionRate)) fail('las tasas de aprendizaje deben estar entre 0 y 1');
@@ -142,10 +180,15 @@ export function validateOperantProtocol(p: OperantProtocol): void {
   if (!(k.timingCv >= 0 && k.timingCv < 1)) fail('la variabilidad de la estimación temporal debe estar entre 0 y 1');
   if (!(k.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
   if (!unit(k.stimulusGeneralization)) fail('la generalización entre estímulos debe estar entre 0 y 1');
+  if (!unit(k.incentiveRate) || !unit(k.contrastGain)) fail('los parámetros de incentivo y contraste deben estar entre 0 y 1');
+  if (!(k.delayDiscount >= 0)) fail('el descuento por demora no puede ser negativo');
   const stimulusIds = new Set((p.stimuli ?? []).map((st) => st.id));
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.durationS > 0)) fail(`la duración de "${ph.name}" debe ser mayor que 0`);
+    if (!((ph.drive ?? 1) >= 0 && (ph.drive ?? 1) <= 2)) fail(`el hambre en "${ph.name}" debe estar entre 0 y 2`);
+    if (!((ph.magnitude ?? 1) > 0)) fail(`la magnitud del reforzador en "${ph.name}" debe ser mayor que 0`);
+    if (!((ph.delayS ?? 0) >= 0)) fail(`la demora del reforzador en "${ph.name}" no puede ser negativa`);
     const check = (sch: ScheduleDef, nested: boolean): void => {
       const { type, value } = sch;
       if (type === 'FR' || type === 'VR') {
@@ -259,16 +302,30 @@ export class OperantSession implements Steppable {
   private minutePresses = 0;
   private minuteReinforcers = 0;
 
+  /** Expected reinforcer size (pellets), learned from the reinforcers obtained. */
+  private incentive = 1;
+  /** Disappointment left by the last reinforcer when it was smaller than expected (0..1). */
+  private disappointment = 0;
+  /** Running estimate of the probability that a response is reinforced. */
+  private reinforcedFraction = 1;
+  /** Tick at which a delayed pellet will drop (-1 = none pending). */
+  private pelletDueTick = -1;
+
   constructor(protocol: OperantProtocol, seed: number) {
     validateOperantProtocol(protocol);
     this.protocol = protocol;
     this.seed = seed;
-    this.p = protocol.params;
+    // Protocols saved before a parameter existed get its default.
+    this.p = { ...DEFAULT_OPERANT_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
     const maxComps = Math.max(1, ...protocol.phases.map((ph) => ph.schedule.components?.length ?? 1));
-    const iri0 = this.nominalIriS((protocol.phases[0] as OperantPhaseDef).schedule);
+    const first = protocol.phases[0] as OperantPhaseDef;
+    const iri0 = this.nominalIriS(first.schedule);
+    // A trained rat expects what it was trained with; a naive one expects nothing in particular (1 pellet).
+    this.incentive = first.magnitude ?? 1;
+    this.reinforcedFraction = this.nominalReinforcedFraction(first.schedule);
     for (let i = 0; i < maxComps; i++) {
       this.S.push(this.p.initialStrength);
       this.iri.push(iri0);
@@ -328,6 +385,7 @@ export class OperantSession implements Steppable {
     if (this.finished) return;
     this.tick++;
     this.dry[this.comp] = (this.dry[this.comp] as number) + 1;
+    if (this.tick === this.pelletDueTick) this.deliverPellet();
     this.behave();
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
     if (this.tick >= this.compEndTick) this.nextComponent();
@@ -370,7 +428,10 @@ export class OperantSession implements Steppable {
     if (this.tick < this.eatUntil || this.tick < this.pauseUntil) return 0;
     const schedule = this.currentSchedule();
     const base = this.rateClass === 'ratio' ? this.p.ratioRatePerMin : this.p.intervalRatePerMin;
-    let rate = base * this.strength * (1 + this.frustration());
+    const phase = this.protocol.phases[this.phaseIdx] as OperantPhaseDef;
+    const drive = Math.max(MIN_DRIVE, phase.drive ?? 1);
+    const contrast = 1 - this.p.contrastGain * this.disappointment;
+    let rate = base * this.strength * drive * incentiveFactor(this.incentive) * contrast * (1 + this.frustration());
     if (schedule.type === 'FI') {
       const t = this.secondsSinceReinforcer();
       // Scallop: slow after food, accelerating to a high terminal rate as the
@@ -396,11 +457,20 @@ export class OperantSession implements Steppable {
     this.minutePresses++;
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     this.responsesSinceReinforcer++;
-    if (this.isReinforced()) {
+    const reinforced = this.isReinforced();
+    if (this.currentSchedule().type !== 'EXT') {
+      this.reinforcedFraction += 0.02 * ((reinforced ? 1 : 0) - this.reinforcedFraction);
+    }
+    if (reinforced) {
       this.reinforce();
     } else if (this.secondsDry() > OVERDUE_FACTOR * this.expectedIriS) {
-      // Reinforcers are overdue: each unreinforced response extinguishes.
-      this.adjustStrength(-this.p.extinctionRate * (this.strength - this.p.operantLevel));
+      // Reinforcers are overdue: each unreinforced response extinguishes,
+      // more slowly when nonreinforcement was common in training (PREE) and
+      // when the rat is hungry (fig. 9.1).
+      const novelty = 1 + CRF_EXTINCTION_BOOST * this.reinforcedFraction;
+      const drive = Math.max(MIN_DRIVE, (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).drive ?? 1);
+      const rate = Math.min(1, (this.p.extinctionRate * novelty) / drive);
+      this.adjustStrength(-rate * (this.strength - this.p.operantLevel));
     }
   }
 
@@ -421,7 +491,36 @@ export class OperantSession implements Steppable {
     }
   }
 
+  /** Probability that a response is reinforced under a schedule, for a trained rat. */
+  private nominalReinforcedFraction(schedule: ScheduleDef): number {
+    const { type, value = 1 } = schedule;
+    if (type === 'CRF') return 1;
+    if (type === 'FR' || type === 'VR') return 1 / value;
+    if (type === 'EXT') return 1;
+    if (type === 'MULT') return this.nominalReinforcedFraction((schedule.components ?? [])[0]?.schedule ?? { type: 'EXT' });
+    // Interval schedules: about one reinforcer per (interval × rate) responses.
+    return Math.min(1, 1 / Math.max(1, (value * this.p.intervalRatePerMin) / 60));
+  }
+
+  /** The reinforced response: the pellet drops now, or after the phase's delay. */
   private reinforce(): void {
+    const delay = (this.protocol.phases[this.phaseIdx] as OperantPhaseDef).delayS ?? 0;
+    if (delay > 0) {
+      // Nothing more is reinforced until the pellet has dropped and been eaten.
+      this.pelletDueTick = this.tick + Math.max(1, secondsToTicks(delay));
+      this.intervalArmTick = Infinity;
+      this.requirement = Infinity;
+      this.responsesSinceReinforcer = 0;
+      return;
+    }
+    this.deliverPellet();
+  }
+
+  private deliverPellet(): void {
+    this.pelletDueTick = -1;
+    const phase = this.protocol.phases[this.phaseIdx] as OperantPhaseDef;
+    const magnitude = phase.magnitude ?? 1;
+    const delay = phase.delayS ?? 0;
     const t = this.tick;
     const observed = this.secondsDry();
     if (this.reinforcerTicks.length > 0 || this.p.initialStrength < 0.5) {
@@ -430,7 +529,12 @@ export class OperantSession implements Steppable {
     this.dry[this.comp] = 0;
     this.reinforcerTicks.push(t);
     this.minuteReinforcers++;
-    this.adjustStrength(this.p.reinforcedRate * (1 - this.strength));
+    // Law of effect, scaled by the size of the reinforcer and discounted by its delay.
+    const value = Math.sqrt(magnitude) / (1 + this.p.delayDiscount * delay);
+    this.adjustStrength(Math.min(1, this.p.reinforcedRate * value) * (1 - this.strength));
+    // Incentive: a smaller reward than expected disappoints (negative contrast).
+    this.disappointment = magnitude < this.incentive ? (this.incentive - magnitude) / this.incentive : 0;
+    this.incentive += this.p.incentiveRate * (magnitude - this.incentive);
     this.lastReinforcerTick = t;
     this.responsesSinceReinforcer = 0;
     this.eatUntil = t + secondsToTicks(this.p.eatDurationS);
@@ -474,6 +578,7 @@ export class OperantSession implements Steppable {
     this.dry.fill(0);
     this.comp = 0;
     this.compEndTick = phase.schedule.type === 'MULT' ? this.tick + secondsToTicks(phase.schedule.componentS ?? 60) : Infinity;
+    this.pelletDueTick = -1;
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;
   }
