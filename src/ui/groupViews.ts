@@ -134,6 +134,9 @@ class PavlovianView implements GroupView {
     legend.innerHTML = this.series
       .map((s) => `<span style="color:${s.color}">━ V(${s.cue === CONTEXT_CUE ? 'Contexto' : s.label})</span>`)
       .join(' &nbsp; ');
+    if (protocol.extinction) {
+      legend.innerHTML += ' &nbsp; <span class="muted">┄ aprendizaje original (la extinción no lo borra)</span>';
+    }
     const bc = boxCanvas(name);
     this.canvas = chartCanvas(`Fuerza asociativa por ensayo, ${name}`);
     root.append(lampsRow, this.status, bc, this.counters, el('h3', undefined, 'Fuerza asociativa (V)'), this.canvas, legend);
@@ -149,6 +152,7 @@ class PavlovianView implements GroupView {
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
     }
     this.box = new SkinnerBoxView(bc, protocol.stimuli);
+    this.box.showBoxName = protocol.phases.some((ph) => ph.box !== undefined);
   }
 
   table(): DataTable {
@@ -168,7 +172,8 @@ class PavlovianView implements GroupView {
   render(): void {
     const s = this.snapshot;
     if (s) {
-      this.status.textContent = `${s.phaseName} · ensayo ${s.trial}/${s.totalTrials} · ${SEGMENT_LABEL[s.segment]} · t = ${s.timeS.toFixed(1)} s`;
+      const where = this.box.showBoxName ? ` · caja ${s.box}` : '';
+      this.status.textContent = `${s.phaseName}${where} · ensayo ${s.trial}/${s.totalTrials} · ${SEGMENT_LABEL[s.segment]} · t = ${s.timeS.toFixed(1)} s`;
       for (const [id, lamp] of this.lamps) lamp.classList.toggle('on', id === '__US__' ? s.usOn : s.activeCues.includes(id));
       let last: TrialRecord | undefined;
       for (let i = this.records.length - 1; i >= 0 && !last; i--) {
@@ -196,9 +201,13 @@ function renderTestBars(box: HTMLElement, tests: readonly TrialRecord[]): void {
     box.textContent = 'La prueba llega al final de la sesión.';
     return;
   }
-  const max = Math.max(1, ...tests.map((r) => r.prediction));
+  // One bar per kind of test trial (its mean, in case it was repeated).
+  const byLabel = new Map<string, number[]>();
+  for (const r of tests) byLabel.set(r.label, [...(byLabel.get(r.label) ?? []), r.prediction]);
+  const rows = [...byLabel].map(([label, vs]) => ({ label, prediction: vs.reduce((a, b) => a + b, 0) / vs.length }));
+  const max = Math.max(1, ...rows.map((r) => r.prediction));
   box.innerHTML = '';
-  for (const r of tests) {
+  for (const r of rows) {
     const row = el('div', 'test-row');
     const bar = el('span', 'test-bar');
     const v = r.prediction;

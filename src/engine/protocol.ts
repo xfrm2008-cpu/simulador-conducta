@@ -46,7 +46,14 @@ export interface PhaseDef {
   usDurationS: number;
   itiMeanS: number;
   itiDistribution: ItiDistribution;
+  /** Box (physical context) where the phase runs: "A", "B" or "C". Defaults to "A". */
+  box?: string;
+  /** Days of rest in the home cage before this phase (retention interval). */
+  restDaysBefore?: number;
 }
+
+/** Boxes available for phases; each one looks different in the UI. */
+export const BOXES = ['A', 'B', 'C'] as const;
 
 /**
  * Food-reinforced lever pressing that runs throughout the session, so that a
@@ -75,6 +82,11 @@ export interface PavlovianProtocol {
   phases: PhaseDef[];
   /** Optional lever-press baseline; enables the suppression ratio measure. */
   baseline?: OperantBaselineDef;
+  /**
+   * How extinction works. Absent = Rescorla-Wagner (extinction erases).
+   * 'retrieval' = Bouton's context-dependent extinction (see associativeModel.ts).
+   */
+  extinction?: { model: 'retrieval'; contextSimilarity: number; forgettingDays: number };
 }
 
 /** Reserved cue id for the experimental context. */
@@ -100,12 +112,20 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(b.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
     if (!(b.fearGain >= 0)) fail('la ganancia del miedo no puede ser negativa');
   }
+  if (p.extinction) {
+    const x = p.extinction;
+    if (x.model !== 'retrieval') fail('modelo de extinción desconocido');
+    if (!(x.contextSimilarity >= 0 && x.contextSimilarity <= 1)) fail('la generalización de la extinción entre cajas debe estar entre 0 y 1');
+    if (!(x.forgettingDays > 0)) fail('el tiempo de olvido de la extinción debe ser mayor que 0 días');
+  }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.csDurationS > 0)) fail(`la duración del EC en "${ph.name}" debe ser mayor que 0`);
     if (!(ph.usDurationS > 0)) fail(`la duración del EI en "${ph.name}" debe ser mayor que 0`);
     if (!(ph.itiMeanS > 0)) fail(`el intervalo entre ensayos en "${ph.name}" debe ser mayor que 0`);
     if ((ph.traceIntervalS ?? 0) < 0) fail(`el intervalo de huella en "${ph.name}" no puede ser negativo`);
+    if (ph.box !== undefined && !(BOXES as readonly string[]).includes(ph.box)) fail(`caja desconocida "${ph.box}" en "${ph.name}"`);
+    if (!((ph.restDaysBefore ?? 0) >= 0)) fail(`los días de descanso antes de "${ph.name}" no pueden ser negativos`);
     for (const t of ph.trials) {
       if (!Number.isInteger(t.count) || t.count < 0) fail(`número de ensayos no válido en "${ph.name}"`);
       if (t.cues.length === 0 && !t.us && !p.context.enabled) {

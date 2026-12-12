@@ -47,7 +47,9 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
   const cueIds: string[] = [];
   for (const r of records) for (const id of Object.keys(r.strengths)) if (!cueIds.includes(id)) cueIds.push(id);
   const vCols = cueIds.map((id) => `V(${cueName(id)})`);
-  const columns = ['ensayo', 'fase', 'ensayo_en_fase', 'tipo', 'EI', 'tiempo_s', 'prediccion', ...vCols];
+  const eCols = records.some((r) => r.excitation) ? cueIds.filter((id) => id !== CONTEXT_CUE).map((id) => `E(${id})`) : [];
+  const severalBoxes = records.some((r) => r.box !== records[0]?.box);
+  const columns = ['ensayo', 'fase', ...(severalBoxes ? ['caja'] : []), 'ensayo_en_fase', 'tipo', 'EI', 'tiempo_s', 'prediccion', ...vCols, ...eCols];
   const hasBehavior = records.some((r) => r.csFreezingPct !== undefined);
   const hasBaseline = records.some((r) => r.csPresses !== undefined);
   if (hasBehavior) columns.push('congelamiento_pct');
@@ -56,6 +58,7 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
     const row: Record<string, Cell> = {
       ensayo: r.trial,
       fase: r.phaseName,
+      caja: r.box,
       ensayo_en_fase: r.trialInPhase,
       tipo: r.label,
       EI: r.us,
@@ -67,6 +70,7 @@ export function trialsTable(records: readonly TrialRecord[]): DataTable {
       razon_supresion: r.suppressionRatio,
     };
     cueIds.forEach((id, i) => (row[vCols[i] as string] = r.strengths[id]));
+    for (const c of eCols) row[c] = r.excitation?.[c.slice(2, -1)];
     return row;
   });
   return { columns, rows };

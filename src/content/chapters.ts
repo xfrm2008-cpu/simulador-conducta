@@ -357,19 +357,22 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Renovación ABA (Bouton y King, 1983)',
         pages: '166-168',
-        status: 'planned',
+        status: 'available',
         figures: '5.5',
+        templates: ['renovacion-aba', 'renovacion-variantes'],
       },
       {
         title: 'Recuperación espontánea',
         pages: '169-171',
-        status: 'planned',
+        status: 'available',
         figures: '5.7',
+        templates: ['recuperacion-espontanea'],
       },
       {
         title: 'Restablecimiento (reinstatement) y readquisición rápida',
         pages: '171-172',
-        status: 'planned',
+        status: 'available',
+        templates: ['restablecimiento', 'readquisicion-rapida'],
       },
       {
         title: 'Reconsolidación',
