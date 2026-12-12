@@ -1,0 +1,204 @@
+/**
+ * Classic Pavlovian experiments as ready-made templates.
+ *
+ * Each template follows the design described in Bouton (2016), Learning and
+ * Behavior (2nd ed.), and cites the pages/figures it recreates. Group-based
+ * designs (experimental vs. control) are expressed as several protocols that
+ * the UI runs side by side with the same seed.
+ *
+ * Numbers of trials and parameter values are illustrative choices that make
+ * the model's qualitative prediction visible; they are not fitted to data.
+ * See docs/parametros.md for the rationale of every default.
+ */
+import type { PavlovianProtocol, PhaseDef, StimulusDef, TrialTypeDef } from './protocol';
+
+export interface ExperimentGroup {
+  name: string;
+  protocol: PavlovianProtocol;
+}
+
+export interface ExperimentTemplate {
+  id: string;
+  title: string;
+  /** Short explanation in Spanish for students. */
+  summary: string;
+  /** What the Rescorla-Wagner model predicts, in Spanish. */
+  expected: string;
+  /** Bibliographic anchor in Bouton (2016). */
+  source: { chapter: number; pages: string; figures?: string };
+  groups: ExperimentGroup[];
+}
+
+const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
+const LIGHT: StimulusDef = { id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 };
+const NOISE: StimulusDef = { id: 'N', label: 'Ruido', kind: 'noise', alpha: 0.3 };
+
+/** Typical rat fear-conditioning timing: 10 s CS, 0.5 s shock, ~2 min ITI. */
+function phase(name: string, trials: TrialTypeDef[], extra: Partial<PhaseDef> = {}): PhaseDef {
+  return {
+    name,
+    trials,
+    order: 'random',
+    csDurationS: 10,
+    traceIntervalS: 0,
+    usDurationS: 0.5,
+    itiMeanS: 120,
+    itiDistribution: 'uniform',
+    ...extra,
+  };
+}
+
+const plus = (cues: string[], count: number): TrialTypeDef => ({ cues, us: true, count });
+const minus = (cues: string[], count: number): TrialTypeDef => ({ cues, us: false, count });
+
+function protocol(
+  name: string,
+  stimuli: StimulusDef[],
+  phases: PhaseDef[],
+  context: PavlovianProtocol['context'] = { enabled: false, alpha: 0.1 },
+): PavlovianProtocol {
+  return { version: 1, name, stimuli, context, rw: { betaReinforced: 0.5, betaNonreinforced: 0.5 }, phases };
+}
+
+const test = (cues: string[]) => phase('Prueba', [minus(cues, 1)], { learning: false });
+
+export const TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'adquisicion-extincion',
+    title: 'Adquisición y extinción',
+    summary:
+      'Un tono se empareja con el EI y luego se presenta solo. La fuerza asociativa crece con rendimientos decrecientes hasta la asíntota λ y después decae hacia 0.',
+    expected: 'V(T) se acerca a 1 en la adquisición y vuelve hacia 0 en la extinción.',
+    source: { chapter: 4, pages: '114-119', figures: '4.1, 4.3' },
+    groups: [
+      {
+        name: 'Grupo único',
+        protocol: protocol('Adquisición y extinción', [TONE], [
+          phase('Adquisición', [plus(['T'], 20)]),
+          phase('Extinción', [minus(['T'], 20)]),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'bloqueo-kamin',
+    title: 'Bloqueo (Kamin)',
+    summary:
+      'Si el ruido ya predice el EI, añadir una luz en compuesto apenas genera aprendizaje sobre la luz. El grupo control recibe solo los ensayos de compuesto.',
+    expected: 'En la prueba, V(L) es casi 0 en el grupo de bloqueo y claramente positiva en el control.',
+    source: { chapter: 3, pages: '103-106 (modelo: 117-119)', figures: '3.15' },
+    groups: [
+      {
+        name: 'Bloqueo',
+        protocol: protocol('Bloqueo: grupo experimental', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['N'], 16)]),
+          phase('Fase 2', [plus(['L', 'N'], 8)]),
+          test(['L']),
+        ]),
+      },
+      {
+        name: 'Control',
+        protocol: protocol('Bloqueo: grupo control', [LIGHT, NOISE], [
+          phase('Fase 2', [plus(['L', 'N'], 8)]),
+          test(['L']),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'ensombrecimiento',
+    title: 'Ensombrecimiento',
+    summary:
+      'Una luz débil condicionada en compuesto con un ruido más saliente adquiere menos fuerza que si se condiciona sola.',
+    expected: 'V(L) al final es menor en el grupo de compuesto que en el grupo de luz sola.',
+    source: { chapter: 3, pages: '106', figures: undefined },
+    groups: [
+      {
+        name: 'Compuesto',
+        protocol: protocol('Ensombrecimiento: compuesto', [{ ...LIGHT, alpha: 0.2 }, { ...NOISE, alpha: 0.5 }], [
+          phase('Condicionamiento', [plus(['L', 'N'], 20)]),
+          test(['L']),
+        ]),
+      },
+      {
+        name: 'Luz sola',
+        protocol: protocol('Ensombrecimiento: luz sola', [{ ...LIGHT, alpha: 0.2 }, { ...NOISE, alpha: 0.5 }], [
+          phase('Condicionamiento', [plus(['L'], 20)]),
+          test(['L']),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'inhibicion-condicionada',
+    title: 'Inhibición condicionada',
+    summary:
+      'Procedimiento de Pavlov: la luz sola va seguida del EI, pero la luz junto con el ruido no. El ruido se vuelve un inhibidor (fuerza asociativa negativa).',
+    expected: 'V(L) se mantiene cerca de 1 y V(N) se vuelve negativa, hasta que ΣV del compuesto se acerca a 0.',
+    source: { chapter: 3, pages: '97-100 (modelo: 119-122)', figures: '3.12, 4.4' },
+    groups: [
+      {
+        name: 'Grupo único',
+        protocol: protocol('Inhibición condicionada', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['L'], 10)]),
+          phase('Fase 2', [plus(['L'], 15), minus(['L', 'N'], 15)]),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'sobreexpectativa',
+    title: 'Sobreexpectativa (Kremer)',
+    summary:
+      'Luz y ruido se condicionan por separado y después se refuerzan juntos. El compuesto predice más EI del que llega, así que ambos pierden fuerza aunque sigan emparejados con el EI.',
+    expected: 'En la prueba, V(L) y V(N) son menores en el grupo de sobreexpectativa que en el control.',
+    source: { chapter: 4, pages: '122-124', figures: '4.5' },
+    groups: [
+      {
+        name: 'Sobreexpectativa',
+        protocol: protocol('Sobreexpectativa: grupo experimental', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['L'], 20), plus(['N'], 20)]),
+          phase('Fase 2', [plus(['L', 'N'], 12)]),
+          test(['L']),
+        ]),
+      },
+      {
+        name: 'Control',
+        protocol: protocol('Sobreexpectativa: grupo control', [LIGHT, NOISE], [
+          phase('Fase 1', [plus(['L'], 20), plus(['N'], 20)]),
+          test(['L']),
+        ]),
+      },
+    ],
+  },
+  {
+    id: 'contingencia-rescorla',
+    title: 'Contingencia EC-EI (Rescorla)',
+    summary:
+      'Con el mismo número de emparejamientos tono-EI, lo que cambia es la probabilidad del EI sin el tono. El contexto actúa como un estímulo más que compite con el tono.',
+    expected: 'Contingencia positiva: V(T) > 0. Contingencia cero: V(T) cerca de 0. Contingencia negativa: V(T) < 0.',
+    source: { chapter: 3, pages: '101-103 (modelo: 125-127)', figures: '3.14, 4.6' },
+    groups: (
+      [
+        ['Positiva', [plus(['T'], 40), minus(['T'], 40), minus([], 80)]],
+        ['Cero', [plus(['T'], 40), minus(['T'], 40), plus([], 40), minus([], 40)]],
+        ['Negativa', [minus(['T'], 80), plus([], 40), minus([], 40)]],
+      ] as const
+    ).map(([name, trials]) => ({
+      name,
+      // Low learning rates (α_T = 0.1, α_ctx = 0.2) average over the random
+      // trial order; with faster rates the zero-contingency group fluctuates
+      // visibly around 0 depending on which trials came last.
+      protocol: protocol(
+        `Contingencia ${name.toLowerCase()}`,
+        [{ ...TONE, alpha: 0.1 }],
+        [phase('Condicionamiento', [...trials], { itiMeanS: 60 })],
+        { enabled: true, alpha: 0.2 },
+      ),
+    })),
+  },
+];
+
+export function findTemplate(id: string): ExperimentTemplate | undefined {
+  return TEMPLATES.find((t) => t.id === id);
+}

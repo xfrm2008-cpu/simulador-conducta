@@ -1,0 +1,10 @@
+/**
+ * Public API of the simulation engine. The engine has no DOM dependencies and
+ * can run on the main thread, in a Web Worker or under Node (tests).
+ */
+export * from './rng';
+export * from './fixedStep';
+export * from './rescorlaWagner';
+export * from './protocol';
+export * from './pavlovianSession';
+export * from './templates';

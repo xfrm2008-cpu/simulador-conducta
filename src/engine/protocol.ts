@@ -1,0 +1,100 @@
+/**
+ * Pavlovian protocol description. Plain JSON-serializable data so protocols
+ * can be saved, shared and reused (see docs/decisiones-de-diseno.md).
+ * Times are in seconds of simulated time.
+ */
+
+export interface StimulusDef {
+  /** Short id used in trial definitions, e.g. "T" for tone. */
+  id: string;
+  /** Spanish label shown in the UI, e.g. "Tono". */
+  label: string;
+  /** Kind of stimulus, used later by the visualization of the box. */
+  kind: 'tone' | 'light' | 'noise' | 'other';
+  /** Salience α (0..1). */
+  alpha: number;
+}
+
+export interface TrialTypeDef {
+  /**
+   * Cues presented together on this trial. Empty means a period in the
+   * context alone: with a US it is an unsignalled US; without a US it is a
+   * non-reinforced context exposure (only allowed when the context is a cue).
+   */
+  cues: string[];
+  /** Whether the US is delivered. */
+  us: boolean;
+  /** λ when the US is delivered (US magnitude). Defaults to 1. */
+  usMagnitude?: number;
+  /** How many trials of this type the phase contains. */
+  count: number;
+}
+
+export type ItiDistribution = 'fixed' | 'uniform' | 'exponential';
+
+export interface PhaseDef {
+  /** Spanish name shown in the UI, e.g. "Fase 1: condicionamiento". */
+  name: string;
+  trials: TrialTypeDef[];
+  /** 'random' shuffles all trials of the phase with the seeded RNG. */
+  order: 'random' | 'sequential';
+  /** If false, trials are presented but associative strengths are frozen (probe test). */
+  learning?: boolean;
+  csDurationS: number;
+  /** Gap between CS offset and US onset. 0 = delay conditioning, > 0 = trace. */
+  traceIntervalS?: number;
+  usDurationS: number;
+  itiMeanS: number;
+  itiDistribution: ItiDistribution;
+}
+
+export interface PavlovianProtocol {
+  /** Format version, bumped on breaking changes to this schema. */
+  version: 1;
+  name: string;
+  description?: string;
+  stimuli: StimulusDef[];
+  /** If enabled, the context acts as a cue present on every trial (Bouton, 2016, p. 125). */
+  context: { enabled: boolean; alpha: number };
+  rw: { betaReinforced: number; betaNonreinforced: number };
+  phases: PhaseDef[];
+}
+
+/** Reserved cue id for the experimental context. */
+export const CONTEXT_CUE = 'CTX';
+
+/** Throws a descriptive (Spanish) error if the protocol is not usable. */
+export function validateProtocol(p: PavlovianProtocol): void {
+  const fail = (msg: string): never => {
+    throw new Error(`Protocolo no válido: ${msg}`);
+  };
+  if (p.version !== 1) fail(`versión ${String(p.version)} no soportada`);
+  const ids = new Set<string>();
+  for (const s of p.stimuli) {
+    if (!s.id || s.id === CONTEXT_CUE) fail(`id de estímulo no permitido: "${s.id}"`);
+    if (ids.has(s.id)) fail(`id de estímulo repetido: "${s.id}"`);
+    if (!(s.alpha >= 0 && s.alpha <= 1)) fail(`α de "${s.id}" debe estar entre 0 y 1`);
+    ids.add(s.id);
+  }
+  if (p.phases.length === 0) fail('debe tener al menos una fase');
+  for (const ph of p.phases) {
+    if (!(ph.csDurationS > 0)) fail(`la duración del EC en "${ph.name}" debe ser mayor que 0`);
+    if (!(ph.usDurationS > 0)) fail(`la duración del EI en "${ph.name}" debe ser mayor que 0`);
+    if (!(ph.itiMeanS > 0)) fail(`el intervalo entre ensayos en "${ph.name}" debe ser mayor que 0`);
+    if ((ph.traceIntervalS ?? 0) < 0) fail(`el intervalo de huella en "${ph.name}" no puede ser negativo`);
+    for (const t of ph.trials) {
+      if (!Number.isInteger(t.count) || t.count < 0) fail(`número de ensayos no válido en "${ph.name}"`);
+      if (t.cues.length === 0 && !t.us && !p.context.enabled) {
+        fail(`ensayo vacío (sin EC ni EI) en "${ph.name}"; active el contexto como estímulo`);
+      }
+      for (const c of t.cues) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en "${ph.name}"`);
+      if ((t.usMagnitude ?? 1) < 0) fail(`magnitud del EI negativa en "${ph.name}"`);
+    }
+  }
+}
+
+/** Human-readable notation for a trial type, e.g. "LN+", "T−", "EI solo". */
+export function trialLabel(t: Pick<TrialTypeDef, 'cues' | 'us'>): string {
+  if (t.cues.length === 0) return t.us ? 'EI solo' : 'Contexto solo';
+  return `${t.cues.join('')}${t.us ? '+' : '−'}`;
+}
