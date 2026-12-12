@@ -20,11 +20,31 @@ import { Rng } from './rng';
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
 const BEHAVIOR_SEED_SALT = 0x5bd1e995;
 
+/**
+ * Serial compounds X → Y (Bouton, 2016, pp. 82-84). Values are illustrative;
+ * see docs/parametros.md ("Estructuras asociativas").
+ *
+ * - Second-order conditioning: X is reinforced by the value Y already has
+ *   (λ = SECOND_ORDER_GAIN · V(Y)), a direct X → response link that later
+ *   extinction of Y does not touch (Rizley & Rescorla, 1972).
+ * - Sensory preconditioning: X and Y form a stimulus-stimulus link that grows
+ *   by SS_LINK_RATE · (1 − link) on each pairing. The link forms mostly when Y
+ *   has no value yet (the rate is scaled by 1 − V(Y)), so a preconditioned X
+ *   responds through Y and follows whatever happens to Y later.
+ * - Y itself is presented without the US, so it extinguishes as usual.
+ */
+export const SECOND_ORDER_GAIN = 1;
+export const SS_LINK_RATE = 0.1;
+/** US habituation lowers the US value toward this floor (Rescorla, 1973: reduced, not abolished). */
+export const US_VALUE_FLOOR = 0.2;
+
 export type SegmentKind = 'iti' | 'cs' | 'trace' | 'us';
 
 interface Segment {
   kind: SegmentKind;
   ticks: number;
+  /** Second element of a serial compound: the cues on in this CS segment. */
+  cues?: string[];
 }
 
 interface ScheduledTrial {
@@ -32,6 +52,8 @@ interface ScheduledTrial {
   /** 1-based index within the phase. */
   trialInPhase: number;
   cues: string[];
+  /** Serial compound: cues that follow `cues` (empty for ordinary trials). */
+  then: string[];
   us: boolean;
   lambda: number;
   label: string;
@@ -62,6 +84,10 @@ export interface TrialRecord {
   attention?: Record<CueId, number>;
   /** Simulated time (s) at which the trial ended. */
   timeS: number;
+  /** Serial compound: the cues that followed `cues`. */
+  then?: string[];
+  /** US value after the trial, when it is no longer 1 (US habituation). */
+  usValue?: number;
   /** Percentage of the CS period the rat spent freezing (trials with a CS only). */
   csFreezingPct?: number;
   /** Lever presses in the period of equal length just before the CS (needs a baseline). */
@@ -95,6 +121,8 @@ export interface SessionSnapshot {
   strengths: Record<CueId, number>;
   /** Box (context) of the current phase. */
   box: string;
+  /** Current value of the US (1 unless it was habituated). */
+  usValue: number;
   /** What the rat is doing, plus cumulative presses and pellets. */
   rat: BehaviorSnapshot;
 }
@@ -121,6 +149,9 @@ export class PavlovianSession implements Steppable {
   private csTicks = 0;
   private csFreezeStart = 0;
   private csFreezeTicks = 0;
+  /** Stimulus-stimulus links from serial compounds: ss[X][Y]. */
+  private readonly ss = new Map<CueId, Map<CueId, number>>();
+  private usValue = 1;
 
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
@@ -180,7 +211,7 @@ export class PavlovianSession implements Steppable {
     this.ticksLeft--;
     if (this.ticksLeft > 0) return;
 
-    if (kind === 'cs') this.csFreezeTicks = this.rat.freezingTicks - this.csFreezeStart;
+    if (kind === 'cs' && !trial.segments[this.segmentIdx]?.cues) this.csFreezeTicks = this.rat.freezingTicks - this.csFreezeStart;
     if (this.segmentIdx + 1 < trial.segments.length) {
       this.enterSegment(this.segmentIdx + 1);
       return;
@@ -208,10 +239,13 @@ export class PavlovianSession implements Steppable {
       totalTrials: this.schedule.length,
       segment,
       activeCues:
-        trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs)) ? [...trial.cues] : [],
+        trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs))
+          ? [...(trial.segments[this.segmentIdx]?.cues ?? trial.cues)]
+          : [],
       usOn: segment === 'us',
       strengths: this.model.snapshot(this.box),
       box: this.box,
+      usValue: this.usValue,
       rat: this.rat.snapshot(this.tick),
     };
   }
@@ -244,13 +278,13 @@ export class PavlovianSession implements Steppable {
     const seg = trial.segments[index] as Segment;
     this.segmentIdx = index;
     this.ticksLeft = seg.ticks;
-    if (seg.kind === 'cs') {
+    if (seg.kind === 'cs' && !seg.cues) {
       this.csStartTick = this.tick;
       this.csTicks = seg.ticks;
       this.csFreezeStart = this.rat.freezingTicks;
     }
-    const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? trial.cues : [];
-    this.fear = fearFromStrength(this.model.predict(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+    const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? (seg.cues ?? trial.cues) : [];
+    this.fear = fearFromStrength(this.response(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
   }
@@ -258,12 +292,19 @@ export class PavlovianSession implements Steppable {
   private endTrial(trial: ScheduledTrial): void {
     const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
     const box = phase.box ?? DEFAULT_BOX;
-    const prediction =
+    const lambda = trial.lambda * this.usValue;
+    const raw =
       phase.learning === false
         ? this.model.predict(trial.cues, box)
-        : this.model instanceof SOPModel
-          ? this.model.trialTimed(trial.cues, timelineOf(trial), box, trial.lambda)
-          : this.model.trial(trial.cues, trial.lambda, box);
+        : trial.then.length > 0
+          ? this.serialTrial(trial.cues, trial.then, box)
+          : this.model instanceof SOPModel
+            ? this.model.trialTimed(trial.cues, timelineOf(trial), box, lambda)
+            : this.model.trial(trial.cues, lambda, box);
+    const prediction = this.mediate(raw, trial.cues, box);
+    if (phase.learning !== false && trial.us && trial.cues.length === 0 && phase.usHabituationRate) {
+      this.usValue = US_VALUE_FLOOR + (this.usValue - US_VALUE_FLOOR) * (1 - phase.usHabituationRate);
+    }
     const record: TrialRecord = {
       trial: this.records.length + 1,
       phaseIndex: trial.phaseIndex,
@@ -291,8 +332,49 @@ export class PavlovianSession implements Steppable {
         record.suppressionRatio = suppressionRatio(pre, cs);
       }
     }
+    if (trial.then.length > 0) record.then = [...trial.then];
+    if (this.usValue !== 1) record.usValue = this.usValue;
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
+  }
+
+  /** Learning on a serial X → Y trial; returns the prediction for X before learning. */
+  private serialTrial(first: string[], second: string[], box: string): number {
+    const before = this.model.predict(first, box);
+    const strengths = this.model.snapshot(box);
+    const vY = Math.max(0, second.reduce((sum, c) => sum + (strengths[c] ?? 0), 0));
+    // Second-order: X is reinforced by Y's current value (no US).
+    this.model.trial(first, SECOND_ORDER_GAIN * vY, box);
+    // Y is presented without the US.
+    this.model.trial(second, 0, box);
+    // Stimulus-stimulus link, mostly when Y means nothing yet.
+    const rate = SS_LINK_RATE * (1 - Math.min(1, vY));
+    for (const x of first) {
+      const links = this.ss.get(x) ?? new Map<CueId, number>();
+      for (const y of second) {
+        const w = links.get(y) ?? 0;
+        links.set(y, w + rate * (1 - w));
+      }
+      this.ss.set(x, links);
+    }
+    return before;
+  }
+
+  /** Response to these cues: own strength plus what they call up through S-S links, scaled by the US value. */
+  private response(cues: readonly string[], box: string): number {
+    return this.mediate(this.model.predict(cues, box), cues, box);
+  }
+
+  private mediate(raw: number, cues: readonly string[], box: string): number {
+    if (this.ss.size === 0 && this.usValue === 1) return raw;
+    let total = raw;
+    if (this.ss.size > 0) {
+      const strengths = this.model.snapshot(box);
+      for (const x of cues) {
+        for (const [y, w] of this.ss.get(x) ?? []) total += w * Math.max(0, strengths[y] ?? 0);
+      }
+    }
+    return total * this.usValue;
   }
 }
 
@@ -311,10 +393,10 @@ function drawIti(phase: PhaseDef, rng: Rng): number {
 function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] {
   const out: ScheduledTrial[] = [];
   protocol.phases.forEach((phase, phaseIndex) => {
-    const types: { cues: string[]; us: boolean; lambda: number; label: string }[] = [];
+    const types: { cues: string[]; then: string[]; us: boolean; lambda: number; label: string }[] = [];
     for (const t of phase.trials) {
       for (let i = 0; i < t.count; i++) {
-        types.push({ cues: t.cues, us: t.us, lambda: t.us ? (t.usMagnitude ?? 1) : 0, label: trialLabel(t) });
+        types.push({ cues: t.cues, then: t.then ?? [], us: t.us, lambda: t.us ? (t.usMagnitude ?? 1) : 0, label: trialLabel(t) });
       }
     }
     if (phase.order === 'random') rng.shuffle(types);
@@ -330,6 +412,7 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
         segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
       } else {
         if (hasCs) segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS) });
+        if (t.then.length > 0) segments.push({ kind: 'cs', ticks: secondsToTicks(phase.csDurationS), cues: [...t.then] });
         if (t.us) {
           if (hasCs && trace > 0) segments.push({ kind: 'trace', ticks: secondsToTicks(trace) });
           segments.push({ kind: 'us', ticks: secondsToTicks(phase.usDurationS) });
@@ -339,6 +422,7 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
         phaseIndex,
         trialInPhase: i + 1,
         cues: [...t.cues],
+        then: [...t.then],
         us: t.us,
         lambda: t.lambda,
         label: t.label,

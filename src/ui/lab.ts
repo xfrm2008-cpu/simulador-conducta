@@ -435,7 +435,14 @@ export class Lab {
           button('Quitar', () =>
             this.change(() => {
               p.stimuli.splice(si, 1);
-              for (const ph of p.phases) for (const t of ph.trials) t.cues = t.cues.filter((c) => c !== s.id);
+              for (const ph of p.phases)
+                for (const t of ph.trials) {
+                  t.cues = t.cues.filter((c) => c !== s.id);
+                  if (t.then) {
+                    t.then = t.then.filter((c) => c !== s.id);
+                    if (t.then.length === 0) delete t.then;
+                  }
+                }
             }, true),
           'danger small'),
         );
@@ -527,7 +534,11 @@ export class Lab {
 
   private renameStimulus(p: PavlovianProtocol, s: StimulusDef, id: string): void {
     if (!id || p.stimuli.some((x) => x !== s && x.id === id)) return;
-    for (const ph of p.phases) for (const t of ph.trials) t.cues = t.cues.map((c) => (c === s.id ? id : c));
+    for (const ph of p.phases)
+      for (const t of ph.trials) {
+        t.cues = t.cues.map((c) => (c === s.id ? id : c));
+        if (t.then) t.then = t.then.map((c) => (c === s.id ? id : c));
+      }
     s.id = id;
   }
 

@@ -293,6 +293,28 @@ Las bolitas caen en tiempo fijo (TF) o variable (TV), haga lo que haga la rata. 
 Notas:
 - La fig. 10.13A (palomas, TF 12 s) queda para la fase 2. La explicación de Skinner por reforzamiento accidental no se simula como mecanismo: la plantilla muestra que el patrón ordenado se explica mejor por la anticipación de la comida.
 
+## Estructuras asociativas: segundo orden, precondicionamiento y revaluación (`src/engine/pavlovianSession.ts`, entrega 20)
+
+Rescorla-Wagner solo aprende relaciones EC-EI. Para los experimentos de las pp. 81-84 se añaden dos cosas a la sesión pavloviana, que solo se activan cuando el protocolo las usa (los protocolos anteriores dan exactamente los mismos números):
+
+- **Compuestos seriales** (`then` en un tipo de ensayo): el primer EC se apaga y enseguida se enciende el segundo, sin EI.
+- **Valor del EI** (`usHabituationRate` en una fase): cada ensayo de EI solo lo habitúa.
+
+La respuesta a un EC X es (V(X) + Σ enlace(X, Y)·V(Y)) × valor del EI.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `SECOND_ORDER_GAIN` | 1 | en X → Y, X aprende con λ = 1·V(Y) | El EC de primer orden actúa como "EI" (pp. 83-84). Ese aprendizaje es directo (E-R): extinguir Y después no lo toca (Rizley y Rescorla, 1972). |
+| Extinción de Y en X → Y | ensayo de RW con λ = 0 | Y pierde fuerza en cada ensayo serial | Por eso el segundo orden se debilita con muchos ensayos (Rescorla, 1980). |
+| `SS_LINK_RATE` | 0.1 por ensayo, × (1 − V(Y)) | enlace E-E de X a Y | El enlace se forma sobre todo cuando Y todavía no significa nada, como en el precondicionamiento sensorial ("aprendizaje E-E puro", p. 84). Con 8 ensayos el enlace llega a 0.57. |
+| `US_VALUE_FLOOR` | 0.2 | piso del valor del EI | Rescorla (1973a): la habituación al claxon reduce el miedo a la luz, pero no lo elimina (fig. 3.3B: razones ≈ 0.25 frente a ≈ 0.05). |
+| `usHabituationRate` | 0.15 por ensayo de EI solo | valor ← 0.2 + (valor − 0.2)·0.85 | Con 20 exposiciones el valor queda en 0.23. Ilustrativo. |
+
+Notas:
+- El valor del EI multiplica toda la respuesta, también la que viene del segundo orden. Holland y Rescorla (1975) encontraron que el segundo orden resiste la devaluación del EI; esa diferencia no se modela todavía.
+- Rescorla usó un claxon como EI; en la caja el EI se dibuja como el choque de la rejilla.
+- La revaluación usa la línea base de presiones de la supresión condicionada, así que la medida de la prueba es la razón de supresión, como en la fig. 3.3B.
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |
