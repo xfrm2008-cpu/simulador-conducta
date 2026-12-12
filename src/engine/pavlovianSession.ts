@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
@@ -27,6 +27,10 @@ const GOAL_SEED_SALT = 0x2545f491;
 const ENTRY_S = 1;
 /** Separate stream for box crossings (behavior systems). */
 const CROSS_SEED_SALT = 0x68e31da4;
+/** Separate stream for inhibition of delay, so other protocols are unchanged. */
+const DELAY_SEED_SALT = 0x3c6ef372;
+/** Parts of the CS in which the suppression ratio is reported (fig. 8.29A). */
+export const CS_PARTS = 5;
 /** How long one crossing of the box takes (s). */
 export const CROSSING_S = 2;
 
@@ -106,6 +110,8 @@ export interface TrialRecord {
   csPresses?: number;
   /** CS / (pre-CS + CS); null when there were no presses in either period. */
   suppressionRatio?: number | null;
+  /** Inhibition of delay: suppression ratio in each fifth of the CS. */
+  csPartRatios?: (number | null)[];
   /** Occasion setting: the part of the response that comes through the target(s), e.g. head jerk. */
   viaTarget?: number;
   /** Occasion setting: the part that comes through the features' direct association, e.g. rearing. */
@@ -200,6 +206,11 @@ export class PavlovianSession implements Steppable {
   private crossUntil = -1;
   private segmentValue = 0;
   private traceTicks = 0;
+  /** Inhibition of delay: start stream, reinforced trials so far, fear after the start and the start tick. */
+  private readonly delayRng: Rng | null;
+  private reinforcedTrials = 0;
+  private lateFear = 0;
+  private lateStartTick = Number.POSITIVE_INFINITY;
 
   constructor(protocol: PavlovianProtocol, seed: number) {
     validateProtocol(protocol);
@@ -237,6 +248,7 @@ export class PavlovianSession implements Steppable {
       }
     this.goalRng = protocol.goalTracking ? new Rng(seed ^ GOAL_SEED_SALT) : null;
     this.crossRng = protocol.behaviorSystem ? new Rng(seed ^ CROSS_SEED_SALT) : null;
+    this.delayRng = protocol.delayTiming ? new Rng(seed ^ DELAY_SEED_SALT) : null;
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -269,6 +281,10 @@ export class PavlovianSession implements Steppable {
     this.tick++;
     const trial = this.schedule[this.trialIdx] as ScheduledTrial;
     const kind = trial.segments[this.segmentIdx]?.kind;
+    if (this.tick === this.lateStartTick) {
+      this.fear = this.lateFear;
+      this.rat.cuesChanged(this.fear);
+    }
     this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
     if (this.crossRng) this.behaviorSystemStep(kind);
     if (this.goalRng && this.tick >= this.eatUntil && this.goalRng.chance(this.entryRatePerTick)) {
@@ -407,8 +423,23 @@ export class PavlovianSession implements Steppable {
     } else {
       this.fear = fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
     }
+    this.lateStartTick = Number.POSITIVE_INFINITY;
+    if (this.delayRng && seg.kind === 'cs' && !seg.cues) this.delayStart(seg.ticks);
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
+  }
+
+  /** Inhibition of delay: fear stays low until a timed start within the CS. */
+  private delayStart(csTicks: number): void {
+    const d = this.protocol.delayTiming as DelayTimingDef;
+    const rng = this.delayRng as Rng;
+    // Normal deviate (Box-Muller) for the scalar noise of the start.
+    const z = Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * Math.PI * rng.next());
+    const fraction = Math.min(1, Math.max(0, d.startFraction * (1 + d.cv * z)));
+    const weight = 1 - (1 - d.learningRate) ** this.reinforcedTrials;
+    this.lateFear = this.fear;
+    this.fear *= 1 - weight;
+    this.lateStartTick = this.tick + Math.round(fraction * csTicks);
   }
 
   private endTrial(trial: ScheduledTrial): void {
@@ -481,6 +512,13 @@ export class PavlovianSession implements Steppable {
         record.preCsPresses = pre;
         record.csPresses = cs;
         record.suppressionRatio = suppressionRatio(pre, cs);
+        if (this.delayRng) {
+          record.csPartRatios = Array.from({ length: CS_PARTS }, (_, k) => {
+            const from = this.csStartTick + Math.round((k * this.csTicks) / CS_PARTS);
+            const to = this.csStartTick + Math.round(((k + 1) * this.csTicks) / CS_PARTS);
+            return suppressionRatio(pre / CS_PARTS, this.rat.countPresses(from, to));
+          });
+        }
       }
     }
     if (trial.then.length > 0) record.then = [...trial.then];
@@ -489,6 +527,7 @@ export class PavlovianSession implements Steppable {
       record.viaFeature = parts.viaFeature;
     }
     if (this.usValue !== 1) record.usValue = this.usValue;
+    if (this.delayRng && trial.us && trial.cues.length > 0 && phase.learning !== false) this.reinforcedTrials++;
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
   }

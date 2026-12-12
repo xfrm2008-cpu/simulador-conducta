@@ -145,7 +145,7 @@ Muchos experimentos son con palomas; quedan para la fase 2.
 | Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | 🐦 |
 | Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | — | 🐦 |
 | Laberinto radial, laberinto de agua | 328-355 | — | ⛔ |
-| **Temporización de intervalos: procedimiento de pico** y bisección temporal | 336-340, fig. 8.28 | Expectativa escalar (reloj, memoria y comparación, fig. 8.30) | ✅ `procedimiento-pico`, `biseccion-temporal` · inhibición de la demora (fig. 8.29A) pendiente |
+| **Temporización de intervalos: procedimiento de pico** y bisección temporal | 336-340, fig. 8.28 | Expectativa escalar (reloj, memoria y comparación, fig. 8.30) | ✅ `procedimiento-pico`, `biseccion-temporal` · ✅ inhibición de la demora (fig. 8.29A, `inhibicion-demora`, entrega 32) |
 
 ## Capítulo 9. The Motivation of Instrumental Action (pp. 363-409)
 
@@ -213,9 +213,10 @@ Cada entrega es un PR pequeño con pruebas del motor.
 26c. ✅ **Entrega 27**: **sistemas de conducta** (cap. 5, pp. 193-197). Un EC de comida reparte la respuesta entre la búsqueda focal (entradas al comedero), cuando la comida está cerca, y la búsqueda general (recorrer la caja), cuando todavía falta. Plantilla: EC de 10 s frente a EC de 2 min y un control no emparejado, versión con ratas de Akins et al. (1994), fig. 5.19.
 26d. ✅ **Entrega 28**: **estimación temporal** (cap. 8, pp. 336-340), con la teoría de la expectativa escalar. Plantillas: procedimiento de pico con 20 y 40 s y la superposición en tiempo relativo (Roberts, fig. 8.28), y bisección temporal con 2/8 s y 4/16 s (Church y Deluty, 1977).
 26e. ✅ **Entrega 29**: **aprendizaje de incentivo y transferencia pavloviano-instrumental** (caps. 9 y 10). El hambre motiva solo a través del valor que la rata aprendió para las bolitas en ese estado (Balleine, 1992, fig. 9.4A y B); la devaluación con ondansetrón (fig. 10.19); y la PIT específica y general con tres estímulos y dos palancas, con y sin hambre (Corbit, Janak y Balleine, 2007, fig. 9.16).
-26b. **Otros pendientes**: inhibición de la demora (fig. 8.29A).
+26b. **Otros pendientes con la caja de ratas**: ninguno. Lo que queda del libro necesita palomas (fase 2) o no es un experimento de laboratorio.
 26f. ✅ **Entrega 30**: **sustitutos, independientes y complementos** (cap. 7, pp. 274-275). Economía cerrada con dos palancas y dos reforzadores; el precio de A sube y se observa qué pasa con B (fig. 7.16).
 26g. ✅ **Entrega 31**: **bebedero y aversión al sabor** (caps. 2 y 6). Nuevo tipo de sesión en que la rata lame un bebedero; el agua puede tener sabor o encender una luz y un clic, y después llega malestar (con horas de demora) o un choque. Plantillas: preparación de Garcia y Koelling (fig. 2.19), aversión en un ensayo con extinción y recuperación espontánea (fig. 6.1) y demoras de 1 a 24 h (fig. 2.16C).
+26h. ✅ **Entrega 32**: **inhibición de la demora** (cap. 8, fig. 8.29A; cap. 3, p. 98). Supresión condicionada con tonos de 50 a 200 s que terminan en choque; con el entrenamiento la supresión se concentra al final del tono y las curvas en tiempo relativo se superponen.
 27. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.

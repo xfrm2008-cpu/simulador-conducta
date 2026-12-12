@@ -41,7 +41,7 @@ import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pit
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type BehaviorSystemDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -137,7 +137,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines';
+  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1898,6 +1898,10 @@ const OCCASION_SETTING_TEMPLATES: ExperimentTemplate[] = [
  * Behavior systems (Bouton, 2016, pp. 193-197). Illustrative values; see
  * docs/parametros.md.
  */
+/** Inhibition of delay (fig. 8.29A): see docs/parametros.md. */
+export const DELAY_TIMING: DelayTimingDef = { startFraction: 0.55, cv: 0.35, learningRate: 0.08 };
+const DELAY_INHIBITION_TRIALS = 30;
+
 export const BEHAVIOR_SYSTEM: BehaviorSystemDef = { focalWindowS: 15, baseCrossingsPerMin: 1, gainCrossingsPerMin: 12 };
 
 const BEHAVIOR_SYSTEM_TEMPLATES: ExperimentTemplate[] = [
@@ -1945,6 +1949,26 @@ const INTERVAL_TIMING_TEMPLATES: ExperimentTemplate[] = [
       protocol: timing(`Procedimiento de pico: ${t} s`, [
         { name: `Pico: IF ${t} s con ensayos vacíos`, task: 'peak', intervalS: t, trials: 160, probeFraction: 0.25, probeFactor: 4, itiMeanS: 40 },
       ]),
+    })),
+  },
+  {
+    id: 'inhibicion-demora',
+    title: 'Inhibición de la demora: la supresión se concentra al final del EC (Rosas y Alonso, 1996)',
+    summary:
+      'La rata presiona la palanca por comida (intervalo variable). Un tono largo termina siempre en un choque breve; según el grupo, el tono dura 50, 100, 150 o 200 s. Tras muchos ensayos se mide la razón de supresión en cada quinto del tono.',
+    expected:
+      'Al principio el tono suprime las presiones de manera pareja durante todo el tono. Con el entrenamiento la rata aprende cuándo llega el choque: presiona casi normal al comienzo del tono y la supresión aumenta hacia el final. Si se dibuja la supresión según la proporción del tono transcurrida, las curvas de los cuatro grupos se superponen (fig. 8.29A): la propiedad escalar de la estimación del tiempo.',
+    source: { chapter: 8, pages: '338-339 (también cap. 3, p. 98)', figures: '8.29A' },
+    figure: 'delay-inhibition',
+    groups: ([50, 100, 150, 200] as const).map((cs) => ({
+      name: `Tono de ${cs} s`,
+      protocol: {
+        ...protocol(`Inhibición de la demora: tono de ${cs} s`, [{ ...TONE, alpha: 0.8 }], [
+          phase(`Condicionamiento: tono de ${cs} s → choque`, [plus(['T'], DELAY_INHIBITION_TRIALS)], { csDurationS: cs, itiMeanS: 2.5 * cs, order: 'sequential' }),
+        ]),
+        baseline: CER_BASELINE,
+        delayTiming: DELAY_TIMING,
+      },
     })),
   },
   {
