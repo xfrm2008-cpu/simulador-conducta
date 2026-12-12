@@ -143,7 +143,14 @@ export class SkinnerBoxView {
     // Labels last so the rat never hides them.
     ctx.fillStyle = '#5b5d78';
     ctx.font = '10px Montserrat, system-ui, sans-serif';
-    for (const [text, x, y] of this.labels) ctx.fillText(text, x, y);
+    // A light halo keeps a label readable when the rat stands behind it.
+    ctx.strokeStyle = 'rgba(251, 246, 234, 0.92)';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    for (const [text, x, y] of this.labels) {
+      ctx.strokeText(text, x, y);
+      ctx.fillText(text, x, y);
+    }
   }
 
   private animate(dt: number): void {
