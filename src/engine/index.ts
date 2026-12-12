@@ -26,3 +26,4 @@ export * from './configuralModel';
 export * from './timingSession';
 export * from './pitSession';
 export * from './economySession';
+export * from './drinkSession';

@@ -119,6 +119,10 @@ El aprendizaje de incentivo (entrega 29) es una opción del protocolo operante (
 
 Para la fig. 7.16 (entrega 30) la rata elige cada día el paquete de dos reforzadores que más le conviene según sus precios, con una función de utilidad que cambia según la relación (sustitutos, independientes o complementos), y después trabaja por él presión a presión. Así la relación entre reforzadores es un parámetro explícito que el estudiante puede leer, y no un resultado oculto de la elección. La ley de igualación (entrega 11) supone reforzadores sustituibles; este modelo cubre los otros casos que menciona el libro.
 
+## 6r. Bebedero: la preparación como saliencia que depende de la consecuencia
+
+Para la aversión al sabor (entrega 31) se añadió un tipo de sesión aparte en que la medida es la tasa de lametones, como en los experimentos originales, en lugar de la palanca. La preparación (Garcia y Koelling) se modela como en el libro: la α de cada estímulo se multiplica por su "relevancia" con la consecuencia (1 si sabor-malestar o luz y sonido-choque, 0.1 si no), y por lo que queda de su huella cuando llega la consecuencia, que dura horas para el malestar y segundos para el choque. Las esperas de horas o días se comprimen en la animación (unos segundos), pero el reloj muestra el tiempo real que representan. La extinción usa el modelo de recuperación del recuerdo de la entrega 8, con un olvido más lento que en el miedo, para que la recuperación espontánea a los 28 días sea parcial.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

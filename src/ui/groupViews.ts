@@ -5,6 +5,11 @@
  * record and presses per minute.
  */
 import {
+  isDrink,
+  drinkRecordsTable,
+  type DrinkProtocol,
+  type DrinkRecord,
+  type DrinkSnapshot,
   isEconomy,
   economyDaysTable,
   type EconomyDay,
@@ -157,6 +162,7 @@ export function createGroupView(
   if (isTiming(p)) return new TimingView(article, group.name, p);
   if (isPit(p)) return new PitView(article, group.name, p);
   if (isEconomy(p)) return new EconomyView(article, group.name, p);
+  if (isDrink(p)) return new DrinkView(article, group.name, p);
   return new PavlovianView(article, group.name, p);
 }
 
@@ -1498,4 +1504,116 @@ class EconomyView implements GroupView {
       { minPoints: n, xTicks: this.protocol.phases.map((ph) => `RF ${ph.prices[0]}`) },
     );
   }
+}
+
+/** Clock of a drinking experiment: days and hours since the start. */
+function clockText(seconds: number): string {
+  const day = Math.floor(seconds / 86400) + 1;
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `día ${day}, ${h} h ${String(m).padStart(2, '0')} min`;
+}
+
+/** Name of what was in the water in a drink. */
+export function waterLabel(protocol: DrinkProtocol, cues: readonly string[]): string {
+  return cues.length ? cues.map((c) => protocol.cues.find((x) => x.id === c)?.label ?? c).join(' + ') : 'agua sola';
+}
+
+/**
+ * Water-bottle panel (taste aversion, preparedness): the box with the bottle,
+ * what the water carries, and the licks per minute of every drink.
+ */
+class DrinkView implements GroupView {
+  readonly box: SkinnerBoxView;
+  private readonly records: DrinkRecord[] = [];
+  private snapshot?: DrinkSnapshot;
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: DrinkProtocol,
+  ) {
+    const bc = boxCanvas(name);
+    this.chart = chartCanvas(`Lametones por minuto en cada bebida, ${name}`);
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Lametones por minuto en cada bebida (menos lametones = más aversión)'),
+      this.chart,
+      el('h3', undefined, 'Última fase: lametones por minuto según lo que tenía el agua'),
+      this.bars,
+    );
+    const lights = protocol.cues.filter((c) => c.kind === 'audiovisual').map((c) => ({ id: c.id, label: c.label, kind: 'light' as const, alpha: c.alpha }));
+    this.box = new SkinnerBoxView(bc, lights);
+    this.box.drinkBox = true;
+    this.box.tasteCues = new Set(protocol.cues.filter((c) => c.kind === 'taste').map((c) => c.id));
+  }
+
+  table(): DataTable {
+    return drinkRecordsTable(this.records, (id) => this.protocol.cues.find((c) => c.id === id)?.label ?? id);
+  }
+
+  update(run: RunUpdate): void {
+    this.records.push(...run.newDrinks);
+    this.snapshot = run.snapshot as DrinkSnapshot;
+    this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const what =
+      s.segment === 'drink'
+        ? `bebiendo ${waterLabel(this.protocol, s.activeCues.length ? s.activeCues : [])}`
+        : s.segment === 'sick'
+          ? 'malestar (cloruro de litio)'
+          : s.segment === 'shock'
+            ? 'choque en las patas'
+            : s.segment === 'wait'
+              ? `${s.waitLabel} (tiempo comprimido)`
+              : '';
+    this.status.textContent = `${s.phaseName} · ${clockText(s.clockS)} · ${what}${s.done ? ' · sesión terminada' : ''}`;
+    const vs = this.protocol.cues.map((c) => `V(${c.label}) = ${(s.strengths[c.id] ?? 0).toFixed(2)}`).join(' · ');
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · lametones ${s.licks} · ${vs}`;
+    drawLines(this.chart, [{ label: 'Lametones por minuto', color: COLORS[2] as string, values: this.records.map((r) => r.licksPerMin) }], 'Bebidas', 100, (v) => v.toFixed(0), {
+      minPoints: this.records.length,
+      xTicks: this.records.map((r) => (r.outcome ? '✱' : String(r.trial))),
+    });
+    renderDrinkBars(this.bars, this.protocol, this.records, 0);
+  }
+}
+
+/** Mean licks per minute in the last phase, one bar per kind of water. */
+export function renderDrinkBars(box: HTMLElement, protocol: DrinkProtocol, records: readonly DrinkRecord[], max: number, color?: string): void {
+  box.innerHTML = '';
+  const lastPhase = records.at(-1)?.phaseIndex;
+  if (lastPhase === undefined || lastPhase !== protocol.phases.length - 1) {
+    box.textContent = 'La prueba llega al final.';
+    return;
+  }
+  const by = new Map<string, { sum: number; n: number }>();
+  for (const r of records.filter((x) => x.phaseIndex === lastPhase)) {
+    const k = waterLabel(protocol, r.cues);
+    const cur = by.get(k) ?? { sum: 0, n: 0 };
+    cur.sum += r.licksPerMin;
+    cur.n++;
+    by.set(k, cur);
+  }
+  const top = Math.max(max, protocol.params.baseLicksPerMin);
+  [...by].forEach(([label, v], i) => {
+    const value = v.sum / v.n;
+    const row = el('div', 'test-row wide');
+    const track = el('span', 'test-track');
+    const bar = el('span', 'test-bar');
+    bar.style.width = `${(100 * value) / top}%`;
+    bar.style.background = (color ?? COLORS[(i + 1) % COLORS.length]) as string;
+    track.append(bar);
+    row.append(el('span', 'test-label', label), track, el('span', 'test-value', value.toFixed(0)));
+    box.append(row);
+  });
 }

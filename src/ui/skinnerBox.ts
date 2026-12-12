@@ -103,6 +103,9 @@ export class SkinnerBoxView {
   twoLevers = false;
   /** Periodic free food: a water bottle on the right wall and a running wheel, no lever. */
   periodicBox = false;
+  /** Drinking (taste aversion): only the water bottle, no lever; water tinted while one of these taste cues is on. */
+  drinkBox = false;
+  tasteCues: ReadonlySet<string> = new Set();
   private wheelAngle = 0;
   private pressedSide: 0 | 1 = 0;
 
@@ -282,10 +285,10 @@ export class SkinnerBoxView {
       }
     }
 
-    if (this.periodicBox) this.drawBottleAndWheel(ctx);
+    if (this.periodicBox || this.drinkBox) this.drawBottleAndWheel(ctx);
     // Lever(s).
     const tiltOf = (side: 0 | 1) => (this.anim.leverDown > 0 && this.pressedSide === side ? 6 : 0);
-    if (!this.periodicBox) {
+    if (!this.periodicBox && !this.drinkBox) {
       ctx.fillStyle = '#8c7a62';
       ctx.beginPath();
       ctx.moveTo(WALL_X, LEVER_Y - 3);
@@ -354,7 +357,8 @@ export class SkinnerBoxView {
     const activity = this.snapshot?.rat.activity;
     // Bottle outside the right wall, spout poking in.
     const bx = W - 14;
-    ctx.fillStyle = 'rgba(61, 127, 166, 0.35)';
+    const tasted = (this.snapshot?.activeCues ?? []).some((c) => this.tasteCues.has(c));
+    ctx.fillStyle = tasted ? 'rgba(176, 82, 140, 0.45)' : 'rgba(61, 127, 166, 0.35)';
     ctx.fillRect(bx - 2, FLOOR_Y - 92, 14, 52);
     ctx.fillStyle = '#9aa7ad';
     ctx.fillRect(bx - 12, FLOOR_Y - 36, 14, 3);
@@ -364,7 +368,8 @@ export class SkinnerBoxView {
       ctx.arc(bx - 13, FLOOR_Y - 31 + ((this.timeS * 4) % 1) * 6, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
-    this.label(ctx, 'Bebedero', bx - 62, FLOOR_Y - 44);
+    this.label(ctx, tasted ? 'Bebedero (con sabor)' : 'Bebedero', bx - (tasted ? 112 : 62), FLOOR_Y - 44);
+    if (!this.periodicBox) return;
     // Running wheel.
     const cx = 250;
     const cy = FLOOR_Y - 36;

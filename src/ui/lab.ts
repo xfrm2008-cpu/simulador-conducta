@@ -19,6 +19,7 @@ import {
   isTiming,
   isPit,
   isEconomy,
+  isDrink,
   isHabituation,
   isChoice,
   isDelayChoice,
@@ -95,7 +96,7 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol) && !isAversive(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol)),
+  t.groups.every((g) => !isShaping(g.protocol) && !isChoice(g.protocol) && !isDelayChoice(g.protocol) && !isAversive(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isDrink(g.protocol)),
 );
 
 function draftFromTemplate(t: ExperimentTemplate): LabDraft {
@@ -137,6 +138,7 @@ export function parseLabFile(text: string): LabDraft {
     if (isChoice(g.protocol) || isDelayChoice(g.protocol)) throw new Error('Los experimentos de elección aún no se pueden editar en el laboratorio.');
     if (isAversive(g.protocol)) throw new Error('Los experimentos de evitación aún no se pueden editar en el laboratorio.');
     if (isPeriodic(g.protocol)) throw new Error('Los experimentos de comida periódica aún no se pueden editar en el laboratorio.');
+    if (isDrink(g.protocol)) throw new Error('Los experimentos con bebedero aún no se pueden editar en el laboratorio.');
     if (isEconomy(g.protocol)) throw new Error('Los experimentos de economía con dos reforzadores aún no se pueden editar en el laboratorio.');
     if (isPit(g.protocol)) throw new Error('Los experimentos de transferencia pavloviano-instrumental aún no se pueden editar en el laboratorio.');
     if (isTiming(g.protocol)) throw new Error('Los experimentos de estimación temporal aún no se pueden editar en el laboratorio.');

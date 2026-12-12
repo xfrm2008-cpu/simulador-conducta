@@ -592,3 +592,84 @@ export class PitFigure {
     sums.forEach((x, i) => this.draw(this.boxes[i] as HTMLElement, x, max));
   }
 }
+
+/** Mean licks per minute by kind of water, in the rows of one phase of a drink table. */
+export function drinkPhaseMeans(table: DataTable, phaseName: string): { water: string; licksPerMin: number }[] {
+  const by = new Map<string, { sum: number; n: number }>();
+  for (const r of table.rows) {
+    if (r['fase'] !== phaseName) continue;
+    const k = String(r['agua']);
+    const cur = by.get(k) ?? { sum: 0, n: 0 };
+    cur.sum += Number(r['lametones_por_min']);
+    cur.n++;
+    by.set(k, cur);
+  }
+  return [...by].map(([water, v]) => ({ water, licksPerMin: v.sum / v.n }));
+}
+
+/** Water bottle experiments (figs. 2.16C, 2.19, 6.1): every group on the same scale. */
+export class DrinkFigure {
+  private readonly boxes: HTMLElement[] = [];
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly mode: 'bars' | 'lines',
+    private readonly lastPhases: string[],
+    figureLabel: string,
+    private readonly baseLicks = 300,
+  ) {
+    const panel = el('article', 'group figure');
+    if (mode === 'bars') {
+      panel.append(el('h2', undefined, `Todos los grupos juntos: lametones por minuto en la prueba (fig. ${figureLabel})`));
+      this.boxes = names.map((n) => {
+        const box = el('div', 'test-results');
+        panel.append(el('h3', undefined, n), box);
+        return box;
+      });
+    } else {
+      const legend = el('div', 'status');
+      legend.innerHTML = names.map((n, i) => `<span style="color:${colors[i % colors.length]}">━ ${n}</span>`).join(' &nbsp; ');
+      this.canvas.setAttribute('role', 'img');
+      this.canvas.setAttribute('aria-label', 'Lametones por minuto en cada bebida, todos los grupos');
+      panel.append(el('h2', undefined, `Todos los grupos juntos: lametones por minuto en cada bebida (fig. ${figureLabel})`), this.canvas, legend);
+    }
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    if (this.mode === 'lines') {
+      const n = Math.max(1, ...tables.map((t) => t.rows.length));
+      drawLines(
+        this.canvas,
+        tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: t.rows.map((r) => Number(r['lametones_por_min'])) })),
+        'Bebida',
+        this.baseLicks,
+        (v) => String(Math.round(v)),
+        { minPoints: n },
+      );
+      return;
+    }
+    tables.forEach((t, i) => {
+      const box = this.boxes[i] as HTMLElement;
+      box.innerHTML = '';
+      const means = drinkPhaseMeans(t, this.lastPhases[i] ?? '');
+      if (means.length === 0) {
+        box.textContent = 'La prueba llega al final.';
+        return;
+      }
+      for (const m of means) {
+        const row = el('div', 'test-row wide');
+        const track = el('span', 'test-track');
+        const bar = el('span', 'test-bar');
+        bar.style.width = `${(100 * Math.min(m.licksPerMin, this.baseLicks * 1.2)) / (this.baseLicks * 1.2)}%`;
+        bar.style.background = this.colors[i % this.colors.length] as string;
+        track.append(bar);
+        row.append(el('span', 'test-label', m.water), track, el('span', 'test-value', m.licksPerMin.toFixed(0)));
+        box.append(row);
+      }
+    });
+  }
+}

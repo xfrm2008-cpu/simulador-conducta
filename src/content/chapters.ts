@@ -111,8 +111,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque)',
         pages: '70-73',
-        status: 'planned',
+        status: 'available',
         figures: '2.19',
+        templates: ['garcia-koelling', 'aversion-demora'],
       },
       {
         title: 'Respuesta compensatoria condicionada y tolerancia a drogas',
@@ -179,7 +180,8 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Aversión condicionada al sabor',
         pages: '90',
-        status: 'reading',
+        status: 'available',
+        templates: ['aversion-demora', 'garcia-koelling'],
       },
       {
         title: 'Arreglos temporales: demora, huella, simultáneo, hacia atrás',
@@ -421,8 +423,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Aprendizaje de un ensayo y con demoras largas (aversión al sabor)',
         pages: '208-211',
-        status: 'reading',
+        status: 'available',
         figures: '6.1-6.2',
+        templates: ['aversion-un-ensayo', 'aversion-demora'],
       },
       {
         title: 'Seguridad aprendida, potenciación por sabor',
