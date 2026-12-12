@@ -45,7 +45,7 @@ import {
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
 
 // Nature palette: leaf green, terracotta, sky blue, plum (see styles.css).
-export const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d'];
+export const COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d', '#b08a2e'];
 
 const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
   iti: 'intervalo entre ensayos',
@@ -252,6 +252,9 @@ const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
 const RECORD_WINDOW_MIN = 5;
 // Phase colours for the rate bars: training in the group colour, then earth and sky.
 const PHASE_COLORS = ['#4f7a3a', '#c0612b', '#3d7fa6', '#8a4f7d'];
+/** Chain links: earth (no signal), sky (second), sun (terminal), then the rest. */
+const LINK_COLORS = ['#8a5a35', '#3d7fa6', '#c4921f', '#8a4f7d', '#4f7a3a'];
+const CHAIN_BLOCK_MIN = 5;
 
 class OperantView implements GroupView {
   readonly box: SkinnerBoxView;
@@ -300,7 +303,8 @@ class OperantView implements GroupView {
       this.rate,
     );
     this.multiple = protocol.phases.some((ph) => ph.schedule.type === 'MULT');
-    if (this.multiple) {
+    const chain = protocol.phases.find((ph) => ph.schedule.type === 'CHAIN');
+    if (this.multiple || chain) {
       this.lamps = el('div', 'lamps');
       for (const st of protocol.stimuli ?? []) {
         const lamp = el('span', 'lamp', st.label);
@@ -309,6 +313,17 @@ class OperantView implements GroupView {
         this.lamps.append(lamp);
       }
       this.status.before(this.lamps);
+    }
+    if (chain) {
+      const labels = new Map((protocol.stimuli ?? []).map((st) => [st.id, st.label.toLowerCase()]));
+      this.linkLabels = (chain.schedule.components ?? []).map(
+        (c, i) => `Eslabón ${i + 1} (${c.stimulus === null ? 'sin señal' : labels.get(c.stimulus) ?? c.stimulus})`,
+      );
+      this.chain = chartCanvas(`Presiones por minuto en cada eslabón, ${name}`);
+      this.chainLegend = el('div', 'status');
+      root.append(el('h3', undefined, 'Presiones por minuto en cada eslabón (bloques de 5 min)'), this.chain, this.chainLegend);
+    }
+    if (this.multiple) {
       this.discrimination = chartCanvas(`Presiones con y sin el estímulo discriminativo, ${name}`);
       this.legend = el('div', 'status');
       root.append(el('h3', undefined, 'Presiones por minuto con la luz encendida y apagada (fig. 7.5)'), this.discrimination, this.legend);
@@ -318,6 +333,9 @@ class OperantView implements GroupView {
 
   private readonly multiple: boolean;
   private lamps?: HTMLElement;
+  private chain?: HTMLCanvasElement;
+  private chainLegend?: HTMLElement;
+  private linkLabels: string[] = [];
   private discrimination?: HTMLCanvasElement;
   private legend?: HTMLElement;
 
@@ -397,6 +415,30 @@ class OperantView implements GroupView {
       for (const lamp of this.lamps.children) {
         (lamp as HTMLElement).classList.toggle('on', s.activeCues.includes((lamp as HTMLElement).dataset.cue ?? ''));
       }
+    }
+    if (this.chain && this.chainLegend) {
+      const chainMinutes = this.minutes.filter((m) => m.linkPresses !== undefined);
+      const blocks = Math.ceil(chainMinutes.length / CHAIN_BLOCK_MIN);
+      const series = this.linkLabels.map((label, link) => {
+        const values: (number | null)[] = [];
+        for (let b = 0; b < blocks; b++) {
+          let presses = 0;
+          let seconds = 0;
+          for (const m of chainMinutes.slice(b * CHAIN_BLOCK_MIN, (b + 1) * CHAIN_BLOCK_MIN)) {
+            presses += m.linkPresses?.[link] ?? 0;
+            seconds += m.linkSeconds?.[link] ?? 0;
+          }
+          values.push(seconds >= 5 ? (60 * presses) / seconds : null);
+        }
+        return { label, color: LINK_COLORS[link % LINK_COLORS.length] as string, values };
+      });
+      drawLines(this.chain, series, 'Bloques de 5 minutos', 20);
+      this.chainLegend.innerHTML = series
+        .map((sr) => {
+          const last = sr.values.filter((v): v is number => v !== null).at(-1);
+          return `<span style="color:${sr.color}">━ ${sr.label}${last === undefined ? '' : `: ${last.toFixed(0)}`}</span>`;
+        })
+        .join(' &nbsp; ');
     }
     if (this.discrimination && this.legend) {
       // Pair each "light on" minute with the following "light off" minute.

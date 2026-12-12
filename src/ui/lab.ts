@@ -242,6 +242,7 @@ const SCHEDULES: [ScheduleType, string][] = [
   ['VI', 'IV: intervalo variable'],
   ['EXT', 'Extinción'],
   ['MULT', 'Múltiple (con estímulo discriminativo)'],
+  ['CHAIN', 'Encadenado (eslabones con señales)'],
 ];
 
 function defaultValue(type: ScheduleType): number | undefined {
@@ -620,22 +621,27 @@ export class Lab {
       }),
       num('Bolitas por reforzador', () => ph.magnitude ?? 1, (v) => this.change(() => (ph.magnitude = v)), { min: 0.25, step: 1 }),
       num('Demora del reforzador (s)', () => ph.delayS ?? 0, (v) => this.change(() => (ph.delayS = v)), { min: 0, step: 1 }),
+      check('Clic al presionar (salva la demora)', () => ph.delayCue ?? false, (v) => this.change(() => (ph.delayCue = v || undefined))),
     );
     this.scheduleFields(row, ph.schedule, (s) => this.change(() => {
       ph.schedule = s;
-      if (s.type === 'MULT') p.stimuli = clone(OPERANT_STIMULI);
+      if (s.type === 'MULT' || s.type === 'CHAIN') p.stimuli = clone(OPERANT_STIMULI);
     }, true), false);
     if (pi > 0) row.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as OperantPhaseDef), true), 'small'));
     if (p.phases.length > 1) row.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
     box.append(row);
-    if (ph.schedule.type === 'MULT') {
+    if (ph.schedule.type === 'MULT' || ph.schedule.type === 'CHAIN') {
       const sch = ph.schedule;
+      const isChain = sch.type === 'CHAIN';
       const comps = el('div', 'lab-trials');
-      comps.append(num('Duración de cada componente (s)', () => sch.componentS ?? 60, (v) => this.change(() => (sch.componentS = v)), { min: 5 }));
-      (sch.components ?? []).forEach((c, ci) => {
+      if (!isChain) {
+        comps.append(num('Duración de cada componente (s)', () => sch.componentS ?? 60, (v) => this.change(() => (sch.componentS = v)), { min: 5 }));
+      }
+      const list = sch.components ?? [];
+      list.forEach((c, ci) => {
         const r = el('div', 'lab-row trial');
         r.append(
-          el('span', 'lab-label', `Componente ${ci + 1}:`),
+          el('span', 'lab-label', isChain ? `Eslabón ${ci + 1}${ci === list.length - 1 ? ' (da la comida)' : ''}:` : `Componente ${ci + 1}:`),
           select<string>(
             'Estímulo presente',
             [['', 'Ninguno'], ...OPERANT_STIMULI.map((s): [string, string] => [s.id, s.label])],
@@ -644,8 +650,18 @@ export class Lab {
           ),
         );
         this.scheduleFields(r, c.schedule, (s) => this.change(() => (c.schedule = s), true), true);
+        if (list.length > 2) r.append(button('Quitar', () => this.change(() => list.splice(ci, 1), true), 'danger small'));
         comps.append(r);
       });
+      if (list.length < 5) {
+        comps.append(
+          button(
+            isChain ? '+ Añadir eslabón' : '+ Añadir componente',
+            () => this.change(() => list.push({ stimulus: null, schedule: { type: 'VI', value: 30 } }), true),
+            'small',
+          ),
+        );
+      }
       box.append(comps);
     }
     return box;
@@ -655,7 +671,7 @@ export class Lab {
     row.append(
       select<ScheduleType>(
         'Programa',
-        nested ? SCHEDULES.filter(([t]) => t !== 'MULT') : SCHEDULES,
+        nested ? SCHEDULES.filter(([t]) => t !== 'MULT' && t !== 'CHAIN') : SCHEDULES,
         () => s.type,
         (type) =>
           replace(
@@ -668,7 +684,15 @@ export class Lab {
                     { stimulus: null, schedule: { type: 'EXT' } },
                   ],
                 }
-              : { type, value: defaultValue(type) },
+              : type === 'CHAIN'
+                ? {
+                    type,
+                    components: [
+                      { stimulus: null, schedule: { type: 'VI', value: 20 } },
+                      { stimulus: 'L', schedule: { type: 'VI', value: 20 } },
+                    ],
+                  }
+                : { type, value: defaultValue(type) },
           ),
       ),
     );

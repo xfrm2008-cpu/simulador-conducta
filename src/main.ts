@@ -10,7 +10,8 @@ import { mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate } from './e
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
-import { createGroupView, type GroupView } from './ui/groupViews';
+import { COLORS, createGroupView, type GroupView } from './ui/groupViews';
+import { HerrnsteinFigure } from './ui/figures';
 import type { FromWorker, Speed, ToWorker } from './worker/messages';
 
 
@@ -29,6 +30,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 let speed: Speed = 1;
 let playing = false;
 let views: GroupView[] = [];
+let figure: HerrnsteinFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -75,6 +77,7 @@ function load(): void {
   infoBox.innerHTML = '';
   groupsBox.innerHTML = '';
   views = [];
+  figure = null;
   setPlaying(false);
   errorBox.hidden = true;
   infoBox.hidden = !t;
@@ -101,6 +104,14 @@ function load(): void {
   p(t.summary);
   p(`Qué esperar: ${t.expected}`, 'expected');
 
+  figure =
+    t.figure === 'herrnstein'
+      ? new HerrnsteinFigure(
+          groupsBox,
+          t.groups.map((g) => g.name),
+          COLORS,
+        )
+      : null;
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;
@@ -134,6 +145,7 @@ function render(now: number): void {
   if (dirty) {
     dirty = false;
     for (const v of views) v.render();
+    figure?.render(views.map((v) => v.table()));
   }
   requestAnimationFrame(render);
 }

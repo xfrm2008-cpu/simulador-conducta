@@ -59,6 +59,10 @@
 
 La elección entre dos palancas es un tipo de sesión propio (`ChoiceSession`, protocolo `kind: "choice"`) en lugar de una opción de `OperantSession`: tiene dos programas a la vez, demora de cambio y otra tabla de datos (presiones y reforzadores por palanca y minuto). Comparte con la sesión operante los parámetros de la rata (`DEFAULT_OPERANT_PARAMS`) y la ley del efecto para la tasa total. La caja dibuja una segunda palanca en la pared derecha solo en estos experimentos.
 
+## 6e. Figuras entre grupos
+
+Algunas leyes solo se ven comparando grupos: la hipérbola de Herrnstein es un punto por rata. Una plantilla puede pedir una figura común (`figure: 'herrnstein'`), que se dibuja sobre los paneles de los grupos con los mismos datos que exporta el CSV. El ajuste de la curva (`fitHyperbola` en `src/engine/analysis.ts`) es una función pura y probada.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

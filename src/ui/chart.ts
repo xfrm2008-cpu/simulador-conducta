@@ -277,6 +277,12 @@ export function drawCumulativeRecord(
   for (const t of pressTicks) {
     if (t <= fromTick) continue;
     lastTick = t;
+    // Pellets that dropped since the previous press (delayed ones fall between presses).
+    while (r < reinforcerTicks.length && (reinforcerTicks[r] as number) < t) {
+      const rt = reinforcerTicks[r] as number;
+      if (rt > fromTick) marks.push([x(rt), y(count)]);
+      r++;
+    }
     while (r < reinforcerTicks.length && (reinforcerTicks[r] as number) <= t) r++;
     ctx.lineTo(x(t), y(count));
     count++;
@@ -452,5 +458,82 @@ export function drawLines(
       ctx.arc(x(i), y(v), 2.2, 0, Math.PI * 2);
       ctx.fill();
     });
+  }
+}
+
+/**
+ * Scatter of one point per group with an optional fitted curve, e.g.
+ * Herrnstein's hyperbola (fig. 7.11): reinforcers per hour (x) against
+ * responses per minute (y).
+ */
+export function drawScatter(
+  canvas: HTMLCanvasElement,
+  points: { x: number; y: number; color: string; label: string }[],
+  curve: ((x: number) => number) | null,
+  xLabel: string,
+  yLabel: string,
+): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
+  const plotW = w - PAD.left - PAD.right;
+  const plotH = h - PAD.top - PAD.bottom;
+  const niceMax = (v: number) => {
+    const step = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
+    return Math.ceil(v / step) * step;
+  };
+  const xMax = niceMax(Math.max(10, ...points.map((p) => p.x)) * 1.05);
+  const yRaw = Math.max(10, ...points.map((p) => p.y)) * 1.1;
+  const yStep = 2 * 10 ** Math.floor(Math.log10(yRaw));
+  const yMax = Math.ceil(yRaw / yStep) * yStep; // four round ticks
+  const x = (v: number) => PAD.left + (plotW * v) / xMax;
+  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+  ctx.strokeStyle = '#ece4d4';
+  ctx.fillStyle = '#6f6656';
+  for (let k = 0; k <= 4; k++) {
+    const vy = (yMax * k) / 4;
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y(vy));
+    ctx.lineTo(w - PAD.right, y(vy));
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.round(vy)), PAD.left - 4, y(vy));
+    const vx = (xMax * k) / 4;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(String(Math.round(vx)), x(vx), h - PAD.bottom + 3);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(xLabel, PAD.left + plotW / 2, h - 13);
+  ctx.save();
+  ctx.translate(11, PAD.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+  if (curve) {
+    ctx.strokeStyle = '#6f6656';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const vx = (xMax * i) / 100;
+      const vy = Math.min(yMax, curve(vx));
+      if (i === 0) ctx.moveTo(x(vx), y(vy));
+      else ctx.lineTo(x(vx), y(vy));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  for (const p of points) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(x(p.x), y(p.y), 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(p.label, x(p.x) + 7, y(p.y) - 3);
   }
 }
