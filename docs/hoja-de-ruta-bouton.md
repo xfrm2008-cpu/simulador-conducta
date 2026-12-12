@@ -103,7 +103,7 @@ Memoria, extinción y modulación. Son los fenómenos de extinción que el proye
 | **Recuperación espontánea** | 169-171, fig. 5.7 | Recuperación (el tiempo como contexto) | ✅ |
 | Restablecimiento (reinstatement) y readquisición rápida | 171-172 | Recuperación + RW+ctx | ✅ |
 | Reconsolidación | 173-176, fig. 5.8-5.9 | — | ⛔ |
-| Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo | 178-186, fig. 5.10-5.12 | Moduladores | 🟡 (fase posterior) |
+| Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo | 178-186, fig. 5.10-5.13 | Modulación de la inhibición del objetivo (Bouton y Nelson) | ✅ |
 | Sistemas de conducta: forma de la RC según la duración del EC | 193-197, fig. 5.17-5.19 | Sistemas de conducta | 🟡 (animación de la rata en la caja) |
 
 ## Capítulo 6. Are the Laws of Conditioning General? (pp. 205-243)
@@ -208,8 +208,9 @@ Cada entrega es un PR pequeño con pruebas del motor.
 22. ✅ **Entrega 22**: **entrada condicionada al comedero** (cap. 3, p. 89). La sesión pavloviana admite un EI de comida: la rata entra al comedero según la comida que anuncian los estímulos y nunca se congela. Plantilla: tono-comida frente a no emparejado, con extinción y la gráfica de entradas durante el EC y antes del EC (fig. 3.8B).
 23. ✅ **Entrega 23**: **espaciamiento de los ensayos y bloqueo con razón de supresión** (cap. 3). Regla de la razón C/T de Gibbon y Balsam como factor del aprendizaje en RW (fig. 3.10), con tres grupos: masivo, espaciado y masivo lento. Bloqueo de Kamin con ratas que presionan la palanca y la razón de supresión como medida (fig. 3.15).
 24. ✅ **Entrega 24**: **aprendizaje configural** (cap. 4, pp. 150-153). Tres modelos de compuestos: Pearce (configural), RW con clave única y elementos reemplazados de Wagner. Plantillas: patrón negativo y patrón positivo con tres modelos, agregar o quitar estímulos (Brandon, Vogel y Wagner, fig. 4.18, que incluye la inhibición externa) y discriminaciones con un elemento común (Pearce y Redhead). El laboratorio libre ofrece los tres modelos.
-24b. **Otros pendientes**: establecimiento de la ocasión (cap. 5); preparación con bebedero (Garcia y Koelling, cap. 2).
-25. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
+25. ✅ **Entrega 25**: **establecimiento de la ocasión** (cap. 5, pp. 178-186). El objetivo aprende excitación e inhibición, y el rasgo aprende a modular esa inhibición (Bouton y Nelson, fig. 5.13). Plantillas: rasgo positivo serial y simultáneo, con la forma de la respuesta (Ross y Holland, figs. 5.10 y 5.12); extinción del rasgo positivo (Rescorla, 1986); rasgo negativo emparejado con comida (Holland, 1984) y transferencia a un EC nuevo.
+25b. **Otros pendientes**: preparación con bebedero (Garcia y Koelling, cap. 2); olvido y claves recordatorias (cap. 5); sistemas de conducta según la duración del EC (cap. 5); procedimiento de pico (cap. 8); aprendizaje de incentivo y PIT (cap. 9); sustitutos y complementos (cap. 7).
+26. **Fase 2, palomas**: automoldeamiento, seguimiento de señales, generalización, desplazamiento del máximo, igualación a la muestra demorada (caps. 2, 3 y 8).
 
 El orden prioriza lo que el estudiante encontrará primero al leer el libro (caps. 2-4) y lo que más falta hace para que la rata "se comporte" en la caja. Con estas entregas, todas las filas 🟡 y 🐦 de las tablas quedan asignadas a una entrega. Las filas ⛔ (aversión al sabor con malestar, laberintos, categorización, reconsolidación, Premack, proceso oponente, bloqueo hacia atrás en humanos, corredor) necesitan otros aparatos o especies y se explicarán con texto y enlaces al libro dentro del recorrido por capítulos, sin simulación.
 

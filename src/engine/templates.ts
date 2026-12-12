@@ -1642,6 +1642,105 @@ const CONFIGURAL_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Serial compound followed (or not) by the US: feature, then target. */
+const serialUs = (feature: string[], target: string[], us: boolean, count: number): TrialTypeDef => ({ cues: feature, then: target, us, count });
+/** Occasion-setting protocols: appetitive (food-cup entries), as in Ross and Holland (1981). */
+function occasion(name: string, stimuli: StimulusDef[], phases: PhaseDef[]): PavlovianProtocol {
+  return {
+    ...protocol(name, stimuli, phases),
+    rw: { betaReinforced: 0.3, betaNonreinforced: 0.3 },
+    goalTracking: GOAL_TRACKING,
+    occasionSetting: { model: 'bouton-nelson' },
+  };
+}
+const OS_STIMULI: StimulusDef[] = [
+  { id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 },
+  { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 },
+  { id: 'X', label: 'Ruido', kind: 'noise', alpha: 0.3 },
+];
+const osTiming: Partial<PhaseDef> = { itiMeanS: 60, csDurationS: 5 };
+const osPhase = (name: string, trials: TrialTypeDef[]) => phase(name, trials, osTiming);
+const osTest = (trials: TrialTypeDef[]) => phase('Prueba', trials, { ...osTiming, learning: false, order: 'sequential' });
+/** The stimuli a protocol uses, in the order of OS_STIMULI. */
+const osStimuliFor = (phases: PhaseDef[]) => {
+  const used = new Set(phases.flatMap((ph) => ph.trials.flatMap((t) => [...t.cues, ...(t.then ?? [])])));
+  return OS_STIMULI.filter((s) => used.has(s.id));
+};
+
+const OCCASION_SETTING_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'ocasion-serial-simultaneo',
+    title: 'Rasgo positivo serial y simultáneo (Ross y Holland, 1981)',
+    summary:
+      'Discriminación de rasgo positivo con comida: el tono se refuerza cuando lo acompaña la luz y no se refuerza cuando aparece solo. En el grupo serial la luz se enciende y se apaga antes del tono; en el simultáneo, luz y tono van juntos. Al final se mide de dónde viene la respuesta al compuesto: del propio tono (en las ratas, sacudir la cabeza) o de la asociación directa de la luz con la comida (erguirse).',
+    expected:
+      'Ambos grupos aprenden a responder en los ensayos con luz y no en los de tono solo (fig. 5.10A). Pero en el grupo serial la respuesta al compuesto viene casi toda del tono: la luz es un establecedor de la ocasión que activa la asociación del tono con la comida. En el simultáneo viene de la luz, que se asoció directamente con la comida, como dice Rescorla-Wagner (fig. 5.12).',
+    source: { chapter: 5, pages: '178-182', figures: '5.10-5.12' },
+    groups: (
+      [
+        ['Serial (luz → tono)', true],
+        ['Simultáneo (luz + tono)', false],
+      ] as const
+    ).map(([name, serial]) => {
+      const phases = [
+        osPhase('Entrenamiento', [serial ? serialUs(['L'], ['T'], true, 40) : plus(['L', 'T'], 40), minus(['T'], 40)]),
+        osTest([serial ? serialUs(['L'], ['T'], false, 1) : minus(['L', 'T'], 1), minus(['T'], 1)]),
+      ];
+      return { name, protocol: occasion(`Ocasión: ${name.toLowerCase()}`, osStimuliFor(phases), phases) };
+    }),
+  },
+  {
+    id: 'ocasion-extincion-rasgo',
+    title: 'Extinguir el rasgo positivo no elimina el establecimiento de la ocasión (Rescorla, 1986)',
+    summary:
+      'Después de la discriminación de rasgo positivo, la luz se presenta 20 veces sola, sin comida. Si la luz solo fuera un EC asociado con la comida, la extinción debería quitarle su efecto. Se compara el grupo serial con el simultáneo.',
+    expected:
+      'Simultáneo: tras la extinción de la luz, el compuesto pierde gran parte de su respuesta, porque dependía de la asociación directa de la luz. Serial: el compuesto sigue provocando respuesta, porque la luz actúa sobre la inhibición del tono y la extinción no toca esa modulación.',
+    source: { chapter: 5, pages: '183' },
+    groups: (
+      [
+        ['Serial (luz → tono)', true],
+        ['Simultáneo (luz + tono)', false],
+      ] as const
+    ).map(([name, serial]) => {
+      const phases = [
+        osPhase('Entrenamiento', [serial ? serialUs(['L'], ['T'], true, 40) : plus(['L', 'T'], 40), minus(['T'], 40)]),
+        osPhase('Extinción de la luz', [minus(['L'], 20)]),
+        osTest([serial ? serialUs(['L'], ['T'], false, 1) : minus(['L', 'T'], 1), minus(['T'], 1)]),
+      ];
+      return { name, protocol: occasion(`Ocasión con extinción: ${name.toLowerCase()}`, osStimuliFor(phases), phases) };
+    }),
+  },
+  {
+    id: 'ocasion-rasgo-negativo',
+    title: 'Rasgo negativo: inhibidor simple frente a establecedor negativo de la ocasión',
+    summary:
+      'Discriminación de rasgo negativo: el tono solo se refuerza y el tono con la luz no. Serial o simultánea. Después hay dos pruebas por grupo. En una, la luz se empareja con la comida, como en Holland (1984). En la otra, la luz se prueba con un ruido que solo se reforzó por separado (transferencia).',
+    expected:
+      'Con el procedimiento simultáneo la luz es un inhibidor condicionado: al emparejarla con comida deja de suprimir la respuesta al tono, y también reduce la respuesta al ruido nuevo (sumación). Con el serial la luz es un establecedor negativo de la ocasión: sigue apagando la respuesta al tono aunque ya se haya emparejado con comida, y casi no afecta al ruido, que no tiene inhibición propia sobre la que actuar.',
+    source: { chapter: 5, pages: '183-186', figures: '5.13' },
+    groups: (['serial', 'simultaneous'] as const).flatMap((mode) =>
+      (['counter', 'transfer'] as const).map((test) => {
+        const serial = mode === 'serial';
+        const fn = serial ? serialUs(['L'], ['T'], false, 40) : minus(['L', 'T'], 40);
+        const phases =
+          test === 'counter'
+            ? [
+                osPhase('Entrenamiento', [plus(['T'], 40), fn]),
+                osPhase('Luz-comida', [plus(['L'], 20)]),
+                osTest([serial ? serialUs(['L'], ['T'], false, 1) : minus(['L', 'T'], 1), minus(['T'], 1)]),
+              ]
+            : [
+                osPhase('Entrenamiento', [plus(['T'], 40), fn, plus(['X'], 20)]),
+                osTest([serial ? serialUs(['L'], ['X'], false, 1) : minus(['L', 'X'], 1), minus(['X'], 1)]),
+              ];
+        const name = `${serial ? 'Serial' : 'Simultáneo'}: ${test === 'counter' ? 'luz emparejada con comida' : 'luz con un ruido nuevo'}`;
+        return { name, protocol: occasion(`Rasgo negativo: ${name.toLowerCase()}`, osStimuliFor(phases), phases) };
+      }),
+    ),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1996,6 +2095,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...CONTEXT_TEMPLATES,
   ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
   ...CONFIGURAL_TEMPLATES,
+  ...OCCASION_SETTING_TEMPLATES,
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,

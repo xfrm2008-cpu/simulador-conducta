@@ -95,6 +95,10 @@ La habituación no tiene EC ni EI ni reforzadores: solo un estímulo que se repi
 
 El modelo configural de Pearce, la clave única y los elementos reemplazados de Wagner se implementan como modelos asociativos más (`PearceModel`, `ElementModel`), con la misma interfaz que Rescorla-Wagner. Así cada plantilla compara modelos sobre el mismo protocolo, como se hizo con la atención, y el laboratorio libre los ofrece en el selector de modelo. La gráfica de fuerza muestra la respuesta a cada estímulo solo, porque en Pearce no hay una fuerza por estímulo.
 
+## 6l. Compuestos seriales con EI solo con el modelo de ocasión
+
+Los compuestos seriales (rasgo → objetivo) llevan EI solo con el modelo de establecimiento de la ocasión, que sabe qué estímulo modula a cuál. Con los demás modelos, el compuesto serial sigue siendo el del segundo orden y el precondicionamiento (entrega 20), sin EI. Así no hay que decidir cómo trataría Rescorla-Wagner un rasgo que se apagó antes del objetivo.
+
 ## 7b. Laboratorio libre y exportación
 
 - El editor (`src/ui/lab.ts`) trabaja directamente sobre los mismos protocolos JSON que las plantillas: no hay un segundo formato. Un archivo guardado es `{format: "simulador-conducta/experimento", version: 1, title, description, groups}`; al abrirlo se valida cada protocolo con los mismos validadores del motor y los errores se muestran en español indicando el grupo.

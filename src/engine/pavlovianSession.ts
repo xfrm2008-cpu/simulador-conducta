@@ -16,6 +16,7 @@ import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeM
 import type { CueId } from './rescorlaWagner';
 import { SOPModel, type TrialTimeline } from './sopModel';
 import { DEFAULT_REPLACEMENT, ElementModel, PearceModel } from './configuralModel';
+import { OccasionSettingModel, SERIAL_FEATURE_WEIGHT } from './occasionSetting';
 import { Rng } from './rng';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
@@ -101,6 +102,10 @@ export interface TrialRecord {
   csPresses?: number;
   /** CS / (pre-CS + CS); null when there were no presses in either period. */
   suppressionRatio?: number | null;
+  /** Occasion setting: the part of the response that comes through the target(s), e.g. head jerk. */
+  viaTarget?: number;
+  /** Occasion setting: the part that comes through the features' direct association, e.g. rearing. */
+  viaFeature?: number;
   /** Goal tracking: food-cup entries in the period of equal length just before the CS. */
   preCsEntries?: number;
   /** Goal tracking: food-cup entries during the CS. */
@@ -162,9 +167,13 @@ export class PavlovianSession implements Steppable {
   private csTicks = 0;
   private csFreezeStart = 0;
   private csFreezeTicks = 0;
+  /** Start of the second element of a serial compound. */
+  private targetStartTick = -1;
   /** Stimulus-stimulus links from serial compounds: ss[X][Y]. */
   private readonly ss = new Map<CueId, Map<CueId, number>>();
   private usValue = 1;
+  /** Occasion setting: stimuli that act as targets (presented alone or second in a serial compound). */
+  private readonly targets = new Set<string>();
   /** Goal tracking: entry stream, entry ticks and the current entry rate. */
   private readonly goalRng: Rng | null;
   private readonly entryTicks: number[] = [];
@@ -184,7 +193,9 @@ export class PavlovianSession implements Steppable {
       betaNonreinforced: protocol.rw.betaNonreinforced,
       contextAlpha: protocol.context.enabled ? protocol.context.alpha : null,
     };
-    this.model = protocol.compound
+    this.model = protocol.occasionSetting
+      ? new OccasionSettingModel(setup)
+      : protocol.compound
       ? protocol.compound.model === 'pearce'
         ? new PearceModel(setup)
         : new ElementModel(setup, protocol.compound.model, protocol.compound.replacement ?? DEFAULT_REPLACEMENT)
@@ -198,6 +209,12 @@ export class PavlovianSession implements Steppable {
 
     this.hasBaseline = protocol.baseline !== undefined;
     this.rat = new RatBehavior(protocol.baseline ?? NO_BASELINE, new Rng(seed ^ BEHAVIOR_SEED_SALT));
+    // Roles come from the training phase (the first one).
+    for (const ph of protocol.phases.slice(0, 1))
+      for (const t of ph.trials) {
+        if (t.then) for (const c of t.then) this.targets.add(c);
+        else if (t.cues.length === 1) this.targets.add(t.cues[0] as string);
+      }
     this.goalRng = protocol.goalTracking ? new Rng(seed ^ GOAL_SEED_SALT) : null;
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
@@ -316,21 +333,27 @@ export class PavlovianSession implements Steppable {
     const seg = trial.segments[index] as Segment;
     this.segmentIdx = index;
     this.ticksLeft = seg.ticks;
+    if (seg.kind === 'cs' && seg.cues) this.targetStartTick = this.tick;
     if (seg.kind === 'cs' && !seg.cues) {
       this.csStartTick = this.tick;
       this.csTicks = seg.ticks;
       this.csFreezeStart = this.rat.freezingTicks;
     }
     const present = seg.kind === 'cs' || (seg.kind === 'us' && trial.csOverlapsUs) ? (seg.cues ?? trial.cues) : [];
+    // Target of a serial compound under occasion setting: the feature modulates it.
+    const value =
+      seg.cues && this.model instanceof OccasionSettingModel
+        ? this.model.predictSerial(trial.cues, seg.cues)
+        : this.response(present, this.box);
     const goal = this.protocol.goalTracking;
     if (goal) {
       // Appetitive: the cues raise food-cup entries instead of fear.
       this.fear = 0;
-      const perMin = goal.baseEntriesPerMin + goal.gainEntriesPerMin * Math.max(0, this.response(present, this.box));
+      const perMin = goal.baseEntriesPerMin + goal.gainEntriesPerMin * Math.max(0, value);
       this.entryRatePerTick = (perMin / 60) * (TICK_MS / 1000);
       if (seg.kind === 'us') this.eatUntil = this.tick + secondsToTicks(goal.eatDurationS);
     } else {
-      this.fear = fearFromStrength(this.response(present, this.box), (this.protocol.baseline ?? NO_BASELINE).fearGain);
+      this.fear = fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
     }
     this.rat.cuesChanged(this.fear);
     this.events.push({ type: 'segment_start', tick: this.tick, trial: this.trialIdx + 1, segment: seg.kind });
@@ -340,8 +363,19 @@ export class PavlovianSession implements Steppable {
     const phase = this.protocol.phases[trial.phaseIndex] as PhaseDef;
     const box = phase.box ?? DEFAULT_BOX;
     const lambda = trial.lambda * this.usValue;
-    const raw =
-      phase.learning === false
+    const os = this.model instanceof OccasionSettingModel ? this.model : null;
+    const parts = os
+      ? trial.then.length > 0
+        ? os.parts(trial.cues, trial.then, SERIAL_FEATURE_WEIGHT)
+        : os.partsSimultaneous(trial.cues, this.targets)
+      : null;
+    const raw = os
+      ? phase.learning === false
+        ? (parts as { total: number }).total
+        : trial.then.length > 0
+          ? os.trialSerial(trial.cues, trial.then, lambda)
+          : os.trial(trial.cues, lambda)
+      : phase.learning === false
         ? this.model.predict(trial.cues, box)
         : trial.then.length > 0
           ? this.serialTrial(trial.cues, trial.then, box)
@@ -373,7 +407,9 @@ export class PavlovianSession implements Steppable {
       record.csFreezingPct = (100 * this.csFreezeTicks) / this.csTicks;
       if (this.goalRng) {
         record.preCsEntries = countIn(this.entryTicks, this.csStartTick - this.csTicks, this.csStartTick);
-        record.csEntries = countIn(this.entryTicks, this.csStartTick, this.csStartTick + this.csTicks);
+        // In a serial compound, the responses of interest are those to the target.
+        const start = trial.then.length > 0 ? this.targetStartTick : this.csStartTick;
+        record.csEntries = countIn(this.entryTicks, start, start + this.csTicks);
       }
       if (this.hasBaseline) {
         const pre = this.rat.countPresses(this.csStartTick - this.csTicks, this.csStartTick);
@@ -384,6 +420,10 @@ export class PavlovianSession implements Steppable {
       }
     }
     if (trial.then.length > 0) record.then = [...trial.then];
+    if (parts && trial.cues.length > 0) {
+      record.viaTarget = parts.viaTarget;
+      record.viaFeature = parts.viaFeature;
+    }
     if (this.usValue !== 1) record.usValue = this.usValue;
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
@@ -488,7 +528,7 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
         us: t.us,
         lambda: t.lambda,
         label: t.label,
-        csOverlapsUs: hasCs && t.us && trace === 0 && !backward,
+        csOverlapsUs: hasCs && t.us && trace === 0 && !backward && t.then.length === 0,
         segments,
       });
     });

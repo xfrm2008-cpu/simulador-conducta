@@ -397,8 +397,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo',
         pages: '178-186',
-        status: 'planned',
+        status: 'available',
         figures: '5.10-5.12',
+        templates: ['ocasion-serial-simultaneo', 'ocasion-extincion-rasgo', 'ocasion-rasgo-negativo'],
       },
       {
         title: 'Sistemas de conducta: forma de la RC según la duración del EC',

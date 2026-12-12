@@ -143,6 +143,13 @@ export interface PavlovianProtocol {
    * not a cue, and it cannot be combined with other models.
    */
   compound?: { model: 'pearce' | 'unique-cue' | 'replaced'; replacement?: number };
+  /**
+   * Occasion setting (Bouton, 2016, pp. 178-186): targets learn excitation and
+   * inhibition and features learn to modulate the targets' inhibition
+   * (Bouton & Nelson, 1998). Allows serial compounds with a US. The context
+   * is not a cue, and it cannot be combined with other models.
+   */
+  occasionSetting?: { model: 'bouton-nelson' };
 }
 
 /** Half-rate point of the trial-spacing rule: C/T = 5 halves the learning rate. */
@@ -213,6 +220,11 @@ export function validateProtocol(p: PavlovianProtocol): void {
     const r = p.compound.replacement ?? 0.2;
     if (!(r >= 0 && r <= 1)) fail('la proporción de elementos reemplazados debe estar entre 0 y 1');
   }
+  if (p.occasionSetting) {
+    if (p.occasionSetting.model !== 'bouton-nelson') fail('modelo de establecimiento de la ocasión desconocido');
+    if (p.timing || p.extinction || p.attention || p.trialSpacing || p.compound) fail('el establecimiento de la ocasión no se combina con otros modelos de aprendizaje');
+    if (p.context.enabled) fail('con el establecimiento de la ocasión el contexto no actúa como estímulo');
+  }
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(ph.csDurationS > 0)) fail(`la duración del EC en "${ph.name}" debe ser mayor que 0`);
@@ -232,7 +244,7 @@ export function validateProtocol(p: PavlovianProtocol): void {
       if ((t.usMagnitude ?? 1) < 0) fail(`magnitud del EI negativa en "${ph.name}"`);
       if (t.then !== undefined) {
         if (t.then.length === 0 || t.cues.length === 0) fail(`el compuesto serial de "${ph.name}" necesita un primer y un segundo EC`);
-        if (t.us) fail(`los compuestos seriales (EC → EC) no llevan EI en "${ph.name}"`);
+        if (t.us && !p.occasionSetting) fail(`los compuestos seriales (EC → EC) no llevan EI en "${ph.name}" (salvo con el modelo de establecimiento de la ocasión)`);
         if (p.timing) fail('el modelo SOP no admite compuestos seriales');
         if (ph.backwardGapS !== undefined) fail(`no se puede combinar un compuesto serial con el condicionamiento hacia atrás en "${ph.name}"`);
         for (const c of t.then) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en "${ph.name}"`);

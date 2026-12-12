@@ -37,7 +37,7 @@ const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
 type EditableProtocol = PavlovianProtocol | OperantProtocol;
-type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced';
+type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced' | 'occasion';
 
 export interface LabDraft {
   title: string;
@@ -482,8 +482,9 @@ export class Lab {
           ['pearce', 'Pearce: aprendizaje configural (cap. 4)'],
           ['unique-cue', 'Rescorla-Wagner con clave única del compuesto (cap. 4)'],
           ['replaced', 'Wagner: elementos reemplazados en los compuestos (cap. 4)'],
+          ['occasion', 'Establecimiento de la ocasión, Bouton y Nelson (cap. 5)'],
         ],
-        () => (p.compound ? p.compound.model : p.timing ? 'sop' : p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
+        () => (p.occasionSetting ? 'occasion' : p.compound ? p.compound.model : p.timing ? 'sop' : p.extinction ? 'retrieval' : (p.attention?.model ?? 'rw')),
         (v) =>
           this.change(() => {
             delete p.extinction;
@@ -491,7 +492,11 @@ export class Lab {
             delete p.timing;
             delete p.compound;
             delete p.trialSpacing;
-            if (v === 'pearce' || v === 'unique-cue' || v === 'replaced') {
+            delete p.occasionSetting;
+            if (v === 'occasion') {
+              p.occasionSetting = { model: 'bouton-nelson' };
+              p.context.enabled = false;
+            } else if (v === 'pearce' || v === 'unique-cue' || v === 'replaced') {
               p.compound = { model: v };
               p.context.enabled = false;
             } else if (v === 'sop') {
