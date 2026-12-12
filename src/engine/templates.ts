@@ -1221,6 +1221,90 @@ const TIMING_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Serial compound X → Y without US (Bouton, 2016, pp. 83-84). */
+const serial = (cues: string[], then: string[], count: number): TrialTypeDef => ({ cues, then, us: false, count });
+const usAlone = (count: number): TrialTypeDef => ({ cues: [], us: true, count });
+
+/** Test with several probe trials and no learning. */
+const probe = (cues: string[], count = 4) => phase('Prueba', [minus(cues, count)], { learning: false, order: 'sequential' });
+
+/** Second-order conditioning and sensory preconditioning share stimuli and timing. */
+function linkGroups(
+  kind: 'second' | 'spc',
+): ExperimentGroup[] {
+  const lPlus = phase('Luz-choque', [plus(['L'], 8)]);
+  const lExt = phase('Extinción de la luz', [minus(['L'], 20)]);
+  const pairing = phase(kind === 'second' ? 'Tono → luz' : 'Tono → luz (sin choque)', [serial(['T'], ['L'], kind === 'second' ? 6 : 8)]);
+  const unpaired = phase('Tono y luz por separado', [minus(['T'], kind === 'second' ? 6 : 8), minus(['L'], kind === 'second' ? 6 : 8)]);
+  const prefix = kind === 'second' ? 'Segundo orden' : 'Precondicionamiento sensorial';
+  const orders: [string, PhaseDef[]][] =
+    kind === 'second'
+      ? [
+          ['Segundo orden', [lPlus, pairing, probe(['T'])]],
+          ['Segundo orden + extinción de la luz', [lPlus, pairing, lExt, probe(['T'])]],
+          ['Control no emparejado', [lPlus, unpaired, probe(['T'])]],
+        ]
+      : [
+          ['Precondicionamiento', [pairing, lPlus, probe(['T'])]],
+          ['Precondicionamiento + extinción de la luz', [pairing, lPlus, lExt, probe(['T'])]],
+          ['Control no emparejado', [unpaired, lPlus, probe(['T'])]],
+        ];
+  return orders.map(([name, phases]) => ({
+    name,
+    protocol: protocol(`${prefix}: ${name.toLowerCase()}`, [TONE, LIGHT], phases),
+  }));
+}
+
+const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'revaluacion-ei',
+    title: 'Revaluación del EI por habituación (Rescorla, 1973)',
+    summary:
+      'Mientras la rata presiona la palanca por comida, una luz de 60 s se empareja con un EI aversivo hasta que la luz suprime las presiones. Luego un grupo recibe el EI solo muchas veces, sin la luz, y se habitúa a él; el otro grupo no. Al final se prueba la luz en ambos grupos. Si la luz evoca una representación del EI (aprendizaje E-E), al devaluar el EI también baja el miedo a la luz.',
+    expected:
+      'En la prueba, el grupo habituado suprime menos las presiones ante la luz (razón de supresión más alta, más cerca de 0.5) que el grupo control, aunque la luz nunca se volvió a presentar después del condicionamiento. En el modelo, la fuerza de la luz no cambia: lo que cambia es el valor del EI que la luz evoca.',
+    source: { chapter: 3, pages: '81-83', figures: '3.3' },
+    groups: (
+      [
+        ['Habituación al EI', true],
+        ['Control sin habituación', false],
+      ] as const
+    ).map(([name, habituate]) => ({
+      name,
+      protocol: {
+        ...protocol(`Revaluación del EI: ${name.toLowerCase()}`, [{ ...LIGHT, alpha: 0.5 }], [
+          cerPhase('Fase 1: luz-EI', [plus(['L'], 8)]),
+          ...(habituate
+            ? [phase('Fase 2: EI solo', [usAlone(20)], { itiMeanS: 60, order: 'sequential', usHabituationRate: 0.15 })]
+            : []),
+          { ...cerPhase('Prueba', [minus(['L'], 2)]), learning: false },
+        ]),
+        baseline: CER_BASELINE,
+      },
+    })),
+  },
+  {
+    id: 'segundo-orden',
+    title: 'Condicionamiento de segundo orden',
+    summary:
+      'Primero una luz se empareja con un choque hasta que provoca miedo. Después un tono se presenta justo antes de la luz, sin choque. El tono nunca se emparejó con el choque, pero llega a provocar miedo porque la luz actúa como un "EI". Un tercer grupo extingue la luz antes de la prueba, como en Rizley y Rescorla (1972).',
+    expected:
+      'El tono provoca miedo en los dos grupos de segundo orden y casi nada en el control no emparejado. Extinguir la luz apenas cambia el miedo al tono: en el segundo orden el tono se asocia sobre todo con la respuesta que evocaba la luz (aprendizaje E-R). Con muchos ensayos tono → luz el efecto se debilita, porque la luz se extingue al aparecer sin choque.',
+    source: { chapter: 3, pages: '83-84', figures: '3.4' },
+    groups: linkGroups('second'),
+  },
+  {
+    id: 'precondicionamiento-sensorial',
+    title: 'Precondicionamiento sensorial',
+    summary:
+      'Primero un tono y una luz se presentan juntos (el tono seguido de la luz), sin ningún EI. Después solo la luz se empareja con el choque. Al probar el tono, este provoca miedo aunque nunca se emparejó con el choque ni con el miedo. Un grupo extingue la luz antes de la prueba.',
+    expected:
+      'El tono provoca miedo en el grupo de precondicionamiento y casi nada en el control no emparejado. A diferencia del segundo orden, extinguir la luz elimina casi todo el miedo al tono: el tono solo responde a través de la luz que evoca (aprendizaje E-E puro).',
+    source: { chapter: 3, pages: '83-84', figures: '3.4' },
+    groups: linkGroups('spc'),
+  },
+];
+
 export const TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'supresion-condicionada',
@@ -1573,6 +1657,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   },
   ...ATTENTION_TEMPLATES,
   ...CONTEXT_TEMPLATES,
+  ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
   ...OPERANT_TEMPLATES,
   ...CHOICE_TEMPLATES,
   ...REINFORCEMENT_TEMPLATES,

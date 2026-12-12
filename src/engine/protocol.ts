@@ -28,6 +28,12 @@ export interface TrialTypeDef {
   usMagnitude?: number;
   /** How many trials of this type the phase contains. */
   count: number;
+  /**
+   * Serial compound: these cues come on right after `cues` go off, for the
+   * same CS duration (e.g. tone → light). Used for second-order conditioning
+   * and sensory preconditioning (Bouton, 2016, pp. 82-84). No US allowed.
+   */
+  then?: string[];
 }
 
 export type ItiDistribution = 'fixed' | 'uniform' | 'exponential';
@@ -55,6 +61,11 @@ export interface PhaseDef {
   box?: string;
   /** Days of rest in the home cage before this phase (retention interval). */
   restDaysBefore?: number;
+  /**
+   * US habituation: each US-alone trial of this phase lowers the value of
+   * the US by this fraction (0..1), as in Rescorla (1973); Bouton, 2016, pp. 81-82.
+   */
+  usHabituationRate?: number;
 }
 
 /** Boxes available for phases; each one looks different in the UI. */
@@ -153,6 +164,7 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if ((ph.backwardGapS ?? 0) < 0) fail(`el intervalo entre EI y EC en "${ph.name}" no puede ser negativo`);
     if (ph.box !== undefined && !(BOXES as readonly string[]).includes(ph.box)) fail(`caja desconocida "${ph.box}" en "${ph.name}"`);
     if (!((ph.restDaysBefore ?? 0) >= 0)) fail(`los días de descanso antes de "${ph.name}" no pueden ser negativos`);
+    if (!((ph.usHabituationRate ?? 0) >= 0 && (ph.usHabituationRate ?? 0) <= 1)) fail(`la habituación al EI en "${ph.name}" debe estar entre 0 y 1`);
     for (const t of ph.trials) {
       if (!Number.isInteger(t.count) || t.count < 0) fail(`número de ensayos no válido en "${ph.name}"`);
       if (t.cues.length === 0 && !t.us && !p.context.enabled) {
@@ -160,12 +172,20 @@ export function validateProtocol(p: PavlovianProtocol): void {
       }
       for (const c of t.cues) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en "${ph.name}"`);
       if ((t.usMagnitude ?? 1) < 0) fail(`magnitud del EI negativa en "${ph.name}"`);
+      if (t.then !== undefined) {
+        if (t.then.length === 0 || t.cues.length === 0) fail(`el compuesto serial de "${ph.name}" necesita un primer y un segundo EC`);
+        if (t.us) fail(`los compuestos seriales (EC → EC) no llevan EI en "${ph.name}"`);
+        if (p.timing) fail('el modelo SOP no admite compuestos seriales');
+        if (ph.backwardGapS !== undefined) fail(`no se puede combinar un compuesto serial con el condicionamiento hacia atrás en "${ph.name}"`);
+        for (const c of t.then) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en "${ph.name}"`);
+      }
     }
   }
 }
 
 /** Human-readable notation for a trial type, e.g. "LN+", "T−", "EI solo". */
-export function trialLabel(t: Pick<TrialTypeDef, 'cues' | 'us'>): string {
+export function trialLabel(t: Pick<TrialTypeDef, 'cues' | 'us' | 'then'>): string {
   if (t.cues.length === 0) return t.us ? 'EI solo' : 'Contexto solo';
+  if (t.then?.length) return `${t.cues.join('')}→${t.then.join('')}`;
   return `${t.cues.join('')}${t.us ? '+' : '−'}`;
 }

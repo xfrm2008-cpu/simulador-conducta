@@ -144,14 +144,16 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Revaluación del EI (Rescorla, 1973)',
         pages: '81-83',
-        status: 'planned',
+        status: 'available',
         figures: '3.3',
+        templates: ['revaluacion-ei'],
       },
       {
         title: 'Condicionamiento de segundo orden y precondicionamiento sensorial',
         pages: '83-84',
-        status: 'planned',
+        status: 'available',
         figures: '3.4',
+        templates: ['segundo-orden', 'precondicionamiento-sensorial'],
       },
       {
         title: 'Supresión condicionada en ratas (razón de supresión)',
