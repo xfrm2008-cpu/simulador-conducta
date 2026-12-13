@@ -1,7 +1,8 @@
 /**
  * Sound effects for the boxes, synthesized with the Web Audio API (no audio
  * files, nothing to download). They make events easy to follow while watching
- * a session in real time, so they only play at x1 and while the session runs.
+ * a session; they play while it runs, at any speed (at x10 and x100 repeated
+ * sounds of the same kind are spaced so they do not turn into noise).
  *
  * Boxes report what changed with `soundEvents` (pure, tested) and the shared
  * `soundFx` player turns those into short sounds (lever click, pellet, light
@@ -135,7 +136,7 @@ class SoundFx {
     if (this.ctx.state === "suspended") void this.ctx.resume();
   }
 
-  /** Sounds play only while this is true (session running at x1). */
+  /** Sounds play only while this is true (session running). */
   setGate(open: boolean): void {
     this.gate = open;
     this.refresh();
