@@ -8,6 +8,7 @@
  */
 import { canvasSize } from "./canvasSize";
 import type { PigeonActivity, StimulusDef } from "../engine";
+import { soundEvents, soundFx, type SoundState } from "./sound";
 
 export interface PigeonBoxSnapshot {
   activeCues: readonly string[];
@@ -21,6 +22,9 @@ export interface PigeonBoxSnapshot {
   keyLooks?: ({ color: string } | null)[];
   /** Categorization: the picture on the screen (an emoji), or null when the screen is dark. */
   picture?: string | null;
+  /** For sounds: current phase and whether the session ended. */
+  phase?: string;
+  done?: boolean;
 }
 
 /** Approximate colour of a wavelength of light (nm), for drawing the key. */
@@ -71,6 +75,7 @@ export class PigeonBoxView {
   private targetX = 250;
   private wanderTimer = 0;
   private facing: 1 | -1 = -1;
+  private soundState?: SoundState;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -81,6 +86,13 @@ export class PigeonBoxView {
 
   update(snapshot: PigeonBoxSnapshot): void {
     this.snapshot = snapshot;
+    // Keys lit through keyLook/keyLooks and the picture screen also count as lights.
+    const lit =
+      (snapshot.keyLook ? 1 : 0) + (snapshot.keyLooks ?? []).filter((k) => k !== null).length + (snapshot.picture ? 1 : 0);
+    const state: SoundState = { activeCues: snapshot.activeCues, pecks: snapshot.pecks, hopperUp: snapshot.hopperUp, lit, phase: snapshot.phase, done: snapshot.done };
+    const { events, sustained } = soundEvents(this.soundState, state, this.stimuli);
+    this.soundState = state;
+    soundFx.report(this, events, sustained);
   }
 
   draw(dt: number): void {

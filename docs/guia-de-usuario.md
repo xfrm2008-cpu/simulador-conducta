@@ -30,9 +30,26 @@ Arriba aparece la ficha del experimento:
 |---|---|
 | **▶ Iniciar / ⏸ Pausa** | Empieza o detiene la simulación. |
 | **x1, x10, x100** | Velocidad: tiempo real, 10 o 100 veces más rápido. |
+| **🔊 Sonido** | Activa o silencia los sonidos de la caja. Solo suenan a **x1** y mientras corre el experimento. |
 | **⏭ Hasta el final** | Calcula todo de una vez y muestra los resultados. |
 | **↺ Reiniciar** | Vuelve a empezar desde cero. |
 | **Semilla** | Fija el azar. Con la misma semilla el resultado se repite; con otra, es como probar con otro animal. |
+
+### Sonidos y señales de la caja
+
+A velocidad x1 cada suceso de la caja tiene su sonido, para seguir el experimento sin perder detalle:
+
+| Suceso | Sonido |
+|---|---|
+| Tono o ruido (EC) | Suena mientras el estímulo está encendido (dos tonos distintos suenan con distinta altura). |
+| Luz o tecla que se enciende / se apaga | Un "bip" que sube / un "bip" que baja. |
+| Presión de la palanca | Un clic mecánico. |
+| Cae una bolita al comedero | El clic del dispensador y la bolita al caer. |
+| Clic del comedero (adiestramiento con clicker) | Un clic agudo, justo al presionar. |
+| Choque en la rejilla | Un zumbido eléctrico mientras dura. La rejilla brilla y la rata da un salto y se sobresalta (con un "!"), sin nada explícito. |
+| La rata bebe / corre en la rueda | Lengüeteos rápidos / el traqueteo de la rueda. |
+| Paloma: picotazo / sube el comedero de grano | Un golpecito / el motor del comedero. |
+| Empieza una fase nueva / termina el experimento | Dos notas que suben / tres notas que bajan. |
 
 ### Dejarlo a medias y continuar otro día
 

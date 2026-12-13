@@ -222,3 +222,11 @@ El docente prefirió no hacer público el código, y GitHub Pages en un reposito
 - **Sin firma de código.** Firmar para Windows y macOS cuesta dinero cada año. Sin firma, el sistema muestra un aviso la primera vez. [escritorio.md](escritorio.md) explica cómo continuar.
 - **Compilación en GitHub Actions** solo con etiquetas `v…` o a mano, porque los minutos de macOS en repositorios privados cuentan diez veces. En macOS se compila un binario universal (Intel y Apple Silicon).
 - **Perfil de compilación** orientado a tamaño (`opt-level = "s"`, LTO, `strip`): el código Rust es solo el envoltorio, así que su velocidad no influye en la simulación.
+
+## 14. Sonidos de la caja y reacción al choque (entrega 45)
+
+- **Para seguir el experimento, no para adornar.** Cada suceso que el estudiante debe registrar tiene un sonido propio: EC auditivos (suenan mientras duran, como en la caja real), luces que se encienden o apagan, presiones, bolitas, clic del comedero, choque, lengüeteo, rueda, picotazos, comedero de grano, cambio de fase y fin. Así puede mirar las gráficas y seguir oyendo lo que pasa en la caja.
+- **Solo a x1 y mientras corre**: a x10 o x100 los sucesos serían un ruido continuo. Con varios grupos, un mismo sonido no se repite en menos de 60 ms, y los sonidos continuos (tono, ruido, choque) suenan una vez aunque estén encendidos en varias cajas.
+- **Sintetizados con Web Audio**: no hay archivos de audio que descargar (nada de peso extra para equipos modestos), y el navegador solo permite sonar después de un clic, por eso se activan al pulsar "Iniciar". El botón 🔊 recuerda la elección en el navegador.
+- **El motor no cambia**: los sonidos salen de comparar dos estados seguidos de cada caja (`src/ui/sound.ts`, con pruebas). Lo único nuevo en el motor es el contador `clicks` del programa operante, que no usa el azar y no altera ningún resultado.
+- **Choque sin crueldad**: la rejilla brilla y chispea, y la rata salta, tiembla un instante y muestra líneas de sobresalto y un "!", como en una ilustración. Basta para ver la reacción incondicionada y, después, el congelamiento.
