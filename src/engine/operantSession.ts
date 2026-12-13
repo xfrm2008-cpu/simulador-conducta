@@ -160,7 +160,7 @@ export const DEFAULT_OPERANT_PARAMS: OperantParams = {
   intervalRatePerMin: 40,
   reinforcedRate: 0.03,
   extinctionRate: 0.007,
-  frustrationGain: 0.6,
+  frustrationGain: 0.9,
   pausePerResponseS: 0.25,
   timingCv: 0.2,
   eatDurationS: 3,
@@ -341,6 +341,14 @@ const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
  * of the time), while true extinction is detected within seconds to minutes.
  */
 const OVERDUE_FACTOR = 3;
+/**
+ * On variable schedules (VI, VR) the gaps between reinforcers are random, so a
+ * well-trained rat would see a gap of 3× the mean every few minutes and lose
+ * strength for no reason. There the threshold is 5×: VI intervals follow the
+ * Fleshler-Hoffman progression (at most 3.5× the mean) and VR requirements
+ * are at most 2× the mean, so only real extinction crosses it.
+ */
+const OVERDUE_FACTOR_VARIABLE = 5;
 /** FI terminal rate relative to the interval running rate. */
 const FI_TERMINAL_BOOST = 1.5;
 /**
@@ -619,7 +627,7 @@ export class OperantSession implements Steppable {
     }
     if (reinforced) {
       this.reinforce();
-    } else if (this.secondsDry() > OVERDUE_FACTOR * this.expectedIriS) {
+    } else if (this.secondsDry() > this.overdueAfterS()) {
       // Reinforcers are overdue: each unreinforced response extinguishes,
       // more slowly when nonreinforcement was common in training (PREE) and
       // when the rat is hungry (fig. 9.1).
@@ -628,6 +636,23 @@ export class OperantSession implements Steppable {
       const rate = Math.min(1, (this.p.extinctionRate * novelty) / hunger);
       this.adjustStrength(-rate * (this.strength - this.p.operantLevel));
     }
+  }
+
+  private overdueFactor(): number {
+    const { type } = this.currentSchedule();
+    return type === 'VI' || type === 'VR' ? OVERDUE_FACTOR_VARIABLE : OVERDUE_FACTOR;
+  }
+
+  /**
+   * Seconds without reinforcement after which reinforcers count as overdue.
+   * On VI the running estimate of the interval dips after a run of short
+   * intervals; the programmed mean is used as a floor so that a normal long
+   * interval right after them does not look like extinction.
+   */
+  private overdueAfterS(): number {
+    const { type, value = 1 } = this.currentSchedule();
+    const base = type === 'VI' ? Math.max(this.expectedIriS, value) : this.expectedIriS;
+    return this.overdueFactor() * base;
   }
 
   private isReinforced(): boolean {
@@ -797,7 +822,7 @@ export class OperantSession implements Steppable {
         this.timedIntervalS = Math.max(1, value * (1 + this.p.timingCv * this.gaussian()));
         break;
       case 'VI':
-        this.intervalArmTick = fromTick + secondsToTicks(this.rng.exponential(value));
+        this.intervalArmTick = fromTick + secondsToTicks(this.rng.fleshlerHoffman(value));
         break;
       default:
         this.requirement = 1;
@@ -868,7 +893,8 @@ export class OperantSession implements Steppable {
 
   /** Frustration: 0 while reinforcers arrive on time, up to frustrationGain · S when overdue. */
   private frustration(): number {
-    const overdue = (this.secondsDry() - 1.5 * this.expectedIriS) / this.expectedIriS;
+    // Starts halfway to the overdue threshold (1.5× the expected interval, 2.5× on variable schedules).
+    const overdue = (this.secondsDry() - 0.5 * this.overdueAfterS()) / ((this.overdueAfterS() / this.overdueFactor()));
     const o = Math.min(1, Math.max(0, overdue));
     return this.p.frustrationGain * o * this.strength;
   }

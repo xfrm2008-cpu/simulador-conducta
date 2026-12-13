@@ -657,19 +657,33 @@ export function drawLines(
     for (const v of s.values) if (v !== null && v > yMax) yMax = v;
   }
   const axis = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
+  // Negative values (e.g. an inhibitor's V) extend the axis below 0.
+  let yMin = 0;
+  for (const s of series) for (const v of s.values) if (v !== null && v < yMin) yMin = v;
+  // Keep 0 on a grid line: the negative part uses whole steps of the positive one.
+  const step = yMax / 4;
+  const below = yMin < 0 ? Math.ceil(-yMin / step - 1e-9) : 0;
+  yMin = -below * step;
   const x = (i: number) => axis.x(i + 0.5);
-  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+  const y = (v: number) => PAD.top + plotH * ((yMax - v) / (yMax - yMin));
   ctx.strokeStyle = '#ece4d4';
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for (let k = 0; k <= 4; k++) {
-    const v = (yMax * k) / 4;
+  for (let k = -below; k <= 4; k++) {
+    const v = step * k;
     ctx.beginPath();
     ctx.moveTo(PAD.left, y(v));
     ctx.lineTo(w - PAD.right, y(v));
     ctx.stroke();
     ctx.fillText(yFormat(v), PAD.left - 4, y(v));
+  }
+  if (yMin < 0) {
+    ctx.strokeStyle = '#9a9cb5';
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, y(0));
+    ctx.lineTo(w - PAD.right, y(0));
+    ctx.stroke();
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';

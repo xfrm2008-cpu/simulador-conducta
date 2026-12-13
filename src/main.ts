@@ -6,13 +6,13 @@
  * experiment's data can be downloaded as CSV.
  */
 import './ui/styles.css';
-import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate } from './engine';
+import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure } from './ui/figures';
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
 import { TICK_MS } from './engine/fixedStep';
@@ -55,7 +55,7 @@ let speed: Speed = 1;
 let playing = false;
 const soundButton = document.getElementById('sound') as HTMLButtonElement;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | null = null;
+let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -271,7 +271,7 @@ function load(resume?: RunProgress): void {
                                     ? new TranspositionFigure(groupsBox, names, COLORS)
                                     : t.figure === 'categorization'
                                       ? new CategorizationFigure(groupsBox, names, COLORS)
-                                      : null;
+                                      : pavlovianTestFigure(t, names);
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
   groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach(splitGroupCard);
   showTab(tab);
@@ -279,6 +279,33 @@ function load(resume?: RunProgress): void {
   const seed = Number.parseInt(seedInput.value, 10) || 0;
   running = { key: currentId, template: t, seed };
   send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed, loadId, ...(resume ? { resume } : {}) });
+}
+
+/**
+ * Multi-group Pavlovian experiments with a test phase and no figure of their
+ * own get the test results of every group side by side.
+ */
+function pavlovianTestFigure(t: ExperimentTemplate, names: string[]): PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null {
+  if (t.groups.length < 2) return null;
+  const protocols = t.groups.map((g) => g.protocol);
+  if (protocols.every(isOperant)) return new OperantRateFigure(groupsBox, names, COLORS);
+  if (!protocols.every(isPavlovian)) return null;
+  const pav = protocols as PavlovianProtocol[];
+  const tests = pav.map((p) => [...new Set(p.phases.filter((ph) => ph.learning === false && !ph.reminder).map((ph) => ph.name))]);
+  const ratio = pav.every((p) => !!p.baseline);
+  if (tests.every((x) => x.length === 0)) {
+    // No test phase: compare the groups' curves in their last phase.
+    const cues = pav.map((p) => p.phases.at(-1)?.trials.find((tr) => tr.cues.length > 0)?.cues[0] ?? '');
+    // Whole session when every group runs the same phases with its cue in all of them
+    // (e.g. acquisition then extinction); otherwise only the last phase.
+    const sameNames = pav.every((p) => p.phases.map((ph) => ph.name).join('|') === pav[0]?.phases.map((ph) => ph.name).join('|'));
+    const cueEverywhere = pav.every((p, i) => p.phases.every((ph) => ph.trials.some((tr) => tr.cues.includes(cues[i] ?? ''))));
+    const last = pav.map((p) => (sameNames && cueEverywhere ? p.phases.map((ph) => ph.name) : [p.phases.at(-1)?.name ?? '']));
+    const cueNames = pav.map((p, i) => p.stimuli.find((c) => c.id === cues[i])?.label ?? cues[i] ?? '');
+    return new PavlovianCurveFigure(groupsBox, names, COLORS, last, cues, cueNames, ratio);
+  }
+  if (tests.some((x) => x.length === 0)) return null;
+  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio);
 }
 
 function setPlaying(value: boolean): void {

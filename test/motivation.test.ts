@@ -64,3 +64,24 @@ describe('motivation (chapters 2 and 9)', () => {
     expect(s.minuteLog.length).toBeGreaterThan(10);
   });
 });
+
+describe('variable-interval schedules', () => {
+  it('Fleshler-Hoffman intervals average the programmed mean and stay bounded', async () => {
+    const { Rng } = await import('../src/engine/rng');
+    const rng = new Rng(5);
+    const xs = Array.from({ length: 12000 }, () => rng.fleshlerHoffman(60));
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(mean).toBeGreaterThan(57);
+    expect(mean).toBeLessThan(63);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(60 * (1 + Math.log(12)) + 1e-9);
+  });
+
+  it('a well-trained rat on VI keeps its strength when nothing changes (any seed)', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const vi60 = run('programas-reforzamiento', seed)['Intervalo variable (IV 60 s)']!;
+      const small = run('contraste-negativo', seed)['Siempre 1 bolita']!;
+      expect(Math.min(...vi60.map((r) => r.strength))).toBeGreaterThan(0.95);
+      expect(Math.min(...small.map((r) => r.strength))).toBeGreaterThan(0.95);
+    }
+  });
+});
