@@ -321,6 +321,8 @@ export interface OperantSnapshot {
   rat: BehaviorSnapshot;
   strength: number;
   reinforcers: number;
+  /** Delay with a click: feeder clicks so far (absent when there are none). */
+  clicks?: number;
   /** Punishment: shocks so far, context fear (S-O) and response-shock association (R-O). */
   shocks?: number;
   punishment?: { fear: number; ro: number };
@@ -419,6 +421,8 @@ export class OperantSession implements Steppable {
   private reinforcedFraction = 1;
   /** Tick at which a delayed pellet will drop (-1 = none pending). */
   private pelletDueTick = -1;
+  /** Feeder clicks so far (delayed reinforcement with a click, p. 255); display only. */
+  private clicks = 0;
   /** Punishment learning; null when no phase punishes (keeps the random sequence of other protocols). */
   private readonly punisher: PunishmentLearner | null;
   private minuteShocks = 0;
@@ -547,6 +551,7 @@ export class OperantSession implements Steppable {
       },
       strength: this.strength,
       reinforcers: this.reinforcerTicks.length,
+      ...(this.clicks > 0 ? { clicks: this.clicks } : {}),
       ...(this.punisher
         ? { shocks: this.punisher.shocks, punishment: { fear: this.punisher.fear, ro: this.punisher.ro[0] as number } }
         : {}),
@@ -660,6 +665,7 @@ export class OperantSession implements Steppable {
     if (delay > 0) {
       // Nothing more is reinforced until the pellet has dropped and been eaten.
       this.pelletDueTick = this.tick + Math.max(1, secondsToTicks(delay));
+      if ((this.protocol.phases[this.phaseIdx] as OperantPhaseDef).delayCue) this.clicks++;
       this.intervalArmTick = Infinity;
       this.requirement = Infinity;
       this.responsesSinceReinforcer = 0;

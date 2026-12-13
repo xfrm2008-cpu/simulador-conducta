@@ -326,7 +326,7 @@ class PavlovianView implements GroupView {
     const s = run.snapshot as SessionSnapshot;
     this.snapshot = s;
     if (this.box instanceof PigeonBoxView) {
-      this.box.update({ activeCues: s.activeCues, hopperUp: s.segment === 'us', activity: s.pigeon?.activity ?? 'away', pecks: s.pigeon?.pecks ?? 0 });
+      this.box.update({ activeCues: s.activeCues, hopperUp: s.segment === 'us', activity: s.pigeon?.activity ?? 'away', pecks: s.pigeon?.pecks ?? 0, phase: s.phaseName, done: s.done });
     } else {
       this.box.update(s);
     }
@@ -1683,6 +1683,8 @@ class DmtsView implements GroupView {
     const comparisons = s.stage === 'choice';
     this.box.update({
       activeCues: [],
+      phase: s.phaseName,
+      done: s.done,
       hopperUp: s.stage === 'reward',
       activity: s.stage === 'reward' ? 'eat' : s.pecking ? 'peck' : s.stage === 'iti' || s.stage === 'timeout' || s.stage === 'done' ? 'away' : 'near',
       pecks: s.pecks,
@@ -1783,6 +1785,8 @@ class CategoryView implements GroupView {
     const picture = s.category === null ? null : (CATEGORY_ICONS[s.category] ?? null);
     this.box.update({
       activeCues: [],
+      phase: s.phaseName,
+      done: s.done,
       hopperUp: s.stage === 'reward',
       activity: s.stage === 'reward' ? 'eat' : s.pecking ? 'peck' : s.stage === 'iti' || s.stage === 'done' ? 'away' : 'near',
       pecks: s.pecks,
@@ -1896,6 +1900,8 @@ class GeneralizationView implements GroupView {
     this.snapshot = s;
     this.box.update({
       activeCues: [],
+      phase: s.phaseName,
+      done: s.done,
       hopperUp: s.hopperUp,
       activity: s.hopperUp ? 'eat' : s.pecking ? 'peck' : s.stimulus ? 'near' : 'away',
       pecks: s.pecks,

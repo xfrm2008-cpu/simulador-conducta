@@ -24,6 +24,7 @@ const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
 import { onCanvasResize } from './ui/canvasSize';
+import { soundFx } from './ui/sound';
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
@@ -49,6 +50,7 @@ const send = (msg: ToWorker) => worker.postMessage(msg);
 
 let speed: Speed = 1;
 let playing = false;
+const soundButton = document.getElementById('sound') as HTMLButtonElement;
 let views: GroupView[] = [];
 let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | null = null;
 let dirty = false;
@@ -159,6 +161,7 @@ function load(resume?: RunProgress): void {
   infoBox.innerHTML = '';
   groupsBox.innerHTML = '';
   views = [];
+  soundFx.reset();
   figure = null;
   setPlaying(false);
   errorBox.hidden = true;
@@ -278,7 +281,22 @@ function load(resume?: RunProgress): void {
 function setPlaying(value: boolean): void {
   playing = value;
   playButton.textContent = playing ? '⏸ Pausa' : '▶ Iniciar';
+  updateSoundGate();
 }
+
+/** Box sounds help follow events in real time, so they only play at x1 while running. */
+function updateSoundGate(): void {
+  soundFx.setGate(playing && speed === 1);
+  soundButton.textContent = soundFx.isEnabled ? '🔊 Sonido' : '🔇 Sonido';
+  soundButton.setAttribute('aria-pressed', String(soundFx.isEnabled));
+  soundButton.classList.toggle('dim', speed !== 1);
+}
+updateSoundGate();
+soundButton.addEventListener('click', () => {
+  soundFx.setEnabled(!soundFx.isEnabled);
+  soundFx.unlock();
+  updateSoundGate();
+});
 
 worker.onmessage = (event: MessageEvent<FromWorker>) => {
   const msg = event.data;
@@ -355,6 +373,7 @@ playButton.addEventListener('click', () => {
     send({ type: 'pause' });
     setPlaying(false);
   } else {
+    soundFx.unlock();
     send({ type: 'play', speed });
     setPlaying(true);
   }
@@ -364,6 +383,7 @@ document.querySelectorAll<HTMLButtonElement>('.speed button').forEach((btn) => {
     speed = Number(btn.dataset.speed) as Speed;
     document.querySelectorAll('.speed button').forEach((b) => b.classList.toggle('active', b === btn));
     if (playing) send({ type: 'play', speed });
+    updateSoundGate();
   });
 });
 $('csv').addEventListener('click', () => {

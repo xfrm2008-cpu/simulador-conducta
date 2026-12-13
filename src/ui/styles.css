@@ -108,6 +108,7 @@ button.primary:hover { background: var(--brand); }
 .speed button { border-radius: 0; margin-left: -1px; }
 .speed button:first-child { border-radius: 999px 0 0 999px; }
 .speed button:last-child { border-radius: 0 999px 999px 0; }
+#sound.dim { opacity: 0.55; }
 .speed button.active { background: var(--blue-text); color: #fff; border-color: var(--blue-text); }
 
 /* Groups */

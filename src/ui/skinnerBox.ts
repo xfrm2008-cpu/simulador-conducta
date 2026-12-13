@@ -8,6 +8,7 @@
  * affects the simulation results.
  */
 import { canvasSize } from './canvasSize';
+import { soundEvents, soundFx, type SoundState } from './sound';
 import type { BehaviorSnapshot, RatActivity, StimulusDef } from '../engine';
 
 /** What the box needs to know each update; both session kinds provide it. */
@@ -109,6 +110,7 @@ export class SkinnerBoxView {
   tasteCues: ReadonlySet<string> = new Set();
   private wheelAngle = 0;
   private pressedSide: 0 | 1 = 0;
+  private soundState?: SoundState;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -119,6 +121,21 @@ export class SkinnerBoxView {
 
   update(snapshot: BoxSnapshot): void {
     this.snapshot = snapshot;
+    // Extra fields (clicks, phase, done) come from the session snapshot when it has them.
+    const extra = snapshot as BoxSnapshot & { clicks?: number; phaseName?: string; done?: boolean };
+    const state: SoundState = {
+      activeCues: snapshot.activeCues,
+      presses: snapshot.rat.presses,
+      pellets: snapshot.rat.pellets,
+      shock: snapshot.usOn,
+      activity: snapshot.rat.activity,
+      clicks: extra.clicks,
+      phase: extra.phaseName,
+      done: extra.done,
+    };
+    const { events, sustained } = soundEvents(this.soundState, state, this.stimuli);
+    this.soundState = state;
+    soundFx.report(this, events, sustained);
   }
 
   /** Advance the animation by dt seconds of wall-clock time and redraw. */
@@ -140,6 +157,7 @@ export class SkinnerBoxView {
     this.labels = [];
     this.drawBox(ctx);
     this.drawRat(ctx);
+    this.drawReaction(ctx);
     // Labels last so the rat never hides them.
     ctx.fillStyle = '#5b5d78';
     ctx.font = '10px Montserrat, system-ui, sans-serif';
@@ -333,8 +351,17 @@ export class SkinnerBoxView {
     }
     this.label(ctx, 'Comedero', WALL_X + 24, CUP_Y - 8);
 
-    // Grid floor: rods glow and spark while the shock is on.
-    ctx.fillStyle = shock ? '#ffd43b' : '#b49a6a';
+    // Grid floor: while the shock is on a soft glow pulses over the rods,
+    // which light up and spark (a cartoon of electricity, nothing graphic).
+    if (shock) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.timeS * 30);
+      const glow = ctx.createLinearGradient(0, FLOOR_Y - 26, 0, FLOOR_Y + 6);
+      glow.addColorStop(0, 'rgba(255, 224, 102, 0)');
+      glow.addColorStop(1, `rgba(255, 214, 10, ${0.45 * pulse})`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(WALL_X, FLOOR_Y - 26, W - WALL_X - 6, 32);
+    }
+    ctx.fillStyle = shock ? (Math.sin(this.timeS * 40) > -0.3 ? '#ffd43b' : '#fff3bf') : '#b49a6a';
     for (let x = WALL_X + 6; x < W - 12; x += 11) {
       ctx.beginPath();
       ctx.arc(x, FLOOR_Y + 3, 2.4, 0, Math.PI * 2);
@@ -356,7 +383,7 @@ export class SkinnerBoxView {
     ctx.fillStyle = '#5b5d78';
     ctx.font = '10px Montserrat, system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(shock ? 'Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 22);
+    ctx.fillText(shock ? '⚡ Rejilla: ¡choque!' : 'Rejilla', W - 14, FLOOR_Y + 22);
     ctx.textAlign = 'left';
   }
 
@@ -430,6 +457,52 @@ export class SkinnerBoxView {
     this.labels.push([text, x, y]);
   }
 
+  /**
+   * Cartoon reaction marks: short "surprise" lines around the head when the
+   * rat jumps at a shock or startles at a sudden noise, and a small "!" for the
+   * shock. Gentle on purpose: it shows the reaction without depicting pain.
+   */
+  private drawReaction(ctx: CanvasRenderingContext2D): void {
+    const a = this.anim;
+    const activity = this.snapshot?.rat.activity ?? 'explore';
+    const strength = activity === 'shock' || activity === 'startle' ? Math.max(0.6, a.jump) : a.jump;
+    if (strength < 0.15) return;
+    const headX = a.x + (a.facing === -1 ? -24 : 24);
+    const headY = FLOOR_Y - 26 - a.jump * 22;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, strength);
+    ctx.strokeStyle = '#f08c00';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    const wobble = Math.sin(this.timeS * 25) * 1.5;
+    for (const ang of [-2.4, -1.9, -1.25, -0.7]) {
+      const dir = a.facing === -1 ? ang : -Math.PI - ang;
+      const r1 = 13 + wobble;
+      const r2 = 20 + wobble;
+      ctx.beginPath();
+      ctx.moveTo(headX + Math.cos(dir) * r1, headY + Math.sin(dir) * r1);
+      ctx.lineTo(headX + Math.cos(dir) * r2, headY + Math.sin(dir) * r2);
+      ctx.stroke();
+    }
+    if (activity === 'shock' || (this.snapshot?.usOn ?? false)) {
+      const bx = headX;
+      const by = headY - 26;
+      ctx.fillStyle = '#fffaf0';
+      ctx.strokeStyle = '#f08c00';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bx, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c05f00';
+      ctx.font = 'bold 10px Montserrat, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', bx, by + 3.5);
+      ctx.textAlign = 'left';
+    }
+    ctx.restore();
+  }
+
   private drawRat(ctx: CanvasRenderingContext2D): void {
     const a = this.anim;
     const activity = this.snapshot?.rat.activity ?? 'explore';
@@ -439,13 +512,15 @@ export class SkinnerBoxView {
     const breathe = activity === 'freeze' ? Math.sin(this.timeS * 4) * 0.4 : 0;
     const crouch = activity === 'freeze' ? 3 : 0;
     const lift = a.jump * 22;
+    // A quick shiver while the shock lasts.
+    const shiver = activity === 'shock' ? Math.sin(this.timeS * 70) * 1.2 : 0;
 
     ctx.save();
     // Keep the tail from poking through the front panel when the rat faces away.
     ctx.beginPath();
     ctx.rect(WALL_X, 0, W - WALL_X, H);
     ctx.clip();
-    ctx.translate(a.x, FLOOR_Y - 14 + crouch - lift + bob);
+    ctx.translate(a.x + shiver, FLOOR_Y - 14 + crouch - lift + bob);
     ctx.scale(a.facing === -1 ? RAT_SCALE : -RAT_SCALE, RAT_SCALE);
     // Pose: rearing at the lever, head down at the cup.
     let tilt = 0;
