@@ -22,6 +22,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
+import { holdStatusHeights } from './ui/holdHeights';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
 import { onCanvasResize } from './ui/canvasSize';
 import { soundFx } from './ui/sound';
@@ -380,6 +381,9 @@ function render(now: number): void {
     lastViewRender = now;
     for (const v of views) v.render();
     if (tab === 'comparacion') figure?.render(views.map((v) => v.table()));
+    // Right after the text changes and before the frame is painted, so a line that
+    // grows lifts the same line in every card at once.
+    if (tab === 'caja') holdStatusHeights();
   }
   requestAnimationFrame(render);
 }

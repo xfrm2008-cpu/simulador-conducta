@@ -339,7 +339,7 @@ class PavlovianView implements GroupView {
     const s = this.snapshot;
     if (s) {
       const where = this.showBoxName ? ` · caja ${s.box}` : '';
-      this.status.textContent = `${s.phaseName}${where} · ensayo ${s.trial}/${s.totalTrials} · ${SEGMENT_LABEL[s.segment]} · t = ${s.timeS.toFixed(1)} s`;
+      this.status.textContent = `${s.phaseName}${where} · ensayo ${s.trial}/${s.totalTrials} · ${SEGMENT_LABEL[s.segment]} · t = ${s.timeS.toFixed(1)} s`;
       for (const [id, lamp] of this.lamps) lamp.classList.toggle('on', id === '__US__' ? s.usOn || (s.pigeon !== undefined && s.segment === 'us') : s.activeCues.includes(id));
       let last: TrialRecord | undefined;
       for (let i = this.records.length - 1; i >= 0 && !last; i--) {
@@ -584,6 +584,8 @@ class OperantView implements GroupView {
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly record: HTMLCanvasElement;
+  /** Some phase has shocks: their counters are shown from the start, so the line never grows. */
+  private readonly hasPunishment: boolean;
   private readonly rate: HTMLCanvasElement;
   private readonly totalTicks: number;
   private readonly phaseStarts: number[] = [];
@@ -601,6 +603,7 @@ class OperantView implements GroupView {
   }
 
   constructor(root: HTMLElement, name: string, protocol: OperantProtocol, colorIndex: number) {
+    this.hasPunishment = protocol.phases.some((ph) => !!ph.punishment);
     this.color = COLORS[colorIndex % COLORS.length] as string;
     let t = 0;
     for (const ph of protocol.phases) {
@@ -670,7 +673,7 @@ class OperantView implements GroupView {
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', 'Tramo del registro');
     const options: [string, number | null][] = [
-      [`Últimos ${RECORD_WINDOW_MIN} min`, RECORD_WINDOW_MIN],
+      [`Últimos ${RECORD_WINDOW_MIN} min`, RECORD_WINDOW_MIN],
       ['Sesión completa', null],
     ];
     this.toggleButtons = options.map(([label, value]) => {
@@ -702,16 +705,16 @@ class OperantView implements GroupView {
     const s = this.snapshot;
     if (s) {
       const min = s.timeS / 60;
-      this.status.textContent = `${s.phaseName} · programa: ${s.schedule} · t = ${Math.floor(min)} min ${Math.floor(s.timeS % 60)} s${s.done ? ' · sesión terminada' : ''}`;
+      this.status.textContent = `${s.phaseName} · programa: ${s.schedule} · t = ${Math.floor(min)} min ${Math.floor(s.timeS % 60)} s${s.done ? ' · sesión terminada' : ''}`;
       const lastMin = this.minutes[this.minutes.length - 1];
       this.counters.textContent = [
         `Rata: ${ACTIVITY_LABEL[s.rat.activity]}`,
         `presiones ${s.rat.presses}`,
         `bolitas de comida ${s.reinforcers}`,
-        lastMin ? `último minuto: ${lastMin.presses} presiones` : '',
+        lastMin ? `último minuto: ${lastMin.presses} presiones` : 'último minuto: —',
         `fuerza de la respuesta ${s.strength.toFixed(2)}`,
-        s.punishment
-          ? `choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${s.punishment.fear.toFixed(2)} · asociación presión-choque (R-C) ${s.punishment.ro.toFixed(2)}`
+        s.punishment || this.hasPunishment
+          ? `choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${(s.punishment?.fear ?? 0).toFixed(2)} · presión-choque (R-C) ${(s.punishment?.ro ?? 0).toFixed(2)}`
           : '',
       ]
         .filter(Boolean)
@@ -885,7 +888,7 @@ class ShapingView implements GroupView {
     const s = this.snapshot;
     if (s) {
       const crit = s.criterion === null ? '' : ` · el ayudante exige: ${SHAPING_LABEL[SHAPING_CLASSES[s.criterion]!]}`;
-      this.status.textContent = `t = ${Math.floor(s.timeS / 60)} min ${Math.floor(s.timeS % 60)} s${s.done ? ' · sesión terminada' : ''}${crit}`;
+      this.status.textContent = `t = ${Math.floor(s.timeS / 60)} min ${Math.floor(s.timeS % 60)} s${s.done ? ' · sesión terminada' : ''}${crit}`;
       const doing = s.rat.activity === 'eat' ? 'comiendo la bolita' : SHAPING_LABEL[s.behavior];
       this.counters.innerHTML = '';
       this.counters.append(
@@ -991,7 +994,7 @@ class ChoiceView implements GroupView {
     const b = [total('pressesBySide', 0), total('pressesBySide', 1)] as const;
     const r = [total('reinforcersBySide', 0), total('reinforcersBySide', 1)] as const;
     if (s) {
-      this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]} · t = ${(s.timeS / 60).toFixed(1)} min`;
+      this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]} · t = ${(s.timeS / 60).toFixed(1)} min`;
       this.counters.textContent =
         `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}` +
         (s.punishment
@@ -1058,7 +1061,7 @@ const STATE_LABEL: Record<DelayChoiceSnapshot['state'], string> = {
 };
 
 const optionLabel = (o: { magnitude: number; delayS: number }) =>
-  `${o.magnitude} ${o.magnitude === 1 ? 'bolita' : 'bolitas'} a los ${o.delayS} s`;
+  `${o.magnitude} ${o.magnitude === 1 ? 'bolita' : 'bolitas'} a los ${o.delayS} s`;
 
 /**
  * Self-control panel (fig. 7.13-7.14): the two-lever box in discrete trials,
@@ -1110,7 +1113,7 @@ class DelayChoiceView implements GroupView {
   render(): void {
     const s = this.snapshot;
     if (s) {
-      this.status.textContent = `${s.phaseName} · izquierda: ${optionLabel(s.options[0])} · derecha: ${optionLabel(s.options[1])} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      this.status.textContent = `${s.phaseName} · izquierda: ${optionLabel(s.options[0])} · derecha: ${optionLabel(s.options[1])} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
       const free = this.trials.filter((t) => !t.forced);
       this.counters.textContent = `Rata: ${STATE_LABEL[s.state]}${s.state === 'delay' || s.state === 'eat' ? ` (eligió la ${s.side === 0 ? 'izquierda' : 'derecha'})` : ''} · ensayos ${this.trials.length} (${free.length} libres) · bolitas ${s.rat.pellets}`;
     }
@@ -1125,7 +1128,7 @@ class DelayChoiceView implements GroupView {
       bar.style.background = COLORS[0] as string;
       track.append(bar);
       row.title = ph.name;
-      row.append(el('span', 'test-label', `${ph.options[1].delayS} s antes`), track, el('span', 'test-value', pct(value)));
+      row.append(el('span', 'test-label', `${ph.options[1].delayS} s antes`), track, el('span', 'test-value', pct(value)));
       this.bars.append(row);
     });
     drawLines(
@@ -1214,7 +1217,7 @@ class AversiveView implements GroupView {
     if (s) {
       const ph = this.protocol.phases[s.phaseIndex];
       const state = { iti: 'entre ensayos', warning: 'suena el aviso', shock: '¡choque!', free: '' }[s.state];
-      this.status.textContent = `${s.phaseName} · ${ph ? procedureLabel(ph) : ''}${state ? ` · ${state}` : ''} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      this.status.textContent = `${s.phaseName} · ${ph ? procedureLabel(ph) : ''}${state ? ` · ${state}` : ''} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
       this.counters.textContent = [
         `Rata: ${ACTIVITY_LABEL[s.rat.activity]}`,
         `presiones ${s.rat.presses}`,
@@ -1321,8 +1324,8 @@ class PeriodicView implements GroupView {
   render(): void {
     const s = this.snapshot;
     if (!s) return;
-    this.status.textContent = `${s.phaseName} · programa: ${s.schedule} (comida gratis) · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
-    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · bolitas ${s.pellets} · ${s.secondsSinceFood.toFixed(0)} s desde la última bolita`;
+    this.status.textContent = `${s.phaseName} · programa: ${s.schedule} (comida gratis) · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · bolitas ${s.pellets} · ${s.secondsSinceFood.toFixed(0)} s desde la última bolita`;
     drawLines(
       this.profile,
       PERIODIC_ACTIVITIES.map((a, i) => ({ label: PERIODIC_LABEL[a], color: PERIODIC_COLORS[i] as string, values: (s.profile[i] ?? []).slice(0, this.bins) })),
@@ -1388,7 +1391,7 @@ class HabituationView implements GroupView {
     const s = this.snapshot;
     if (!s) return;
     const hours = s.timeS / 3600;
-    const clock = hours >= 24 ? `día ${Math.floor(hours / 24) + 1}` : hours >= 1 ? `${hours.toFixed(1)} h` : `${(s.timeS / 60).toFixed(1)} min`;
+    const clock = hours >= 24 ? `día ${Math.floor(hours / 24) + 1}` : hours >= 1 ? `${hours.toFixed(1)} h` : `${(s.timeS / 60).toFixed(1)} min`;
     this.status.textContent = `${s.phaseName} · presentación ${s.trial}/${s.totalTrials} · ${clock}${s.done ? ' · sesión terminada' : ''}`;
     const responses = this.trials.filter((t) => t.responded).length;
     this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · respuestas ${responses} de ${this.trials.length} · probabilidad ahora ${Math.round(s.probability * 100)} %`;
@@ -1463,7 +1466,7 @@ class TimingView implements GroupView {
   render(): void {
     const s = this.snapshot;
     if (!s) return;
-    const what = s.segment === 'signal' ? `luz encendida ${s.secondsIntoSignal.toFixed(0)} s${s.probe ? (s.task === 'peak' ? ' · ensayo vacío' : ' · prueba') : ''}` : s.segment === 'choice' ? 'elige palanca' : 'intervalo entre ensayos';
+    const what = s.segment === 'signal' ? `luz encendida ${s.secondsIntoSignal.toFixed(0)} s${s.probe ? (s.task === 'peak' ? ' · ensayo vacío' : ' · prueba') : ''}` : s.segment === 'choice' ? 'elige palanca' : 'intervalo entre ensayos';
     this.status.textContent = `${s.phaseName} · ensayo ${s.trial}/${s.totalTrials} · ${what}${s.done ? ' · sesión terminada' : ''}`;
     this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · presiones ${s.rat.presses} · bolitas ${s.pellets}`;
     if (this.bisection) {
@@ -1607,7 +1610,7 @@ class EconomyView implements GroupView {
     const s = this.snapshot;
     if (!s) return;
     const [a, b] = this.protocol.commodities;
-    this.status.textContent = `${s.phaseName} · día ${s.phaseIndex + 1}/${this.protocol.phases.length} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+    this.status.textContent = `${s.phaseName} · día ${s.phaseIndex + 1}/${this.protocol.phases.length} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
     this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]} · hoy: ${a} ${s.units[0]} de ${s.target[0]} buscadas, ${b} ${s.units[1]} de ${s.target[1]}`;
     const n = this.protocol.phases.length;
     drawLines(
@@ -1629,7 +1632,7 @@ function clockText(seconds: number): string {
   const day = Math.floor(seconds / 86400) + 1;
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  return `día ${day}, ${h} h ${String(m).padStart(2, '0')} min`;
+  return `día ${day}, ${h} h ${String(m).padStart(2, '0')} min`;
 }
 
 /** Name of what was in the water in a drink. */
