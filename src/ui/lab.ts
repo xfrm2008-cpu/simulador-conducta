@@ -269,6 +269,16 @@ export class Lab {
     this.render();
   }
 
+  /** Replace the draft with a book experiment (as "Usar esta plantilla" does). */
+  useTemplate(id: string): void {
+    const t = EDITABLE_TEMPLATES.find((x) => x.id === id);
+    if (t) {
+      this.change(() => (this.draft = draftFromTemplate(t)), true);
+      const sel = this.form.querySelector<HTMLSelectElement>('select');
+      if (sel) sel.value = id;
+    }
+  }
+
   /** The experiment as currently drafted (throws if invalid). */
   experiment(): ExperimentTemplate {
     return draftToExperiment(this.draft);
@@ -297,7 +307,7 @@ export class Lab {
       el(
         'p',
         'lab-intro',
-        'Diseña tu propio experimento: parte de una plantilla del libro o de un diseño en blanco, cambia los estímulos, las fases, los ensayos, los programas y los parámetros, y pulsa "Ejecutar". Puede guardar el experimento en un archivo y abrirlo después.',
+        'Diseña tu propio experimento: parte de una plantilla del libro o de un diseño en blanco, cambia los estímulos, las fases, los ensayos, los programas y los parámetros, y pulsa "Ejecutar". Puedes guardar el experimento en un archivo y abrirlo después.',
       ),
     );
 

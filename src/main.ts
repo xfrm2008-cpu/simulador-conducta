@@ -9,7 +9,7 @@ import './ui/styles.css';
 import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
-import { Lab } from './ui/lab';
+import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
 import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure } from './ui/figures';
@@ -96,6 +96,17 @@ function select(id: string): void {
     }
   }
   load();
+}
+
+/** Opens the free lab with a book experiment loaded, to see and change its parameters. */
+function openInLab(templateId: string): void {
+  if (location.hash.slice(1) === LAB_ID) select(LAB_ID);
+  else {
+    location.hash = LAB_ID; // hashchange selects the lab
+    select(LAB_ID);
+  }
+  lab?.useTemplate(templateId);
+  labBox.scrollIntoView({ behavior: 'smooth' });
 }
 
 let loadId = 0;
@@ -194,7 +205,16 @@ function load(resume?: RunProgress): void {
   const banner = resume ? null : resumeBanner(t);
   if (banner) infoBox.append(banner);
   p(t.summary);
-  p(`Qué esperar: ${t.expected}`, 'expected');
+  p(`Qué debería observar: ${t.expected}`, 'expected');
+  if (currentId !== LAB_ID && EDITABLE_TEMPLATES.some((x) => x.id === t.id)) {
+    // The lab shows every parameter of the experiment and lets the student change them.
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'small params-link';
+    b.textContent = '⚙ Ver parámetros en el laboratorio';
+    b.addEventListener('click', () => openInLab(t.id));
+    infoBox.append(b);
+  }
   const q = QUESTIONS[t.id];
   if (q) {
     const d = document.createElement('details');
@@ -205,7 +225,7 @@ function load(resume?: RunProgress): void {
     for (const [label, text] of [
       ['Antes de iniciar', q.predict],
       ['Después de ver los resultados', q.reflect],
-      ['Para probar en clase', q.tryIt],
+      ['Para probar', q.tryIt],
     ] as const) {
       const el = document.createElement('p');
       const b = document.createElement('strong');

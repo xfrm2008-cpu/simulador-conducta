@@ -11,11 +11,11 @@ Envía a los estudiantes esta dirección: **https://xfrm2008-cpu.github.io/simul
 Al cargar un experimento aparece una ficha con:
 
 - **La fuente**: capítulo, páginas y figura del libro que el experimento recrea.
-- **Qué esperar**: el resultado clásico que el libro describe.
+- **Qué debería observar**: el resultado clásico que el libro describe.
 - **Preguntas para pensar** (desplegable), en tres momentos:
   - *Antes de iniciar*: una predicción que el estudiante anota antes de pulsar "Iniciar".
   - *Después de ver los resultados*: una pregunta para interpretar lo que se vio con la teoría del capítulo.
-  - *Para probar en clase*: una variación (otra semilla, otro grupo, un cambio en el laboratorio libre) que pone a prueba la explicación.
+  - *Para probar*: una variación (otra semilla, otro grupo, un cambio en el laboratorio libre) que pone a prueba la explicación.
 
 Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los 97 experimentos del recorrido.
 
@@ -24,7 +24,7 @@ Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los
 1. **Leer** la sección del libro indicada en la ficha (10 a 15 minutos, o como tarea previa).
 2. **Predecir**: cada estudiante o grupo escribe su respuesta a "Antes de iniciar". Conviene que la predicción sea concreta: "la razón de supresión del grupo bloqueo quedará cerca de 0,5".
 3. **Simular y observar**: correr el experimento a ×10 o ×100. A ×1 se ve con calma lo que hace el animal en la caja, lo que sirve para describir conductas (moldeamiento, automoldeamiento, superstición).
-4. **Explicar y variar**: discutir "Después de ver los resultados" y luego probar la variación de "Para probar en clase". La comparación entre lo predicho y lo obtenido es el centro de la actividad.
+4. **Explicar y variar**: discutir "Después de ver los resultados" y luego probar la variación de "Para probar". La comparación entre lo predicho y lo obtenido es el centro de la actividad.
 
 ## Ideas para evaluar
 

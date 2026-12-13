@@ -91,6 +91,8 @@ figcaption { font-size: 8pt; color: var(--muted); margin-top: 1mm; }
 .practice-head { margin: 0 -5mm 3mm; padding: 3mm 5mm 2.5mm; background: var(--soft); border-radius: 4mm 4mm 0 0; break-after: avoid; }
 .practice-no { display: inline-block; background: var(--orange); color: #fff; font-weight: 700; font-size: 8pt; padding: 0.5mm 2.5mm; border-radius: 3mm; letter-spacing: 0.04em; }
 .practice h4 { margin: 1.5mm 0 0.5mm; font-size: 11.5pt; }
+.practice h4 a.practice-link { color: inherit; text-decoration: none; }
+.practice h4 .open-sim { margin-left: 2.5mm; font-size: 7.5pt; font-weight: 600; color: var(--blue-text); text-decoration: underline; text-decoration-color: var(--calm); text-underline-offset: 2px; white-space: nowrap; }
 .practice .source { font-size: 8.3pt; color: var(--blue-text); font-weight: 700; }
 .practice .lead { font-size: 9.5pt; }
 .steps li { font-size: 9.3pt; }
@@ -98,7 +100,8 @@ figcaption { font-size: 8pt; color: var(--muted); margin-top: 1mm; }
 .q { font-size: 9.5pt; }
 .q-tag { display: inline-block; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fff; background: var(--navy); padding: 0.3mm 2mm; border-radius: 2mm; margin-right: 1mm; }
 .expected { background: #fff6ec; border-radius: 3mm; padding: 2.5mm 3.5mm; font-size: 9.2pt; margin: 3mm 0; break-inside: avoid; }
-.write { height: 17mm; margin: 1.5mm 0 0; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.4mm, #cfd3e6 5.4mm, #cfd3e6 5.6mm); }
+.write { margin: 1.5mm 0 0; }
+.write i { display: block; height: 5.6mm; border-bottom: 0.2mm solid #cfd3e6; }
 .answer { margin: 1.5mm 0 0; padding: 2mm 3mm; background: #fff1e0; border-left: 1.2mm solid var(--orange); border-radius: 0 2mm 2mm 0; font-size: 9.2pt; }
 .answer-tag { font-weight: 700; color: #b45a00; text-transform: uppercase; font-size: 7.5pt; letter-spacing: 0.06em; margin-right: 1mm; }
 
