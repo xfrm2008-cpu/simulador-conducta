@@ -19,9 +19,9 @@ El simulador también se puede instalar como un programa de escritorio para Wind
 
 ## Cómo instalarlo (estudiantes)
 
-**Windows.** Abra el archivo `…setup.exe`. Como el programa no tiene una firma comercial, Windows puede mostrar *"Windows protegió su PC"*: pulsa **Más información** y luego **Ejecutar de todas formas**. El instalador no pide permisos de administrador y crea un acceso directo en el menú Inicio. El programa usa el componente WebView2, que ya viene en Windows 10 y 11; si faltara, el instalador lo descarga solo (eso sí requiere internet una vez).
+**Windows.** Abra el archivo `…setup.exe`. Como el programa no tiene una firma comercial, Windows puede mostrar *"Windows protegió su PC"*: pulse **Más información** y luego **Ejecutar de todas formas**. El instalador no pide permisos de administrador y crea un acceso directo en el menú Inicio. El programa usa el componente WebView2, que ya viene en Windows 10 y 11; si faltara, el instalador lo descarga solo (eso sí requiere internet una vez).
 
-**macOS.** Abra el `.dmg` y arrastre *Simulador de Conducta* a **Aplicaciones**. La primera vez, macOS dirá que no puede verificar al desarrollador: haz clic derecho (o Control + clic) sobre la app, elige **Abrir** y confirme **Abrir**. En macOS recientes, si no aparece esa opción, vaya a **Ajustes del Sistema → Privacidad y seguridad** y pulse **Abrir igualmente**.
+**macOS.** Abra el `.dmg` y arrastre *Simulador de Conducta* a **Aplicaciones**. La primera vez, macOS dirá que no puede verificar al desarrollador: haga clic derecho (o Control + clic) sobre la app, elija **Abrir** y confirme **Abrir**. En macOS recientes, si no aparece esa opción, vaya a **Ajustes del Sistema → Privacidad y seguridad** y pulse **Abrir igualmente**.
 
 **Linux.** Con el `.AppImage`: dele permiso de ejecución (clic derecho → Propiedades → Permisos → *Permitir ejecutar como programa*) y ábralo con doble clic. Con el `.deb`: ábralo con el instalador de software o con `sudo apt install ./archivo.deb`.
 
