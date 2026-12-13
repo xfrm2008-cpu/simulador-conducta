@@ -17,6 +17,8 @@ const STATUS_LABEL: Record<Exclude<ExperimentStatus, 'available'>, string> = {
 
 export interface TocHandle {
   setActive(templateId: string): void;
+  /** Close every chapter and clear the highlighted experiment (start page). */
+  collapseAll(): void;
 }
 
 export function renderToc(
@@ -100,6 +102,10 @@ export function renderToc(
       // Open the chapter where the experiment is presented (its source in the book).
       const d = chapterDetails.get(chapterOf.get(templateId) ?? 0);
       if (d) d.open = true;
+    },
+    collapseAll() {
+      for (const btns of buttons.values()) for (const b of btns) b.classList.remove('active');
+      for (const d of chapterDetails.values()) d.open = false;
     },
   };
 }

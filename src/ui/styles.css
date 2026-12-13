@@ -228,3 +228,17 @@ canvas.zoomable { cursor: crosshair; touch-action: pan-y; }
 
 /* Link from an experiment's card to the same design in the free lab. */
 .params-link { margin-top: 0.4rem; font-size: 0.85rem; padding: 0.25rem 0.75rem; }
+
+/* Start page: a cover in place of the experiment until one is opened. */
+main.at-home > :not(#home) { display: none !important; }
+.brand-home { display: flex; flex: none; border-radius: 12px; }
+.brand-home:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.home { padding: 2rem 2.2rem; }
+.home h2 { margin: 0 0 0.8rem; color: var(--brand); font-size: 1.45rem; }
+.home-lead { font-size: 1.05rem; line-height: 1.6; max-width: 46rem; margin: 0 0 1.3rem; }
+.home-steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; }
+.home-steps li { counter-increment: step; background: var(--brand-soft); border-radius: 12px; padding: 0.9rem 1rem 0.9rem 3.1rem; position: relative; line-height: 1.45; }
+.home-steps li::before { content: counter(step); position: absolute; left: 0.9rem; top: 0.85rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 0.85rem; }
+.home-steps strong { color: var(--brand); }
+.home-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.home-note { margin: 1.2rem 0 0; color: var(--muted); font-size: 0.85rem; }

@@ -60,6 +60,11 @@ let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigu
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
+/** Start page: the bare address, or #inicio (the logo's link). */
+const HOME_ID = 'inicio';
+const mainBox = $<HTMLElement>('main');
+const homeBox = $<HTMLElement>('home');
+let atHome = false;
 let currentId = DEFAULT_TEMPLATE;
 const toc = renderToc($('toc'), CHAPTERS, TEMPLATES, (id) => {
   if (location.hash !== `#${id}`) location.hash = id;
@@ -78,6 +83,17 @@ function currentTemplate(): ExperimentTemplate | null {
 }
 
 function select(id: string): void {
+  if (id === '' || id === HOME_ID) {
+    showHome();
+    return;
+  }
+  if (atHome) {
+    atHome = false;
+    mainBox.classList.remove('at-home');
+    homeBox.hidden = true;
+    // First visit: the guided tour starts with the first experiment opened.
+    if (!tourSeen()) setTimeout(startTour, 700);
+  }
   currentId = id === LAB_ID || TEMPLATES.some((t) => t.id === id) ? id : DEFAULT_TEMPLATE;
   toc.setActive(currentId);
   labBox.hidden = currentId !== LAB_ID;
@@ -96,6 +112,24 @@ function select(id: string): void {
     }
   }
   load();
+}
+
+/** The start page: a cover in place of the experiment, with every chapter closed. */
+function showHome(): void {
+  saveProgress();
+  send({ type: 'pause' });
+  setPlaying(false);
+  atHome = true;
+  mainBox.classList.add('at-home');
+  homeBox.hidden = false;
+  toc.collapseAll();
+  window.scrollTo({ top: 0 });
+}
+
+/** Opens a book experiment or the lab from the start page (through the address, like the index). */
+function go(id: string): void {
+  if (location.hash === `#${id}`) select(id);
+  else location.hash = id;
 }
 
 /** Opens the free lab with a book experiment loaded, to see and change its parameters. */
@@ -462,8 +496,20 @@ document.querySelectorAll<HTMLButtonElement>('#chart-tools [data-overlay]').forE
   });
 });
 
-select(location.hash.slice(1) || DEFAULT_TEMPLATE);
-$('tour-open').addEventListener('click', startTour);
-// First visit: wait until the experiment panels are on the page.
-if (!tourSeen()) setTimeout(startTour, 700);
+select(location.hash.slice(1));
+/** The tour points at the experiment panels: from the start page, open one first. */
+function tourFromAnywhere(): void {
+  if (!atHome) {
+    startTour();
+    return;
+  }
+  go(DEFAULT_TEMPLATE);
+  if (tourSeen()) setTimeout(startTour, 700);
+}
+$('tour-open').addEventListener('click', tourFromAnywhere);
+$('home-tour').addEventListener('click', tourFromAnywhere);
+$('home-start').addEventListener('click', () => go(CHAPTERS[0]?.experiments.find((e) => e.templates?.length)?.templates?.[0] ?? DEFAULT_TEMPLATE));
+$('home-lab').addEventListener('click', () => go(LAB_ID));
+// First visit straight to an experiment: wait until its panels are on the page.
+if (!atHome && !tourSeen()) setTimeout(startTour, 700);
 requestAnimationFrame(render);
