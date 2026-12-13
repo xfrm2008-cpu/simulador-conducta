@@ -562,9 +562,11 @@ export class SkinnerBoxView {
       ctx.ellipse(6, 0, 22 + breathe, 11 + breathe, 0, 0, Math.PI * 2);
       ctx.moveTo(-6, -2);
       ctx.ellipse(-17, -2, 11, 7.5, -0.15, 0, Math.PI * 2);
-      ctx.moveTo(-24, -6);
+      // Snout wound the same way as the ellipses, so the overlap with the head
+      // does not cancel out under the nonzero fill rule (it showed as a gap).
+      ctx.moveTo(-24, 3);
       ctx.lineTo(-33, -1);
-      ctx.lineTo(-24, 3);
+      ctx.lineTo(-24, -6);
     };
     shape();
     ctx.stroke();
