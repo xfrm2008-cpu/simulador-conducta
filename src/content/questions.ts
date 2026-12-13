@@ -295,7 +295,7 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     predict:
       "Después de la extinción, ¿la segunda adquisición será más rápida que la primera?",
     reflect: "¿Qué indica la readquisición rápida sobre lo que quedó guardado?",
-    tryIt: "Compara la pendiente de las dos adquisiciones en la gráfica.",
+    tryIt: "Compara en la razón de supresión qué tan rápido vuelve el miedo en cada adquisición.",
   },
   "espaciamiento-ensayos": {
     predict:

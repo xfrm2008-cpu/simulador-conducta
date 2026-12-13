@@ -133,4 +133,19 @@ describe('chapter 5 templates', () => {
     const fresh = g['Control: luz nueva']!.filter((r) => r.phaseName === 'Readquisición').map((r) => r.strengths.L!);
     for (let i = 0; i < 5; i++) expect(re[i]!).toBeGreaterThan(fresh[i]! + 0.1);
   });
+
+  it('the chapter 5 fear experiments are measured with the suppression ratio', () => {
+    const ratio = (log: readonly TrialRecord[]) => {
+      const t = log.filter((r) => r.phaseName === 'Prueba');
+      return t.reduce((a, r) => a + (r.suppressionRatio ?? 0.5), 0) / t.length;
+    };
+    for (const id of ['recuperacion-espontanea', 'readquisicion-rapida']) {
+      for (const g of findTemplate(id)!.groups) expect((g.protocol as PavlovianProtocol).baseline, `${id}: ${g.name}`).toBeDefined();
+    }
+    const sr = Object.values(run('recuperacion-espontanea')).map(ratio);
+    // Immediate test: little suppression; after 8 days: clearly more (lower ratio); RW: none.
+    expect(sr[0]!).toBeGreaterThan(0.35);
+    expect(sr[2]!).toBeLessThan(sr[0]! - 0.05);
+    expect(sr[3]!).toBeGreaterThan(0.35);
+  });
 });

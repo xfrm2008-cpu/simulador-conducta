@@ -448,9 +448,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
     id: 'recuperacion-espontanea',
     title: 'Recuperación espontánea',
     summary:
-      'Tras la extinción, el tono se prueba de inmediato o después de varios días en la jaula hogar. Para Bouton, el paso del tiempo es otro cambio de contexto: la extinción se recupera peor cuanto más lejos queda en el tiempo. El último grupo usa el modelo de Rescorla-Wagner, en el que la extinción borra lo aprendido.',
+      'Mientras presionan la palanca por comida, las ratas aprenden tono-choque y luego el tono se extingue. Después se prueba de inmediato o tras varios días en la jaula hogar. La medida es la razón de supresión, como en la supresión condicionada del capítulo 3; la gráfica de V muestra lo que la rata aprendió. Para Bouton, el paso del tiempo es otro cambio de contexto: la extinción se recupera peor cuanto más lejos queda en el tiempo. El último grupo usa el modelo de Rescorla-Wagner, en el que la extinción borra lo aprendido.',
     expected:
-      'La prueba inmediata casi no muestra miedo. A los 2 días vuelve un poco y a los 8 días mucho más. Con Rescorla-Wagner no hay recuperación, por largo que sea el descanso: es una de las razones por las que el libro dice que la extinción no es desaprender.',
+      'La prueba inmediata casi no muestra miedo: la razón de supresión queda cerca de 0.5. A los 2 días vuelve un poco y a los 8 días mucho más (la razón baja). Cada ensayo varía por azar: mira el promedio de la prueba. Con Rescorla-Wagner no hay recuperación, por largo que sea el descanso: es una de las razones por las que el libro dice que la extinción no es desaprender.',
     source: { chapter: 5, pages: '169-171', figures: '5.7' },
     groups: [
       ...([0, 2, 8] as const).map((days) => ({
@@ -460,9 +460,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
             `Recuperación espontánea: ${days} días`,
             [TONE],
             [
-              phase('Condicionamiento', [plus(['T'], 10)]),
-              phase('Extinción', [minus(['T'], 20)]),
-              testIn('A', ['T'], 4, { restDaysBefore: days }),
+              cerPhase('Condicionamiento', [plus(['T'], 10)]),
+              cerPhase('Extinción', [minus(['T'], 20)]),
+              testIn('A', ['T'], 8, { ...CER_TIMING, restDaysBefore: days }),
             ],
           ),
         ),
@@ -473,9 +473,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
           'Recuperación espontánea según RW',
           [TONE],
           [
-            phase('Condicionamiento', [plus(['T'], 10)]),
-            phase('Extinción', [minus(['T'], 20)]),
-            testIn('A', ['T'], 4, { restDaysBefore: 8 }),
+            cerPhase('Condicionamiento', [plus(['T'], 10)]),
+            cerPhase('Extinción', [minus(['T'], 20)]),
+            testIn('A', ['T'], 8, { ...CER_TIMING, restDaysBefore: 8 }),
           ],
         ),
       },
@@ -516,9 +516,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
     id: 'readquisicion-rapida',
     title: 'Readquisición rápida',
     summary:
-      'Un tono se condiciona y se extingue; luego vuelve a emparejarse con el choque. Se compara con un grupo que, en esa última fase, aprende con una luz nueva. Como el aprendizaje original sigue ahí, volver a los emparejamientos "devuelve" a la rata al contexto del condicionamiento.',
+      'Mientras la rata presiona la palanca por comida, un tono se condiciona y se extingue; luego vuelve a emparejarse con el choque. La medida es la razón de supresión. Se compara con un grupo que, en esa última fase, aprende con una luz nueva. Como el aprendizaje original sigue ahí, volver a los emparejamientos "devuelve" a la rata al contexto del condicionamiento.',
     expected:
-      'En la fase de readquisición, V(Tono) sube mucho más rápido que V(Luz) en el grupo control, que aprende desde cero.',
+      'En la fase de readquisición, la supresión al tono vuelve mucho más rápido (la razón baja antes) que la supresión a la luz en el grupo control, que aprende desde cero. Lo mismo se ve en V(Tono) frente a V(Luz).',
     source: { chapter: 5, pages: '171-172' },
     groups: [
       {
@@ -528,9 +528,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
             'Readquisición del tono',
             [TONE, LIGHT],
             [
-              phase('Condicionamiento', [plus(['T'], 10)]),
-              phase('Extinción', [minus(['T'], 20)]),
-              phase('Readquisición', [plus(['T'], 10)]),
+              cerPhase('Condicionamiento', [plus(['T'], 10)]),
+              cerPhase('Extinción', [minus(['T'], 20)]),
+              cerPhase('Readquisición', [plus(['T'], 10)]),
             ],
           ),
         ),
@@ -542,9 +542,9 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
             'Readquisición: control con luz nueva',
             [TONE, LIGHT],
             [
-              phase('Condicionamiento', [plus(['T'], 10)]),
-              phase('Extinción', [minus(['T'], 20)]),
-              phase('Readquisición', [plus(['L'], 10)]),
+              cerPhase('Condicionamiento', [plus(['T'], 10)]),
+              cerPhase('Extinción', [minus(['T'], 20)]),
+              cerPhase('Readquisición', [plus(['L'], 10)]),
             ],
           ),
         ),
@@ -552,6 +552,25 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
     ],
   },
 ];
+
+/**
+ * Chapter 5 fear-extinction experiments run on the lever-press baseline of
+ * conditioned suppression, so the observed measure is the suppression ratio
+ * (as in the chapter 3 experiment) and V is shown as what the rat has learned.
+ * Renewal variants and reinstatement are left out: there the box itself is
+ * feared, which also lowers pressing before the tone, so the ratio would hide
+ * the effect the experiment is about (their ΣV test bars show it instead).
+ */
+const LEVER_BASELINE_IDS = new Set(['recuperacion-espontanea', 'readquisicion-rapida']);
+
+function withLeverBaseline(t: ExperimentTemplate): ExperimentTemplate {
+  return {
+    ...t,
+    groups: t.groups.map((g) =>
+      (isPavlovian(g.protocol) && !g.protocol.baseline ? { ...g, protocol: { ...g.protocol, baseline: CER_BASELINE } } : g),
+    ),
+  };
+}
 
 type AttentionModelName = 'pearce-hall' | 'mackintosh' | 'rw';
 
@@ -2876,7 +2895,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...CATEGORY_TEMPLATES,
   ...ATTENTION_TEMPLATES,
   ...RETENTION_TEMPLATES,
-  ...CONTEXT_TEMPLATES,
+  ...CONTEXT_TEMPLATES.map((t) => (LEVER_BASELINE_IDS.has(t.id) ? withLeverBaseline(t) : t)),
   ...ASSOCIATIVE_STRUCTURE_TEMPLATES,
   ...CONFIGURAL_TEMPLATES,
   ...OCCASION_SETTING_TEMPLATES,

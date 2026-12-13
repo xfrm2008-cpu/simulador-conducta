@@ -135,10 +135,10 @@ Las letras indican la caja de cada fase: condicionamiento, extinción y prueba.
 :::
 
 :::practica recuperacion-espontanea
-Compara las pruebas con descansos distintos y el grupo simulado con Rescorla-Wagner.
+Compara las pruebas con descansos distintos y el grupo simulado con Rescorla-Wagner. La medida es la razón de supresión, como en el capítulo 3: 0.5 es sin miedo y 0 es miedo máximo.
 > antes: Sí. Cuanto más tiempo pasa después de la extinción, más miedo vuelve.
 > despues: Porque los estados internos, las rutinas y los estímulos de un momento cambian con el tiempo, igual que cambian al pasar de una caja a otra. La extinción, que depende del contexto, se recupera peor cuanto más se aleja el contexto temporal de la prueba del de la extinción.
-> probar: Con descansos más largos la recuperación es mayor, hasta estabilizarse. Con Rescorla-Wagner no hay recuperación con ningún descanso, porque en ese modelo la extinción borra la fuerza asociativa.
+> probar: Con descansos más largos la recuperación es mayor (la razón de supresión baja), hasta estabilizarse. Con Rescorla-Wagner no hay recuperación con ningún descanso, porque en ese modelo la extinción borra la fuerza asociativa.
 :::
 
 :::practica restablecimiento
@@ -149,7 +149,7 @@ Después de la extinción llegan algunos choques solos, en la caja de la prueba 
 :::
 
 :::practica readquisicion-rapida
-Compara la segunda adquisición del tono con el aprendizaje de una luz nueva.
+Compara la segunda adquisición del tono con el aprendizaje de una luz nueva, en la razón de supresión y en V.
 > antes: Sí, mucho más rápida.
 > despues: Que el aprendizaje original seguía guardado durante la extinción. Los nuevos emparejamientos se parecen al contexto del condicionamiento y vuelven a activar ese aprendizaje, en vez de empezar desde cero.
 > probar: La pendiente de la readquisición del tono es mucho mayor que la de la luz nueva, que sube con la forma típica de una primera adquisición.
