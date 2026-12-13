@@ -84,6 +84,21 @@ export class Rng {
     return -mean * Math.log(1 - this.next());
   }
 
+  /**
+   * One interval of a variable-interval schedule built with the
+   * Fleshler-Hoffman (1962) progression of `n` intervals, the standard way
+   * VI schedules are programmed in the lab: the probability of reinforcement
+   * stays roughly constant over time like an exponential, but the intervals
+   * are bounded (the longest is mean × (1 + ln n), 3.5× the mean with n = 12),
+   * so a trained animal never meets the endless gaps of a raw exponential.
+   * The mean of the n intervals is exactly `mean`.
+   */
+  fleshlerHoffman(mean: number, n = 12): number {
+    const k = this.int(1, n);
+    const xlogx = (x: number) => (x > 0 ? x * Math.log(x) : 0);
+    return mean * (1 + Math.log(n) + xlogx(n - k) - xlogx(n - k + 1));
+  }
+
   /** In-place Fisher-Yates shuffle; returns the same array. */
   shuffle<T>(items: T[]): T[] {
     for (let i = items.length - 1; i > 0; i--) {

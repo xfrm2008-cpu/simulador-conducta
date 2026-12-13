@@ -1077,3 +1077,186 @@ export class DmtsFigure {
     });
   }
 }
+
+/** Mean of a numeric column over rows, ignoring empty cells. */
+function meanOf(rows: readonly Record<string, unknown>[], col: string): number | null {
+  const v = rows.map((r) => r[col]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+/**
+ * Test results of every group side by side, so groups can be compared at a
+ * glance as in the book's bar figures. With a lever-press baseline the
+ * measure is the mean suppression ratio of the test trials; otherwise it is
+ * the predicted response ΣV.
+ */
+export class PavlovianTestFigure {
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly testPhases: string[][],
+    private readonly ratio: boolean,
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(
+      el('h2', undefined, 'Prueba: todos los grupos juntos'),
+      el(
+        'h3',
+        undefined,
+        ratio
+          ? 'Razón de supresión media en la prueba (0.5 = sin supresión, 0 = supresión total; más corta = más miedo)'
+          : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
+      ),
+      this.bars,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    this.bars.innerHTML = '';
+    const items: { label: string; value: number | null; color: string }[] = [];
+    tables.forEach((t, i) => {
+      const phases = this.testPhases[i] ?? [];
+      const rows = t.rows.filter((r) => phases.includes(String(r['fase'])));
+      const types = [...new Set(rows.map((r) => String(r['tipo'])))];
+      const severalPhases = new Set(rows.map((r) => String(r['fase']))).size > 1;
+      for (const ph of [...new Set(rows.map((r) => String(r['fase'])))]) {
+        for (const type of types) {
+          const sel = rows.filter((r) => String(r['fase']) === ph && String(r['tipo']) === type);
+          if (!sel.length) continue;
+          const name = this.names[i] ?? '';
+          const extra = [severalPhases ? ph : '', types.length > 1 ? type.replace(/−$/, '') : ''].filter(Boolean).join(' · ');
+          items.push({ label: extra ? `${name} · ${extra}` : name, value: meanOf(sel, this.ratio ? 'razon_supresion' : 'prediccion'), color: this.colors[i % this.colors.length] as string });
+        }
+      }
+    });
+    if (!items.length) {
+      this.bars.append(el('p', 'muted', 'Los resultados aparecen cuando los grupos llegan a la prueba.'));
+      return;
+    }
+    const max = this.ratio ? 0.6 : Math.max(1, ...items.map((x) => x.value ?? 0));
+    for (const it of items) {
+      const row = el('div', 'test-row wide');
+      const track = el('span', 'test-track');
+      const bar = el('span', 'test-bar');
+      bar.style.width = `${(100 * Math.max(0, it.value ?? 0)) / max}%`;
+      bar.style.background = it.color;
+      track.append(bar);
+      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : it.value.toFixed(2)));
+      this.bars.append(row);
+    }
+  }
+}
+
+/** Minutes per point in the operant comparison figure. */
+const RATE_BLOCK_MIN = 5;
+
+/** Mean presses per minute in consecutive blocks of RATE_BLOCK_MIN minutes. */
+export function blockRates(table: DataTable, block = RATE_BLOCK_MIN): (number | null)[] {
+  const out: (number | null)[] = [];
+  for (let i = 0; i < table.rows.length; i += block) {
+    const rows = table.rows.slice(i, i + block);
+    out.push(rows.reduce((a, r) => a + Number(r['respuestas'] ?? 0), 0) / rows.length);
+  }
+  return out;
+}
+
+/**
+ * Response rate of every operant group on one chart (blocks of 5 min), so
+ * groups can be compared directly, as in the book's rate figures.
+ */
+export class OperantRateFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Presiones por minuto de cada grupo, en bloques de 5 minutos');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos'), el('h3', undefined, `Presiones por minuto, en bloques de ${RATE_BLOCK_MIN} minutos`), this.canvas, this.legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: blockRates(t) }));
+    const n = Math.max(1, ...series.map((s) => s.values.length));
+    // Where each phase starts, from the first group's table.
+    const first = tables[0]?.rows ?? [];
+    const starts: string[] = [];
+    for (let b = 0; b < n; b++) {
+      starts.push(String(b * RATE_BLOCK_MIN));
+    }
+    drawLines(this.canvas, series, 'Minutos (inicio de cada bloque)', 10, (v) => v.toFixed(0), { minPoints: n, xTicks: starts });
+    // Phase names differ between groups, so only say where the phases change.
+    const changes: number[] = [];
+    for (let i = 1; i < first.length; i++) if (String(first[i]?.['fase']) !== String(first[i - 1]?.['fase'])) changes.push(i);
+    this.legend.innerHTML =
+      series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ') +
+      (changes.length ? ` &nbsp; · <span class="muted">${esc(`Cambio de fase en el minuto ${changes.join(', ')}`)}</span>` : '');
+  }
+}
+
+/**
+ * Trial-by-trial curve of every Pavlovian group in its last phase, on one
+ * chart, for multi-group experiments that have no separate test phase
+ * (e.g. US magnitude, CS intensity, latent inhibition): the comparison is
+ * the shape of the learning curves themselves, as in the book's figures.
+ * It follows the cue each group is trained on in that phase: its V, or the
+ * suppression ratio on its trials when the rat presses a lever.
+ */
+export class PavlovianCurveFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly lastPhases: string[][],
+    private readonly cues: string[],
+    private readonly cueNames: string[],
+    private readonly ratio: boolean,
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Curva de cada grupo, ensayo por ensayo, en la última fase');
+    const phases = [...new Set(lastPhases.map((x) => x.join(' y ')))];
+    const where = (lastPhases[0]?.length ?? 0) > 1 ? 'toda la sesión' : phases.length === 1 ? `la fase «${phases[0]}»` : 'la última fase';
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos'),
+      el(
+        'h3',
+        undefined,
+        ratio
+          ? `Razón de supresión en cada ensayo de ${where} (0.5 = sin supresión, 0 = supresión total)`
+          : `Fuerza asociativa (V) del estímulo entrenado en cada ensayo de ${where} (bajo 0 = inhibidor)`,
+      ),
+      this.canvas,
+      this.legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => {
+      const cue = this.cues[i] ?? '';
+      const rows = t.rows.filter((r) => (this.lastPhases[i] ?? []).includes(String(r['fase'])) && (String(r['tipo']).split(/[+−→]/)[0] ?? '').includes(cue));
+      const values = rows.map((r) => {
+        const v = r[this.ratio ? 'razon_supresion' : `V(${cue})`];
+        return v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
+      });
+      const cueName = this.cueNames[i] ?? cue;
+      const label = this.ratio || new Set(this.cueNames).size === 1 ? (this.names[i] ?? '') : `${this.names[i] ?? ''} (${cueName})`;
+      return { label, color: this.colors[i % this.colors.length] as string, values };
+    });
+    drawLines(this.canvas, series, 'Ensayos', this.ratio ? 0.6 : 1, (v) => v.toFixed(2));
+    this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
+  }
+}
