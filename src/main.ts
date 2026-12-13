@@ -25,6 +25,7 @@ import { QUESTIONS } from './content/questions';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
 import { onCanvasResize } from './ui/canvasSize';
 import { soundFx } from './ui/sound';
+import { chartOverlays, setChartRedraw, type ChartOverlays } from './ui/chart';
 const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
@@ -40,6 +41,8 @@ function showTab(next: ViewTab): void {
     b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     if (b.dataset.tab === 'comparacion') b.hidden = figure === null;
   }
+  const tools = document.getElementById('chart-tools');
+  if (tools) tools.hidden = tab === 'caja' || (document.getElementById('view-tabs')?.hidden ?? true);
   // Charts hidden while another tab was open were drawn at zero width.
   dirty = true;
 }
@@ -284,12 +287,11 @@ function setPlaying(value: boolean): void {
   updateSoundGate();
 }
 
-/** Box sounds help follow events in real time, so they only play at x1 while running. */
+/** Box sounds play while the session runs, at any speed. */
 function updateSoundGate(): void {
-  soundFx.setGate(playing && speed === 1);
+  soundFx.setGate(playing);
   soundButton.textContent = soundFx.isEnabled ? '🔊 Sonido' : '🔇 Sonido';
   soundButton.setAttribute('aria-pressed', String(soundFx.isEnabled));
-  soundButton.classList.toggle('dim', speed !== 1);
 }
 updateSoundGate();
 soundButton.addEventListener('click', () => {
@@ -398,6 +400,16 @@ $('csv').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 window.addEventListener('resize', () => (dirty = true));
+// Zooming a chart or toggling what it shows redraws the charts.
+setChartRedraw(() => (dirty = true));
+document.querySelectorAll<HTMLButtonElement>('#chart-tools [data-overlay]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.overlay as keyof ChartOverlays;
+    chartOverlays[key] = !chartOverlays[key];
+    btn.setAttribute('aria-pressed', String(chartOverlays[key]));
+    dirty = true;
+  });
+});
 
 select(location.hash.slice(1) || DEFAULT_TEMPLATE);
 $('tour-open').addEventListener('click', startTour);

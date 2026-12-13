@@ -35,7 +35,7 @@
               <button type="button" data-speed="10">x10</button>
               <button type="button" data-speed="100">x100</button>
             </span>
-            <button id="sound" type="button" aria-pressed="true" title="Sonidos de la caja: tono, luz, palanca, comida y choque (solo a velocidad x1)">🔊 Sonido</button>
+            <button id="sound" type="button" aria-pressed="true" title="Sonidos de la caja: tono, luz, palanca, comida, choque y más">🔊 Sonido</button>
             <button id="end" type="button">⏭ Hasta el final</button>
             <button id="reset" type="button">↺ Reiniciar</button>
             <button id="csv" type="button" title="Descarga los datos de todos los grupos para abrirlos en Excel, LibreOffice o Google Sheets">⬇ Datos (CSV)</button>
@@ -47,6 +47,13 @@
           <button type="button" role="tab" data-tab="caja" aria-selected="true">🐾 Caja</button>
           <button type="button" role="tab" data-tab="graficas" aria-selected="false">📈 Gráficas de cada grupo</button>
           <button type="button" role="tab" data-tab="comparacion" aria-selected="false">📊 Comparación de grupos</button>
+        </div>
+        <div id="chart-tools" class="chart-tools" hidden>
+          <span class="chart-tools-label">Mostrar en las gráficas:</span>
+          <button type="button" data-overlay="phases" aria-pressed="true"><span class="sw sw-phase"></span>Cambios de fase</button>
+          <button type="button" data-overlay="cues" aria-pressed="true"><span class="sw sw-cue"></span>Estímulos (EC)</button>
+          <button type="button" data-overlay="us" aria-pressed="true"><span class="sw sw-us"></span>Choque o comida (EI)</button>
+          <span class="chart-tools-hint">🔍 Arrastra sobre una gráfica para ampliar un tramo; doble clic para ver todo.</span>
         </div>
         <section id="groups" class="groups" data-tab="caja"></section>
       </main>

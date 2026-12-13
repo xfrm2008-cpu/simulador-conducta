@@ -369,7 +369,7 @@ class PavlovianView implements GroupView {
         (v) => v.toFixed(2),
       );
     }
-    if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!);
+    if (this.suppression) drawSuppressionChart(this.suppression, this.records, this.series[0]?.color ?? COLORS[0]!, this.series);
     if (this.byType && this.byTypeLegend) {
       const byLabel = new Map<string, number[]>();
       for (const r of this.records) {

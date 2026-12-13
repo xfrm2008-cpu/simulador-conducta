@@ -13,18 +13,213 @@ export interface Series {
 
 const PAD = { left: 40, right: 10, top: 10, bottom: 28 };
 
-export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[]): void {
-  const dpr = window.devicePixelRatio || 1;
-  const { w, h } = canvasSize(canvas);
-  if (w === 0 || h === 0) return;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+/** What extra information the charts show; toggled with the buttons above the charts. */
+export interface ChartOverlays {
+  /** Dashed lines where a new phase begins. */
+  phases: boolean;
+  /** Which stimuli (CS) were presented on each trial. */
+  cues: boolean;
+  /** Trials that ended with the US (shock or food); reinforcer marks in cumulative records. */
+  us: boolean;
+}
+export const chartOverlays: ChartOverlays = { phases: true, cues: true, us: true };
+
+/**
+ * Zoom on the x axis: drag across a chart to show only that stretch, double
+ * click to see it all again. Stored per canvas as fractions of the full range,
+ * so it keeps working while new trials arrive.
+ */
+const zooms = new WeakMap<HTMLCanvasElement, [number, number]>();
+const plots = new WeakMap<HTMLCanvasElement, { left: number; width: number; top: number; height: number }>();
+const selections = new WeakMap<HTMLCanvasElement, [number, number]>();
+const wired = new WeakSet<HTMLCanvasElement>();
+let requestRedraw: () => void = () => {};
+
+/** The app sets this so a zoom or a toggle redraws the charts. */
+export function setChartRedraw(fn: () => void): void {
+  requestRedraw = fn;
+}
+
+export function resetZoom(canvas: HTMLCanvasElement): void {
+  zooms.delete(canvas);
+}
+
+function enableZoom(canvas: HTMLCanvasElement): void {
+  if (wired.has(canvas)) return;
+  wired.add(canvas);
+  canvas.classList.add('zoomable');
+  canvas.title = 'Arrastra para ampliar un tramo; doble clic para ver todo';
+  let startX: number | null = null;
+  const local = (e: PointerEvent) => e.clientX - canvas.getBoundingClientRect().left;
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = plots.get(canvas);
+    const lx = local(e);
+    if (!p || lx < p.left || lx > p.left + p.width) return;
+    startX = lx;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (startX === null) return;
+    selections.set(canvas, [startX, local(e)]);
+    requestRedraw();
+  });
+  const finish = (e: PointerEvent) => {
+    if (startX === null) return;
+    const p = plots.get(canvas);
+    const a = Math.min(startX, local(e));
+    const b = Math.max(startX, local(e));
+    startX = null;
+    selections.delete(canvas);
+    if (p && b - a > 8) {
+      const [f0, f1] = zooms.get(canvas) ?? [0, 1];
+      const toF = (px: number) => f0 + (f1 - f0) * Math.min(1, Math.max(0, (px - p.left) / p.width));
+      const n0 = toF(a);
+      const n1 = toF(b);
+      if (n1 - n0 > 0.002) zooms.set(canvas, [n0, n1]);
+    }
+    requestRedraw();
+  };
+  canvas.addEventListener('pointerup', finish);
+  canvas.addEventListener('pointercancel', () => {
+    startX = null;
+    selections.delete(canvas);
+    requestRedraw();
+  });
+  canvas.addEventListener('dblclick', () => {
+    zooms.delete(canvas);
+    requestRedraw();
+  });
+}
+
+/** Maps the visible part of the domain [lo, hi] onto the plot width. */
+function xAxis(canvas: HTMLCanvasElement, left: number, width: number, top: number, height: number, lo: number, hi: number) {
+  enableZoom(canvas);
+  plots.set(canvas, { left, width, top, height });
+  const [f0, f1] = zooms.get(canvas) ?? [0, 1];
+  const d0 = lo + (hi - lo) * f0;
+  const d1 = lo + (hi - lo) * f1;
+  return { d0, d1, zoomed: f0 > 0 || f1 < 1, x: (v: number) => left + (width * (v - d0)) / (d1 - d0) };
+}
+
+/** Round step (1, 2, 5, 10, 20, 50…) so that ticks are at least `minPx` apart. */
+function niceStep(span: number, width: number, minPx = 38): number {
+  const raw = (span * minPx) / Math.max(1, width);
+  const mag = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-9)));
+  for (const m of [1, 2, 5, 10]) if (m * mag >= raw) return Math.max(1, m * mag);
+  return Math.max(1, 10 * mag);
+}
+
+/** Numbers along the x axis at whole values (trial, minute or block numbers). */
+function drawXTicks(
+  ctx: CanvasRenderingContext2D,
+  d0: number,
+  d1: number,
+  x: (v: number) => number,
+  plotBottom: number,
+  width: number,
+  first = 1,
+  label: (k: number) => string = String,
+): void {
+  const step = niceStep(d1 - d0, width);
+  ctx.save();
+  ctx.fillStyle = '#5b5d78';
+  ctx.strokeStyle = '#b8ab94';
+  ctx.lineWidth = 1;
+  ctx.font = '10px Montserrat, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const startK = Math.max(first, Math.ceil(d0 / step) * step);
+  for (let k = startK === 0 && first === 1 ? step : startK; k <= d1 + 1e-9; k += step) {
+    const xx = x(k);
+    ctx.beginPath();
+    ctx.moveTo(xx, plotBottom);
+    ctx.lineTo(xx, plotBottom + 3);
+    ctx.stroke();
+    ctx.fillText(label(k), xx, plotBottom + 4);
   }
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+  ctx.restore();
+}
+
+/** While dragging: the stretch that will be shown. When zoomed: how to go back. */
+function drawZoomUi(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, zoomed: boolean, w: number): void {
+  const p = plots.get(canvas);
+  const sel = selections.get(canvas);
+  if (p && sel) {
+    ctx.fillStyle = 'rgba(113, 132, 244, 0.18)';
+    ctx.fillRect(Math.min(sel[0], sel[1]), p.top, Math.abs(sel[1] - sel[0]), p.height);
+  }
+  if (zoomed) {
+    ctx.save();
+    ctx.font = '10px Montserrat, system-ui, sans-serif';
+    ctx.fillStyle = '#4A5BD0';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('🔍 ampliado · doble clic para ver todo', w - PAD.right - 2, 0);
+    ctx.restore();
+  }
+}
+
+/** Height of the strip under trial charts that marks the CS and the US of each trial. */
+function markerBand(): number {
+  if (!chartOverlays.cues && !chartOverlays.us) return 0;
+  return 4 + (chartOverlays.cues ? 9 : 0) + (chartOverlays.us ? 7 : 0);
+}
+
+/**
+ * Under the plot, one slot per trial: coloured bars for the stimuli presented
+ * (one row split among them) and an orange mark when the US followed.
+ */
+function drawTrialMarkers(
+  ctx: CanvasRenderingContext2D,
+  records: readonly TrialRecord[],
+  x: (v: number) => number,
+  d0: number,
+  d1: number,
+  top: number,
+  series: readonly Series[],
+): void {
+  if (!chartOverlays.cues && !chartOverlays.us) return;
+  const colorOf = new Map(series.map((s) => [s.cue, s.color]));
+  ctx.save();
+  ctx.font = '9px Montserrat, system-ui, sans-serif';
+  ctx.fillStyle = '#5b5d78';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  let rowY = top + 6;
+  const cueRow = chartOverlays.cues ? rowY : -1;
+  if (chartOverlays.cues) {
+    ctx.fillText('EC', 4, rowY + 3);
+    rowY += 9;
+  }
+  const usRow = chartOverlays.us ? rowY : -1;
+  if (chartOverlays.us) ctx.fillText('EI', 4, usRow + 2);
+  const first = Math.max(0, Math.floor(d0));
+  const last = Math.min(records.length, Math.ceil(d1));
+  for (let i = first; i < last; i++) {
+    const r = records[i] as TrialRecord;
+    const a = x(i);
+    const b = x(i + 1);
+    const gap = b - a > 4 ? 1 : 0;
+    const wBar = Math.max(1, b - a - gap);
+    if (cueRow >= 0 && r.cues.length > 0) {
+      const hEach = 6 / r.cues.length;
+      r.cues.forEach((c, k) => {
+        ctx.fillStyle = colorOf.get(c) ?? '#8c8fa8';
+        ctx.fillRect(a, cueRow + k * hEach, wBar, hEach);
+      });
+    }
+    if (usRow >= 0 && r.us) {
+      ctx.fillStyle = '#f07800';
+      ctx.fillRect(a, usRow, wBar, 4);
+    }
+  }
+  ctx.restore();
+}
+
+export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[]): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
 
   // Y range always includes [-0.2, 1] and grows to fit the data (inhibition, overexpectation).
   let yMin = -0.2;
@@ -40,14 +235,13 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   yMin = Math.floor(yMin * 5) / 5;
   yMax = Math.ceil(yMax * 5) / 5;
   const n = Math.max(records.length, 10);
+  const band = markerBand();
   const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (plotW * i) / n;
+  const plotH = h - PAD.top - PAD.bottom - band;
+  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
   const y = (v: number) => PAD.top + plotH * (1 - (v - yMin) / (yMax - yMin));
 
-  ctx.font = '11px Montserrat, system-ui, sans-serif';
   ctx.fillStyle = '#5b5d78';
-  ctx.strokeStyle = '#ece4d4';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -59,22 +253,31 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     ctx.stroke();
     ctx.fillText(v.toFixed(1), PAD.left - 4, y(v));
   }
+  drawTrialMarkers(ctx, records, x, d0, d1, PAD.top + plotH, series);
+  drawXTicks(ctx, d0, d1, x, PAD.top + plotH + band, plotW);
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 14);
+  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 13);
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD.left, 0, plotW, PAD.top + plotH + 1);
+  ctx.clip();
   // Phase boundaries as dashed vertical lines.
-  ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = '#b8ab94';
-  for (let i = 1; i < records.length; i++) {
-    if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
-      ctx.beginPath();
-      ctx.moveTo(x(i), PAD.top);
-      ctx.lineTo(x(i), PAD.top + plotH);
-      ctx.stroke();
+  if (chartOverlays.phases) {
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#b8ab94';
+    for (let i = 1; i < records.length; i++) {
+      if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
+        ctx.beginPath();
+        ctx.moveTo(x(i), PAD.top);
+        ctx.lineTo(x(i), PAD.top + plotH);
+        ctx.stroke();
+      }
     }
+    ctx.setLineDash([]);
   }
-  ctx.setLineDash([]);
 
   ctx.lineWidth = 2;
   for (const s of series) {
@@ -101,36 +304,35 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     ctx.globalAlpha = 1;
     ctx.setLineDash([]);
   }
+  ctx.restore();
+  drawZoomUi(ctx, canvas, zoomed, w);
 }
 
 /**
  * Suppression ratio per CS trial (Bouton, 2016, fig. 3.6B): 0.5 = no
  * suppression, 0 = complete suppression. Trials without a ratio are skipped.
  */
-export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], color: string): void {
-  const dpr = window.devicePixelRatio || 1;
-  const { w, h } = canvasSize(canvas);
-  if (w === 0 || h === 0) return;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-  }
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+export function drawSuppressionChart(
+  canvas: HTMLCanvasElement,
+  records: readonly TrialRecord[],
+  color: string,
+  series: readonly Series[] = [],
+): void {
+  const c = setupCanvas(canvas);
+  if (!c) return;
+  const { ctx, w, h } = c;
 
   // Ratios above 0.5 (more presses during the CS) happen by chance; grow the axis up to 1.
   let yMax = 0.6;
   for (const r of records) if (r.suppressionRatio != null && r.suppressionRatio > yMax) yMax = r.suppressionRatio;
   yMax = Math.min(1, Math.ceil(yMax * 10 - 1e-9) / 10);
   const n = Math.max(records.length, 10);
+  const band = markerBand();
   const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (plotW * i) / n;
+  const plotH = h - PAD.top - PAD.bottom - band;
+  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
 
-  ctx.font = '11px Montserrat, system-ui, sans-serif';
   ctx.fillStyle = '#5b5d78';
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
@@ -145,22 +347,32 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
     ctx.fillText(v.toFixed(1), PAD.left - 4, y(v));
   }
   ctx.setLineDash([]);
+  drawTrialMarkers(ctx, records, x, d0, d1, PAD.top + plotH, series);
+  drawXTicks(ctx, d0, d1, (k) => x(k - 0.5), PAD.top + plotH + band, plotW);
+  ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 14);
+  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 13);
 
-  ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = '#b8ab94';
-  for (let i = 1; i < records.length; i++) {
-    if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
-      ctx.beginPath();
-      ctx.moveTo(x(i + 0.5), PAD.top);
-      ctx.lineTo(x(i + 0.5), PAD.top + plotH);
-      ctx.stroke();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD.left, 0, plotW, PAD.top + plotH + 4);
+  ctx.clip();
+  if (chartOverlays.phases) {
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#b8ab94';
+    for (let i = 1; i < records.length; i++) {
+      if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
+        ctx.beginPath();
+        ctx.moveTo(x(i), PAD.top);
+        ctx.lineTo(x(i), PAD.top + plotH);
+        ctx.stroke();
+      }
     }
+    ctx.setLineDash([]);
   }
-  ctx.setLineDash([]);
 
+  // Each trial's ratio sits in the middle of its slot, above its markers.
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.lineWidth = 2;
@@ -169,8 +381,8 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
   records.forEach((r, i) => {
     const v = r.suppressionRatio;
     if (v === undefined || v === null) return;
-    if (started) ctx.lineTo(x(i + 1), y(v));
-    else ctx.moveTo(x(i + 1), y(v));
+    if (started) ctx.lineTo(x(i + 0.5), y(v));
+    else ctx.moveTo(x(i + 0.5), y(v));
     started = true;
   });
   ctx.stroke();
@@ -178,9 +390,11 @@ export function drawSuppressionChart(canvas: HTMLCanvasElement, records: readonl
     const v = r.suppressionRatio;
     if (v === undefined || v === null) return;
     ctx.beginPath();
-    ctx.arc(x(i + 1), y(v), 2.5, 0, Math.PI * 2);
+    ctx.arc(x(i + 0.5), y(v), 2.5, 0, Math.PI * 2);
     ctx.fill();
   });
+  ctx.restore();
+  drawZoomUi(ctx, canvas, zoomed, w);
 }
 
 function setupCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; w: number; h: number } | null {
@@ -215,14 +429,16 @@ export function drawCumulativeRecord(
   color: string,
   resetAt = 500,
 ): void {
-  const { fromTick, toTick } = view;
-  const span = Math.max(1, toTick - fromTick);
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
   const plotW = w - PAD.left - PAD.right;
   const plotH = h - PAD.top - PAD.bottom;
-  const x = (tick: number) => PAD.left + (plotW * (tick - fromTick)) / span;
+  const axis = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, view.fromTick, Math.max(view.fromTick + 1, view.toTick));
+  const fromTick = axis.d0;
+  const toTick = axis.d1;
+  const span = Math.max(1, toTick - fromTick);
+  const x = axis.x;
   const y = (n: number) => PAD.top + plotH * (1 - n / resetAt);
 
   // Paper with a faint grid every 100 responses and every 5 minutes.
@@ -257,7 +473,7 @@ export function drawCumulativeRecord(
 
   ctx.setLineDash([4, 3]);
   ctx.strokeStyle = '#b8ab94';
-  for (const t of phaseStartTicks) {
+  for (const t of chartOverlays.phases ? phaseStartTicks : []) {
     if (t <= fromTick || t >= toTick) continue;
     ctx.beginPath();
     ctx.moveTo(x(t), PAD.top);
@@ -267,6 +483,10 @@ export function drawCumulativeRecord(
   ctx.setLineDash([]);
 
   // Pen trace.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD.left, PAD.top - 2, plotW, plotH + 4);
+  ctx.clip();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -277,6 +497,7 @@ export function drawCumulativeRecord(
   let lastTick = fromTick;
   for (const t of pressTicks) {
     if (t <= fromTick) continue;
+    if (t > toTick) break;
     lastTick = t;
     // Pellets that dropped since the previous press (delayed ones fall between presses).
     while (r < reinforcerTicks.length && (reinforcerTicks[r] as number) < t) {
@@ -299,12 +520,14 @@ export function drawCumulativeRecord(
   // Reinforcer ticks: short diagonal deflections, as in fig. 7.8.
   ctx.strokeStyle = '#5b5d78';
   ctx.lineWidth = 1.2;
-  for (const [mx, my] of marks) {
+  for (const [mx, my] of chartOverlays.us ? marks : []) {
     ctx.beginPath();
     ctx.moveTo(mx, my);
     ctx.lineTo(mx + 4, my + 5);
     ctx.stroke();
   }
+  ctx.restore();
+  drawZoomUi(ctx, canvas, axis.zoomed, w);
 }
 
 /** Presses per minute as bars, with phase boundaries (e.g. fig. 2.14). */
@@ -323,7 +546,8 @@ export function drawRateChart(
   for (const m of minutes) if (m.presses > yMax) yMax = m.presses;
   yMax = Math.ceil(yMax / 20) * 20;
   const n = Math.max(1, Math.ceil(totalMinutes));
-  const bw = plotW / n;
+  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
+  const bw = x(1) - x(0);
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
 
   ctx.strokeStyle = '#ece4d4';
@@ -338,14 +562,22 @@ export function drawRateChart(
     ctx.stroke();
     ctx.fillText(String(Math.round(v)), PAD.left - 4, y(v));
   }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD.left, 0, plotW, h);
+  ctx.clip();
   minutes.forEach((m, i) => {
+    if (i + 1 < d0 || i > d1) return;
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
-    ctx.fillRect(PAD.left + i * bw + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
+    ctx.fillRect(x(i) + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
   });
+  ctx.restore();
+  drawXTicks(ctx, d0, d1, x, PAD.top + plotH, plotW, 0);
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 14);
+  ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 13);
+  drawZoomUi(ctx, canvas, zoomed, w);
 }
 
 /**
@@ -424,7 +656,8 @@ export function drawLines(
     n = Math.max(n, s.values.length);
     for (const v of s.values) if (v !== null && v > yMax) yMax = v;
   }
-  const x = (i: number) => PAD.left + (plotW * (i + 0.5)) / n;
+  const axis = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
+  const x = (i: number) => axis.x(i + 0.5);
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
   ctx.fillStyle = '#5b5d78';
@@ -440,8 +673,19 @@ export function drawLines(
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText(xLabel, PAD.left + plotW / 2, h - 14);
-  opts.xTicks?.forEach((label, i) => ctx.fillText(label, x(i), h - PAD.bottom + 2));
+  ctx.fillText(xLabel, PAD.left + plotW / 2, h - 13);
+  if (opts.xTicks) {
+    // Named points (groups, conditions): label each visible one.
+    opts.xTicks.forEach((label, i) => {
+      if (i + 0.5 >= axis.d0 && i + 0.5 <= axis.d1) ctx.fillText(label, x(i), h - PAD.bottom + 2);
+    });
+  } else {
+    drawXTicks(ctx, axis.d0, axis.d1, (k) => x(k - 1), PAD.top + plotH, plotW, 1);
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD.left, 0, plotW, h);
+  ctx.clip();
   for (const s of series) {
     ctx.strokeStyle = s.color;
     ctx.fillStyle = s.color;
@@ -462,6 +706,8 @@ export function drawLines(
       ctx.fill();
     });
   }
+  ctx.restore();
+  drawZoomUi(ctx, canvas, axis.zoomed, w);
 }
 
 /**

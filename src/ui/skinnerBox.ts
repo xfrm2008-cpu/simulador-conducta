@@ -24,9 +24,10 @@ export interface BoxSnapshot {
 
 /** Each box has its own walls, as in context experiments (different rooms, looks and smells). */
 const BOX_LOOK: Record<string, { top: string; bottom: string; pattern: 'grain' | 'stripes' | 'dots'; ink: string; name: string }> = {
-  A: { top: '#fbf5e6', bottom: '#f3e7cf', pattern: 'grain', ink: 'rgba(160, 112, 63, 0.10)', name: 'Caja A' },
-  B: { top: '#eef5e4', bottom: '#dcebcb', pattern: 'stripes', ink: 'rgba(79, 122, 58, 0.16)', name: 'Caja B' },
-  C: { top: '#eaf2f6', bottom: '#d6e6ee', pattern: 'dots', ink: 'rgba(61, 127, 166, 0.22)', name: 'Caja C' },
+  // Mid-tone walls so the white (albino) rat stands out: Samay blue, sage green, sand.
+  A: { top: '#c6cdea', bottom: '#aab5df', pattern: 'grain', ink: 'rgba(37, 23, 119, 0.10)', name: 'Caja A' },
+  B: { top: '#bdd5b1', bottom: '#a3c295', pattern: 'stripes', ink: 'rgba(52, 92, 40, 0.16)', name: 'Caja B' },
+  C: { top: '#e6cfa6', bottom: '#d5b885', pattern: 'dots', ink: 'rgba(120, 78, 30, 0.22)', name: 'Caja C' },
 };
 
 /** Logical drawing size; the canvas is scaled to fit its CSS box. */
@@ -540,8 +541,10 @@ export class SkinnerBoxView {
     ctx.rotate(tilt);
     ctx.translate(-24, -12);
 
-    const fur = '#9a8a76';
-    const dark = '#5f574d';
+    // White laboratory (albino) rat: white fur with a soft outline, pink ears, red eyes.
+    const fur = '#fdfcf8';
+    const outline = '#8f877c';
+    const dark = '#f1c3c0';
     // Legs.
     ctx.fillStyle = '#e3b5ae';
     if (tilt < 0.5) {
@@ -550,19 +553,22 @@ export class SkinnerBoxView {
     } else {
       ctx.fillRect(14, 9, 5, 4);
     }
-    // Body.
+    // Body and head: outline first, then the white fill, so they read as one shape.
     ctx.fillStyle = fur;
-    ctx.beginPath();
-    ctx.ellipse(6, 0, 22 + breathe, 11 + breathe, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Head.
-    ctx.beginPath();
-    ctx.ellipse(-17, -2, 11, 7.5, -0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-24, -6);
-    ctx.lineTo(-33, -1);
-    ctx.lineTo(-24, 3);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.1;
+    const shape = () => {
+      ctx.beginPath();
+      ctx.ellipse(6, 0, 22 + breathe, 11 + breathe, 0, 0, Math.PI * 2);
+      ctx.moveTo(-6, -2);
+      ctx.ellipse(-17, -2, 11, 7.5, -0.15, 0, Math.PI * 2);
+      ctx.moveTo(-24, -6);
+      ctx.lineTo(-33, -1);
+      ctx.lineTo(-24, 3);
+    };
+    shape();
+    ctx.stroke();
+    shape();
     ctx.fill();
     // Front paw reaching the lever when pressing.
     if (activity === 'press' || activity === 'touch') {
@@ -574,7 +580,10 @@ export class SkinnerBoxView {
     ctx.beginPath();
     ctx.ellipse(-12, -9, 4, 5, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e8a9a0';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.fillStyle = '#e58f8f';
     ctx.beginPath();
     ctx.ellipse(-12, -9, 2.2, 3.1, -0.3, 0, Math.PI * 2);
     ctx.fill();
@@ -592,7 +601,7 @@ export class SkinnerBoxView {
       ctx.stroke();
     }
     const blink = activity !== 'freeze' && this.timeS % 3.7 < 0.12;
-    ctx.fillStyle = '#1d1a16';
+    ctx.fillStyle = '#b3123a';
     if (blink) {
       ctx.fillRect(-22.5, -4.3, 3, 0.8);
     } else {
