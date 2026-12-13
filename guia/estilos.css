@@ -108,6 +108,9 @@ figcaption { font-size: 8pt; color: var(--muted); margin-top: 1mm; }
 /* Review */
 .review { margin-top: 8mm; border-top: 2px solid var(--navy); padding-top: 1mm; }
 .review ol { padding-left: 6mm; }
+.keep { break-inside: avoid; }
+ol.cont { margin-top: 0; }
+.keep > ol { margin-bottom: 0; }
 .review li { margin-bottom: 3mm; break-inside: avoid; }
 
 /* Glossary */

@@ -194,14 +194,23 @@ function practice(id, body, ctx, tutor) {
     <div class="source">Libro: pp. ${esc(t.source.pages)}${esc(fig)} · Grupos: ${groups}</div></div>
   <p class="lead">${esc(t.summary)}</p></div>
   ${extra ? md(extra) : ''}
-  <h5>Paso a paso</h5>
-  <ol class="steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+  ${keepWithFirst('<h5>Paso a paso</h5>', 'steps', steps.map((s) => `<li>${s}</li>`))}
   <div class="qa"><div class="q"><span class="q-tag">Antes de iniciar</span> ${esc(q?.predict ?? '')}</div>${answerBox(f.answers.antes, tutor)}</div>
   <div class="expected"><strong>Qué debería observar.</strong> ${esc(t.expected)}</div>
   ${shot}
   <div class="qa"><div class="q"><span class="q-tag">Después de ver los resultados</span> ${esc(q?.reflect ?? '')}</div>${answerBox(f.answers.despues, tutor)}</div>
   <div class="qa"><div class="q"><span class="q-tag">Para probar</span> ${esc(q?.tryIt ?? '')}</div>${answerBox(f.answers.probar, tutor)}</div>
 </section>`;
+}
+
+/**
+ * A heading and a list whose first item can never be split across pages: the
+ * heading and item 1 go in an unbreakable block, the rest continue the
+ * numbering in a second list.
+ */
+function keepWithFirst(heading, cls, items) {
+  const [first, ...rest] = items;
+  return `<div class="keep">${heading}<ol class="${cls}">${first ?? ''}</ol></div>${rest.length ? `<ol class="${cls} cont" start="2">${rest.join('')}</ol>` : ''}`;
 }
 
 function review(body, tutor, title = 'Preguntas de repaso') {
@@ -216,9 +225,7 @@ function review(body, tutor, title = 'Preguntas de repaso') {
       else last.q += ' ' + line.trim();
     }
   }
-  return `<section class="review"><h3>${esc(title)}</h3><ol>${items
-    .map((it) => `<li><div class="q">${inline(it.q)}</div>${answerBox(it.a, tutor)}</li>`)
-    .join('')}</ol></section>`;
+  return `<section class="review">${keepWithFirst(`<h3>${esc(title)}</h3>`, 'review-list', items.map((it) => `<li><div class="q">${inline(it.q)}</div>${answerBox(it.a, tutor)}</li>`))}</section>`;
 }
 
 function renderBlock(tok, ctx, tutor) {

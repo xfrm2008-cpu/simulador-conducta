@@ -12,6 +12,16 @@ export interface Series {
 }
 
 const PAD = { left: 40, right: 10, top: 10, bottom: 28 };
+/** Height of the strip above a plot that holds the phase names. */
+const PHASE_BAND = 15;
+/**
+ * Padding for charts that can name their phases: while phase marks are on, a
+ * strip above the plot is kept for the names (even before a second phase
+ * starts, so the plot does not jump), and the data never runs under them.
+ */
+function phasePad(): typeof PAD {
+  return chartOverlays.phases ? { ...PAD, top: PAD.top + PHASE_BAND } : PAD;
+}
 
 /** What extra information the charts show; toggled with the buttons above the charts. */
 export interface ChartOverlays {
@@ -218,8 +228,9 @@ function drawTrialMarkers(
 
 
 /**
- * Small name tags for each phase along the top of a plot, so students can
- * tell acquisition from extinction or test at a glance. A tag that does not
+ * Small name tags for each phase in the strip above a plot (`top` is the
+ * plot's top edge), so students can tell acquisition from extinction or test
+ * at a glance. A tag that does not
  * fit its phase is shortened with "…"; very short phases get none.
  */
 function drawPhaseLabels(
@@ -229,26 +240,23 @@ function drawPhaseLabels(
   left: number,
   right: number,
 ): void {
-  if (!chartOverlays.phases || spans.length < 2) return;
+  if (!chartOverlays.phases || spans.length === 0) return;
   ctx.save();
   ctx.font = '600 10px Montserrat, system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = '#8a7d66';
   for (const sp of spans) {
     const a = Math.max(left, sp.x0);
     const b = Math.min(right, sp.x1);
-    const room = b - a - 8;
+    const room = b - a - 6;
     if (room < 28) continue;
     let text = sp.name;
     if (ctx.measureText(text).width > room) {
       while (text.length > 1 && ctx.measureText(`${text}…`).width > room) text = text.slice(0, -1);
       text = `${text.trimEnd()}…`;
     }
-    const tw = ctx.measureText(text).width;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-    ctx.fillRect(a + 3, top + 2, tw + 6, 14);
-    ctx.fillStyle = '#8a7d66';
-    ctx.fillText(text, a + 6, top + 4);
+    ctx.fillText(text, a + 3, top - 3);
   }
   ctx.restore();
 }
@@ -271,6 +279,7 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
+  const P = phasePad();
 
   // Y range always includes [-0.2, 1] and grows to fit the data (inhibition, overexpectation).
   let yMin = -0.2;
@@ -287,10 +296,10 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   yMax = Math.ceil(yMax * 5) / 5;
   const n = Math.max(records.length, 10);
   const band = markerBand();
-  const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom - band;
-  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
-  const y = (v: number) => PAD.top + plotH * (1 - (v - yMin) / (yMax - yMin));
+  const plotW = w - P.left - P.right;
+  const plotH = h - P.top - P.bottom - band;
+  const { d0, d1, x, zoomed } = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
+  const y = (v: number) => P.top + plotH * (1 - (v - yMin) / (yMax - yMin));
 
   ctx.fillStyle = '#5b5d78';
   ctx.lineWidth = 1;
@@ -298,22 +307,22 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   ctx.textBaseline = 'middle';
   for (let v = yMin; v <= yMax + 1e-9; v += 0.2) {
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(v));
-    ctx.lineTo(w - PAD.right, y(v));
+    ctx.moveTo(P.left, y(v));
+    ctx.lineTo(w - P.right, y(v));
     ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#b8ab94' : '#ece4d4';
     ctx.stroke();
-    ctx.fillText(v.toFixed(1), PAD.left - 4, y(v));
+    ctx.fillText(v.toFixed(1), P.left - 4, y(v));
   }
-  drawTrialMarkers(ctx, records, x, d0, d1, PAD.top + plotH, series);
-  drawXTicks(ctx, d0, d1, x, PAD.top + plotH + band, plotW);
+  drawTrialMarkers(ctx, records, x, d0, d1, P.top + plotH, series);
+  drawXTicks(ctx, d0, d1, x, P.top + plotH + band, plotW);
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 13);
+  ctx.fillText('Ensayos', P.left + plotW / 2, h - 13);
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD.left, 0, plotW, PAD.top + plotH + 1);
+  ctx.rect(P.left, 0, plotW, P.top + plotH + 1);
   ctx.clip();
   // Phase boundaries as dashed vertical lines.
   if (chartOverlays.phases) {
@@ -322,14 +331,14 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     for (let i = 1; i < records.length; i++) {
       if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
         ctx.beginPath();
-        ctx.moveTo(x(i), PAD.top);
-        ctx.lineTo(x(i), PAD.top + plotH);
+        ctx.moveTo(x(i), P.top);
+        ctx.lineTo(x(i), P.top + plotH);
         ctx.stroke();
       }
     }
     ctx.setLineDash([]);
   }
-  drawPhaseLabels(ctx, phaseSpans(records, x), PAD.top, PAD.left, PAD.left + plotW);
+  drawPhaseLabels(ctx, phaseSpans(records, x), P.top, P.left, P.left + plotW);
 
   ctx.lineWidth = 2;
   for (const s of series) {
@@ -373,6 +382,7 @@ export function drawSuppressionChart(
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
+  const P = phasePad();
 
   // Ratios above 0.5 (more presses during the CS) happen by chance; grow the axis up to 1.
   let yMax = 0.6;
@@ -380,10 +390,10 @@ export function drawSuppressionChart(
   yMax = Math.min(1, Math.ceil(yMax * 10 - 1e-9) / 10);
   const n = Math.max(records.length, 10);
   const band = markerBand();
-  const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom - band;
-  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
-  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+  const plotW = w - P.left - P.right;
+  const plotH = h - P.top - P.bottom - band;
+  const { d0, d1, x, zoomed } = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
+  const y = (v: number) => P.top + plotH * (1 - v / yMax);
 
   ctx.fillStyle = '#5b5d78';
   ctx.lineWidth = 1;
@@ -393,22 +403,22 @@ export function drawSuppressionChart(
     ctx.strokeStyle = Math.abs(v - 0.5) < 1e-9 ? '#b8ab94' : '#ece4d4';
     ctx.setLineDash(Math.abs(v - 0.5) < 1e-9 ? [4, 3] : []);
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(v));
-    ctx.lineTo(w - PAD.right, y(v));
+    ctx.moveTo(P.left, y(v));
+    ctx.lineTo(w - P.right, y(v));
     ctx.stroke();
-    ctx.fillText(v.toFixed(1), PAD.left - 4, y(v));
+    ctx.fillText(v.toFixed(1), P.left - 4, y(v));
   }
   ctx.setLineDash([]);
-  drawTrialMarkers(ctx, records, x, d0, d1, PAD.top + plotH, series);
-  drawXTicks(ctx, d0, d1, (k) => x(k - 0.5), PAD.top + plotH + band, plotW);
+  drawTrialMarkers(ctx, records, x, d0, d1, P.top + plotH, series);
+  drawXTicks(ctx, d0, d1, (k) => x(k - 0.5), P.top + plotH + band, plotW);
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Ensayos', PAD.left + plotW / 2, h - 13);
+  ctx.fillText('Ensayos', P.left + plotW / 2, h - 13);
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD.left, 0, plotW, PAD.top + plotH + 4);
+  ctx.rect(P.left, 0, plotW, P.top + plotH + 4);
   ctx.clip();
   if (chartOverlays.phases) {
     ctx.setLineDash([4, 3]);
@@ -416,14 +426,14 @@ export function drawSuppressionChart(
     for (let i = 1; i < records.length; i++) {
       if (records[i]!.phaseIndex !== records[i - 1]!.phaseIndex) {
         ctx.beginPath();
-        ctx.moveTo(x(i), PAD.top);
-        ctx.lineTo(x(i), PAD.top + plotH);
+        ctx.moveTo(x(i), P.top);
+        ctx.lineTo(x(i), P.top + plotH);
         ctx.stroke();
       }
     }
     ctx.setLineDash([]);
   }
-  drawPhaseLabels(ctx, phaseSpans(records, x), PAD.top, PAD.left, PAD.left + plotW);
+  drawPhaseLabels(ctx, phaseSpans(records, x), P.top, P.left, P.left + plotW);
 
   // Each trial's ratio sits in the middle of its slot, above its markers.
   ctx.strokeStyle = color;
@@ -486,18 +496,19 @@ export function drawCumulativeRecord(
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
-  const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom;
-  const axis = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, view.fromTick, Math.max(view.fromTick + 1, view.toTick));
+  const P = phasePad();
+  const plotW = w - P.left - P.right;
+  const plotH = h - P.top - P.bottom;
+  const axis = xAxis(canvas, P.left, plotW, P.top, plotH, view.fromTick, Math.max(view.fromTick + 1, view.toTick));
   const fromTick = axis.d0;
   const toTick = axis.d1;
   const span = Math.max(1, toTick - fromTick);
   const x = axis.x;
-  const y = (n: number) => PAD.top + plotH * (1 - n / resetAt);
+  const y = (n: number) => P.top + plotH * (1 - n / resetAt);
 
   // Paper with a faint grid every 100 responses and every 5 minutes.
   ctx.fillStyle = '#fffaf0';
-  ctx.fillRect(PAD.left, PAD.top, plotW, plotH);
+  ctx.fillRect(P.left, P.top, plotW, plotH);
   ctx.strokeStyle = '#ece4d4';
   ctx.lineWidth = 1;
   ctx.fillStyle = '#5b5d78';
@@ -505,10 +516,10 @@ export function drawCumulativeRecord(
   ctx.textBaseline = 'middle';
   for (let n = 0; n <= resetAt; n += 100) {
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(n));
-    ctx.lineTo(w - PAD.right, y(n));
+    ctx.moveTo(P.left, y(n));
+    ctx.lineTo(w - P.right, y(n));
     ctx.stroke();
-    ctx.fillText(String(n), PAD.left - 4, y(n));
+    ctx.fillText(String(n), P.left - 4, y(n));
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -518,20 +529,20 @@ export function drawCumulativeRecord(
   for (let m = Math.ceil(fromMin / stepMin - 1e-9) * stepMin; m <= fromMin + spanMin + 1e-9; m += stepMin) {
     const xx = x(m * ticksPerMinute);
     ctx.beginPath();
-    ctx.moveTo(xx, PAD.top);
-    ctx.lineTo(xx, PAD.top + plotH);
+    ctx.moveTo(xx, P.top);
+    ctx.lineTo(xx, P.top + plotH);
     ctx.stroke();
-    ctx.fillText(String(m), xx, PAD.top + plotH + 3);
+    ctx.fillText(String(m), xx, P.top + plotH + 3);
   }
-  ctx.fillText('Minutos', PAD.left + plotW / 2, h - 14);
+  ctx.fillText('Minutos', P.left + plotW / 2, h - 14);
 
   ctx.setLineDash([4, 3]);
   ctx.strokeStyle = '#b8ab94';
   for (const t of chartOverlays.phases ? phaseStartTicks : []) {
     if (t <= fromTick || t >= toTick) continue;
     ctx.beginPath();
-    ctx.moveTo(x(t), PAD.top);
-    ctx.lineTo(x(t), PAD.top + plotH);
+    ctx.moveTo(x(t), P.top);
+    ctx.lineTo(x(t), P.top + plotH);
     ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -540,15 +551,15 @@ export function drawCumulativeRecord(
     phaseStartTicks
       .map((t, i) => ({ x0: x(t), x1: x(phaseStartTicks[i + 1] ?? toTick), name: phaseNames[i] ?? '' }))
       .filter((sp) => sp.name),
-    PAD.top,
-    PAD.left,
-    PAD.left + plotW,
+    P.top,
+    P.left,
+    P.left + plotW,
   );
 
   // Pen trace.
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD.left, PAD.top - 2, plotW, plotH + 4);
+  ctx.rect(P.left, P.top - 2, plotW, plotH + 4);
   ctx.clip();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.5;
@@ -603,15 +614,16 @@ export function drawRateChart(
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
-  const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom;
+  const P = phasePad();
+  const plotW = w - P.left - P.right;
+  const plotH = h - P.top - P.bottom;
   let yMax = 20;
   for (const m of minutes) if (m.presses > yMax) yMax = m.presses;
   yMax = Math.ceil(yMax / 20) * 20;
   const n = Math.max(1, Math.ceil(totalMinutes));
-  const { d0, d1, x, zoomed } = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
+  const { d0, d1, x, zoomed } = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
   const bw = x(1) - x(0);
-  const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
+  const y = (v: number) => P.top + plotH * (1 - v / yMax);
 
   ctx.strokeStyle = '#ece4d4';
   ctx.fillStyle = '#5b5d78';
@@ -620,27 +632,27 @@ export function drawRateChart(
   const step = yMax / 4;
   for (let v = 0; v <= yMax + 1e-9; v += step) {
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(v));
-    ctx.lineTo(w - PAD.right, y(v));
+    ctx.moveTo(P.left, y(v));
+    ctx.lineTo(w - P.right, y(v));
     ctx.stroke();
-    ctx.fillText(String(Math.round(v)), PAD.left - 4, y(v));
+    ctx.fillText(String(Math.round(v)), P.left - 4, y(v));
   }
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD.left, 0, plotW, h);
+  ctx.rect(P.left, 0, plotW, h);
   ctx.clip();
   minutes.forEach((m, i) => {
     if (i + 1 < d0 || i > d1) return;
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
     ctx.fillRect(x(i) + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
   });
-  drawPhaseLabels(ctx, phaseSpans(minutes, x), PAD.top, PAD.left, PAD.left + plotW);
+  drawPhaseLabels(ctx, phaseSpans(minutes, x), P.top, P.left, P.left + plotW);
   ctx.restore();
-  drawXTicks(ctx, d0, d1, x, PAD.top + plotH, plotW, 0);
+  drawXTicks(ctx, d0, d1, x, P.top + plotH, plotW, 0);
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Minutos (presiones por minuto)', PAD.left + plotW / 2, h - 13);
+  ctx.fillText('Minutos (presiones por minuto)', P.left + plotW / 2, h - 13);
   drawZoomUi(ctx, canvas, zoomed, w);
 }
 
