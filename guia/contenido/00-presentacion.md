@@ -3,7 +3,7 @@ titulo: Cómo usar esta guía
 ---
 Esta guía acompaña la lectura de **Bouton, M. E. (2016). *Learning and Behavior: A Contemporary Synthesis* (2.ª ed.). Sinauer**, que llamaremos simplemente «el libro». Está pensada para que un estudiante que no lee inglés pueda seguir el curso completo: cada capítulo resume en español todo el contenido del capítulo del libro, explica los conceptos y las teorías, e indica cuándo y cómo usar el simulador para ver los experimentos con sus propios ojos.
 
-## Qué encontrará en cada capítulo
+## Qué encontrarás en cada capítulo
 
 - **Objetivos**: lo que debería poder explicar al terminar.
 - **Resumen por secciones**, en el mismo orden que el libro. Al lado de cada título aparecen las páginas del libro impreso (por ejemplo, *pp. 86-87*), para que quien lee inglés pueda ir al original.
@@ -20,13 +20,13 @@ La versión para el tutor es idéntica, pero en lugar de las líneas para escrib
 Cada práctica sigue cuatro momentos, que conviene respetar:
 
 1. **Leer** la sección del capítulo que la acompaña.
-2. **Predecir**: antes de pulsar «Iniciar», escriba lo que cree que va a pasar (pregunta *Antes de iniciar*). Una predicción concreta («la razón de supresión del grupo bloqueo quedará cerca de 0,5») enseña más que una vaga.
-3. **Simular y observar**: siga el paso a paso. A x1 o x10 se ve con calma lo que hace el animal; con «Hasta el final» se obtiene el resultado completo en un instante.
-4. **Explicar y variar**: responda la pregunta *Después de ver los resultados* con la teoría del capítulo y pruebe la variación propuesta (*Para probar*).
+2. **Predecir**: antes de pulsar «Iniciar», escribe lo que crees que va a pasar (pregunta *Antes de iniciar*). Una predicción concreta («la razón de supresión del grupo bloqueo quedará cerca de 0,5») enseña más que una vaga.
+3. **Simular y observar**: sigue el paso a paso. A x1 o x10 se ve con calma lo que hace el animal; con «Hasta el final» se obtiene el resultado completo en un instante.
+4. **Explicar y variar**: responde la pregunta *Después de ver los resultados* con la teoría del capítulo y prueba la variación propuesta (*Para probar*).
 
 ## El simulador en cinco minutos
 
-El simulador funciona en el navegador, sin instalar nada: abra **https://xfrm2008-cpu.github.io/simulador-conducta/** (conviene guardarla en favoritos). A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque necesitan laberintos, personas u otros aparatos) aparecen igual, marcados «para leer en el libro».
+El simulador funciona en el navegador, sin instalar nada: abre **https://xfrm2008-cpu.github.io/simulador-conducta/** (conviene guardarla en favoritos). A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque necesitan laberintos, personas u otros aparatos) aparecen igual, marcados «para leer en el libro».
 
 :::figura captura:tour-indice.jpg | El índice del libro a la izquierda y la ficha del experimento a la derecha.
 :::

@@ -41,7 +41,7 @@ resume los cuatro términos sobre el experimento de Pavlov.
 :::
 
 :::revisita adquisicion-extincion
-Ahora que conoce los términos, vuelva a mirar la curva: V(T) es la fuerza de la asociación entre el EC (el tono) y el EI. En el capítulo 4 aprenderá a calcularla.
+Ahora que conoces los términos, vuelve a mirar la curva: V(T) es la fuerza de la asociación entre el EC (el tono) y el EI. En el capítulo 4 aprenderá a calcularla.
 :::
 
 ### ¿Qué se aprende en el condicionamiento?
@@ -57,7 +57,7 @@ comparan los dos tipos de asociación y muestran el diseño de Rescorla (1973).
 :::
 
 :::practica revaluacion-ei
-Es el diseño de Rescorla (1973) con un EI aversivo y la razón de supresión como medida. Recuerde: 0,5 es sin miedo y 0 es miedo máximo.
+Es el diseño de Rescorla (1973) con un EI aversivo y la razón de supresión como medida. Recuerda: 0,5 es sin miedo y 0 es miedo máximo.
 > antes: Sí. El miedo a la luz baja en el grupo que se habituó al EI, aunque la luz no se presentó durante la habituación.
 > despues: Que el EC se asocia con una representación del EI (aprendizaje E-E). Si se hubiera asociado directamente con la respuesta de miedo (E-R), cambiar el valor del EI no afectaría la respuesta a la luz.
 > probar: En el capítulo 10, devaluar la comida (por ejemplo, asociándola con malestar) reduce las presiones de palanca que la producían: la rata también sabe qué consecuencia produce su respuesta. En ambos casos cambiar el valor de la consecuencia cambia la respuesta sin volver a entrenarla.
@@ -80,14 +80,14 @@ compara los diseños de segundo orden y de precondicionamiento sensorial.
 :::
 
 :::practica segundo-orden
-Fíjese en el grupo que extingue la luz antes de la prueba del tono.
+Fíjate en el grupo que extingue la luz antes de la prueba del tono.
 > antes: Sí. El tono provoca miedo en los grupos de segundo orden, porque se emparejó con una luz que ya provocaba miedo.
 > despues: La luz hace de «EI» en la segunda fase. Como el miedo al tono casi no cambia al extinguir la luz, el tono parece haberse asociado sobre todo con la respuesta de miedo que provocaba la luz (aprendizaje E-R), no con la luz misma.
 > probar: Respuesta abierta. Ejemplos: el billete o la tarjeta de crédito, que generan emoción porque se asocian con lo que permiten comprar; la canción de una relación que terminó; el uniforme del dentista.
 :::
 
 :::practica precondicionamiento-sensorial
-Compare con el experimento anterior: los mismos estímulos, en otro orden.
+Compara con el experimento anterior: los mismos estímulos, en otro orden.
 > antes: Sí, el tono provocará miedo aunque nunca se emparejó con el choque ni con el miedo.
 > despues: En el segundo orden la luz ya provoca miedo cuando se empareja con el tono, de modo que el tono puede asociarse con esa respuesta. En el precondicionamiento la luz todavía no significa nada cuando se empareja con el tono: el tono solo puede asociarse con la luz (aprendizaje E-E). Por eso aquí extinguir la luz sí elimina casi todo el miedo al tono.
 > probar: Segundo orden: luz-choque, luego tono-luz. Precondicionamiento: tono-luz, luego luz-choque. En ambos el tono da miedo, pero solo en el precondicionamiento ese miedo depende de que la luz siga provocando miedo.
@@ -120,25 +120,25 @@ muestran los aparatos y las curvas típicas de cada preparación.
 :::
 
 :::revisita supresion-condicionada
-Ahora conoce el método en detalle. Vuelva a mirar los primeros ensayos y cuente cuántos hacen falta para que la razón baje de 0,2. El libro dice que en este método el condicionamiento es fuerte tras 4 a 8 ensayos.
+Ahora conoce el método en detalle. Vuelve a mirar los primeros ensayos y cuenta cuántos hacen falta para que la razón baje de 0,2. El libro dice que en este método el condicionamiento es fuerte tras 4 a 8 ensayos.
 :::
 
 :::practica automoldeamiento
-Reproduce a Brown y Jenkins (1968). Fíjese en cuándo empiezan los picotazos.
+Reproduce a Brown y Jenkins (1968). Fíjate en cuándo empiezan los picotazos.
 > antes: Respuesta abierta. Con los parámetros del libro, alrededor de 40 a 45 emparejamientos.
 > despues: Porque la tecla se ha convertido en una señal de comida y los animales se acercan a las señales de algo bueno e interactúan con ellas (seguimiento de señales). La respuesta es pavloviana: el picoteo se dirige a la señal como si fuera la comida.
 > probar: Sin relación entre tecla y grano la paloma casi no picotea, aunque recibe la misma comida y ve la misma tecla. Hace falta que la tecla anuncie el grano; la simple exposición a ambos no basta.
 :::
 
 :::practica entrada-comedero
-Mire las dos medidas: entradas durante el tono y entradas justo antes del tono.
+Mira las dos medidas: entradas durante el tono y entradas justo antes del tono.
 > antes: Sí, la rata entra al comedero también entre ensayos. La respuesta condicionada es el aumento de las entradas durante el tono respecto de las de antes del tono.
 > despues: Porque parte de las entradas no se deben al tono sino a la caja, que también se asocia con la comida. Solo la diferencia muestra lo que aporta el tono. En el grupo no emparejado las entradas antes del tono suben mucho y las del tono no: allí el contexto es el que predice la comida.
 > probar: La paloma se acerca a la señal (la tecla) y la rata se acerca a la meta (el comedero). Las dos son respuestas pavlovianas al mismo tipo de relación; cambia hacia dónde se dirige la conducta, y en la rata pueden ocurrir ambas.
 :::
 
 :::revisita garcia-koelling
-La aversión al sabor es una de las cinco preparaciones estándar. Recuerde lo que vio: el sabor se asocia fácilmente con el malestar, pero no con el choque.
+La aversión al sabor es una de las cinco preparaciones estándar. Recuerda lo que vio: el sabor se asocia fácilmente con el malestar, pero no con el choque.
 :::
 
 ## Factores que afectan la fuerza del condicionamiento {pp. 90-97}
@@ -163,14 +163,14 @@ muestran los cuatro arreglos temporales y el efecto del espaciamiento de los ens
 :::
 
 :::practica arreglos-temporales
-Usa el modelo SOP (cap. 4). Observe el signo de la fuerza asociativa en cada grupo.
+Usa el modelo SOP (cap. 4). Observa el signo de la fuerza asociativa en cada grupo.
 > antes: La demora, luego la huella; el simultáneo produce poca respuesta y el hacia atrás, menos aún (puede volverse inhibidor).
 > despues: Porque el EC llega cuando el EI ya pasó y anuncia un periodo sin EI. En SOP, el EC aparece cuando el recuerdo del choque está en un estado de actividad secundaria (A2), y esa coincidencia produce inhibición.
 > probar: En el capítulo 4, la práctica de SOP muestra en detalle cómo cambian los estados A1 y A2 del EC y del EI en cada arreglo y por qué el hacia atrás termina con fuerza negativa.
 :::
 
 :::practica espaciamiento-ensayos
-Compare el grupo espaciado con el «masivo lento»: los dos tienen ensayos más separados que el masivo.
+Compara el grupo espaciado con el «masivo lento»: los dos tienen ensayos más separados que el masivo.
 > antes: Con ensayos separados por más tiempo se aprende más rápido.
 > despues: La simulación usa la regla de Gibbon y Balsam: el aprendizaje depende de la razón entre el tiempo entre EI (C) y la duración del EC (T). Cuanto mayor es C/T, más informativo es el EC. El grupo espaciado tiene C/T = 13 y los dos masivos, C/T = 3.
 > probar: Estudiar todo la noche anterior es como los ensayos masivos: rinde menos que repartir el estudio en varios días, aunque el tiempo total sea el mismo.
@@ -218,7 +218,7 @@ Usa el modelo de Rescorla-Wagner: la saliencia del tono es α.
 :::
 
 :::revisita magnitud-ei
-Compare esta práctica con la de intensidad del EC: la magnitud del EI (λ) cambia el nivel final; la saliencia del EC (α), la velocidad.
+Compara esta práctica con la de intensidad del EC: la magnitud del EI (λ) cambia el nivel final; la saliencia del EC (α), la velocidad.
 :::
 
 ### Pseudocondicionamiento y sensibilización
@@ -234,7 +234,7 @@ muestra el experimento de Bernstein con el helado «Mapletoff».
 :::
 
 :::practica controles-pseudocondicionamiento
-Cada grupo control descarta una explicación alternativa. Mire la prueba final del tono.
+Cada grupo control descarta una explicación alternativa. Mira la prueba final del tono.
 > antes: Sí, algo. En el grupo «solo EI» la caja se asocia con los choques, y en la prueba la rata muestra miedo durante el tono aunque el tono no tenga fuerza propia. Parece condicionamiento sin serlo.
 > despues: Porque la respuesta al EC podría deberse a la exposición al EC (sensibilización), a la exposición al EI (pseudocondicionamiento o miedo al contexto) o a la asociación entre ambos. Solo comparando con grupos que reciben los mismos estímulos sin emparejar se puede atribuir la diferencia a la asociación.
 > probar: Solo EC: descarta que el tono por sí solo aumente la respuesta. Solo EI: descarta el efecto del choque y del contexto. No emparejado explícito: controla ambos a la vez, aunque el tono se vuelve algo inhibidor. Solo el emparejado muestra fuerza alta en el tono.
@@ -270,7 +270,7 @@ El procedimiento de Pavlov con una luz (L) y un ruido (N), simulado con Rescorla
 :::
 
 :::practica inhibicion-demora
-Este experimento pertenece también al capítulo 8 (tiempo). Mire cómo se reparte la supresión dentro del tono.
+Este experimento pertenece también al capítulo 8 (tiempo). Mira cómo se reparte la supresión dentro del tono.
 > antes: Al principio la supresión es pareja durante todo el tono; con el entrenamiento la rata presiona casi normal al comienzo y suprime cada vez más hacia el final.
 > despues: Porque la primera parte del EC llega a señalar un periodo sin choque: inhibe el miedo que provoca el resto del EC, aunque todo el EC termine siempre en el choque.
 > probar: En los dos casos el animal estima cuándo llega la consecuencia y responde más cerca de ese momento. Además, las curvas de distintas duraciones se superponen cuando se dibujan en proporción del intervalo: la propiedad escalar del tiempo (cap. 8).
@@ -403,7 +403,7 @@ muestra el diseño y los resultados de validez relativa.
 :::
 
 :::practica validez-relativa
-Mire V(X), V(A) y V(B) en cada grupo.
+Mira V(X), V(A) y V(B) en cada grupo.
 > antes: No. X produce menos miedo en el grupo correlacionado.
 > despues: Que el aprendizaje sobre un EC depende de su valor predictivo comparado con el de los otros estímulos presentes: si hay un predictor mejor, ese se lleva el aprendizaje.
 > probar: En el grupo correlacionado A gana mucha fuerza y B se vuelve negativa; A le quita el aprendizaje a X. En el no correlacionado A, B y X tienen fuerzas parecidas y moderadas.
@@ -412,9 +412,9 @@ Mire V(X), V(A) y V(B) en cada grupo.
 :::repaso
 ? ¿Por qué es útil tener términos como EC, EI, RC y RI? ¿Qué EC y EI se usan en cada preparación del capítulo?
 = Porque permiten describir con el mismo lenguaje cualquier experimento de condicionamiento y comparar resultados entre especies y procedimientos. Parpadeo: tono o luz breve y soplo de aire o choque cerca del ojo. Supresión: luz, tono o ruido y choque leve en las patas. Automoldeamiento: tecla iluminada y grano. Entrada al comedero: tono o luz y bolita de comida. Aversión al sabor: un sabor y una droga que produce náusea.
-? Dé ejemplos de la vida real de: segundo orden, precondicionamiento sensorial, inhibición latente, inhibición condicionada, bloqueo y validez relativa.
+? Da ejemplos de la vida real de: segundo orden, precondicionamiento sensorial, inhibición latente, inhibición condicionada, bloqueo y validez relativa.
 = Segundo orden: miedo al parque donde están los perros que nos asustan. Precondicionamiento: la culpa por asociación de alguien que anda con quien cometió un delito. Inhibición latente: es menos probable temer al coche familiar después de un accidente que a un estímulo nuevo de ese momento. Inhibición condicionada: la presencia de un salvavidas reduce el miedo a nadar en el mar. Bloqueo: si ya sabemos que un alimento nos cae mal, no aprendemos nada sobre la salsa nueva que lo acompaña. Validez relativa: un médico atribuye un síntoma al mejor predictor disponible y no a otros factores que lo acompañan a veces.
-? Ilustre los factores que afectan la fuerza del condicionamiento en el miedo, el apetito o el deseo de droga en personas.
+? Ilustra los factores que afectan la fuerza del condicionamiento en el miedo, el apetito o el deseo de droga en personas.
 = Tiempo: un ataque de pánico se asocia más con lo que ocurrió justo antes. Espaciamiento: experiencias repetidas a lo largo del tiempo condicionan más que muchas seguidas. Novedad: un lugar nuevo se asocia más con la droga que el hogar familiar (inhibición latente), y una droga nueva condiciona más que una conocida. Intensidad: un trauma más intenso produce más miedo, y señales más salientes (el olor de la comida) se condicionan antes. Además hay que descartar sensibilización: tras un susto, cualquier ruido puede sobresaltar sin condicionamiento.
 ? ¿Cómo apoyan los resultados de la sección sobre el valor informativo la idea de que emparejar un EC y un EI no basta?
 = En la contingencia cero de Rescorla hay los mismos emparejamientos que en la positiva y no hay miedo. En el bloqueo la luz se empareja con el choque tantas veces como en el control y no aprende. En el ensombrecimiento un EC aprende menos por estar con otro más saliente. En la validez relativa X tiene los mismos emparejamientos en ambos grupos y aprende menos si hay un predictor mejor. En todos los casos lo decisivo es si el EC aporta información no redundante sobre el EI.

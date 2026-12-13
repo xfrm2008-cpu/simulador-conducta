@@ -88,14 +88,14 @@ muestran la discriminación con una luz y una cadena de conducta.
 :::
 
 :::practica reforzamiento-condicionado
-Compare la rata cuya presión a oscuras enciende la luz con la rata de control.
+Compara la rata cuya presión a oscuras enciende la luz con la rata de control.
 > antes: Sí. La luz, que anuncia comida, se vuelve un reforzador y la rata presiona para encenderla.
 > despues: Por su relación pavloviana con un reforzador primario: al anunciar la comida, adquiere parte de su valor.
 > probar: El dinero no tiene valor por sí mismo, pero permite obtener comida, abrigo y muchas otras cosas; por eso refuerza casi cualquier conducta y no se sacia como la comida.
 :::
 
 :::practica cadena-conducta
-Compare la cadena con señales (nada, tono, luz, comida) con la misma secuencia sin señales (tándem).
+Compara la cadena con señales (nada, tono, luz, comida) con la misma secuencia sin señales (tándem).
 > antes: El último, el más cercano a la comida. Las cadenas se aprenden mejor de atrás hacia adelante, porque cada eslabón toma su valor del siguiente.
 > despues: Ambos: cada estímulo refuerza la respuesta que lo produjo (reforzador condicionado) y señala la ocasión para la siguiente respuesta (discriminativo).
 > probar: Respuesta abierta. Ejemplo: preparar café (llenar la cafetera, encenderla, esperar el sonido, servir, beber). Cada paso produce el estímulo que guía el siguiente.
@@ -109,7 +109,7 @@ Tres ratas: sin demora, con 8 s de demora y con 8 s de demora más un clic inmed
 :::
 
 :::revisita demora-reforzador
-Compare esta práctica con la del clic: la misma demora, con y sin un reforzador condicionado inmediato.
+Compara esta práctica con la del clic: la misma demora, con y sin un reforzador condicionado inmediato.
 :::
 
 ## La relación entre la conducta y la recompensa {pp. 257-276}
@@ -144,7 +144,7 @@ muestran el registro acumulativo y los patrones típicos de cada programa.
 :::
 
 :::practica programas-reforzamiento
-Cuatro ratas, cada una con un programa. Mire la forma de cada registro acumulativo.
+Cuatro ratas, cada una con un programa. Mira la forma de cada registro acumulativo.
 > antes: La razón variable producirá la tasa más alta. El intervalo fijo mostrará festones.
 > despues: Porque en los de razón cada respuesta acerca el reforzador: responder más rápido da más comida. En los de intervalo la comida depende del reloj, responder más rápido no la adelanta, y además las pausas entre respuestas se refuerzan a menudo.
 > probar: RF: un vendedor que cobra por cada 10 ventas, que descansa tras cobrar. RV: las máquinas tragamonedas, con juego rápido y constante. IF: estudiar más a medida que se acerca un examen programado. IV: revisar el correo o el buzón, que recibe mensajes en momentos impredecibles.
@@ -183,14 +183,14 @@ muestran la ley de igualación en palomas y en personas y la hipérbola de Herrn
 :::
 
 :::practica ley-de-igualacion
-Cuatro pares de programas IV en dos palancas. Compare la proporción de presiones con la de reforzadores.
+Cuatro pares de programas IV en dos palancas. Compara la proporción de presiones con la de reforzadores.
 > antes: Alrededor de dos tercios de las presiones, porque recibe dos tercios de los reforzadores (con una ligera subigualación, un poco menos).
 > despues: Que la proporción de respuestas a una opción iguala la proporción de reforzadores obtenidos en ella. Se desvía con la subigualación (preferencias menos extremas, frecuente cuando cambiar de palanca no cuesta nada o las opciones se confunden), la sobreigualación y los sesgos hacia un lado.
 > probar: Los puntos quedan cerca de la diagonal (igualación perfecta), algo aplanados hacia el centro por la subigualación.
 :::
 
 :::practica eleccion-razon
-Compare dos programas de razón con dos de intervalo de la misma relación.
+Compara dos programas de razón con dos de intervalo de la misma relación.
 > antes: Elegirá uno solo: casi todas las presiones irán a la palanca de RV 20.
 > despues: Porque con programas de razón la proporción de reforzadores obtenidos depende de cómo se reparten las presiones: si la rata prefiere la opción rica, obtiene ahí casi todos los reforzadores, y la igualación se cumple con una preferencia exclusiva, que además maximiza la comida.
 > probar: Con IV 20 s e IV 40 s la rata reparte sus presiones, aproximadamente dos tercios y un tercio, porque en los programas de intervalo visitar de vez en cuando la opción pobre sigue dando reforzadores.
@@ -200,7 +200,7 @@ Compare dos programas de razón con dos de intervalo de la misma relación.
 Cinco ratas con programas IV de distinta riqueza. Cada una aporta un punto a la curva.
 > antes: No. Crece rápido al principio y luego cada vez menos, hasta acercarse a un máximo.
 > despues: K es la tasa máxima de respuesta posible. Ro es el reforzamiento que la rata obtiene de todas las otras conductas; cuanto mayor, más reforzamiento hace falta para que la presión alcance una tasa alta.
-> probar: Con el CSV puede graficar tasa de presiones frente a reforzadores por hora: los puntos siguen una curva que se aplana. Un buen ajuste da K cerca de la tasa del programa más rico y Ro como el reforzamiento con el que la tasa llega a la mitad de K.
+> probar: Con el CSV puedes graficar tasa de presiones frente a reforzadores por hora: los puntos siguen una curva que se aplana. Un buen ajuste da K cerca de la tasa del programa más rico y Ro como el reforzamiento con el que la tasa llega a la mitad de K.
 :::
 
 ### Impulsividad y autocontrol
@@ -259,14 +259,14 @@ muestran curvas de demanda y las tres relaciones entre reforzadores.
 :::
 
 :::practica curva-demanda
-Compare la comida para una rata con hambre con el agua azucarada para una rata saciada.
+Compara la comida para una rata con hambre con el agua azucarada para una rata saciada.
 > antes: No. El consumo de la necesidad (comida con hambre) casi no baja; el del lujo cae en cuanto sube el precio.
 > despues: Es cuánto cambia el consumo de un bien cuando cambia su precio. Demanda elástica: el consumo cae mucho. Demanda inelástica: el consumo se mantiene.
 > probar: En escala logarítmica, la curva de la comida es casi plana hasta precios muy altos y luego cae; la del agua azucarada baja desde precios bajos con una pendiente pronunciada.
 :::
 
 :::practica sustitutos-complementos
-En los tres grupos sube el precio de A. Observe qué pasa con el consumo de B.
+En los tres grupos sube el precio de A. Observa qué pasa con el consumo de B.
 > antes: Con sustitutos, B sube; con independientes, B no cambia; con complementos, B baja junto con A.
 > despues: Respuesta abierta. Sustitutos: café y té, o dos marcas de refresco. Complementos: café y azúcar, o impresora y tinta.
 > probar: La ley de igualación supone que todos los reforzadores son intercambiables en una escala de valor. La economía conductual muestra que eso solo vale para los sustitutos; con complementos o independientes hacen falta otros principios.
@@ -319,16 +319,16 @@ El principio de Premack y la regulación conductual no tienen práctica en el si
 :::repaso
 ? Resuma las ideas de Thorndike, Guthrie y Tolman sobre el efecto de los reforzadores y sobre qué se aprende. ¿En qué se diferencian de Skinner?
 = Thorndike: el reforzador graba una asociación E-R y es necesario para aprender. Guthrie: se aprende E-R por simple contigüidad, en un ensayo; el reforzador solo cambia la situación y protege la última respuesta. Tolman: se aprende sobre los estímulos (E-E, mapas cognitivos); el reforzador no es necesario para aprender sino para motivar la ejecución. Skinner no buscaba una teoría: describía las relaciones entre la conducta y sus consecuencias y definía el reforzador por su efecto.
-? Con un ejemplo de conducta operante de su vida, ilustre el estímulo discriminativo, el reforzador condicionado, el programa de reforzamiento y la cadena de conducta.
+? Con un ejemplo de conducta operante de tu vida, ilustra el estímulo discriminativo, el reforzador condicionado, el programa de reforzamiento y la cadena de conducta.
 = Ejemplo: revisar las redes sociales. Ed: la notificación del teléfono. Reforzador condicionado: los «me gusta» y el sonido de las notificaciones. Programa: razón o intervalo variable, porque el contenido interesante aparece de forma impredecible. Cadena: tomar el teléfono, desbloquearlo, abrir la aplicación, desplazarse y encontrar algo interesante, cada paso reforzado por el siguiente.
-? ¿Qué dice la ley cuantitativa del efecto sobre la fuerza de una conducta? Úsela para reducir el consumo excesivo de dulces de un niño y aumentar su atención en clase.
+? ¿Qué dice la ley cuantitativa del efecto sobre la fuerza de una conducta? Úsala para reducir el consumo excesivo de dulces de un niño y aumentar su atención en clase.
 = La tasa de una conducta depende de su reforzamiento comparado con el de las conductas alternativas. Para reducir los dulces: hacerlos menos accesibles (menos R1) y, sobre todo, reforzar otras actividades atractivas (más Ro). Para aumentar la atención: reforzar más la atención con elogios y actividades preferidas (más R1) y reducir el reforzamiento de las distracciones (menos Ro).
-? Explique cómo la regla de Ainslie-Rachlin predice que la elección entre una recompensa pequeña inmediata y una grande demorada depende del momento de elegir. ¿Cómo favorecer la elección demorada?
+? Explica cómo la regla de Ainslie-Rachlin predice que la elección entre una recompensa pequeña inmediata y una grande demorada depende del momento de elegir. ¿Cómo favorecer la elección demorada?
 = El valor de cada recompensa cae hiperbólicamente con su demora y las curvas se cruzan: desde lejos se prefiere la grande, desde cerca la pequeña. Se puede favorecer el autocontrol con compromisos previos tomados desde lejos, con distracción o pensamientos «fríos», haciendo más inmediatas las consecuencias del autocontrol (manejo de contingencias, reforzadores condicionados) y con empujoncitos en el ambiente.
-? Describa los factores clave que influyen en la elección.
+? Describe los factores clave que influyen en la elección.
 = La tasa, magnitud e inmediatez de los reforzadores de cada opción (ley de igualación y valor), el reforzamiento de todas las alternativas (ley cuantitativa del efecto), la demora y el momento de elegir (descuento y Ainslie-Rachlin), el precio y si los reforzadores son sustitutos, independientes o complementos (economía conductual), y cómo está organizado el ambiente de elección (empujoncitos).
-? A una estudiante le gusta leer, cocinar, jugar tenis, ver películas, tocar violonchelo y conversar. ¿Cómo usaría el principio de Premack para que practique más violonchelo? ¿Y la regulación conductual?
+? A una estudiante le gusta leer, cocinar, jugar tenis, ver películas, tocar violonchelo y conversar. ¿Cómo usarías el principio de Premack para que practique más violonchelo? ¿Y la regulación conductual?
 = Premack: medir cuánto tiempo dedica libremente a cada actividad y hacer que una actividad más preferida (por ejemplo, jugar tenis) dependa de practicar violonchelo. Regulación conductual: cualquier actividad cuyo tiempo se restrinja por debajo de su nivel habitual puede funcionar como reforzador, aunque no sea la más preferida; la estudiante practicará violonchelo hasta acercarse lo más posible a su distribución preferida de actividades.
-? Describa la idea de selección por las consecuencias y sus paralelos con la evolución. ¿Qué aporta?
+? Describe la idea de selección por las consecuencias y sus paralelos con la evolución. ¿Qué aporta?
 = El reforzamiento actúa sobre conductas variadas, conserva las que producen buenas consecuencias y deja extinguir las demás, como la selección natural conserva las variantes que se reproducen. Aporta la importancia de la variabilidad de la conducta, explica cómo surge complejidad sin un diseñador y conecta el moldeamiento con la evolución, aunque ha generado poca investigación nueva.
 :::

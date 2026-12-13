@@ -133,25 +133,25 @@ function practice(id, body, ctx, tutor) {
   const steps = [];
   steps.push(
     place
-      ? `En el índice de la izquierda abra el <strong>capítulo ${place.chapter.number}</strong>, busque «${esc(place.experiment.title)}» y pulse <strong>▶ ${esc(place.button)}</strong>.`
-      : `Abra el experimento «${esc(t.title)}».`,
+      ? `En el índice de la izquierda abre el <strong>capítulo ${place.chapter.number}</strong>, busca «${esc(place.experiment.title)}» y pulsa <strong>▶ ${esc(place.button)}</strong>.`
+      : `Abre el experimento «${esc(t.title)}».`,
   );
-  steps.push('Lea la ficha (procedimiento y «Qué esperar») y responda por escrito la pregunta <em>Antes de iniciar</em>.');
+  steps.push('Lee la ficha (procedimiento y «Qué esperar») y responde por escrito la pregunta <em>Antes de iniciar</em>.');
   if (shaping) {
-    steps.push('Deje la velocidad en <strong>x1</strong> y pulse <strong>▶ Iniciar</strong>. En el panel «Usted entrena», pulse <strong>Dar bolita</strong> (o la barra espaciadora) cada vez que la rata haga algo un poco más parecido a presionar la palanca que antes.');
-    steps.push('Compare su rata con la del ayudante automático y con la que no recibe comida. Cuando su rata presione sola, la palanca empieza a dar comida por sí misma.');
+    steps.push('Deja la velocidad en <strong>x1</strong> y pulsa <strong>▶ Iniciar</strong>. En el panel «Tú entrenas», pulsa <strong>Dar bolita</strong> (o la barra espaciadora) cada vez que la rata haga algo un poco más parecido a presionar la palanca que antes.');
+    steps.push('Compara tu rata con la del ayudante automático y con la que no recibe comida. Cuando tu rata presione sola, la palanca empieza a dar comida por sí misma.');
   } else if (secs <= 15 * 60) {
-    steps.push(`Deje la semilla en 1, elija <strong>x10</strong> y pulse <strong>▶ Iniciar</strong>. Observe la caja: la sesión simulada dura unos ${durationText(secs)}.`);
+    steps.push(`Deja la semilla en 1, elige <strong>x10</strong> y pulsa <strong>▶ Iniciar</strong>. Observa la caja: la sesión simulada dura unos ${durationText(secs)}.`);
   } else {
-    steps.push(`Deje la semilla en 1, elija <strong>x10</strong>, pulse <strong>▶ Iniciar</strong> y observe la caja un par de minutos. La sesión simulada dura unos ${durationText(secs)}: para ver el resultado completo pulse <strong>⏭ Hasta el final</strong>.`);
+    steps.push(`Deja la semilla en 1, elige <strong>x10</strong>, pulsa <strong>▶ Iniciar</strong> y observa la caja un par de minutos. La sesión simulada dura unos ${durationText(secs)}: para ver el resultado completo pulsa <strong>⏭ Hasta el final</strong>.`);
   }
   for (const s of f.steps) steps.push(inline(s));
   steps.push(
     hasComparison
-      ? `Abra la pestaña <strong>Gráficas de cada grupo</strong> y luego <strong>Comparación de grupos</strong>, que reúne a todos los grupos como la figura del libro${fig ? ` (${fig.slice(2)})` : ''}.`
-      : 'Abra la pestaña <strong>Gráficas de cada grupo</strong> y compare las curvas de los grupos.',
+      ? `Abre la pestaña <strong>Gráficas de cada grupo</strong> y luego <strong>Comparación de grupos</strong>, que reúne a todos los grupos como la figura del libro${fig ? ` (${fig.slice(2)})` : ''}.`
+      : 'Abre la pestaña <strong>Gráficas de cada grupo</strong> y compara las curvas de los grupos.',
   );
-  steps.push('Responda las preguntas <em>Después de ver los resultados</em> y pruebe la variación propuesta. Si quiere sus datos, pulse <strong>⬇ Datos (CSV)</strong>.');
+  steps.push('Responde las preguntas <em>Después de ver los resultados</em> y prueba la variación propuesta. Si quieres tus datos, pulsa <strong>⬇ Datos (CSV)</strong>.');
   if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repita con las semillas 2 y 3 y compare.');
 
   const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1.</figcaption></figure>` : '';
@@ -223,7 +223,7 @@ function renderBlock(tok, ctx, tutor) {
       const t = templateById.get(args);
       if (!t || !practiceNumbers.has(args)) throw new Error(`:::revisita ${args}: la práctica no apareció antes`);
       ctx.used.add(args);
-      return `<div class="box sim revisit"><div class="box-title">Vuelva a la práctica ${practiceNumbers.get(args)} · ${esc(t.title)}</div>${md(body)}</div>`;
+      return `<div class="box sim revisit"><div class="box-title">Vuelve a la práctica ${practiceNumbers.get(args)} · ${esc(t.title)}</div>${md(body)}</div>`;
     }
     case 'repaso':
       return review(body, tutor, args || 'Preguntas de repaso');

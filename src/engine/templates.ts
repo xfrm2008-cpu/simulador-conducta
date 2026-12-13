@@ -702,12 +702,12 @@ const OPERANT_TEMPLATES: ExperimentTemplate[] = [
     id: 'moldeamiento',
     title: 'Moldeamiento por aproximaciones sucesivas',
     summary:
-      'Una rata que nunca ha presionado la palanca. En el primer panel usted es quien entrena: pulse "Dar bolita" cuando la rata haga algo un poco más parecido a presionar la palanca que antes (acercarse, olfatearla, erguirse frente a ella, tocarla). En el segundo, un ayudante automático hace lo mismo y sube la exigencia cada 4 bolitas. El tercero no recibe comida: muestra el nivel operante.',
+      'Una rata que nunca ha presionado la palanca. En el primer panel tú eres quien entrena: pulsa "Dar bolita" cuando la rata haga algo un poco más parecido a presionar la palanca que antes (acercarse, olfatearla, erguirse frente a ella, tocarla). En el segundo, un ayudante automático hace lo mismo y sube la exigencia cada 4 bolitas. El tercero no recibe comida: muestra el nivel operante.',
     expected:
       'Reforzar aproximaciones cada vez más cercanas desplaza la distribución de conductas hacia la palanca (fig. 2.7) hasta que aparecen las presiones; desde ahí, cada presión se refuerza sola. Reforzar tarde, o reforzar conductas lejanas, retrasa el aprendizaje. Sin reforzamiento casi no hay presiones.',
     source: { chapter: 2, pages: '52-54', figures: '2.7' },
     groups: [
-      { name: 'Usted entrena (manual)', protocol: shaping('Moldeamiento manual', 'manual') },
+      { name: 'Tú entrenas (manual)', protocol: shaping('Moldeamiento manual', 'manual') },
       { name: 'Ayudante automático', protocol: shaping('Moldeamiento automático', 'auto') },
       { name: 'Sin reforzamiento (control)', protocol: shaping('Sin reforzamiento', 'none') },
     ],

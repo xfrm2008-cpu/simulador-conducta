@@ -15,27 +15,27 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: null,
     title: "Bienvenid@ al simulador",
-    text: "Aquí puede repetir los experimentos clásicos del libro de Bouton (2016) con una rata o una paloma simuladas. En un minuto le mostramos cómo se usa. Puede salir de la guía cuando quiera.",
+    text: "Aquí puedes repetir los experimentos clásicos del libro de Bouton (2016) con una rata o una paloma simuladas. En un minuto te mostramos cómo se usa. Puedes salir de la guía cuando quieras.",
   },
   {
     target: "#toc",
     title: "Recorrido por el libro",
-    text: 'Los experimentos están ordenados por capítulo, como en el libro. Abra un capítulo y pulse "Simular" o el nombre de un experimento para cargarlo. Al lado de cada uno aparecen las páginas y las figuras del libro.',
+    text: 'Los experimentos están ordenados por capítulo, como en el libro. Abre un capítulo y pulsa "Simular" o el nombre de un experimento para cargarlo. Al lado de cada uno aparecen las páginas y las figuras del libro.',
   },
   {
     target: ".toc-lab",
     title: "Laboratorio libre",
-    text: "Aquí puede diseñar su propio experimento con formularios, sin programar: grupos, fases, estímulos y parámetros. También puede guardarlo en un archivo y abrirlo otro día.",
+    text: "Aquí puedes diseñar tu propio experimento con formularios, sin programar: grupos, fases, estímulos y parámetros. También puedes guardarlo en un archivo y abrirlo otro día.",
   },
   {
     target: "#info",
     title: "Qué se hace y qué esperar",
-    text: "Esta ficha resume el procedimiento y lo que debería pasar. Léala antes de iniciar y compárela con lo que observe.",
+    text: "Esta ficha resume el procedimiento y lo que debería pasar. Léela antes de iniciar y compárala con lo que observes.",
   },
   {
     target: "#play",
     title: "Iniciar y pausar",
-    text: "Pulse aquí para que empiece el experimento. Puede pausarlo en cualquier momento para mirar con calma.",
+    text: "Pulsa aquí para que empiece el experimento. Puedes pausarlo en cualquier momento para mirar con calma.",
   },
   {
     target: ".speed",
@@ -45,12 +45,12 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "#end",
     title: "Hasta el final",
-    text: "Calcula todo el experimento de una vez y muestra los resultados finales. Útil cuando solo quiere ver las gráficas.",
+    text: "Calcula todo el experimento de una vez y muestra los resultados finales. Útil cuando solo quieres ver las gráficas.",
   },
   {
     target: "#seed",
     title: "La semilla",
-    text: 'El animal tiene algo de azar, como uno real. Con la misma semilla el resultado es siempre el mismo; cambie el número para ver otro "animal" y comparar.',
+    text: 'El animal tiene algo de azar, como uno real. Con la misma semilla el resultado es siempre el mismo; cambia el número para ver otro "animal" y comparar.',
   },
   {
     target: "#groups .group:not(.figure)",
@@ -60,16 +60,16 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "#view-tabs",
     title: "Caja, gráficas y comparación",
-    text: "Con estas pestañas cambia lo que ve: la caja con el animal, las gráficas de cada grupo y, cuando el experimento la tiene, la gráfica que compara a todos los grupos, como la figura del libro. Las gráficas se siguen calculando aunque no estén a la vista.",
+    text: "Con estas pestañas cambias lo que ves: la caja con el animal, las gráficas de cada grupo y, cuando el experimento la tiene, la gráfica que compara a todos los grupos, como la figura del libro. Las gráficas se siguen calculando aunque no estén a la vista.",
   },
   {
     target: "#csv",
     title: "Descargar los datos",
-    text: "Descarga todos los resultados en un archivo CSV que se abre con Excel, LibreOffice o Google Sheets, para hacer sus propias gráficas o informes.",
+    text: "Descarga todos los resultados en un archivo CSV que se abre con Excel, LibreOffice o Google Sheets, para hacer tus propias gráficas o informes.",
   },
   {
     target: "#tour-open",
     title: "Listo",
-    text: "Puede volver a ver esta guía cuando quiera con este botón. Le sugerimos empezar por el capítulo 2 o 3. ¡Buen experimento!",
+    text: "Puedes volver a ver esta guía cuando quieras con este botón. Te sugerimos empezar por el capítulo 2 o 3. ¡Buen experimento!",
   },
 ];

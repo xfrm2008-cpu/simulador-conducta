@@ -39,7 +39,7 @@ export function renderToc(
   const lab = document.createElement('button');
   lab.type = 'button';
   lab.className = 'toc-lab';
-  lab.innerHTML = '<span aria-hidden="true">🧪</span> <span><strong>Laboratorio libre</strong><small>Diseñe su propio experimento</small></span>';
+  lab.innerHTML = '<span aria-hidden="true">🧪</span> <span><strong>Laboratorio libre</strong><small>Diseña tu propio experimento</small></span>';
   lab.addEventListener('click', () => onSelect(LAB_ID));
   root.append(lab);
   buttons.set(LAB_ID, [lab]);
