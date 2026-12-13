@@ -47,6 +47,7 @@ h3 { font-family: inherit; font-weight: 700; }
 .hero { display: flex; gap: 0.9rem; align-items: center; padding: 1.1rem 1.5rem 0.6rem; }
 .hero h1 { font-size: 1.3rem; margin: 0; color: var(--brand); }
 .subtitle { color: var(--muted); margin: 0.2rem 0 0; }
+.hero .hero-actions { margin-left: auto; flex: none; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .brand-mark { width: 3.4rem; height: auto; flex: none; }
 .brand-line { margin: 0 0 0.15rem; color: var(--accent); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 
@@ -57,7 +58,9 @@ main { display: grid; gap: 1rem; min-width: 0; }
 .card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; padding: 0.5rem 0.9rem 2rem; }
-  .hero { padding: 1rem 0.9rem 0.4rem; }
+  .hero { padding: 1rem 0.9rem 0.4rem; flex-wrap: wrap; }
+  .hero > div:not(.hero-actions) { flex: 1 1 12rem; }
+  .hero .hero-actions { width: 100%; justify-content: flex-start; }
   .toc { position: static; max-height: 48vh; }
 }
 
@@ -173,7 +176,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .test-row.wide { grid-template-columns: 6.5rem 1fr 3rem; }
 
 /* First-visit guide */
-.hero .help { margin-left: auto; flex: none; }
+a.button-link { font: inherit; color: var(--text); text-decoration: none; padding: 0.42rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; background: #fff; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
+a.button-link:hover { border-color: var(--brand); background: #f4f5fd; }
 .tour-backdrop { position: fixed; inset: 0; z-index: 50; background: transparent; }
 .tour-backdrop.dim { background: rgba(31, 27, 69, 0.45); }
 .tour-spot { position: fixed; z-index: 51; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(31, 27, 69, 0.45); outline: 3px solid var(--accent); pointer-events: none; transition: all 0.2s ease; }

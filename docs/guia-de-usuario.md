@@ -8,7 +8,7 @@ Abre esta dirección en el navegador (Chrome, Edge, Firefox o Safari), en comput
 
 No hay que instalar nada ni crear una cuenta. Te conviene guardarla en favoritos.
 
-La primera vez que abras el simulador aparecerá una **guía paso a paso** que señala cada parte de la pantalla. Puedes volver a verla cuando quieras con el botón **"? Cómo se usa"**, arriba a la derecha.
+La primera vez que abras el simulador aparecerá una **guía paso a paso** que señala cada parte de la pantalla. Puedes volver a verla cuando quieras con el botón **"? Cómo se usa"**, arriba a la derecha. A su lado, **"📘 Guía de estudio (PDF)"** abre la guía de estudio del libro en Google Drive, donde puedes leerla o descargarla.
 
 ## 1. Elegir un experimento
 

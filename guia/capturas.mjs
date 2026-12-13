@@ -35,7 +35,7 @@ const url = `http://localhost:${server.address().port}/`;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 1.5 });
+const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 0.7 });
 await page.goto(url);
 await page.evaluate(() => localStorage.setItem('simulador-conducta/guia-vista', '1'));
 await page.reload();
@@ -44,12 +44,12 @@ await page.reload();
 if (!process.argv.slice(2).length) {
   await page.evaluate(() => { location.hash = 'supresion-condicionada'; });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(OUT, 'tour-indice.jpg'), type: 'jpeg', quality: 82 });
+  await page.screenshot({ path: join(OUT, 'tour-indice.jpg'), type: 'jpeg', quality: 60 });
   await page.locator('[data-speed="10"]').click();
   await page.locator('#play').click();
   await page.waitForTimeout(9000);
   await page.locator('#play').click();
-  await page.locator('#groups').screenshot({ path: join(OUT, 'tour-caja.jpg'), type: 'jpeg', quality: 82 });
+  await page.locator('#groups').screenshot({ path: join(OUT, 'tour-caja.jpg'), type: 'jpeg', quality: 60 });
   await page.locator('#reset').click();
 }
 
@@ -75,7 +75,7 @@ for (const id of ids) {
   else await page.locator('[role=tab][data-tab="graficas"]').click();
   await page.waitForTimeout(500);
   const box = await page.locator('#groups').boundingBox();
-  await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 82, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 760) } });
+  await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 60, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 760) } });
   process.stdout.write(`\r${id}                         `);
 }
 process.stdout.write('\n');
