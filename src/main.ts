@@ -507,9 +507,6 @@ function tourFromAnywhere(): void {
   if (tourSeen()) setTimeout(startTour, 700);
 }
 $('tour-open').addEventListener('click', tourFromAnywhere);
-$('home-tour').addEventListener('click', tourFromAnywhere);
-$('home-start').addEventListener('click', () => go(CHAPTERS[0]?.experiments.find((e) => e.templates?.length)?.templates?.[0] ?? DEFAULT_TEMPLATE));
-$('home-lab').addEventListener('click', () => go(LAB_ID));
 // First visit straight to an experiment: wait until its panels are on the page.
 if (!atHome && !tourSeen()) setTimeout(startTour, 700);
 requestAnimationFrame(render);
