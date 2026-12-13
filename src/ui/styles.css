@@ -9,6 +9,9 @@
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/montserrat-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 600 700; font-display: swap; src: url('../assets/fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Krona One'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/krona-one-latin-400-normal.woff2') format('woff2'); }
+/* An element marked hidden stays hidden even when a class gives it display: flex or grid. */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #f3f4f8;
   --paper: #ffffff;
@@ -61,11 +64,13 @@ main { display: grid; gap: 1rem; min-width: 0; }
   .hero { padding: 1rem 0.9rem 0.4rem; flex-wrap: wrap; }
   .hero > div:not(.hero-actions) { flex: 1 1 12rem; }
   .hero .hero-actions { width: 100%; justify-content: flex-start; }
-  .toc { position: static; max-height: 48vh; }
 }
 
 /* Table of contents */
 .toc { position: sticky; top: 0.75rem; max-height: calc(100vh - 1.5rem); overflow: auto; background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.75rem; }
+/* One column: the chapter list scrolls in its own box above the experiment instead of
+   sticking to the top and covering it (this rule must come after the one above). */
+@media (max-width: 860px) { .toc { position: static; max-height: 48vh; } }
 .toc > h2 { font-size: 1.05rem; margin: 0.1rem 0.25rem 0.6rem; color: var(--blue-text); }
 .chapter { border-radius: 10px; }
 .chapter + .chapter { margin-top: 0.15rem; }
@@ -115,10 +120,13 @@ button.primary:hover { background: var(--brand); }
 
 /* Groups */
 .groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.group { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.9rem; display: grid; gap: 0.5rem; min-width: 0; }
+.group { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.9rem; display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
 .group h2 { font-size: 0.95rem; margin: 0; color: var(--blue-text); }
 .group h3 { font-size: 0.88rem; margin: 0.35rem 0 0; color: var(--muted); }
-.status { font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.status { font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.35; }
+/* Live lines around the box: room for two lines from the start, so most updates never move it. */
+#groups .group > .status { min-height: 2.7em; }
+@media (max-width: 860px) { #groups .group > .status { min-height: 4.05em; } }
 .lamps { display: flex; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; }
 .lamp { display: inline-flex; align-items: center; gap: 0.35rem; }
 .lamp::before { content: ''; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: #e8e9ee; border: 1px solid var(--border); }
@@ -168,12 +176,14 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* Test trials (phases without learning) */
 .test-results { display: grid; gap: 0.3rem; margin: 0.2rem 0 0.6rem; font-size: 0.86rem; }
 .test-row { display: grid; grid-template-columns: 3.2rem 1fr 3rem; gap: 0.5rem; align-items: center; }
-.test-label { font-weight: 600; }
+.test-label { font-weight: 600; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .test-track { height: 0.8rem; background: #eceef5; border-radius: 999px; overflow: hidden; }
-.test-bar { display: block; height: 100%; background: var(--us); border-radius: 999px; }
+.test-bar { display: block; max-width: 100%; height: 100%; background: var(--us); border-radius: 999px; }
 .test-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .muted { color: var(--muted); }
-.test-row.wide { grid-template-columns: 6.5rem 1fr 3rem; }
+/* Long labels wrap inside their column instead of running over the bar; every row
+   of a list gets the same column (11rem when there is room), so the bars line up. */
+.test-row.wide { grid-template-columns: minmax(0, 11rem) minmax(3rem, 1fr) 3rem; }
 
 /* First-visit guide */
 a.button-link { font: inherit; color: var(--text); text-decoration: none; padding: 0.42rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; background: #fff; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
