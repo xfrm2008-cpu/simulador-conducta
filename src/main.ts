@@ -130,7 +130,7 @@ function resumeBanner(t: ExperimentTemplate): HTMLElement | null {
   box.className = 'resume-banner';
   const when = new Date(saved.savedAt).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const text = document.createElement('p');
-  text.textContent = `Dejó este experimento a medio hacer: llegó a ${simTimeLabel(saved.simSeconds)} de sesión con la semilla ${saved.seed} (guardado: ${when}).`;
+  text.textContent = `Dejaste este experimento a medio hacer: llegaste a ${simTimeLabel(saved.simSeconds)} de sesión con la semilla ${saved.seed} (guardado: ${when}).`;
   const go = document.createElement('button');
   go.type = 'button';
   go.className = 'primary';

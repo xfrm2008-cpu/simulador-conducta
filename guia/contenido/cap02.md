@@ -93,7 +93,7 @@ muestra la habituación de los gritos de alarma de pinzones, de la orientación 
 :::
 
 :::practica habituacion-sobresalto
-Reproduce la figura 2.3C. Fíjese en el comienzo de la segunda sesión.
+Reproduce la figura 2.3C. Fíjate en el comienzo de la segunda sesión.
 > antes: Sí, pero solo en parte. Al empezar la segunda sesión el sobresalto sube respecto del final de la primera, sin llegar al nivel del primer bloque. Es la recuperación espontánea.
 > despues: Porque la respuesta vuelve con un estímulo nuevo (deshabituación), porque se recupera con el paso del tiempo y porque es específica del estímulo: un animal fatigado no respondería más ante un estímulo distinto. Además, en la segunda sesión la respuesta vuelve a bajar más rápido que en la primera: algo se aprendió y se conservó.
 > probar: Tras un día la recuperación es mayor que tras una hora: la habituación a corto plazo se ha disipado más. En los dos grupos la segunda sesión vuelve a bajar más rápido que la primera, lo que indica que queda una habituación a largo plazo.
@@ -121,7 +121,7 @@ Muestra la teoría de los dos procesos: el mismo procedimiento produce curvas di
 :::
 
 :::practica habituacion-espaciamiento
-Este experimento adelanta una idea del capítulo 4 (pp. 147-149): la habituación a corto plazo y la de largo plazo no son lo mismo. Compare el entrenamiento con la prueba.
+Este experimento adelanta una idea del capítulo 4 (pp. 147-149): la habituación a corto plazo y la de largo plazo no son lo mismo. Compara el entrenamiento con la prueba.
 > antes: Los estímulos espaciados. Con estímulos seguidos la respuesta baja más rápido durante el entrenamiento, pero esa habituación se disipa pronto.
 > despues: Según Wagner, un estímulo que acaba de ocurrir sigue activo en la memoria a corto plazo y por eso no sorprende: se responde poco a él (habituación a corto plazo), pero también se procesa menos y deja menos aprendizaje duradero. Con estímulos espaciados cada presentación es más sorprendente y se forma más habituación a largo plazo.
 > probar: Estudiar todo la noche anterior produce un buen rendimiento inmediato que se pierde pronto; repartir el estudio en varias sesiones parece más lento pero deja un aprendizaje más duradero. Es el mismo patrón: lo masivo favorece el corto plazo y lo espaciado el largo plazo.
@@ -175,7 +175,7 @@ presenta la tabla de las cuatro relaciones entre conducta y consecuencia.
 :::
 
 :::practica ley-del-efecto
-La primera vez que la rata recibe comida por presionar la palanca. Mire el registro acumulativo: cuanto más empinado, más rápido presiona.
+La primera vez que la rata recibe comida por presionar la palanca. Mira el registro acumulativo: cuanto más empinado, más rápido presiona.
 > antes: Empieza casi en cero (nivel operante), sube durante los primeros minutos a medida que las presiones se refuerzan y luego se estabiliza. El techo lo pone el tiempo que la rata tarda en comer cada bolita.
 > despues: Diría que la satisfacción que sigue a la presión «graba» una conexión entre la situación (la caja, la palanca) y la respuesta de presionar, de modo que esa respuesta se vuelve más probable en esa situación.
 > probar: Con otras semillas la forma es la misma, pero la primera presión y el despegue llegan antes o después. Por eso las conclusiones se sacan de grupos y no de un solo animal.
@@ -196,7 +196,7 @@ muestra cómo el reforzamiento de las presiones más fuertes desplaza la distrib
 :::
 
 :::practica moldeamiento
-Este experimento lo hace usted. En el primer panel, observe a la rata y pulse **Dar bolita** cada vez que haga algo un poco más parecido a presionar la palanca. Compare con el ayudante automático y con la rata que no recibe nada.
+Este experimento lo haces tú. En el primer panel, observa a la rata y pulsa **Dar bolita** cada vez que haga algo un poco más parecido a presionar la palanca. Compara con el ayudante automático y con la rata que no recibe nada.
 > antes: Primero, que esté en la mitad de la caja donde está la palanca; luego, que se acerque y la olfatee; luego, que se yerga frente a ella; luego, que la toque. Cada paso se refuerza solo hasta que es frecuente, y entonces se exige el siguiente.
 > despues: La rata se queda «atascada» en esa conducta: se fortalece tanto que las variaciones que llevarían al paso siguiente aparecen menos. Conviene avanzar en cuanto la aproximación sea frecuente. Si se avanza demasiado rápido, la rata deja de recibir comida y la conducta se extingue: hay que volver un paso atrás.
 > probar: Respuesta abierta. Suele ganar quien refuerza enseguida (sin demora) y sube la exigencia a tiempo. El ayudante automático sirve de referencia: lo habitual es lograr la primera presión con unas 10 a 20 bolitas.
@@ -300,7 +300,7 @@ Este experimento usa directamente el modelo de Rescorla-Wagner, que se explica e
 :::
 
 :::practica extincion-operante
-La rata ya presiona por comida en intervalo variable; luego la comida deja de llegar. Mire el inicio de la extinción en el registro acumulativo.
+La rata ya presiona por comida en intervalo variable; luego la comida deja de llegar. Mira el inicio de la extinción en el registro acumulativo.
 > antes: Primero sube. Al comenzar la extinción suele aparecer un estallido breve de presiones antes de la caída gradual.
 > despues: El estallido de extinción es un aumento transitorio de la respuesta cuando el reforzador deja de llegar. Se atribuye a la frustración: la ausencia de una recompensa esperada es aversiva y activa la conducta (cap. 9).
 > probar: Respuesta abierta. Ejemplos: un niño que pide un dulce y, cuando los padres dejan de dárselo, al principio grita y llora más fuerte; una persona que aprieta muchas veces el botón de una máquina expendedora que no entrega nada antes de rendirse.
@@ -318,7 +318,7 @@ muestran el efecto de la demora en el reforzamiento, en el castigo, en el miedo,
 Tres ratas aprenden a presionar la palanca; solo cambia cuánto tarda en caer la bolita.
 > antes: Respuesta abierta. Unos pocos segundos ya hacen el aprendizaje mucho más lento; con 16 s la rata apenas aprende en una sesión.
 > despues: Durante la demora la rata hace otras cosas (explorar, asearse), y la comida queda más cerca de esas conductas que de la presión. La relación entre la respuesta y la consecuencia se vuelve ambigua y la presión se fortalece menos.
-> probar: En el capítulo 7 verá que si un estímulo (un clic o una luz) aparece justo tras la presión y anuncia la comida, la demora perjudica mucho menos: el estímulo se convierte en un reforzador condicionado que «llena» el hueco.
+> probar: En el capítulo 7 verás que si un estímulo (un clic o una luz) aparece justo tras la presión y anuncia la comida, la demora perjudica mucho menos: el estímulo se convierte en un reforzador condicionado que «llena» el hueco.
 :::
 
 :::practica demora-castigo
@@ -397,10 +397,10 @@ Reproduce el diseño de la figura 2.19. Menos lametones por minuto en la prueba 
 = Porque una conducta aprendida puede ser igual de estereotipada si los ambientes son parecidos, y porque los experimentos de privación nunca eliminan toda la experiencia. Los etólogos comparan especies emparentadas (las moscas empídidas, las gaviotas reidoras frente a las tridáctilas), evalúan el beneficio de la conducta con experimentos (las cáscaras de Tinbergen) y usan la selección artificial (Tryon), que a su vez muestra que la expresión de los genes depende del ambiente.
 ? ¿Cómo sabemos que la disminución de la respuesta en la habituación no es fatiga? ¿Para qué sirve la habituación?
 = Porque es específica del estímulo (un estímulo nuevo provoca la respuesta completa), porque reaparece tras un estímulo distinto (deshabituación) y porque se recupera con el tiempo. Sirve para no gastar energía en estímulos repetidos que no tienen consecuencias y para dejar la atención disponible para lo nuevo.
-? Con varios ejemplos, explique cómo el condicionamiento clásico y el instrumental nos ayudan a adaptarnos.
+? Con varios ejemplos, explica cómo el condicionamiento clásico y el instrumental nos ayudan a adaptarnos.
 = Instrumental: los cuervos aprenden a romper caracoles, el bebé y sus padres se refuerzan mutuamente, la ley del efecto lleva a buscar lo bueno y evitar lo malo. Clásico: las señales de comida preparan la digestión, la aversión al sabor protege de venenos, las señales de un rival o de una pareja preparan para pelear o reproducirse, las señales de peligro provocan congelamiento y analgesia, y las respuestas compensatorias protegen del efecto de las drogas.
 ? ¿Qué es la respuesta compensatoria condicionada y cómo explica la tolerancia? ¿Qué implica para el consumo de drogas?
 = Es una respuesta condicionada opuesta al efecto de la droga, provocada por las señales que acompañan el consumo. Al sumarse al efecto de la droga lo reduce, y eso es la tolerancia. Implica que la tolerancia depende del contexto: en un lugar nuevo la misma dosis tiene más efecto y aumenta el riesgo de sobredosis. Además, las señales del consumo provocan respuestas desagradables que la persona puede aliviar consumiendo, lo que refuerza negativamente la adicción.
-? Usando la habituación, el aprendizaje de señales y el de respuestas, explique por qué las personas desarrollan gusto por la comida chatarra, buscan los lugares que la venden y comen de más.
+? Usando la habituación, el aprendizaje de señales y el de respuestas, explica por qué las personas desarrollan gusto por la comida chatarra, buscan los lugares que la venden y comen de más.
 = Aprendizaje de señales: los sabores asociados con calorías y azúcar se vuelven preferidos, y los logotipos, olores y lugares asociados con esa comida provocan apetito y acercamiento (seguimiento de señales). Aprendizaje de respuestas: ir a esos lugares y pedir esa comida se refuerza con un reforzador inmediato y grande. Habituación: como es específica del estímulo, la variedad de sabores (y el postre) renueva el apetito y hace comer más. Además, nuestros sistemas evolucionaron en ambientes donde la comida era escasa.
 :::

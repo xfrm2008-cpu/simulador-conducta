@@ -4,7 +4,7 @@ Esta guía propone cómo usar el simulador en clases de psicología del aprendiz
 
 ## Compartir el simulador
 
-Envíe a los estudiantes esta dirección: **https://xfrm2008-cpu.github.io/simulador-conducta/**. Funciona en cualquier navegador actual, sin instalar nada ni crear cuentas, y siempre muestra la versión más reciente. Lo que cada estudiante guarda (experimentos a medio hacer, borradores del laboratorio) queda en su propio navegador. Para entregar trabajos, use el botón **Datos (CSV)** o **Guardar en un archivo** del laboratorio.
+Envía a los estudiantes esta dirección: **https://xfrm2008-cpu.github.io/simulador-conducta/**. Funciona en cualquier navegador actual, sin instalar nada ni crear cuentas, y siempre muestra la versión más reciente. Lo que cada estudiante guarda (experimentos a medio hacer, borradores del laboratorio) queda en su propio navegador. Para entregar trabajos, usa el botón **Datos (CSV)** o **Guardar en un archivo** del laboratorio.
 
 ## Qué ofrece cada experimento
 

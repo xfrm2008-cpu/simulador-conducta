@@ -23,14 +23,14 @@ muestran la retención del miedo a 60 días y el olvido de la inhibición.
 :::
 
 :::practica retencion-miedo
-Compare las pruebas a 1 y a 60 días con cada intensidad de choque.
+Compara las pruebas a 1 y a 60 días con cada intensidad de choque.
 > antes: No: el miedo condicionado se conserva casi igual durante semanas. Sí depende de cuán fuerte fue el aprendizaje: cuanto más intenso el choque, más miedo, tanto a 1 día como a 60 días.
 > despues: Olvidar sería perder la información del almacén de memoria. No poder recuperarla significa que la información sigue guardada pero las claves presentes no la activan. Muchos casos de «olvido» son de este segundo tipo, porque una clave recordatoria los revierte.
 > probar: Al final de la retención el orden se mantiene: 2 mA suprime más que 1 mA, y 1 mA más que 0,5 mA. Las barras de 60 días son casi iguales a las de 1 día.
 :::
 
 :::practica olvido-inhibicion
-La luz (X) es un inhibidor condicionado. Compare cuánto reduce el miedo al tono a 1 y a 35 días.
+La luz (X) es un inhibidor condicionado. Compara cuánto reduce el miedo al tono a 1 y a 35 días.
 > antes: La inhibición. El miedo al tono se conserva, pero la capacidad de la luz para reducirlo casi desaparece a los 35 días.
 > despues: Una terapia funciona en parte enseñando señales de seguridad e inhibición. Si la inhibición se olvida antes que el miedo original, con el paso del tiempo el balance se inclina otra vez hacia el miedo y aparece la recaída.
 > probar: Es el mismo principio que la recuperación espontánea: lo aprendido en segundo lugar, que se opone a lo primero (la extinción o la inhibición), depende más del contexto temporal y se recupera peor con el paso del tiempo.
@@ -135,7 +135,7 @@ Las letras indican la caja de cada fase: condicionamiento, extinción y prueba.
 :::
 
 :::practica recuperacion-espontanea
-Compare las pruebas con descansos distintos y el grupo simulado con Rescorla-Wagner.
+Compara las pruebas con descansos distintos y el grupo simulado con Rescorla-Wagner.
 > antes: Sí. Cuanto más tiempo pasa después de la extinción, más miedo vuelve.
 > despues: Porque los estados internos, las rutinas y los estímulos de un momento cambian con el tiempo, igual que cambian al pasar de una caja a otra. La extinción, que depende del contexto, se recupera peor cuanto más se aleja el contexto temporal de la prueba del de la extinción.
 > probar: Con descansos más largos la recuperación es mayor, hasta estabilizarse. Con Rescorla-Wagner no hay recuperación con ningún descanso, porque en ese modelo la extinción borra la fuerza asociativa.
@@ -149,7 +149,7 @@ Después de la extinción llegan algunos choques solos, en la caja de la prueba 
 :::
 
 :::practica readquisicion-rapida
-Compare la segunda adquisición del tono con el aprendizaje de una luz nueva.
+Compara la segunda adquisición del tono con el aprendizaje de una luz nueva.
 > antes: Sí, mucho más rápida.
 > despues: Que el aprendizaje original seguía guardado durante la extinción. Los nuevos emparejamientos se parecen al contexto del condicionamiento y vuelven a activar ese aprendizaje, en vez de empezar desde cero.
 > probar: La pendiente de la readquisición del tono es mucho mayor que la de la luz nueva, que sube con la forma típica de una primera adquisición.
@@ -204,7 +204,7 @@ muestran el diseño serial y simultáneo, la forma de las respuestas y las prueb
 :::
 
 :::practica ocasion-serial-simultaneo
-Mire de dónde viene la respuesta al compuesto: del tono (sacudir la cabeza) o de la luz (erguirse).
+Mira de dónde viene la respuesta al compuesto: del tono (sacudir la cabeza) o de la luz (erguirse).
 > antes: Sí. Con el rasgo serial la luz aprende a establecer la ocasión para el tono; con el simultáneo, se asocia directamente con la comida.
 > despues: Un estímulo que predice el EI provoca su propia respuesta. Uno que establece la ocasión no predice el EI por sí mismo, sino que indica cuándo otro estímulo lo predice, y la respuesta que aparece es la del otro estímulo.
 > probar: En el grupo serial predominan las sacudidas de cabeza (la respuesta del tono). En el simultáneo predomina erguirse (la respuesta de la luz).
@@ -284,7 +284,7 @@ Se registran dos conductas: entrar al comedero (búsqueda focal) y recorrer la c
 = La renovación, la recuperación espontánea, el restablecimiento y la readquisición rápida muestran que el aprendizaje original sigue allí. Implica que las recaídas son esperables al cambiar de contexto, con el tiempo o tras el estrés. Se puede mejorar el tratamiento haciendo la exposición en varios contextos y en los de la vida real, espaciando las sesiones, usando claves recordatorias del tratamiento y preparando al paciente para posibles recaídas.
 ? ¿Qué es un contexto y cómo influye en el aprendizaje y el recuerdo?
 = Es el conjunto de estímulos de fondo en que ocurre el aprendizaje: el lugar, sus olores y sonidos, el estado interno (hambre, drogas, emoción) y el momento. Puede asociarse con el EI como un EC, pero sobre todo funciona como clave de recuperación que indica qué significado de un estímulo ambiguo está vigente, especialmente para lo aprendido en segundo lugar, como la extinción.
-? Dé un ejemplo real de discriminación de rasgo positivo y de rasgo negativo. ¿Cómo las explicarían Rescorla-Wagner y el establecimiento de la ocasión? ¿Cómo sabría qué está haciendo el rasgo?
+? Da un ejemplo real de discriminación de rasgo positivo y de rasgo negativo. ¿Cómo las explicarían Rescorla-Wagner y el establecimiento de la ocasión? ¿Cómo sabría qué está haciendo el rasgo?
 = Rasgo positivo: el timbre de la puerta solo anuncia visitas cuando la luz del portero está encendida. Rasgo negativo: el teléfono que suena no es para mí cuando mi compañero está en casa. Rescorla-Wagner diría que el rasgo es un excitador o un inhibidor directo. El establecimiento de la ocasión diría que el rasgo modula la relación del objetivo con la consecuencia. Para saberlo se extingue el rasgo positivo o se empareja el negativo con el EI (si sigue funcionando, es establecedor de la ocasión) y se prueba con otro objetivo (si no transfiere a un EC ordinario, es establecedor de la ocasión).
 ? Desarrolle una perspectiva de sistemas de conducta para el apetito y la conducta de comer en personas. ¿Qué implica para cómo y cuándo comemos hoy, y por qué comemos de más?
 = Señales lejanas de comida (la hora del almuerzo, un anuncio) activarían la búsqueda general: pensar en comida, buscar dónde comer. Señales cercanas (el olor, ver el plato) activarían la búsqueda focal y respuestas de preparación como salivación e insulina. El consumo se refuerza a sí mismo. En el ambiente actual hay señales de comida en todas partes (publicidad, pantallas, tiendas abiertas), de modo que el sistema se activa continuamente aunque no haya hambre, lo que favorece comer de más.

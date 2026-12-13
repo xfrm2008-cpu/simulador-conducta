@@ -36,7 +36,7 @@ muestra el efecto de la privación y del número de reforzamientos sobre la resi
 :::
 
 :::practica privacion-extincion
-Reproduce la idea de Perin (1942). Compare las dos ratas en la extinción.
+Reproduce la idea de Perin (1942). Compara las dos ratas en la extinción.
 > antes: Sí. La rata con 22 horas sin comer presiona más y tarda más en dejar de hacerlo.
 > despues: Para Hull, la privación aumenta el impulso, una energía general que multiplica la fuerza de todos los hábitos; con más impulso, el mismo hábito produce más respuesta.
 > probar: El aprendizaje de incentivo muestra que el hambre no actúa de forma tan directa: solo aumenta la conducta si la rata aprendió antes cuánto vale la comida cuando tiene hambre.
@@ -57,7 +57,7 @@ muestran el efecto del hambre en la actividad, los resultados de Balleine (1992)
 :::
 
 :::practica aprendizaje-incentivo
-Reproduce la parte A de la fig. 9.4. Compare los grupos con y sin exposición previa a las bolitas con mucha hambre.
+Reproduce la parte A de la fig. 9.4. Compara los grupos con y sin exposición previa a las bolitas con mucha hambre.
 > antes: No. Sin haber comido las bolitas con mucha hambre, tener más hambre no aumenta las presiones.
 > despues: Porque lo que mueve la acción instrumental es el valor que la rata conoce de la consecuencia. Ese valor se aprende comiendo la comida en cada estado; el hambre por sí sola no cambia ese conocimiento.
 > probar: Para Hull el hambre multiplicaría todos los hábitos automáticamente, y la rata con más hambre debería presionar más siempre. Los datos solo muestran ese efecto después del aprendizaje de incentivo.
@@ -93,7 +93,7 @@ muestran el experimento de Crespi y el contraste negativo con soluciones de saca
 :::
 
 :::practica contraste-negativo
-Compare la rata que pasa de 4 bolitas a 1 con la que siempre recibió 1.
+Compara la rata que pasa de 4 bolitas a 1 con la que siempre recibió 1.
 > antes: No. Responderá menos que las que siempre recibieron poca, al menos durante un tiempo.
 > despues: Que la rata espera la recompensa grande, y recibir menos de lo esperado es frustrante: el valor de una recompensa depende de lo que se anticipaba.
 > probar: Respuesta abierta. Un aumento de sueldo menor que el de años anteriores, o una nota de 8 cuando se esperaba un 10, decepcionan aunque objetivamente sean buenos resultados.
@@ -140,7 +140,7 @@ muestran el efecto del reforzamiento parcial y la explicación secuencial.
 :::
 
 :::practica reforzamiento-parcial
-Compare la extinción tras reforzamiento continuo y tras RV 5.
+Compara la extinción tras reforzamiento continuo y tras RV 5.
 > antes: El de reforzamiento continuo deja antes de presionar.
 > despues: Según la teoría de la frustración, la rata con RV 5 aprendió a seguir presionando mientras se sentía frustrada; según la teoría secuencial, aprendió a presionar recordando presiones sin comida. En ambos casos, la extinción se parece más a su entrenamiento y la diferencia tarda más en notarse.
 > probar: Las tragamonedas usan un programa de razón variable: el jugador está acostumbrado a perder muchas veces antes de ganar, así que una larga racha de pérdidas no se distingue del entrenamiento y la conducta persiste.
@@ -167,7 +167,7 @@ muestran las predicciones de Rescorla y Solomon, la transferencia en perros y la
 :::
 
 :::practica pit-especifico-general
-Reproduce a Corbit, Janak y Balleine (2007). Compare la prueba con hambre y saciada.
+Reproduce a Corbit, Janak y Balleine (2007). Compara la prueba con hambre y saciada.
 > antes: Sí, pero de forma selectiva: un EC de comida aumenta sobre todo las presiones de la palanca que da esa misma comida. Un EC de una comida distinta a las de las palancas aumenta las dos.
 > despues: La específica depende de la consecuencia concreta que anuncia el EC y solo afecta a las respuestas que producen esa consecuencia; se mantiene sin hambre. La general depende de un estado motivacional que activa cualquier respuesta reforzada con comida, y desaparece cuando la rata está saciada.
 > probar: Un anuncio de una marca de pizza aumenta las ganas de pedir esa pizza (específica) incluso sin hambre, y el olor de comida en general nos lleva a buscar cualquier cosa para comer (general) cuando tenemos hambre.
@@ -206,11 +206,11 @@ La teoría del proceso oponente, la frustración en el corredor doble y el apego
 :::repaso
 ? Los primeros teóricos pensaban que el hambre y la sed dan energía a toda la conducta. ¿Qué evidencia hay a favor y en contra? ¿Cómo afecta el hambre a la conducta instrumental que lleva a la comida?
 = A favor: más privación produce más respuesta y más resistencia a la extinción (Perin). En contra: el hambre no aumenta toda la actividad, sino conductas del sistema de alimentación y en presencia de señales de comida; y un nuevo estado de hambre no cambia la conducta instrumental hasta que el animal aprende el valor de la comida en ese estado (aprendizaje de incentivo). El hambre actúa seleccionando conductas y a través del valor aprendido de la consecuencia.
-? ¿Qué evidencia hay del aprendizaje de incentivo? ¿Cómo lo usaría para mejorar el tratamiento de una persona con ansiedad que podría beneficiarse de un medicamento nuevo, o de una persona con depresión leve que se beneficiaría de más actividad social o ejercicio?
+? ¿Qué evidencia hay del aprendizaje de incentivo? ¿Cómo lo usarías para mejorar el tratamiento de una persona con ansiedad que podría beneficiarse de un medicamento nuevo, o de una persona con depresión leve que se beneficiaría de más actividad social o ejercicio?
 = Balleine (1992): el hambre o la saciedad solo cambian las presiones después de que la rata comió la comida en ese estado. Para la persona con ansiedad, conviene que experimente el alivio del medicamento en situaciones donde lo necesita, para que aprenda su valor. Para la persona con depresión, conviene que pruebe la actividad social o el ejercicio y note cómo la hacen sentir, en lugar de solo recomendárselos: así la actividad adquiere valor de incentivo.
-? Tolman y Tinklepaugh mostraron que las recompensas motivan y no solo refuerzan. ¿Cómo siguió esa idea? Use la motivación de incentivo, los efectos paradójicos y la transferencia pavloviano-instrumental.
+? Tolman y Tinklepaugh mostraron que las recompensas motivan y no solo refuerzan. ¿Cómo siguió esa idea? Usa la motivación de incentivo, los efectos paradójicos y la transferencia pavloviano-instrumental.
 = Hull y Spence añadieron la motivación de incentivo, explicada con reacciones anticipatorias condicionadas (rg). Amsel añadió la frustración, que explica los efectos paradójicos como el contraste negativo y el efecto del reforzamiento parcial. Rescorla y Solomon propusieron que un estado emocional central condicionado motiva la conducta, y la TPI general y específica muestra que las señales de recompensa aumentan el vigor de la conducta instrumental, ya sea por un estado motivacional general o por la representación de la consecuencia concreta.
-? Use la teoría del proceso oponente y los otros procesos del capítulo para explicar por qué las personas se motivan tanto a comer comida chatarra o consumir drogas.
+? Usa la teoría del proceso oponente y los otros procesos del capítulo para explicar por qué las personas se motivan tanto a comer comida chatarra o consumir drogas.
 = Al principio el proceso a produce placer (reforzamiento positivo). Con el consumo repetido, sobre todo masivo, el proceso b crece y deja malestar al terminar, que se alivia consumiendo (reforzamiento negativo); las señales del consumo provocan respuestas compensatorias y deseo. Las señales también aumentan el querer y la búsqueda mediante la TPI, incluso sin hambre ni necesidad. El aprendizaje de incentivo enseña que la droga o la comida alivian estados desagradables. Y el contraste hace que otras recompensas parezcan menores.
 ? ¿Cómo influye el condicionamiento pavloviano en el aprendizaje y la conducta instrumental?
 = Proporciona la motivación de incentivo (rg), la frustración y el miedo que dan energía a la conducta; los EC modulan el vigor de las respuestas instrumentales mediante la TPI general y específica; las respuestas compensatorias condicionadas forman parte del proceso b de la adicción; y los estímulos asociados con el reforzador funcionan como reforzadores condicionados. La conducta instrumental casi nunca ocurre sin influencia pavloviana.

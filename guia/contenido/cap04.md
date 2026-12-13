@@ -42,7 +42,7 @@ muestran la curva de adquisición y el efecto de cambiar λ y α.
 :::
 
 :::revisita adquisicion-extincion
-Ahora puede calcular la curva usted mismo. Con los parámetros de la práctica, compruebe con la ecuación los primeros tres valores de V(T) y compárelos con la gráfica. En la extinción λ = 0: el error de predicción es negativo y V baja con la misma forma.
+Ahora puedes calcular la curva tú mismo. Con los parámetros de la práctica, comprueba con la ecuación los primeros tres valores de V(T) y compáralos con la gráfica. En la extinción λ = 0: el error de predicción es negativo y V baja con la misma forma.
 :::
 
 ### Bloqueo y desbloqueo
@@ -50,7 +50,7 @@ Ahora puede calcular la curva usted mismo. Con los parámetros de la práctica, 
 En la fase 1 del experimento de Kamin, el ruido llega a V = 1. En la fase 2 se presentan el ruido y la luz con el mismo choque: ΣV = 1 + 0 = 1, la sorpresa es 1 − 1 = 0 y la luz no aprende nada. En el desbloqueo el choque es mayor (λ = 2): la sorpresa es 2 − 1 = 1 y la luz sí aprende. Un detalle importante: en los ensayos de compuesto **todos** los EC presentes cambian con el mismo error de predicción. Así se explican también el ensombrecimiento (dos EC comparten un mismo λ) y la validez relativa.
 
 :::revisita bloqueo-kamin
-Haga la cuenta del texto con αβ = 0,2: en el grupo de bloqueo, ¿cuánto cambia V(L) en el primer ensayo de compuesto? ¿Y en el grupo control?
+Haz la cuenta del texto con αβ = 0,2: en el grupo de bloqueo, ¿cuánto cambia V(L) en el primer ensayo de compuesto? ¿Y en el grupo control?
 :::
 
 :::solotutor
@@ -58,7 +58,7 @@ En el grupo de bloqueo, ΔV(L) = 0,2 × (1 − 1) = 0, porque el ruido ya está 
 :::
 
 :::revisita desbloqueo
-Compruebe que en el grupo de desbloqueo la sorpresa del primer ensayo de compuesto es positiva, y explique por qué la luz gana fuerza.
+Comprueba que en el grupo de desbloqueo la sorpresa del primer ensayo de compuesto es positiva, y explica por qué la luz gana fuerza.
 :::
 
 ### Extinción e inhibición
@@ -70,7 +70,7 @@ muestran la extinción y el desarrollo de la inhibición según el modelo.
 :::
 
 :::revisita inhibicion-condicionada
-Vea cómo V(N) baja mientras V(L) se mantiene cerca de 1. Compruebe que al final V(L) + V(N) queda cerca de 0, como dice el modelo.
+Mira cómo V(N) baja mientras V(L) se mantiene cerca de 1. Compruebe que al final V(L) + V(N) queda cerca de 0, como dice el modelo.
 :::
 
 ### Otras predicciones nuevas
@@ -111,7 +111,7 @@ Propuesta de que la respuesta a un EC depende de comparar su asociación con el 
 :::
 
 :::revisita contingencia-rescorla
-Ahora mire la fuerza del contexto en cada grupo: es alta cuando hay choques sin tono y explica por qué el tono no aprende.
+Ahora mira la fuerza del contexto en cada grupo: es alta cuando hay choques sin tono y explica por qué el tono no aprende.
 :::
 
 ### ¿Qué significa todo esto?
@@ -163,7 +163,7 @@ muestran el experimento de Hall y Pearce (1979) y la orientación de las ratas h
 :::
 
 :::revisita inhibicion-latente
-Vuelva a mirar la gráfica de atención: en Mackintosh la atención al tono preexpuesto se recupera en cuanto el tono predice el choque; en Pearce-Hall tarda más, porque depende de la sorpresa.
+Vuelve a mirar la gráfica de atención: en Mackintosh la atención al tono preexpuesto se recupera en cuanto el tono predice el choque; en Pearce-Hall tarda más, porque depende de la sorpresa.
 :::
 
 :::practica hall-pearce
@@ -227,11 +227,11 @@ muestran la dinámica de los estados y su aplicación a la demora, la huella y e
 :::
 
 :::revisita intervalo-huella
-Vuelva a mirar esta práctica del capítulo 2. La simulación usa SOP: con huellas largas, pocos elementos del tono siguen en A1 cuando llega el choque.
+Vuelve a mirar esta práctica del capítulo 2. La simulación usa SOP: con huellas largas, pocos elementos del tono siguen en A1 cuando llega el choque.
 :::
 
 :::revisita arreglos-temporales
-Fíjese en el grupo hacia atrás: el tono entra en A1 cuando el choque está en A2, y por eso su fuerza termina negativa.
+Fíjate en el grupo hacia atrás: el tono entra en A1 cuando el choque está en A2, y por eso su fuerza termina negativa.
 :::
 
 :::practica sop-hacia-atras
@@ -308,6 +308,6 @@ Dos discriminaciones del mismo tipo, una con un estímulo común añadido (C).
 = En ambos la atención es α: cuanto mayor, más se aprende en cada ensayo. Para Mackintosh la atención crece hacia el mejor predictor del EI; para Pearce-Hall crece hacia los estímulos cuyas consecuencias son inciertas, es decir, con error de predicción grande, y baja cuando ya se predice bien. En los dos, lo que se aprende sobre la predicción cambia la atención, y la atención cambia lo que se aprende después.
 ? ¿Qué papel tiene la memoria a corto plazo en el condicionamiento? ¿Aparece en SOP?
 = Según Wagner, el EC y el EI deben procesarse juntos en la memoria a corto plazo, y se procesan menos si ya están allí (preparación autogenerada o recuperada), porque no son sorprendentes. Eso explica la preparación del EI (Terry), la del EC, la inhibición latente dependiente del contexto y parte de la habituación. En SOP, A1 corresponde a la atención focal y A2 a la periférica: la memoria a corto plazo está representada por los estados de actividad de los nodos.
-? Su coche derrapa en una curva una noche de lluvia y cae a una zanja; usted no se lastima. Use SOP y AESOP para describir lo que aprende y cómo responderá la próxima vez que se acerque a esa curva.
+? Tu coche derrapa en una curva una noche de lluvia y cae a una zanja; tú no te lastimas. Usa SOP y AESOP para describir lo que aprende y cómo responderás la próxima vez que te acerques a esa curva.
 = Los estímulos presentes (la curva, la lluvia, la oscuridad, el ruido de los neumáticos) están en A1 al mismo tiempo que los nodos sensorial (el golpe, el giro del coche) y emocional (el miedo) del accidente, y se forman asociaciones excitatorias con ambos. Como el nodo emocional decae más lento, también se asocian estímulos que ocurrieron poco después del accidente. La próxima vez, la curva activará esos nodos a A2: recordará imágenes y sensaciones del accidente (sensorial) y sentirá miedo, aumento del ritmo cardíaco y tensión (emocional), y probablemente reducirá la velocidad.
 :::

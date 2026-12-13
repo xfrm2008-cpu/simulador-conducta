@@ -38,7 +38,7 @@ muestran la caja de vaivén y un esquema de los dos factores de Mowrer.
 :::
 
 :::practica evitacion-senalada
-Compare el grupo en que la presión apaga el tono con el grupo en que el tono sigue sonando. Observe también cuántos choques recibe cada rata en los últimos ensayos.
+Compara el grupo en que la presión apaga el tono con el grupo en que el tono sigue sonando. Observa también cuántos choques recibe cada rata en los últimos ensayos.
 > antes: Porque, según la teoría de los dos factores, lo que mantiene la respuesta no es el choque sino el miedo al aviso: cada presión apaga el tono y reduce el miedo, y esa reducción refuerza la respuesta aunque ya no haya choques.
 > despues: Factor 1: el tono se empareja con el choque y provoca miedo (condicionamiento pavloviano). Factor 2: presionar apaga el tono, el miedo baja y eso refuerza la presión (reforzamiento negativo). Por eso el grupo cuyo tono sigue sonando aprende peor: su respuesta no reduce el miedo de inmediato.
 > probar: En los trastornos de ansiedad, la persona evita la situación temida y así nunca comprueba que el peligro no llega; la evitación se mantiene por el alivio inmediato e impide la extinción del miedo. Por eso las terapias de exposición bloquean la evitación.
@@ -59,7 +59,7 @@ muestran que el miedo al aviso baja con el entrenamiento y el esquema del proced
 :::
 
 :::practica evitacion-sidman
-Compare un intervalo respuesta-choque de 20 s con uno de 2.5 s. Mire los choques por minuto a lo largo de las dos sesiones.
+Compara un intervalo respuesta-choque de 20 s con uno de 2.5 s. Mira los choques por minuto a lo largo de las dos sesiones.
 > antes: Sí, siempre que cada presión aleje el siguiente choque (intervalo respuesta-choque de 20 s). Los choques por minuto bajan aunque no haya ninguna señal.
 > despues: El paso del tiempo desde la última presión (Anger): cuanto más tiempo pasa, más cerca está el choque y más miedo provoca; presionar reinicia el reloj. Para Herrnstein no hace falta una señal: basta con que presionar reduzca la tasa de choques.
 > probar: Si el intervalo respuesta-choque (2.5 s) es más corto que el choque-choque (5 s), presionar acerca el choque y la rata no aprende. Cuanto más largo el intervalo respuesta-choque, más claro el beneficio de presionar y más estable la evitación.
@@ -128,7 +128,7 @@ muestran el efecto de desamparo aprendido y las relaciones temporales entre el c
 :::
 
 :::practica desamparo-aprendido
-Compare los cuatro grupos en la fase 2, sobre todo el porcentaje de choques de los que escapan.
+Compara los cuatro grupos en la fase 2, sobre todo el porcentaje de choques de los que escapan.
 > antes: No tan bien como las demás. La rata que recibió choques incontrolables escapa de muchos menos choques y a menudo ni siquiera responde.
 > despues: Porque el grupo acoplado recibe los mismos choques que el grupo escapable; solo cambia el control. Si el grupo escapable aprende bien y el acoplado no, la diferencia se debe a la falta de control y no a la cantidad de choque recibido.
 > probar: Los modelos animales de la depresión parten de que la experiencia repetida de no controlar lo que pasa produce pasividad, falta de motivación y emociones negativas. El efecto de inmunización sugiere que las experiencias de control y dominio protegen contra la depresión y favorecen la resiliencia.
@@ -163,7 +163,7 @@ muestra la conducta de una paloma y de una rata que reciben comida a intervalos 
 :::
 
 :::practica supersticion
-Compare el programa de tiempo fijo con el de tiempo variable. Mire qué hace la rata en cada momento después de la bolita.
+Compara el programa de tiempo fijo con el de tiempo variable. Mira qué hace la rata en cada momento después de la bolita.
 > antes: Aparece un patrón ordenado y no conductas al azar: justo después de comer, la rata bebe y corre en la rueda (conductas interinas) y, al acercarse la siguiente bolita, se queda en el comedero (conducta terminal).
 > despues: Porque todas las aves mostraban el mismo patrón según el tiempo desde la comida, y no una conducta distinta reforzada por accidente. La conducta terminal es una respuesta pavloviana a la señal temporal de la comida, y las interinas son conductas propias de otros modos del sistema de alimentación.
 > probar: Con tiempo variable no hay un momento previsible para la comida: la rata pasa tiempo en el comedero desde poco después de comer y no hay un pico final tan marcado. El patrón depende de que el tiempo anuncie la comida.
@@ -178,7 +178,7 @@ Persistencia del picoteo a una tecla que anuncia comida aunque cada picoteo canc
 :::
 
 :::revisita automoldeamiento
-Vuelva a ver el automoldeamiento pensando en el automantenimiento negativo: ¿qué controla el picoteo, la consecuencia del picoteo o la relación entre la tecla y la comida?
+Vuelve a ver el automoldeamiento pensando en el automantenimiento negativo: ¿qué controla el picoteo, la consecuencia del picoteo o la relación entre la tecla y la comida?
 :::
 
 ### El castigo
@@ -190,14 +190,14 @@ muestran la supresión de la respuesta castigada y la no castigada a lo largo de
 :::
 
 :::practica castigo-dos-palancas
-Siga las presiones de cada palanca a lo largo de las dos sesiones de castigo.
+Sigue las presiones de cada palanca a lo largo de las dos sesiones de castigo.
 > antes: Aprende las dos cosas. Primero la caja se vuelve peligrosa y bajan ambas palancas; después aprende que el choque depende de la palanca izquierda.
 > despues: Una asociación E-C pavloviana (la caja y la palanca anuncian el choque, lo que produce miedo y congelamiento) y una asociación R-C instrumental (la presión izquierda produce el choque). La primera es rápida y la segunda, más lenta.
 > probar: Al inicio las dos bajan; luego la derecha vuelve a su nivel y la izquierda queda baja. La diferencia entre las dos palancas mide el aprendizaje R-C; la baja común del inicio mide el E-C.
 :::
 
 :::revisita intensidad-castigo
-Con lo aprendido en este capítulo, piense qué parte de la supresión con choques fuertes puede deberse al miedo a la caja (E-C) y no solo a la relación con la respuesta.
+Con lo aprendido en este capítulo, piensa qué parte de la supresión con choques fuertes puede deberse al miedo a la caja (E-C) y no solo a la relación con la respuesta.
 :::
 
 :::revisita demora-castigo
@@ -230,14 +230,14 @@ muestran el diseño y los resultados de la devaluación del reforzador y el pape
 :::
 
 :::practica devaluacion-reforzador
-Compare las presiones de las dos palancas en la prueba de extinción.
+Compara las presiones de las dos palancas en la prueba de extinción.
 > antes: La palanca izquierda, la de las bolitas devaluadas.
 > despues: Que la rata sabe qué consecuencia sigue a cada respuesta (R-C) y elige según lo que esa consecuencia vale ahora. Si solo tuviera hábitos E-R, las dos palancas bajarían igual o ninguna bajaría.
-> probar: Con la plantilla de sobreentrenamiento verá que, tras mucho entrenamiento, la devaluación ya casi no reduce la respuesta: la acción se volvió hábito.
+> probar: Con la plantilla de sobreentrenamiento verás que, tras mucho entrenamiento, la devaluación ya casi no reduce la respuesta: la acción se volvió hábito.
 :::
 
 :::practica ondansetron-devaluacion
-Compare la palanca del líquido que volvió a probarse con ondansetrón y la del líquido que volvió a probarse con placebo.
+Compara la palanca del líquido que volvió a probarse con ondansetrón y la del líquido que volvió a probarse con placebo.
 > antes: No del todo. La palanca del líquido que volvió a probar con ondansetrón se mantiene alta: sin sentir el malestar al probarlo, la rata no aprendió que ya no le gusta.
 > despues: Porque el valor de la consecuencia se aprende al experimentarla (aprendizaje de incentivo). El emparejamiento con el malestar cambia la reacción al sabor, pero la rata solo actualiza el valor que guía su acción cuando vuelve a probarlo y siente el rechazo.
 > probar: En Colwill y Rescorla la rata probaba el reforzador durante la devaluación misma, así que el aprendizaje de incentivo ocurría ahí. Este experimento separa los dos pasos y muestra que sin volver a probar no hay devaluación completa.
@@ -260,7 +260,7 @@ muestran la lógica y una demostración del aprendizaje E-(R-C).
 :::
 
 :::revisita discriminacion-luz
-Piense en la luz como un establecedor de ocasión: no solo anuncia la comida, sino que indica cuándo presionar la produce.
+Piensa en la luz como un establecedor de ocasión: no solo anuncia la comida, sino que indica cuándo presionar la produce.
 :::
 
 ### Aprendizaje E-R y hábito
@@ -282,7 +282,7 @@ muestran que el sobreentrenamiento vuelve insensible a la devaluación la respue
 :::
 
 :::practica sobreentrenamiento-habito
-Compare las ratas devaluadas y no devaluadas en cada cantidad de entrenamiento (2, 5 y 20 sesiones).
+Compara las ratas devaluadas y no devaluadas en cada cantidad de entrenamiento (2, 5 y 20 sesiones).
 > antes: No. Con 2 o 5 sesiones, las ratas devaluadas presionan mucho menos que las no devaluadas, pero con 20 sesiones casi no hay diferencia.
 > despues: La acción dirigida a metas depende del conocimiento R-C y del valor actual de la consecuencia, así que la devaluación la reduce. El hábito es una conexión E-R que se activa con el estímulo sin consultar la consecuencia, así que la devaluación casi no lo afecta.
 > probar: Respuesta abierta. Ejemplos: revisar el teléfono sin esperar ningún mensaje, tomar el camino de siempre aunque hoy se va a otro lugar, comprar el mismo snack aunque ya no guste tanto.
@@ -301,16 +301,16 @@ El experimento de Hirsch y Bolles con ratones, el castigo del congelamiento, el 
 = Factor 1: el aviso se asocia con el choque y provoca miedo (pavloviano). Factor 2: la respuesta apaga el aviso y la reducción del miedo la refuerza (instrumental). A favor: la evitación se aprende mejor si la respuesta apaga el aviso (Mowrer y Lamoureaux, Kamin) y los avisos motivan la evitación en pruebas de transferencia. En contra: el miedo baja cuando la evitación es firme; hay evitación sin aviso (Sidman); apagar el aviso importa poco cuando la respuesta es una RDPE. Visión moderna: la respuesta se refuerza por la retroalimentación que funciona como señal de seguridad (inhibición del miedo), y las expectativas de que responder evita el choque también guían la conducta.
 ? ¿Por qué es tan difícil castigar una RDPE como el congelamiento en la rata? ¿Por qué es tan difícil debilitar el picoteo de una paloma a una tecla que anuncia comida si cada picoteo cancela la comida (automantenimiento negativo)? ¿Qué implican estos hallazgos?
 = Porque esas respuestas son en gran parte pavlovianas: las provocan las señales de peligro o de comida, no sus consecuencias. Castigar el congelamiento hace la caja más peligrosa y aumenta el congelamiento; en el automantenimiento negativo, la tecla sigue anunciando comida y sigue provocando picoteo. Implica que no toda conducta se controla por sus consecuencias: lo que se puede aprender depende de la historia evolutiva, y el aprendizaje E-C puede dominar la conducta en situaciones instrumentales.
-? Describa el desamparo aprendido y el efecto de inmunización. ¿Qué implicaciones tienen para entender el estrés, la ansiedad y la resiliencia en las personas?
+? Describe el desamparo aprendido y el efecto de inmunización. ¿Qué implicaciones tienen para entender el estrés, la ansiedad y la resiliencia en las personas?
 = El desamparo aprendido es la dificultad para aprender a escapar después de recibir choques incontrolables; el diseño triádico muestra que se debe a la falta de control y no al choque. La inmunización es la protección que da haber tenido antes control. Implicaciones: los eventos aversivos incontrolables son especialmente dañinos (más miedo, úlceras, pasividad) y pueden contribuir a la depresión y la ansiedad; las experiencias de control y dominio protegen y son una base de la resiliencia, lo que sugiere intervenciones que den a las personas experiencias de control.
 ? ¿Cómo se han separado las contribuciones del aprendizaje de estímulos (E-C) y de respuestas (R-C) en el castigo?
 = Castigando una de dos respuestas dirigidas al mismo objeto (empujar o tirar de la misma palanca) o a dos palancas, mientras la otra no se castiga (Bolles y colaboradores). La supresión de las dos respuestas refleja el aprendizaje E-C (la palanca o la caja anuncian el choque); la diferencia entre la respuesta castigada y la no castigada refleja el aprendizaje R-C. El E-C aparece primero y el R-C, después.
-? Describa el efecto de devaluación del reforzador. ¿Qué dice sobre lo que los organismos aprenden en situaciones instrumentales y por qué eligen una conducta y no otra? ¿En qué se diferencia de la idea antigua de que los reforzadores solo "imprimen" la conducta?
+? Describe el efecto de devaluación del reforzador. ¿Qué dice sobre lo que los organismos aprenden en situaciones instrumentales y por qué eligen una conducta y no otra? ¿En qué se diferencia de la idea antigua de que los reforzadores solo "imprimen" la conducta?
 = Si una consecuencia pierde valor fuera de la situación (por ejemplo, emparejándola con malestar), el animal hace menos la respuesta que la producía, aunque nunca la haya hecho después de la devaluación. Indica que aprende relaciones R-C específicas y elige según el valor actual de cada consecuencia, valor que se asigna por aprendizaje de incentivo. En la idea antigua (Thorndike, Hull), el reforzador solo fortalece una conexión E-R y no queda representado, así que devaluarlo después no debería cambiar la respuesta.
 ? ¿Qué evidencia hay del aprendizaje E-(R-C)?
 = Estímulos que no se asocian directamente con la consecuencia (porque la comida llega con la misma probabilidad con o sin ellos), pero que señalan que hay que responder para obtenerla, llegan a controlar la respuesta. También, estímulos que señalan qué consecuencia producirá una respuesta concreta controlan esa respuesta más allá de su propia asociación con la consecuencia (Rescorla; Colwill y Rescorla).
-? ¿Qué es un hábito? ¿Qué tan comunes cree que son en su vida? ¿En qué se diferencia de una acción dirigida a metas? ¿Cómo distinguen los investigadores entre ambos? ¿Qué hace que una acción se vuelva hábito?
+? ¿Qué es un hábito? ¿Qué tan comunes crees que son en tu vida? ¿En qué se diferencia de una acción dirigida a metas? ¿Cómo distinguen los investigadores entre ambos? ¿Qué hace que una acción se vuelva hábito?
 = Un hábito es una respuesta controlada por una asociación E-R, que se activa con el estímulo sin consultar la consecuencia. La acción dirigida a metas depende del conocimiento R-C y del valor actual de la consecuencia. Se distinguen con la devaluación: la acción baja tras devaluar la consecuencia; el hábito no. Una acción se vuelve hábito con mucha repetición, con programas de intervalo, con una sola respuesta y consecuencia y con el estrés. Los hábitos son muy comunes y liberan la memoria de trabajo (la respuesta personal es abierta).
-? Use lo que sabe sobre el aprendizaje E-C, R-C, E-(R-C) y de hábitos para dar una explicación general de por qué las personas comen en exceso o se vuelven adictas a las drogas.
+? Usa lo que sabe sobre el aprendizaje E-C, R-C, E-(R-C) y de hábitos para dar una explicación general de por qué las personas comen en exceso o se vuelven adictas a las drogas.
 = R-C: la persona aprende que comer o consumir produce placer o alivio, y el aprendizaje de incentivo le da mucho valor a esas consecuencias. E-C: las señales de la comida o la droga (lugares, olores, personas) provocan deseo, respuestas compensatorias y aumentan la búsqueda mediante la TPI, incluso sin hambre. E-(R-C): ciertos contextos señalan que el consumo es posible o que traerá recompensa. Hábito: con la repetición, el consumo se vuelve automático en presencia de las señales y deja de depender del valor real de la consecuencia, por eso persiste aunque la persona ya no lo disfrute o sepa que le hace daño.
 :::

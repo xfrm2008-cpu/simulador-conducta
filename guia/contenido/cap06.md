@@ -27,7 +27,7 @@ muestra el aprendizaje de un ensayo, la extinción y la recuperación espontáne
 :::
 
 :::practica aversion-un-ensayo
-Reproduce a Rosas y Bouton (1996). Fíjese en el primer día y en la prueba del grupo de 28 días.
+Reproduce a Rosas y Bouton (1996). Fíjate en el primer día y en la prueba del grupo de 28 días.
 > antes: Muy poco: un solo emparejamiento produce una aversión fuerte. Sí, a los 28 días la aversión vuelve en parte.
 > despues: Que la extinción no borró la aversión original: aprendió algo nuevo que depende del contexto temporal y se recupera peor con el tiempo.
 > probar: Es el mismo fenómeno del capítulo 5: tras la extinción, el paso del tiempo es un cambio de contexto y la respuesta original vuelve. Una forma de aprendizaje «especial» sigue las mismas reglas generales.
@@ -124,7 +124,7 @@ muestra el efecto de validez relativa en conejos, personas y abejas.
 :::
 
 :::revisita validez-relativa
-El mismo diseño que usted simuló con ratas da el mismo resultado en conejos, en personas y en abejas. Piense qué indica eso sobre la generalidad de la regla de Rescorla-Wagner.
+El mismo diseño que simulaste con ratas da el mismo resultado en conejos, en personas y en abejas. Piensa qué indica eso sobre la generalidad de la regla de Rescorla-Wagner.
 :::
 
 ## Aprendizaje asociativo en abejas y en personas {pp. 225-242}
@@ -169,15 +169,15 @@ muestran el juego de los tanques, el bloqueo hacia atrás, el efecto de causas y
 :::
 
 :::ejemplo Solo lectura
-El simulador modela animales, no juicios humanos, así que el bloqueo hacia atrás, la potencia causal y el efecto Perruchet son temas de lectura. Puede comparar el bloqueo hacia adelante que simuló en el capítulo 3 con lo que el libro cuenta del bloqueo hacia atrás.
+El simulador modela animales, no juicios humanos, así que el bloqueo hacia atrás, la potencia causal y el efecto Perruchet son temas de lectura. Puedes comparar el bloqueo hacia adelante que simulaste en el capítulo 3 con lo que el libro cuenta del bloqueo hacia atrás.
 :::
 
 :::repaso
 ? ¿Por qué se pensó que la aversión al sabor era una forma especial de aprendizaje? ¿Por qué hoy se piensa que llevó a mejores leyes generales?
 = Por el aprendizaje en un ensayo, con demoras de horas, la preparación (sabor con malestar), la seguridad aprendida, el cambio hedónico y la potenciación por compuesto. Pero el aprendizaje en un ensayo y la extinción ocurren en otros sistemas; la demora larga se explica con relevancia del estímulo e interferencia; la seguridad aprendida es inhibición latente; el cambio hedónico aparece en otras preparaciones; y la potenciación ocurre también en el miedo. Explicarlas llevó a aceptar principios generales nuevos, como la relevancia del estímulo, y a ampliar los modelos.
-? Use adaptación, exaptación e incompatibilidad funcional para describir cuándo evolucionarían mecanismos de aprendizaje especializados o generales.
+? Usa adaptación, exaptación e incompatibilidad funcional para describir cuándo evolucionarían mecanismos de aprendizaje especializados o generales.
 = Un mecanismo adaptado a un problema puede servir para otros (exaptación), y como en todos los ambientes hay relaciones predictivas entre eventos, un mecanismo asociativo general sería muy útil. Solo cabría esperar especialización cuando dos problemas exigen soluciones incompatibles, como aprender gradualmente un hábito frente a recordar de una sola vez un evento único.
-? Explique con el condicionamiento clásico cómo las abejas aprenden a visitar flores de cierto color y olor. ¿Qué evidencia apoya que siguen las mismas reglas que ratas, palomas y personas? ¿Por qué es interesante la comparación?
+? Explica con el condicionamiento clásico cómo las abejas aprenden a visitar flores de cierto color y olor. ¿Qué evidencia apoya que siguen las mismas reglas que ratas, palomas y personas? ¿Por qué es interesante la comparación?
 = El color y el olor de una flor son EC y el néctar es el EI; la abeja aprende a acercarse a los EC que anuncian néctar (seguimiento de señales). En el laboratorio las abejas muestran adquisición, extinción, ensombrecimiento, bloqueo y validez relativa. Es interesante porque su cerebro evolucionó de forma independiente del de los vertebrados: si las reglas coinciden, o bien son muy generales o bien surgieron por separado ante problemas parecidos.
 ? ¿Cómo se usan los principios del condicionamiento para entender el aprendizaje de categorías y de causas en personas? ¿Qué son el EC y el EI? ¿Qué fortalezas y límites tiene este enfoque?
 = Los rasgos de los ejemplos o las causas posibles son los EC; la categoría o el efecto es el EI. Fortalezas: explica bloqueo, validez relativa y contingencia con modelos precisos como Rescorla-Wagner y las redes conexionistas. Límites: no predice el bloqueo hacia atrás sin modificaciones, ni el uso de reglas abstractas, ni el aprendizaje por instrucciones verbales, ni la distinción entre causas y efectos. Por eso se propone una visión de doble proceso, con condicionamiento y razonamiento proposicional, como sugiere el efecto Perruchet.

@@ -223,7 +223,7 @@ export function draftToExperiment(d: LabDraft): ExperimentTemplate {
     id: LAB_ID,
     title: d.title || 'Experimento personalizado',
     summary: d.description || 'Experimento creado en el laboratorio libre.',
-    expected: 'Usted definió este experimento: compare los grupos y piense qué predice el modelo antes de ejecutarlo.',
+    expected: 'Tú definiste este experimento: compara los grupos y piensa qué predice el modelo antes de ejecutarlo.',
     source: { chapter: 0, pages: '' },
     groups: d.groups.map((g) => ({ name: g.name, protocol: clone({ ...g.protocol, name: g.name }) })),
   };
@@ -297,7 +297,7 @@ export class Lab {
       el(
         'p',
         'lab-intro',
-        'Diseñe su propio experimento: parta de una plantilla del libro o de un diseño en blanco, cambie los estímulos, las fases, los ensayos, los programas y los parámetros, y pulse "Ejecutar". Puede guardar el experimento en un archivo y abrirlo después.',
+        'Diseña tu propio experimento: parte de una plantilla del libro o de un diseño en blanco, cambia los estímulos, las fases, los ensayos, los programas y los parámetros, y pulsa "Ejecutar". Puede guardar el experimento en un archivo y abrirlo después.',
       ),
     );
 
@@ -740,7 +740,7 @@ export class Lab {
         min: 0,
         max: 1,
         step: 0.1,
-        hint: 'Devaluación: 0.1 = la rata ya no quiere la comida (por ejemplo, tras emparejarla con malestar). Úselo en una prueba en extinción.',
+        hint: 'Devaluación: 0.1 = la rata ya no quiere la comida (por ejemplo, tras emparejarla con malestar). Úsalo en una prueba en extinción.',
       }),
       check('Castigo con choque', () => ph.punishment !== undefined, (v) =>
         this.change(() => (ph.punishment = v ? { schedule: { type: 'VR', value: 10 }, intensity: 1 } : undefined), true),

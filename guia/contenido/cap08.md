@@ -104,7 +104,7 @@ Reproduce a Honig y colaboradores (1963). En el segundo grupo la línea vertical
 :::
 
 :::practica desplazamiento-maximo
-Reproduce a Hanson (1959). Compare dónde está el máximo de cada gradiente.
+Reproduce a Hanson (1959). Compara dónde está el máximo de cada gradiente.
 > antes: A otro color: a uno algo más corto, como 540 nm, que nunca se reforzó.
 > despues: Alrededor de 550 nm hay un gradiente de excitación y alrededor de 555 nm uno de inhibición. Al restarlos, los colores cercanos a 555 pierden mucha respuesta y los del otro lado de 550 casi nada: el máximo de la diferencia queda desplazado lejos del E−.
 > probar: Cuando el E− está cerca (555 nm), su inhibición se superpone mucho con la excitación de 550 y desplaza más el máximo. Con el E− lejos (590 nm), la inhibición apenas llega a 550 y el desplazamiento es pequeño.
@@ -181,7 +181,7 @@ Reproduce a Roberts (1972). El azar es 50 %.
 :::
 
 :::practica interferencia-proactiva
-Compare los ensayos en que la muestra anterior fue del mismo color o de otro, con intervalos entre ensayos cortos y largos.
+Compara los ensayos en que la muestra anterior fue del mismo color o de otro, con intervalos entre ensayos cortos y largos.
 > antes: Sí. Si la muestra anterior fue de otro color, el recuerdo de ese ensayo compite con el actual.
 > despues: Porque con más tiempo entre ensayos el recuerdo del ensayo anterior se desvanece antes de que empiece el siguiente, y compite menos.
 > probar: Respuesta abierta. Después de estudiar portugués, al intentar hablar italiano aparecen palabras portuguesas; si se aprende una lista de números de teléfono, la anterior dificulta recordar la nueva.
@@ -230,14 +230,14 @@ muestran la anticipación de la hora del día, el procedimiento de pico, la prop
 :::
 
 :::practica procedimiento-pico
-Reproduce a Roberts (1981). Mire la tasa en los ensayos vacíos.
+Reproduce a Roberts (1981). Mira la tasa en los ensayos vacíos.
 > antes: Cerca del momento en que solía llegar la comida: a los 20 s o a los 40 s según el grupo.
 > despues: Porque el error al estimar un intervalo es proporcional a su duración (propiedad escalar). Si la rata compara la razón entre el tiempo transcurrido y el recordado, las curvas dependen del tiempo relativo y no del absoluto.
 > probar: La curva de 40 s es aproximadamente el doble de ancha que la de 20 s, pero en tiempo relativo ambas tienen el mismo ancho.
 :::
 
 :::practica biseccion-temporal
-Reproduce a Church y Deluty (1977). Busque la duración con 50 % de respuestas «larga».
+Reproduce a Church y Deluty (1977). Busca la duración con 50 % de respuestas «larga».
 > antes: Alrededor de 4 s, no 5 s.
 > despues: Porque la rata compara razones de tiempo: 4 s es el doble de 2 s y la mitad de 8 s, así que está a la misma «distancia» proporcional de ambas. Es una consecuencia de la propiedad escalar.
 > probar: En tiempo relativo las dos curvas se superponen: el punto de bisección es 4 s para 2 y 8 s y 8 s para 4 y 16 s, ambos a la misma proporción.
@@ -290,13 +290,13 @@ muestra el experimento de Hampton con monos.
 :::
 
 :::repaso
-? ¿Cómo se estudia la categorización en palomas? Identifique el estímulo discriminativo, la respuesta operante y el reforzador. ¿Por qué son importantes las pruebas de transferencia? ¿Captan bien la categorización humana?
+? ¿Cómo se estudia la categorización en palomas? Identifica el estímulo discriminativo, la respuesta operante y el reforzador. ¿Por qué son importantes las pruebas de transferencia? ¿Captan bien la categorización humana?
 = Se muestran muchas imágenes en una pantalla y se refuerza picotear (o picotear una tecla concreta) cuando la imagen pertenece a una categoría. El Ed es la imagen, la respuesta es el picoteo y el reforzador es el grano. Las pruebas de transferencia con imágenes nuevas muestran que se aprendió la categoría y no se memorizaron las imágenes. Captan aspectos importantes (generalización por parecido, efecto de la variedad de ejemplos), aunque la categorización humana también usa reglas verbales y conceptos abstractos.
 ? ¿Qué resultados muestran que la generalización depende del aprendizaje? Aplique uno a la categorización, al aprendizaje espacial o a una fobia.
 = El entrenamiento de discriminación afila el gradiente (Jenkins y Harrison), la inhibición genera gradientes inhibitorios, el desplazamiento del máximo y la transposición, el aprendizaje perceptivo reduce la generalización y la equivalencia adquirida la aumenta entre estímulos distintos. Ejemplo: en una fobia a los perros, por desplazamiento del máximo, si la persona aprendió que los perros pequeños son seguros y uno grande la mordió, podría temer aún más a perros más grandes que el que la mordió; por equivalencia adquirida, también podría temer lugares asociados con perros.
 ? Distinga la memoria de trabajo, la de referencia y la de tipo episódico en animales. ¿Cómo se estudian?
 = Trabajo: información breve útil en el ensayo actual; se estudia con igualación a la muestra demorada y el laberinto radial. Referencia: conocimiento duradero de las reglas de la tarea, como qué brazos tienen comida siempre. Tipo episódico: recuerdo de qué, dónde y cuándo ocurrió algo; se estudia con los arrendajos que esconden comida (Clayton y Dickinson) y con ratas en el laberinto radial (Zhou y Crystal).
-? Use el modelo del marcapasos y acumulador para explicar por qué una paloma en IF 60 s muestra un máximo de respuesta cada 60 s. ¿Cómo lo explicaría el modelo de osciladores múltiples?
+? Usa el modelo del marcapasos y acumulador para explicar por qué una paloma en IF 60 s muestra un máximo de respuesta cada 60 s. ¿Cómo lo explicaría el modelo de osciladores múltiples?
 = Con cada refuerzo el acumulador se reinicia y empieza a contar pulsos. La paloma compara el conteo actual con el que guardó en la memoria de referencia para los momentos de refuerzo; cuando la razón entre ambos se acerca a 1, responde más, y por eso la respuesta crece hacia los 60 s. El modelo de osciladores supone que el refuerzo pone en marcha varios osciladores; el patrón de sus estados a los 60 s queda asociado con el refuerzo, y la respuesta aumenta a medida que el patrón actual se parece al guardado.
 ? ¿Hasta dónde pueden los principios asociativos explicar la categorización, el aprendizaje perceptivo, el espacial y la metacognición? ¿Y la cognición humana?
 = La categorización se explica bien con rasgos asociados según Rescorla-Wagner; el aprendizaje perceptivo con inhibición latente e inhibición entre elementos; el espacial muestra bloqueo, ensombrecimiento e inhibición con puntos de referencia; y la metacognición podría explicarse por asociaciones entre estímulos débiles y errores. Llegan lejos, pero en humanos también intervienen el lenguaje, las reglas y el razonamiento (como se vio en el capítulo 6), de modo que probablemente se necesitan ambos tipos de procesos.
