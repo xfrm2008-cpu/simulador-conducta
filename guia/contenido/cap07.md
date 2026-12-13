@@ -317,7 +317,7 @@ El principio de Premack y la regulación conductual no tienen práctica en el si
 :::
 
 :::repaso
-? Resuma las ideas de Thorndike, Guthrie y Tolman sobre el efecto de los reforzadores y sobre qué se aprende. ¿En qué se diferencian de Skinner?
+? Resume las ideas de Thorndike, Guthrie y Tolman sobre el efecto de los reforzadores y sobre qué se aprende. ¿En qué se diferencian de Skinner?
 = Thorndike: el reforzador graba una asociación E-R y es necesario para aprender. Guthrie: se aprende E-R por simple contigüidad, en un ensayo; el reforzador solo cambia la situación y protege la última respuesta. Tolman: se aprende sobre los estímulos (E-E, mapas cognitivos); el reforzador no es necesario para aprender sino para motivar la ejecución. Skinner no buscaba una teoría: describía las relaciones entre la conducta y sus consecuencias y definía el reforzador por su efecto.
 ? Con un ejemplo de conducta operante de tu vida, ilustra el estímulo discriminativo, el reforzador condicionado, el programa de reforzamiento y la cadena de conducta.
 = Ejemplo: revisar las redes sociales. Ed: la notificación del teléfono. Reforzador condicionado: los «me gusta» y el sonido de las notificaciones. Programa: razón o intervalo variable, porque el contenido interesante aparece de forma impredecible. Cadena: tomar el teléfono, desbloquearlo, abrir la aplicación, desplazarse y encontrar algo interesante, cada paso reforzado por el siguiente.

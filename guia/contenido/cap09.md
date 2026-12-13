@@ -11,7 +11,7 @@ titulo_en: The Motivation of Instrumental Action
 - Usar la teoría del proceso oponente para entender las emociones, el apego y la adicción.
 :::
 
-El capítulo 7 trató de cómo los reforzadores fortalecen la conducta. Pero ya Tolman había sugerido, con el aprendizaje latente, que los reforzadores también **motivan**: dan una razón para mostrar lo aprendido. Este capítulo examina la motivación: cómo los estados internos, como el hambre, y las expectativas de recompensa o castigo dan energía y dirección a la conducta instrumental. Como verá, el condicionamiento pavloviano tiene un papel central en esta historia.
+El capítulo 7 trató de cómo los reforzadores fortalecen la conducta. Pero ya Tolman había sugerido, con el aprendizaje latente, que los reforzadores también **motivan**: dan una razón para mostrar lo aprendido. Este capítulo examina la motivación: cómo los estados internos, como el hambre, y las expectativas de recompensa o castigo dan energía y dirección a la conducta instrumental. Como verás, el condicionamiento pavloviano tiene un papel central en esta historia.
 
 ## Cómo afectan la conducta los estados motivacionales {pp. 364-376}
 

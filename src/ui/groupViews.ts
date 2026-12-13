@@ -589,6 +589,7 @@ class OperantView implements GroupView {
   private readonly rate: HTMLCanvasElement;
   private readonly totalTicks: number;
   private readonly phaseStarts: number[] = [];
+  private readonly phaseNames: string[] = [];
   private readonly color: string;
   /**
    * Minutes of paper shown; null = the whole session; undefined = automatic
@@ -608,6 +609,7 @@ class OperantView implements GroupView {
     let t = 0;
     for (const ph of protocol.phases) {
       this.phaseStarts.push(t);
+      this.phaseNames.push(ph.name);
       t += secondsToTicks(ph.durationS);
     }
     this.totalTicks = t;
@@ -732,7 +734,7 @@ class OperantView implements GroupView {
           })();
     // A short strip uses a lower paper height so slopes and pauses stand out.
     const resetAt = this.windowMin === null ? 500 : 200;
-    drawCumulativeRecord(this.record, this.presses, this.reinforcers, view, this.phaseStarts, TICKS_PER_MIN, this.color, resetAt);
+    drawCumulativeRecord(this.record, this.presses, this.reinforcers, view, this.phaseStarts, TICKS_PER_MIN, this.color, resetAt, this.phaseNames);
     if (this.multiple) {
       // Colour each minute by stimulus: light = sun yellow, no stimulus = earth.
       const coloured = this.minutes.map((m) => ({

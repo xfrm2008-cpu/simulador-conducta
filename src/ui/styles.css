@@ -225,3 +225,6 @@ a.button-link:hover { border-color: var(--brand); background: #f4f5fd; }
 .chart-tools .sw-us { background: #f07800; height: 5px; }
 .chart-tools-hint { flex-basis: 100%; font-size: 0.78rem; }
 canvas.zoomable { cursor: crosshair; touch-action: pan-y; }
+
+/* Link from an experiment's card to the same design in the free lab. */
+.params-link { margin-top: 0.4rem; font-size: 0.85rem; padding: 0.25rem 0.75rem; }

@@ -11,7 +11,7 @@ titulo_en: Theories of Conditioning
 - Distinguir las teorías elementales de las configurales y usar el patrón negativo para compararlas.
 :::
 
-El capítulo 3 terminó con una conclusión importante: emparejar un EC y un EI no basta para que se asocien. Este capítulo presenta las teorías que intentan explicar **cuándo** y **por qué** ocurre el aprendizaje. Bouton advierte que es el capítulo más exigente del libro, pero también uno de los más gratificantes: estas teorías se usan hoy en neurociencia, en psicología clínica y en inteligencia artificial. El simulador está construido con varias de ellas, así que podrá ver sus predicciones en acción.
+El capítulo 3 terminó con una conclusión importante: emparejar un EC y un EI no basta para que se asocien. Este capítulo presenta las teorías que intentan explicar **cuándo** y **por qué** ocurre el aprendizaje. Bouton advierte que es el capítulo más exigente del libro, pero también uno de los más gratificantes: estas teorías se usan hoy en neurociencia, en psicología clínica y en inteligencia artificial. El simulador está construido con varias de ellas, así que podrás ver sus predicciones en acción.
 
 ## El modelo de Rescorla-Wagner {pp. 114-128}
 

@@ -21,7 +21,7 @@ Algunos temas dicen *para leer en el libro*: son ideas que el libro explica pero
 Arriba aparece la ficha del experimento:
 
 - **Qué se hace**: el procedimiento, grupo por grupo.
-- **Qué esperar**: el resultado que describe el libro. Léelo antes de empezar y comprueba si la simulación lo reproduce.
+- **Qué debería observar**: el resultado que describe el libro. Léelo antes de empezar y comprueba si la simulación lo reproduce.
 - **Preguntas para pensar** (se despliega al pulsarla): una predicción para antes de iniciar, una pregunta para después de ver los resultados y una variación para probar.
 
 ## 3. Correr el experimento
@@ -53,7 +53,7 @@ Cada suceso de la caja tiene su sonido, para seguir el experimento sin perder de
 
 ### Dejarlo a medias y continuar otro día
 
-El simulador guarda solo, en el navegador, el punto al que llegó cada experimento sin terminar (también los del laboratorio libre y el moldeamiento, con las bolitas que diste). Al volver a abrir ese experimento aparece el aviso **"Dejó este experimento a medio hacer"** con dos botones:
+El simulador guarda solo, en el navegador, el punto al que llegó cada experimento sin terminar (también los del laboratorio libre y el moldeamiento, con las bolitas que diste). Al volver a abrir ese experimento aparece el aviso **"Dejaste este experimento a medio hacer"** con dos botones:
 
 - **▶ Continuar donde lo dejé**: reconstruye el experimento exactamente como estaba, con sus gráficas, y queda en pausa para seguir.
 - **Empezar de nuevo**: borra lo guardado.

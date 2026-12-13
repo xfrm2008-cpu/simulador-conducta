@@ -38,9 +38,12 @@ const engine = await vite.ssrLoadModule('/src/engine/index.ts');
 const { QUESTIONS } = await vite.ssrLoadModule('/src/content/questions.ts');
 const { CHAPTERS } = await vite.ssrLoadModule('/src/content/chapters.ts');
 const { createSession } = await vite.ssrLoadModule('/src/worker/simulationHost.ts');
+const { EDITABLE_TEMPLATES } = await vite.ssrLoadModule('/src/ui/lab.ts');
 await vite.close();
 const { TEMPLATES, FixedStepRunner, TICK_MS, isShaping } = engine;
 const templateById = new Map(TEMPLATES.map((t) => [t.id, t]));
+const editable = new Set(EDITABLE_TEMPLATES.map((t) => t.id));
+const SITE = 'https://xfrm2008-cpu.github.io/simulador-conducta/';
 
 /** Simulated duration (s) of the longest group, to recommend a speed. */
 function simSeconds(t) {
@@ -141,7 +144,7 @@ function blockFields(body) {
 
 function answerBox(text, tutor) {
   if (tutor) return `<div class="answer"><span class="answer-tag">Respuesta</span> ${inline(text ?? '(sin respuesta)')}</div>`;
-  return '<div class="write"></div>';
+  return '<div class="write"><i></i><i></i><i></i></div>';
 }
 
 function practice(id, body, ctx, tutor) {
@@ -163,14 +166,14 @@ function practice(id, body, ctx, tutor) {
       ? `En el índice de la izquierda abre el <strong>capítulo ${place.chapter.number}</strong>, busca «${esc(place.experiment.title)}» y pulsa <strong>▶ ${esc(place.button)}</strong>.`
       : `Abre el experimento «${esc(t.title)}».`,
   );
-  steps.push('Lee la ficha (procedimiento y «Qué esperar») y responde por escrito la pregunta <em>Antes de iniciar</em>.');
+  steps.push('Lee la ficha (procedimiento y «Qué debería observar») y responde por escrito la pregunta <em>Antes de iniciar</em>.');
   if (shaping) {
     steps.push('Deja la velocidad en <strong>x1</strong> y pulsa <strong>▶ Iniciar</strong>. En el panel «Tú entrenas», pulsa <strong>Dar bolita</strong> (o la barra espaciadora) cada vez que la rata haga algo un poco más parecido a presionar la palanca que antes.');
     steps.push('Compara tu rata con la del ayudante automático y con la que no recibe comida. Cuando tu rata presione sola, la palanca empieza a dar comida por sí misma.');
   } else if (secs <= 15 * 60) {
     steps.push(`Deja la semilla en 1, elige <strong>x10</strong> y pulsa <strong>▶ Iniciar</strong>. Observa la caja: la sesión simulada dura unos ${durationText(secs)}.`);
   } else {
-    steps.push(`Deja la semilla en 1, elige <strong>x10</strong>, pulsa <strong>▶ Iniciar</strong> y observa la caja un par de minutos. La sesión simulada dura unos ${durationText(secs)}: para ver el resultado completo pulsa <strong>⏭ Hasta el final</strong>.`);
+    steps.push(`Deja la semilla en 1, elige <strong>x10</strong>, pulsa <strong>▶ Iniciar</strong> y observa la caja un par de minutos. La sesión simulada dura unos ${durationText(secs)}: para ver el resultado completo pulsa <strong>Hasta el final</strong>.`);
   }
   for (const s of f.steps) steps.push(inline(s));
   steps.push(
@@ -179,14 +182,15 @@ function practice(id, body, ctx, tutor) {
       : 'Abre la pestaña <strong>Gráficas de cada grupo</strong> y compara las curvas de los grupos.',
   );
   steps.push('Responde las preguntas <em>Después de ver los resultados</em> y prueba la variación propuesta. Si quieres tus datos, pulsa <strong>⬇ Datos (CSV)</strong>.');
+  if (editable.has(id)) steps.push('Para ver o cambiar los parámetros de este experimento (grupos, fases, estímulos, duración), pulsa <strong>⚙ Ver parámetros en el laboratorio</strong> en la ficha: se abre el Laboratorio libre con este diseño cargado.');
   if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repite con las semillas 2 y 3 y compara.');
 
   const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1.</figcaption></figure>` : '';
   const groups = t.groups.map((g) => esc(g.name)).join(' · ');
   const extra = f.rest.join('\n').trim();
   return `<section class="practice" id="prac-${id}"><div class="practice-top">
-  <div class="practice-head"><span class="practice-no">Práctica ${ctx.chapter}.${ctx.practiceNo}</span>${marker(3, `Práctica ${ctx.chapter}.${ctx.practiceNo}: ${t.title}`)}
-    <h4>${esc(t.title)}</h4>
+  <div class="practice-head"><span class="practice-no">Práctica&nbsp;${ctx.chapter}.${ctx.practiceNo}</span>${marker(3, `Práctica ${ctx.chapter}.${ctx.practiceNo}: ${t.title}`)}
+    <h4><a class="practice-link" href="${SITE}#${id}">${esc(t.title)}<span class="open-sim">abrir en el simulador</span></a></h4>
     <div class="source">Libro: pp. ${esc(t.source.pages)}${esc(fig)} · Grupos: ${groups}</div></div>
   <p class="lead">${esc(t.summary)}</p></div>
   ${extra ? md(extra) : ''}

@@ -14,7 +14,7 @@ export interface ExperimentQuestions {
 export const QUESTIONS: Record<string, ExperimentQuestions> = {
   "supresion-condicionada": {
     predict:
-      "¿Qué valor de la razón de supresión espera en el grupo control? ¿Y en el grupo tono-choque al final del condicionamiento?",
+      "¿Qué valor de la razón de supresión esperas en el grupo control? ¿Y en el grupo tono-choque al final del condicionamiento?",
     reflect:
       "¿Por qué una razón cercana a 0 indica mucho miedo, si lo que se mide son presiones de palanca y no el miedo mismo?",
     tryIt:
@@ -270,7 +270,7 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt: "Sigue con las variantes AAB y ABC para comparar.",
   },
   "renovacion-variantes": {
-    predict: "¿En cuál de las tres variantes espera más renovación?",
+    predict: "¿En cuál de las tres variantes esperas más renovación?",
     reflect:
       "¿Por qué hay renovación incluso cuando la prueba ocurre en un contexto nuevo (ABC)?",
     tryIt:
@@ -395,7 +395,7 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
   },
   moldeamiento: {
     predict:
-      "¿Qué conductas debería reforzar primero para llegar a la presión de palanca?",
+      "¿Qué conductas deberías reforzar primero para llegar a la presión de palanca?",
     reflect:
       "¿Qué pasa si refuerza demasiado tiempo una aproximación intermedia?",
     tryIt:

@@ -216,6 +216,57 @@ function drawTrialMarkers(
   ctx.restore();
 }
 
+
+/**
+ * Small name tags for each phase along the top of a plot, so students can
+ * tell acquisition from extinction or test at a glance. A tag that does not
+ * fit its phase is shortened with "…"; very short phases get none.
+ */
+function drawPhaseLabels(
+  ctx: CanvasRenderingContext2D,
+  spans: readonly { x0: number; x1: number; name: string }[],
+  top: number,
+  left: number,
+  right: number,
+): void {
+  if (!chartOverlays.phases || spans.length < 2) return;
+  ctx.save();
+  ctx.font = '600 10px Montserrat, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (const sp of spans) {
+    const a = Math.max(left, sp.x0);
+    const b = Math.min(right, sp.x1);
+    const room = b - a - 8;
+    if (room < 28) continue;
+    let text = sp.name;
+    if (ctx.measureText(text).width > room) {
+      while (text.length > 1 && ctx.measureText(`${text}…`).width > room) text = text.slice(0, -1);
+      text = `${text.trimEnd()}…`;
+    }
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fillRect(a + 3, top + 2, tw + 6, 14);
+    ctx.fillStyle = '#8a7d66';
+    ctx.fillText(text, a + 6, top + 4);
+  }
+  ctx.restore();
+}
+
+/** Phase spans of a list of trial or minute records, in x coordinates. */
+function phaseSpans(
+  items: readonly { phaseIndex: number; phaseName?: string }[],
+  xAt: (i: number) => number,
+): { x0: number; x1: number; name: string }[] {
+  const out: { x0: number; x1: number; name: string }[] = [];
+  items.forEach((r, i) => {
+    const last = out[out.length - 1];
+    if (i === 0 || r.phaseIndex !== items[i - 1]!.phaseIndex) out.push({ x0: xAt(i), x1: xAt(i + 1), name: r.phaseName ?? '' });
+    else if (last) last.x1 = xAt(i + 1);
+  });
+  return out.filter((s) => s.name);
+}
+
 export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[]): void {
   const c = setupCanvas(canvas);
   if (!c) return;
@@ -278,6 +329,7 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
     }
     ctx.setLineDash([]);
   }
+  drawPhaseLabels(ctx, phaseSpans(records, x), PAD.top, PAD.left, PAD.left + plotW);
 
   ctx.lineWidth = 2;
   for (const s of series) {
@@ -371,6 +423,7 @@ export function drawSuppressionChart(
     }
     ctx.setLineDash([]);
   }
+  drawPhaseLabels(ctx, phaseSpans(records, x), PAD.top, PAD.left, PAD.left + plotW);
 
   // Each trial's ratio sits in the middle of its slot, above its markers.
   ctx.strokeStyle = color;
@@ -428,6 +481,7 @@ export function drawCumulativeRecord(
   ticksPerMinute: number,
   color: string,
   resetAt = 500,
+  phaseNames: readonly string[] = [],
 ): void {
   const c = setupCanvas(canvas);
   if (!c) return;
@@ -481,6 +535,15 @@ export function drawCumulativeRecord(
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  drawPhaseLabels(
+    ctx,
+    phaseStartTicks
+      .map((t, i) => ({ x0: x(t), x1: x(phaseStartTicks[i + 1] ?? toTick), name: phaseNames[i] ?? '' }))
+      .filter((sp) => sp.name),
+    PAD.top,
+    PAD.left,
+    PAD.left + plotW,
+  );
 
   // Pen trace.
   ctx.save();
@@ -533,7 +596,7 @@ export function drawCumulativeRecord(
 /** Presses per minute as bars, with phase boundaries (e.g. fig. 2.14). */
 export function drawRateChart(
   canvas: HTMLCanvasElement,
-  minutes: readonly { presses: number; phaseIndex: number }[],
+  minutes: readonly { presses: number; phaseIndex: number; phaseName?: string }[],
   totalMinutes: number,
   colors: readonly string[],
 ): void {
@@ -571,6 +634,7 @@ export function drawRateChart(
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
     ctx.fillRect(x(i) + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
   });
+  drawPhaseLabels(ctx, phaseSpans(minutes, x), PAD.top, PAD.left, PAD.left + plotW);
   ctx.restore();
   drawXTicks(ctx, d0, d1, x, PAD.top + plotH, plotW, 0);
   ctx.fillStyle = '#5b5d78';

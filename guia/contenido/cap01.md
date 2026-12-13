@@ -15,7 +15,7 @@ El aprendizaje ocurre todo el tiempo: sabemos dónde está el café al despertar
 
 ### ¿Somos máquinas?
 
-En el siglo XVII, René Descartes propuso una separación entre la mente y el cuerpo. El cuerpo humano y toda la conducta animal funcionan como máquinas, según leyes mecánicas: un estímulo externo pone en marcha un movimiento a través de los nervios, sin intervención de la voluntad. A esto lo llamó **acción refleja**. La mente humana, en cambio, quedaba libre de esas leyes. Pensadores posteriores, como Hobbes y La Mettrie, fueron más lejos y sostuvieron que también la mente podría explicarse por leyes naturales; Hobbes añadió el **hedonismo**: buscamos el placer y evitamos el dolor.
+En el siglo XVII, René Descartes (1596-1650) propuso una separación entre la mente y el cuerpo. El cuerpo humano y toda la conducta animal funcionan como máquinas, según leyes mecánicas: un estímulo externo pone en marcha un movimiento a través de los nervios, sin intervención de la voluntad. A esto lo llamó **acción refleja**. La mente humana, en cambio, quedaba libre de esas leyes. Pensadores posteriores, como Thomas Hobbes (1588-1679) y Julien de La Mettrie (1709-1751), fueron más lejos y sostuvieron que también la mente podría explicarse por leyes naturales; Hobbes añadió el **hedonismo**: buscamos el placer y evitamos el dolor.
 
 :::concepto Acción refleja (reflex action) | p. 5
 Respuesta automática del cuerpo ante un estímulo externo, sin intervención de la voluntad. Para Descartes explicaba toda la conducta animal y los movimientos involuntarios humanos.
@@ -23,7 +23,7 @@ Respuesta automática del cuerpo ante un estímulo externo, sin intervención de
 
 ### Las asociaciones y los contenidos de la mente
 
-Los **empiristas británicos**, como John Locke y David Hume, sostuvieron que la mente es al nacer una *tabula rasa*, una pizarra en blanco, y que la experiencia escribe en ella. Las ideas complejas se forman a partir de sensaciones simples que se unen por **asociación**, siguiendo leyes como la contigüidad (cosas que ocurren juntas en el tiempo o en el espacio) y la semejanza. Esta visión es **atomista**: lo complejo se construye con piezas simples. Los **racionalistas**, como Immanuel Kant, discreparon: la mente no empieza vacía, sino con supuestos previos (*a priori*) con los que moldea activamente la experiencia. Bouton señala que la Teoría del aprendizaje actual hereda las dos ideas: estudia cómo se forman asociaciones, pero reconoce que el organismo trae predisposiciones propias, como se verá en los capítulos 2 y 6.
+Los **empiristas británicos**, como John Locke (1632-1704) y David Hume (1711-1776), sostuvieron que la mente es al nacer una *tabula rasa*, una pizarra en blanco, y que la experiencia escribe en ella. Las ideas complejas se forman a partir de sensaciones simples que se unen por **asociación**, siguiendo leyes como la contigüidad (cosas que ocurren juntas en el tiempo o en el espacio) y la semejanza. Esta visión es **atomista**: lo complejo se construye con piezas simples. Los **racionalistas**, como Immanuel Kant (1724-1804), discreparon: la mente no empieza vacía, sino con supuestos previos (*a priori*) con los que moldea activamente la experiencia. Bouton señala que la Teoría del aprendizaje actual hereda las dos ideas: estudia cómo se forman asociaciones, pero reconoce que el organismo trae predisposiciones propias, como se verá en los capítulos 2 y 6.
 
 :::concepto Asociación (association) | p. 7
 Conexión que se forma entre dos ideas, eventos o estímulos que se experimentan juntos, de modo que la presencia de uno evoca al otro.
@@ -37,7 +37,7 @@ El empirismo afirma que todo conocimiento viene de la experiencia (la mente como
 
 ### Reflejos, evolución y la primera psicología comparada
 
-En el siglo XIX la fisiología estudió los reflejos en detalle. Sechenov llegó a proponer que hasta los pensamientos humanos eran reflejos del cerebro. Al mismo tiempo, la teoría de la evolución de Charles Darwin subrayó que humanos y animales están emparentados: si el cuerpo evolucionó, también la mente. Los **primeros psicólogos comparados** (como George Romanes y C. Lloyd Morgan) estudiaron la conducta animal para descubrir qué procesos mentales poseen los animales. Romanes coleccionaba anécdotas de animales que parecían razonar; Morgan advirtió que esas historias exageraban. Su **canon de Morgan** pide no explicar una conducta con un proceso mental superior si basta uno más simple. Su perro Tony aprendió a abrir un portón con la cabeza, pero lo hizo por ensayo y error, poco a poco, no por comprensión.
+En el siglo XIX la fisiología estudió los reflejos en detalle. En 1866, Ivan Sechenov (1829-1905) llegó a proponer que hasta los pensamientos humanos eran reflejos del cerebro. Al mismo tiempo, la teoría de la evolución de Charles Darwin (1809-1882), publicada en 1859, subrayó que humanos y animales están emparentados: si el cuerpo evolucionó, también la mente. Los **primeros psicólogos comparados** (como George Romanes, 1848-1894, y C. Lloyd Morgan, 1852-1936) estudiaron la conducta animal para descubrir qué procesos mentales poseen los animales. Romanes coleccionaba anécdotas de animales que parecían razonar; Morgan advirtió que esas historias exageraban. Su **canon de Morgan** (Morgan, 1894) pide no explicar una conducta con un proceso mental superior si basta uno más simple. Su perro Tony aprendió a abrir un portón con la cabeza, pero lo hizo por ensayo y error, poco a poco, no por comprensión.
 
 :::concepto Canon de Morgan (Morgan's Canon) | p. 11
 Principio de parsimonia: no se debe interpretar una conducta como resultado de una facultad psicológica superior si puede explicarse por una inferior.
@@ -45,7 +45,7 @@ Principio de parsimonia: no se debe interpretar una conducta como resultado de u
 
 ### El surgimiento del experimento de condicionamiento
 
-Edward Thorndike puso a prueba la inteligencia de los gatos con **cajas problema**: el gato debía tirar de una cuerda o pisar una palanca para salir y alcanzar comida. Los gatos no mostraban comprensión súbita; el tiempo para escapar bajaba de forma gradual a lo largo de los ensayos. Thorndike concluyó que la satisfacción que sigue a una respuesta «graba» una conexión entre la situación (E) y la respuesta (R): es la **ley del efecto**. Por la misma época, Ivan Pavlov, que estudiaba la digestión en perros, notó que los perros salivaban antes de recibir la comida, ante señales que la anunciaban. Llamó a esos reflejos aprendidos **reflejos condicionados** (o «psíquicos») y desarrolló un método para estudiarlos. Así, a comienzos del siglo XX, tanto quienes estudiaban la mente animal como quienes estudiaban el reflejo llegaron al mismo lugar: el experimento de condicionamiento.
+Edward Thorndike (1874-1949) puso a prueba, en su tesis doctoral de 1898, la inteligencia de los gatos con **cajas problema**: el gato debía tirar de una cuerda o pisar una palanca para salir y alcanzar comida. Los gatos no mostraban comprensión súbita; el tiempo para escapar bajaba de forma gradual a lo largo de los ensayos. Thorndike (1911) concluyó que la satisfacción que sigue a una respuesta «graba» una conexión entre la situación (E) y la respuesta (R): es la **ley del efecto**. Por la misma época, Ivan Pavlov (1849-1936), que estudiaba la digestión en perros, notó que los perros salivaban antes de recibir la comida, ante señales que la anunciaban. Llamó a esos reflejos aprendidos **reflejos condicionados** (o «psíquicos») y desarrolló un método para estudiarlos. Así, a comienzos del siglo XX, tanto quienes estudiaban la mente animal como quienes estudiaban el reflejo llegaron al mismo lugar: el experimento de condicionamiento.
 
 :::concepto Ley del efecto (law of effect) | p. 13
 Una respuesta seguida de una consecuencia satisfactoria se fortalece en esa situación; seguida de una consecuencia molesta, se debilita (Thorndike).
@@ -63,11 +63,11 @@ muestran las cajas problema de Thorndike y el aparato de Pavlov.
 
 ### John B. Watson
 
-A comienzos del siglo XX la psicología se basaba en la **introspección**: observadores entrenados describían sus propias sensaciones (el estructuralismo). El problema era que los desacuerdos no podían resolverse, porque nadie puede ver la mente de otro. Watson propuso en 1913 que la psicología estudiara la **conducta**, que todos pueden observar. Su conductismo era empirista y daba al aprendizaje un papel central; como otros, veía el reflejo como algo abstracto, de modo que los reflejos aprendidos en el laboratorio animal servían para entender los reflejos humanos en la vida real.
+A comienzos del siglo XX la psicología se basaba en la **introspección**: observadores entrenados describían sus propias sensaciones (el estructuralismo). El problema era que los desacuerdos no podían resolverse, porque nadie puede ver la mente de otro. John B. Watson (1878-1958) propuso en 1913 que la psicología estudiara la **conducta**, que todos pueden observar. Su conductismo era empirista y daba al aprendizaje un papel central; como otros, veía el reflejo como algo abstracto, de modo que los reflejos aprendidos en el laboratorio animal servían para entender los reflejos humanos en la vida real.
 
 ### B. F. Skinner
 
-Skinner desarrolló el **conductismo radical**: estudiar las relaciones empíricas entre eventos observables, sin recurrir a procesos internos. Inventó la **caja de Skinner**, en la que una rata puede presionar una palanca tantas veces como quiera y recibir comida, y el **experimento operante**. Distinguió dos tipos de conducta: las **respondientes**, provocadas por un estímulo que las precede (como la salivación de Pavlov), y las **operantes**, controladas por sus consecuencias (como presionar la palanca). Una consecuencia que aumenta la conducta que la produce es un **reforzador**.
+B. F. Skinner (1904-1990) desarrolló el **conductismo radical**: estudiar las relaciones empíricas entre eventos observables, sin recurrir a procesos internos. Inventó la **caja de Skinner**, en la que una rata puede presionar una palanca tantas veces como quiera y recibir comida, y el **experimento operante** (Skinner, 1938). Distinguió dos tipos de conducta: las **respondientes**, provocadas por un estímulo que las precede (como la salivación de Pavlov), y las **operantes**, controladas por sus consecuencias (como presionar la palanca). Una consecuencia que aumenta la conducta que la produce es un **reforzador**.
 
 :::concepto Operante y respondiente (operant, respondent) | p. 19
 Respondiente: conducta provocada (elicitada) por un estímulo antecedente. Operante: conducta emitida por el organismo y controlada por sus consecuencias.
@@ -78,7 +78,7 @@ Consecuencia de una conducta que aumenta la probabilidad de que esa conducta se 
 :::
 
 :::practica supresion-condicionada
-Este es su primer experimento: combina los dos tipos de aprendizaje de Skinner. La rata presiona la palanca porque recibe comida (operante) y, al mismo tiempo, aprende que un tono anuncia un choque (respondiente). El capítulo 3 vuelve sobre este método en detalle.
+Este es tu primer experimento: combina los dos tipos de aprendizaje de Skinner. La rata presiona la palanca porque recibe comida (operante) y, al mismo tiempo, aprende que un tono anuncia un choque (respondiente). El capítulo 3 vuelve sobre este método en detalle.
 > antes: En el control, alrededor de 0,5: el tono no anuncia nada, así que la rata presiona igual durante el tono que antes de él. En el grupo tono-choque, cerca de 0 al final del condicionamiento: la rata casi deja de presionar durante el tono.
 > despues: Porque el miedo se mide de forma indirecta: una rata asustada se congela y deja de hacer lo que estaba haciendo. Si durante el tono presiona mucho menos que en el minuto anterior, la proporción presiones durante / (antes + durante) se acerca a 0. La razón compara a la rata consigo misma, de modo que no importa si es una rata que presiona mucho o poco.
 > probar: Con otras semillas la razón siempre baja, pero no a la misma velocidad: algunas ratas llegan cerca de 0 en 3 o 4 ensayos y otras en más. Es la variabilidad individual que obliga a usar grupos y promedios en los experimentos reales.
@@ -86,7 +86,7 @@ Este es su primer experimento: combina los dos tipos de aprendizaje de Skinner. 
 
 ### Edward C. Tolman
 
-Tolman propuso el **conductismo operacional**. Aceptaba que la ciencia trabaja con lo observable, pero sostenía que es útil usar **constructos teóricos** o **variables intervinientes** (como «sed», «expectativa» o «mapa cognitivo») siempre que estén anclados a manipulaciones y medidas objetivas. Por ejemplo, la «sed» resume muchas relaciones: horas sin beber, comida salada o una inyección de suero salino aumentan a la vez la bebida, la presión de una palanca por agua y la aceptación de agua con quinina. Esta idea es la base de casi toda la psicología científica actual. Clark Hull construyó teorías muy formales con constructos como el hábito y el impulso, que veremos en el capítulo 9.
+Edward C. Tolman (1886-1959) propuso el **conductismo operacional**. Aceptaba que la ciencia trabaja con lo observable, pero sostenía que es útil usar **constructos teóricos** o **variables intervinientes** (como «sed», «expectativa» o «mapa cognitivo») siempre que estén anclados a manipulaciones y medidas objetivas. Por ejemplo, la «sed» resume muchas relaciones: horas sin beber, comida salada o una inyección de suero salino aumentan a la vez la bebida, la presión de una palanca por agua y la aceptación de agua con quinina. Esta idea es la base de casi toda la psicología científica actual. Clark Hull (1884-1952; Hull, 1943) construyó teorías muy formales con constructos como el hábito y el impulso, que veremos en el capítulo 9.
 
 :::concepto Variable interviniente (intervening variable) | p. 20
 Constructo no observable que se usa para explicar la conducta, definido por su relación con variables que se manipulan (entradas) y conductas que se miden (salidas).
@@ -108,7 +108,7 @@ Cuatro ejemplos muestran que ambos actúan juntos en la vida real:
 
 - **Cuervos que buscan caracoles en la playa** (Zach, 1978): con la marea baja (E), los cuervos buscan caracoles grandes y los dejan caer desde unos 5 metros sobre las rocas (R) hasta romperlos y comerlos (C). La altura y el tamaño elegidos son casi óptimos.
 - **Comer y comer de más**: el lugar, la hora o el envase de un alimento (E) llegan a anunciar comida y despiertan apetito, aunque no tengamos hambre.
-- **Niños que juegan** (Rovee-Collier): un bebé de pocos meses aprende a patear para mover un móvil atado a su pie, y recuerda esa relación días después, sobre todo si se le muestra el mismo contexto.
+- **Niños que juegan** (Rovee-Collier, 1987, 1999): un bebé de pocos meses aprende a patear para mover un móvil atado a su pie, y recuerda esa relación días después, sobre todo si se le muestra el mismo contexto.
 - **Personas que consumen drogas**: los lugares y objetos asociados al consumo (E) provocan deseo y respuestas corporales, y la conducta de buscar la droga (R) se refuerza por sus efectos (C).
 
 :::teoria El marco E-R-C (S, R, O)

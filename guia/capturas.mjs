@@ -19,6 +19,10 @@ const OUT = join(ROOT, 'guia', '.capturas');
 mkdirSync(OUT, { recursive: true });
 if (!existsSync(join(DIST, 'index.html'))) throw new Error('Falta dist/: ejecute npm run build');
 
+// Experiments whose guide picture shows the charts of each group, cropped to the
+// plots (reviewed chapter by chapter with the author of the guide).
+const CHART_SHOTS = new Set(['supresion-condicionada']);
+
 const ids = process.argv.slice(2).length
   ? process.argv.slice(2)
   : [...readFileSync(join(ROOT, 'src/engine/templates.ts'), 'utf8').matchAll(/^\s+id: '([a-z0-9-]+)'/gm)].map((m) => m[1]);
@@ -53,6 +57,14 @@ if (!process.argv.slice(2).length) {
   await page.locator('#reset').click();
 }
 
+/** Box of the group cards in page coordinates (boundingBox() is relative to the scrolled viewport). */
+async function groupsBox() {
+  return page.evaluate(() => {
+    const r = document.querySelector('#groups').getBoundingClientRect();
+    return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
+  });
+}
+
 for (const id of ids) {
   await page.evaluate((x) => { location.hash = x; }, id);
   await page.waitForTimeout(300);
@@ -71,10 +83,29 @@ for (const id of ids) {
     await page.waitForTimeout(700);
   }
   if (id === 'moldeamiento') { /* keep the box: the student's rat and the helper */ }
+  else if (CHART_SHOTS.has(id)) {
+    await page.locator('[role=tab][data-tab="graficas"]').click();
+    await page.waitForTimeout(500);
+    // Keep each group's name and its charts: hide the lamps, status and counters above them.
+    await page.evaluate(() => {
+      for (const g of document.querySelectorAll('#groups .group')) {
+        for (const c of g.children) {
+          if (c.tagName === 'H3' || c.tagName === 'CANVAS' && !c.classList.contains('box')) break;
+          if (c.matches('.lamps, .status')) c.style.display = 'none';
+        }
+      }
+    });
+    await page.waitForTimeout(300);
+    const b = await groupsBox();
+    const clip = { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 760) };
+    await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 60, fullPage: true, clip });
+    process.stdout.write(`\r${id}                         `);
+    continue;
+  }
   else if (await comparison.isVisible()) await comparison.click();
   else await page.locator('[role=tab][data-tab="graficas"]').click();
   await page.waitForTimeout(500);
-  const box = await page.locator('#groups').boundingBox();
+  const box = await groupsBox();
   await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 60, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 760) } });
   process.stdout.write(`\r${id}                         `);
 }
