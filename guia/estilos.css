@@ -45,7 +45,10 @@ tr:nth-child(even) td { background: #f7f8fc; }
 /* Table of contents */
 nav.toc { break-after: page; }
 nav.toc ol { list-style: none; padding: 0; }
-nav.toc li { display: flex; align-items: baseline; gap: 2mm; margin: 0; }
+nav.toc li { margin: 0; }
+nav.toc li a { display: flex; align-items: baseline; gap: 2mm; color: inherit; text-decoration: none; }
+a.xref { color: var(--blue-text); text-decoration: underline; text-decoration-color: var(--calm); text-underline-offset: 2px; }
+.box-title a.xref { color: inherit; }
 nav.toc li.l1 { font-weight: 700; color: var(--navy); margin-top: 3mm; font-size: 10.5pt; }
 nav.toc li.l2 { padding-left: 6mm; font-size: 9pt; color: var(--text); }
 nav.toc .dots { flex: 1; border-bottom: 1px dotted var(--calm); transform: translateY(-1mm); }

@@ -20,4 +20,6 @@ node guia/capturas.mjs        # capturas de cada experimento en guia/.capturas
 node guia/construir.mjs       # PDF en guia/salida (o pasar otra carpeta como argumento)
 ```
 
-Requiere Chromium de Playwright y `pdftotext` (poppler-utils) para numerar el índice. El generador avisa si alguna plantilla del simulador no aparece en la guía.
+Requiere Chromium de Playwright y `pdftotext` (poppler-utils) para numerar el índice. Para corregir los marcadores y comprimir el PDF usa `python3` con `pikepdf` (`pip install pikepdf`); sin él, el PDF sale igual pero más pesado.
+
+El PDF tiene texto seleccionable y buscable, índice con enlaces a cada sección, marcadores (panel lateral del lector) y enlaces en las referencias cruzadas («capítulo 9», «práctica 1.1», «Vuelve a la práctica…»). Las capturas se toman a escala 0,7 y calidad JPEG 60 para que cada guía pese menos de 7 MB y pueda subirse a Google Drive. El generador avisa si alguna plantilla del simulador no aparece en la guía.

@@ -89,11 +89,38 @@ const glossary = new Map(); // term -> { en, page, def, chapter }
 const practiceNumbers = new Map(); // template id -> "3.4", set when the practice is first rendered
 const toc = []; // { level, text, marker }
 let markerCount = 0;
+let finalPass = false; // second rendering: page numbers known, markers become empty link targets
 const marker = (level, text) => {
   const id = `ZZT${String(++markerCount).padStart(3, '0')}ZZ`;
   toc.push({ level, text, marker: id });
-  return `<span class="mk">${id}</span>`;
+  return `<span class="mk" id="${id}">${finalPass ? '' : id}</span>`;
 };
+
+/**
+ * Turn "capítulo 9", "capítulos 2 y 6" and "práctica 1.1" in running text into
+ * links to that chapter or practice. Only text outside tags and outside
+ * existing links is touched.
+ */
+function crossLinks(html) {
+  let inLink = 0;
+  return html.split(/(<[^>]+>)/).map((part) => {
+    if (part.startsWith('<')) {
+      if (/^<a[\s>]/i.test(part)) inLink++;
+      else if (/^<\/a>/i.test(part)) inLink = Math.max(0, inLink - 1);
+      return part;
+    }
+    if (inLink) return part;
+    return part
+      .replace(/\b([Pp]rácticas?) (\d+\.\d+)\b/g, (m, w, n) => {
+        const id = [...practiceNumbers].find(([, v]) => v === n)?.[0];
+        return id ? `<a class="xref" href="#prac-${id}">${w} ${n}</a>` : m;
+      })
+      .replace(/\b(capítulos?) (\d+)((?:,? (?:y|o)? ?\d+)*)/gi, (m, w, n, rest) => {
+        const link = (k) => (CHAPTERS.some((c) => c.number === Number(k)) ? `<a class="xref" href="#cap-${k}">${k}</a>` : k);
+        return `${w} ${link(n)}${rest.replace(/\d+/g, link)}`;
+      });
+  }).join('');
+}
 
 /** Parse "key: value" lines and "> key: value" answer lines of a block body. */
 function blockFields(body) {
@@ -152,12 +179,12 @@ function practice(id, body, ctx, tutor) {
       : 'Abre la pestaña <strong>Gráficas de cada grupo</strong> y compara las curvas de los grupos.',
   );
   steps.push('Responde las preguntas <em>Después de ver los resultados</em> y prueba la variación propuesta. Si quieres tus datos, pulsa <strong>⬇ Datos (CSV)</strong>.');
-  if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repita con las semillas 2 y 3 y compare.');
+  if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repite con las semillas 2 y 3 y compara.');
 
   const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1.</figcaption></figure>` : '';
   const groups = t.groups.map((g) => esc(g.name)).join(' · ');
   const extra = f.rest.join('\n').trim();
-  return `<section class="practice"><div class="practice-top">
+  return `<section class="practice" id="prac-${id}"><div class="practice-top">
   <div class="practice-head"><span class="practice-no">Práctica ${ctx.chapter}.${ctx.practiceNo}</span>${marker(3, `Práctica ${ctx.chapter}.${ctx.practiceNo}: ${t.title}`)}
     <h4>${esc(t.title)}</h4>
     <div class="source">Libro: pp. ${esc(t.source.pages)}${esc(fig)} · Grupos: ${groups}</div></div>
@@ -223,7 +250,7 @@ function renderBlock(tok, ctx, tutor) {
       const t = templateById.get(args);
       if (!t || !practiceNumbers.has(args)) throw new Error(`:::revisita ${args}: la práctica no apareció antes`);
       ctx.used.add(args);
-      return `<div class="box sim revisit"><div class="box-title">Vuelve a la práctica ${practiceNumbers.get(args)} · ${esc(t.title)}</div>${md(body)}</div>`;
+      return `<div class="box sim revisit"><div class="box-title"><a class="xref" href="#prac-${args}">Vuelve a la práctica ${practiceNumbers.get(args)} · ${esc(t.title)}</a></div>${md(body)}</div>`;
     }
     case 'repaso':
       return review(body, tutor, args || 'Preguntas de repaso');
@@ -249,6 +276,7 @@ function renderTokens(tokens, ctx, tutor) {
 
 // ---------------------------------------------------------------- document
 function buildHtml(tutor, pageMap) {
+  finalPass = Boolean(pageMap);
   glossary.clear();
   practiceNumbers.clear();
   toc.length = 0;
@@ -266,18 +294,18 @@ function buildHtml(tutor, pageMap) {
       const all = TEMPLATES.filter((t) => placement.get(t.id)?.chapter.number === n).map((t) => t.id);
       const left = all.filter((id) => !ctx.used.has(id));
       if (left.length) missing.push(`cap. ${n}: ${left.join(', ')}`);
-      parts.push(`<article class="chapter">
+      parts.push(`<article class="chapter" id="cap-${n}">
   <header class="chapter-open">${marker(1, `Capítulo ${n}. ${ch.title}`)}
     <div class="chapter-kicker">Capítulo ${n} · pp. ${esc(ch.pages)}</div>
     <h1>${esc(ch.title)}</h1>
     <div class="chapter-en">${esc(fm.titulo_en ?? '')}</div>
   </header>
-  ${body}
+  ${crossLinks(body)}
 </article>`);
     } else {
       const ctx = { chapter: 0, practiceNo: 0, used: new Set() };
       const title = fm.titulo ?? '';
-      parts.push(`<article class="front">${title ? `<h1>${marker(1, title)}${esc(title)}</h1>` : ''}${renderTokens(tokens, ctx, tutor)}</article>`);
+      parts.push(`<article class="front">${title ? `<h1>${marker(1, title)}${esc(title)}</h1>` : ''}${crossLinks(renderTokens(tokens, ctx, tutor))}</article>`);
     }
   }
   if (missing.length) console.warn('Prácticas sin incluir en la guía:\n  ' + missing.join('\n  '));
@@ -291,7 +319,7 @@ function buildHtml(tutor, pageMap) {
 
   const tocHtml = `<nav class="toc"><h1>Contenido</h1><ol>${toc
     .filter((e) => e.level <= 2)
-    .map((e) => `<li class="l${e.level}"><span class="t">${esc(e.text)}</span><span class="dots"></span><span class="n">${pageMap?.get(e.marker) ?? '00'}</span></li>`)
+    .map((e) => `<li class="l${e.level}"><a href="#${e.marker}"><span class="t">${esc(e.text)}</span><span class="dots"></span><span class="n">${pageMap?.get(e.marker) ?? '00'}</span></a></li>`)
     .join('')}</ol></nav>`;
 
   const version = tutor ? 'Versión para el tutor, con respuestas' : 'Versión para el estudiante';
@@ -326,6 +354,8 @@ async function toPdf(html, file) {
     path: pdf,
     format: 'A4',
     printBackground: true,
+    outline: true, // PDF bookmarks from the headings
+    tagged: true,
     displayHeaderFooter: true,
     headerTemplate: '<span></span>',
     footerTemplate: '<div style="width:100%;font:8px Helvetica,Arial,sans-serif;color:#5b5d78;padding:0 14mm;display:flex;justify-content:space-between"><span>Guía de estudio · Bouton (2016) · Samay</span><span class="pageNumber"></span></div>',
@@ -350,5 +380,10 @@ for (const tutor of [false, true]) {
   const first = await toPdf(buildHtml(tutor, null), `borrador-${name}`);
   const pages = readMarkers(first);
   const finalPdf = await toPdf(buildHtml(tutor, pages), join(OUT, name));
+  try {
+    execFileSync('python3', [join(GUIA, 'arreglar-marcadores.py'), finalPdf], { stdio: 'inherit' });
+  } catch {
+    console.warn('No se pudieron corregir los marcadores (requiere python3 con pikepdf).');
+  }
   console.log(`${finalPdf}: ${execFileSync('pdfinfo', [finalPdf]).toString().match(/Pages:\s+(\d+)/)?.[1]} páginas`);
 }
