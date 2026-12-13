@@ -238,7 +238,14 @@ class PavlovianView implements GroupView {
     }
     const bc = boxCanvas(name);
     this.canvas = chartCanvas(`Fuerza asociativa por ensayo, ${name}`);
-    root.append(lampsRow, this.status, bc, this.counters, el('h3', undefined, 'Fuerza asociativa (V)'), this.canvas, legend);
+    root.append(lampsRow, this.status, bc, this.counters);
+    // With a lever-press baseline the suppression ratio is the observed measure, so it goes first
+    // and V follows as what the rat has learned.
+    if (protocol.baseline) {
+      this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
+      root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
+    }
+    root.append(el('h3', undefined, protocol.baseline ? 'Fuerza asociativa (V): lo que la rata aprendió' : 'Fuerza asociativa (V)'), this.canvas, legend);
     if (protocol.attention) {
       const modelName = protocol.attention.model === 'pearce-hall' ? 'Pearce-Hall' : 'Mackintosh';
       this.attention = chartCanvas(`Atención a cada estímulo por ensayo, ${name}`);
@@ -285,10 +292,6 @@ class PavlovianView implements GroupView {
       const legend = el('div', 'status');
       legend.innerHTML = `<span style="color:${COLORS[2]}">━ primeros ensayos (3 a 6)</span> &nbsp; <span style="color:${COLORS[1]}">━ últimos ${DELAY_LAST_TRIALS} ensayos</span>`;
       root.append(el('h3', undefined, 'Razón de supresión en cada quinto del EC (fig. 8.29A)'), this.parts, legend);
-    }
-    if (protocol.baseline) {
-      this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
-      root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
     }
     if (protocol.signTracking) {
       this.pecks = chartCanvas(`Picotazos por segundo a la tecla iluminada, ${name}`);
