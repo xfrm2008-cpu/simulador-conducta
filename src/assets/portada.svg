@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 26 392 202" role="img" aria-label="Caja de condicionamiento con una rata blanca junto a la palanca y una paloma frente a la tecla iluminada">
+  <rect x="22" y="34" width="376" height="186" rx="22" fill="#eef0fd" stroke="#251777" stroke-width="5"/>
+  <line x1="210" y1="52" x2="210" y2="204" stroke="#a6b2f6" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <!-- rat side: light, lever, food cup -->
+  <circle cx="62" cy="66" r="11" fill="#ffd27a" stroke="#251777" stroke-width="3.5"/>
+  <rect x="40" y="128" width="34" height="8" rx="4" fill="#251777"/>
+  <rect x="48" y="136" width="7" height="18" fill="#251777"/>
+  <rect x="38" y="184" width="36" height="14" rx="4" fill="#251777"/>
+  <circle cx="50" cy="181" r="4" fill="#fa7f00"/><circle cx="61" cy="180" r="4" fill="#fa7f00"/>
+  <g transform="translate(132 166) scale(0.42)">
+    <path d="M 70 95 C 140 110, 170 60, 150 30" fill="none" stroke="#e8a9a3" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="20" cy="40" rx="95" ry="68" fill="#fff" stroke="#251777" stroke-width="7"/>
+    <ellipse cx="-58" cy="-8" rx="58" ry="48" fill="#fff" stroke="#251777" stroke-width="7"/>
+    <path d="M -100 -20 L -140 4 L -98 22" fill="#fff" stroke="#251777" stroke-width="7" stroke-linejoin="round"/>
+    <ellipse cx="-58" cy="-8" rx="52" ry="42" fill="#fff"/>
+    <ellipse cx="20" cy="40" rx="88" ry="61" fill="#fff"/>
+    <ellipse cx="-30" cy="-58" rx="26" ry="30" fill="#f6c9c6" stroke="#251777" stroke-width="6"/>
+    <ellipse cx="-30" cy="-56" rx="13" ry="17" fill="#ec9d9d"/>
+    <circle cx="-138" cy="4" r="8" fill="#ec9d9d"/>
+    <circle cx="-82" cy="-12" r="10" fill="#251777"/>
+    <circle cx="-85" cy="-16" r="3.5" fill="#fff"/>
+    <path d="M -118 24 Q -108 32 -98 24" fill="none" stroke="#251777" stroke-width="4" stroke-linecap="round"/>
+    <line x1="-128" y1="2" x2="-168" y2="-10" stroke="#251777" stroke-width="3" stroke-linecap="round"/>
+    <line x1="-128" y1="8" x2="-170" y2="10" stroke="#251777" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="-30" cy="104" rx="16" ry="8" fill="#f6c9c6"/>
+    <ellipse cx="50" cy="104" rx="16" ry="8" fill="#f6c9c6"/>
+  </g>
+  <!-- pigeon side: lit key, grain hopper -->
+  <circle cx="370" cy="104" r="20" fill="#fa7f00" opacity="0.18"/>
+  <circle cx="370" cy="104" r="11" fill="#ffb347" stroke="#251777" stroke-width="3.5"/>
+  <rect x="352" y="172" width="34" height="22" rx="4" fill="#251777"/>
+  <circle cx="362" cy="170" r="3" fill="#e8b33a"/><circle cx="371" cy="168" r="3" fill="#e8b33a"/><circle cx="379" cy="170" r="3" fill="#e8b33a"/>
+  <g stroke="#251777" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <line x1="290" y1="186" x2="286" y2="206" stroke="#fa7f00"/>
+    <line x1="303" y1="186" x2="306" y2="206" stroke="#fa7f00"/>
+    <path d="M 262 160 L 234 150 L 238 176 Z" fill="#a6b2f6"/>
+    <path d="M 296 150 C 308 140, 314 128, 318 116 L 340 118 C 338 134, 330 150, 320 162 Z" fill="#d8ddfb"/>
+    <ellipse cx="292" cy="164" rx="38" ry="26" fill="#d8ddfb"/>
+    <path d="M 264 158 C 280 146, 304 150, 312 166 C 296 176, 276 174, 264 158 Z" fill="#a6b2f6"/>
+    <circle cx="330" cy="112" r="15" fill="#d8ddfb"/>
+    <path d="M 343 108 L 356 106 L 344 116 Z" fill="#fa7f00"/>
+  </g>
+  <path d="M 300 152 C 310 144, 318 132, 322 120 L 336 122 C 334 136, 326 148, 316 158 Z" fill="#d8ddfb"/>
+  <path d="M 314 140 C 318 134, 322 128, 324 124" fill="none" stroke="#7184f4" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="333" cy="109" r="3" fill="#251777"/>
+  <line x1="22" y1="210" x2="398" y2="210" stroke="#251777" stroke-width="4" stroke-dasharray="3 12" stroke-linecap="round"/>
+</svg>
