@@ -10,7 +10,7 @@
   </head>
   <body>
     <header class="hero">
-      <img class="brand-mark" src="./src/assets/samay.svg" alt="" width="54" height="50" />
+      <a id="home-link" class="brand-home" href="#inicio" title="Volver a la página de inicio"><img class="brand-mark" src="./src/assets/samay.svg" alt="Inicio" width="54" height="50" /></a>
       <div>
         <p class="brand-line">Samay · Psicología integral</p>
         <h1>Simulador de análisis experimental de la conducta</h1>
@@ -23,7 +23,22 @@
     </header>
     <div class="layout">
       <nav id="toc" class="toc" aria-label="Capítulos del libro"></nav>
-      <main>
+      <main id="main">
+        <section id="home" class="home card" aria-label="Inicio" hidden>
+          <h2>Te damos la bienvenida</h2>
+          <p class="home-lead">Este simulador acompaña la lectura de <em>Learning and Behavior</em> (Bouton, 2016). Cada experimento del libro tiene aquí su versión simulada: una rata o una paloma que aprende en la caja mientras tú controlas el procedimiento y ves los resultados en tiempo real.</p>
+          <ol class="home-steps">
+            <li><strong>Elige un capítulo</strong> en el panel de la izquierda y abre uno de sus experimentos.</li>
+            <li><strong>Lee la ficha y predice</strong> qué va a pasar antes de pulsar «Iniciar».</li>
+            <li><strong>Simula y compara</strong> lo que observas con lo que describe el libro.</li>
+          </ol>
+          <div class="home-actions">
+            <button id="home-start" type="button" class="primary">▶ Empezar por el capítulo 1</button>
+            <button id="home-lab" type="button">🧪 Laboratorio libre</button>
+            <button id="home-tour" type="button">? Cómo se usa</button>
+          </div>
+          <p class="home-note">Para volver a esta página, pulsa el logo de arriba a la izquierda.</p>
+        </section>
         <section id="lab" class="lab card" aria-label="Laboratorio libre" hidden></section>
         <section id="info" class="info card" aria-live="polite"></section>
         <section class="controls card" aria-label="Controles de la simulación">
