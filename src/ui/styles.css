@@ -235,7 +235,10 @@ main.at-home > :not(#home) { display: none !important; }
 .brand-home:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .home { padding: 2rem 2.2rem; }
 .home h2 { margin: 0 0 0.8rem; color: var(--brand); font-size: 1.45rem; }
-.home-lead { font-size: 1.05rem; line-height: 1.6; max-width: 46rem; margin: 0 0 1.3rem; }
+.home-lead { font-size: 1.05rem; line-height: 1.6; max-width: 46rem; margin: 0; }
+.home-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem); gap: 1.5rem; align-items: center; margin-bottom: 1.3rem; }
+.home-art { width: 100%; height: auto; display: block; }
+@media (max-width: 860px) { .home-intro { grid-template-columns: 1fr; } .home-art { max-width: 20rem; } }
 .home-steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; }
 .home-steps li { counter-increment: step; background: var(--brand-soft); border-radius: 12px; padding: 0.9rem 1rem 0.9rem 3.1rem; position: relative; line-height: 1.45; }
 .home-steps li::before { content: counter(step); position: absolute; left: 0.9rem; top: 0.85rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 0.85rem; }
