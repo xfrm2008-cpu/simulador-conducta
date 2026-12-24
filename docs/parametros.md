@@ -222,6 +222,8 @@ Versión determinista de campo medio: para cada estímulo se sigue la proporció
 | EI: A1 → A2, A2 → I | 1 y 0.05 por s | El EI es breve: su A1 dura cerca de 1 s y su A2 unos 20 s. Eso permite la inhibición en el condicionamiento hacia atrás con 10 s de separación (p. 147). |
 | Recuperación del EI | 3 × Σ max(0, V)·A1(EC) por s | Un EC asociado lleva el EI a A2. Un EI esperado no puede llegar a A1, lo que da la asíntota y el bloqueo (p. 145). |
 | Aprendizaje L+ y L− | 1.5 y 0.003 por s de activación conjunta (con β = 0.5) | ΔV+ = L+·A1(EC)·A1(EI)·(1 − V+) y ΔV− = L−·A1(EC)·A2(EI)·(1 − V−). Wagner (1981) también usa L− mucho menor que L+. Con una L− mayor, la inhibición posterior a cada EI borraba el aprendizaje excitatorio. El tope (1 − V) es una simplificación para que V quede entre −1 y 1. |
+| Respuesta al EC | V × proporción de elementos del EC inactivos (I) al empezar el EC | Solo los elementos inactivos pueden pasar a A1 y traer el recuerdo del EI. Un EC presentado poco antes sigue en parte en A2 y provoca menos respuesta: es la preparación autogenerada (pp. 138-140, fig. 4.11). Con intervalos de 2 minutos o más el efecto es de menos del 5 %. |
+| Preparación (`prime`) | el EC de preparación, solo, 60 s antes de cada ensayo; 18 min entre ensayos | Sunsay, Stetson y Bouton (2004), fig. 4.11. |
 
 Limitaciones conocidas, por eso esas filas siguen pendientes en la hoja de ruta:
 - Con estos parámetros, SOP da un condicionamiento simultáneo más fuerte que el de demora.

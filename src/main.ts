@@ -14,7 +14,7 @@ import { ManualLab } from './ui/manualLab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
 import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
-  MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure, ToleranceFigure } from './ui/figures';
+  MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure, ToleranceFigure, PrimingFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
 import { TICK_MS } from './engine/fixedStep';
@@ -72,7 +72,7 @@ let watched: number[] = [];
 let catchingUp: boolean[] = [];
 $('subjects').append(subjectsSwitch());
 onSubjectsChange(() => load());
-let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | null = null;
+let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -415,7 +415,9 @@ function load(resume?: RunProgress): void {
   // A changed design with the groups of the book's keeps the book's comparison figure.
   const figureId = book && book.groups.length === t.groups.length ? book.id : t.id;
   figure =
-    t.figure === 'tolerance'
+    t.figure === 'priming'
+      ? new PrimingFigure(groupsBox, names, COLORS)
+      : t.figure === 'tolerance'
       ? new ToleranceFigure(groupsBox, names, COLORS, (t.groups[0]?.protocol as PavlovianProtocol).phases.filter((ph) => ph.learning === false).map((ph) => ph.name))
       : figureId === 'ley-de-igualacion'
       ? new MatchingFigure(groupsBox, names, COLORS)

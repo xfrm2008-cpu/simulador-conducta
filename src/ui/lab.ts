@@ -901,6 +901,24 @@ export class Lab {
       );
       if (t.us) row.append(num('Magnitud del EI (λ)', () => t.usMagnitude ?? 1, (v) => this.change(() => (t.usMagnitude = v)), { min: 0, step: 0.1 }));
       row.append(num('Cuántos', () => t.count, (v) => this.change(() => (t.count = Math.max(0, Math.round(v)))), { min: 0, step: 1 }));
+      if (t.cues.length > 0 && !t.then) {
+        row.append(
+          select<string>(
+            'Preparación antes de cada ensayo',
+            [['', 'Ninguna'], ...p.stimuli.map((s): [string, string] => [s.id, `${s.label} sola`])],
+            () => t.prime?.cues[0] ?? '',
+            (v) =>
+              this.change(() => {
+                if (v) t.prime = { cues: [v], gapS: t.prime?.gapS ?? 60 };
+                else delete t.prime;
+              }, true),
+          ),
+        );
+        if (t.prime) {
+          const pr = t.prime;
+          row.append(num('Segundos entre la preparación y el ensayo', () => pr.gapS, (v) => this.change(() => (pr.gapS = Math.max(0, v))), { min: 0, step: 10, hint: 'Con SOP, cuanto más cerca está la preparación, más elementos del EC siguen en A2 y menos sorprende el ensayo (cap. 4, fig. 4.11).' }));
+        }
+      }
       if (ph.trials.length > 1) row.append(button('Quitar', () => this.change(() => ph.trials.splice(ti, 1), true), 'danger small'));
       table.append(row);
     });

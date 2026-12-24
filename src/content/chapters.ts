@@ -336,8 +336,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Memoria a corto plazo y preparación (priming) del EC y del EI',
         pages: '136-142',
-        status: 'reading',
+        status: 'available',
         figures: '4.10-4.12',
+        templates: ['autopreparacion-ec'],
       },
       {
         title: 'SOP de Wagner: demora, huella y condicionamiento hacia atrás',

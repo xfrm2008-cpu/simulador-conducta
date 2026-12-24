@@ -41,3 +41,21 @@ describe('Drug tolerance (Siegel, 1975; fig. 2.12)', () => {
     expect(salineOther).toBeGreaterThan(7.5);
   });
 });
+
+describe('Self-generated priming of the CS (Sunsay, Stetson & Bouton, 2004; fig. 4.11)', () => {
+  const t = TEMPLATES.find((x) => x.id === 'autopreparacion-ec')!;
+  const overBaseline = (g: number) => {
+    const xs: number[] = [];
+    for (let seed = 1; seed <= 12; seed++)
+      for (const r of runPavlovian(t.groups[g]!.protocol as PavlovianProtocol, seed)) if (!r.label.includes('preparación')) xs.push(r.csEntries! - r.preCsEntries!);
+    return mean(xs);
+  };
+  it('the same prime slows conditioning; a different prime changes little', () => {
+    const control = overBaseline(0);
+    const other = overBaseline(1);
+    const same = overBaseline(2);
+    expect(same).toBeLessThan(other - 0.5);
+    expect(other).toBeLessThanOrEqual(control);
+    expect(control - other).toBeLessThan(other - same);
+  });
+});

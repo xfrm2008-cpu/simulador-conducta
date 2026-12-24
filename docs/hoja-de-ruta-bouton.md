@@ -87,7 +87,7 @@ Capítulo de modelos. El simulador debe permitir ver las curvas teóricas al lad
 | Problemas de RW: extinción de la inhibición, inhibición latente, Mackintosh y Turner (1971) | 128-129, fig. 4.7 | RW frente a Atención | ✅ (inhibición latente y Mackintosh y Turner, comparando modelos) |
 | Modelo de Mackintosh | 130-132 | Atención | ✅ |
 | Modelo de Pearce-Hall; Hall y Pearce (1979) | 132-134, fig. 4.8-4.9 | Atención | ✅ |
-| Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ⛔ por ahora |
+| Memoria a corto plazo y preparación (priming) del EC y del EI | 136-142, fig. 4.10-4.12 | Temporal (SOP) | ✅ `autopreparacion-ec` (fig. 4.11) |
 | SOP de Wagner: demora, huella y condicionamiento hacia atrás | 144-148, fig. 4.14-4.15 | Temporal (SOP) | ✅ |
 | Configural vs. elemental; patrón negativo | 150-153, fig. 4.17-4.18 | Pearce, clave única y elementos reemplazados | ✅ |
 

@@ -82,17 +82,29 @@ describe('manual session: every Pavlovian experiment of the book', () => {
     while (!auto.done) auto.step();
     const s = new ManualSession({ animal: p.signTracking ? 'pigeon' : 'rat', experience: 'naive', protocol: p }, 1);
     let phase = -1;
+    let gap: number | null = null;
     for (const r of auto.trialLog) {
       const ph = p.phases[r.phaseIndex]!;
       if (r.phaseIndex !== phase) {
         phase = r.phaseIndex;
         for (const a of phaseActions(p, phase)) s.act(a);
       }
+      if (r.label.includes('(preparación)')) {
+        // The prime alone; the trial that follows comes after its gap.
+        const primed = ph.trials.find((t) => t.prime?.cues.join() === r.cues.join())!;
+        wait(s, ph.itiMeanS);
+        r.cues.forEach((id) => s.act({ type: 'cue', id, on: true }));
+        wait(s, ph.csDurationS);
+        r.cues.forEach((id) => s.act({ type: 'cue', id, on: false }));
+        gap = primed.prime!.gapS;
+        continue;
+      }
       const def = ph.trials.find((t) => t.us === r.us && t.cues.join() === r.cues.join() && (t.then ?? []).join() === (r.then ?? []).join()) as TrialTypeDef;
       const one = programTrial(p, ph, def);
       const on = (cues: string[], v: boolean) => cues.forEach((id) => s.act({ type: 'cue', id, on: v }));
       const us = () => one.us && s.act({ type: one.us, magnitude: one.magnitude ?? 1 });
-      wait(s, ph.itiMeanS);
+      wait(s, gap ?? ph.itiMeanS);
+      gap = null;
       if (one.cues.length === 0) {
         if (one.us) us();
         else wait(s, one.csS);
