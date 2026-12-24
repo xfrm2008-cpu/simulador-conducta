@@ -56,6 +56,25 @@ if (!process.argv.slice(2).length) {
   await page.locator('#groups').screenshot({ path: join(OUT, 'tour-caja.jpg'), type: 'jpeg', quality: 80 });
   await page.locator('#reset').click();
 
+  // Thirty subjects per group: the group charts with every animal's line.
+  await page.evaluate(() => { location.hash = 'supresion-condicionada'; });
+  await page.waitForTimeout(500);
+  await page.locator('button[data-subjects="30"]:visible').click();
+  await page.waitForTimeout(300);
+  await page.locator('#end').click();
+  await page.waitForFunction(() => document.querySelector('#play')?.textContent?.includes('Iniciar') || document.querySelector('#play')?.disabled, null, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  await page.locator('[role=tab][data-tab="graficas"]').click();
+  await page.locator('button[data-overlay="animals"]').click();
+  await page.waitForTimeout(600);
+  {
+    const b = await groupsBox();
+    await page.screenshot({ path: join(OUT, 'tour-30-sujetos.jpg'), type: 'jpeg', quality: 80, fullPage: true, clip: { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 760) } });
+  }
+  await page.locator('button[data-overlay="animals"]').click();
+  await page.locator('button[data-subjects="1"]:visible').click();
+  await page.locator('#reset').click();
+
   // The Manual Lab, for its guide chapter: complete the first phase with the steps'
   // button, then keep the header, the clock, the box, the controls and the steps.
   for (const [id, until] of [['bloqueo-kamin', '.manual-grid'], ['discriminacion-luz', '.manual-grid']]) {

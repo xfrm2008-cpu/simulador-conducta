@@ -56,6 +56,9 @@ Con **Un solo sujeto** sigues de cerca lo que hace un animal. Con **30 por grupo
 - El **registro acumulativo** es siempre el del animal elegido: un promedio borraría las pausas y los escalones.
 - El archivo de **datos (CSV)** trae los resultados de cada animal, con su número en la columna «animal».
 
+:::figura captura:tour-30-sujetos.jpg | Supresión condicionada con 30 ratas por grupo: la línea gruesa es la media, la banda es el error estándar y las líneas finas son cada animal («Cada animal»).
+:::
+
 Una buena costumbre: corre primero con un solo sujeto para entender el procedimiento y repite con 30 antes de sacar una conclusión. En las prácticas, los resultados descritos son los de un solo sujeto, salvo que se diga otra cosa.
 
 Si cierras la página a medias, el experimento se guarda solo y lo retomas con «Continuar donde lo dejé».
