@@ -4,12 +4,9 @@ import { canvasSize } from './canvasSize';
  * No chart library: keeps the bundle small for low-end machines.
  */
 import type { TrialRecord } from '../engine';
+import { recorded, type CueSeries, type LineOptions, type LineSeries, type RateMinute, type ScatterOptions, type ScatterPoint, type TrialSpread } from './plots';
 
-export interface Series {
-  cue: string;
-  label: string;
-  color: string;
-}
+export type Series = CueSeries;
 
 const PAD = { left: 40, right: 10, top: 10, bottom: 28 };
 /** Height of the strip above a plot that holds the phase names. */
@@ -31,8 +28,48 @@ export interface ChartOverlays {
   cues: boolean;
   /** Trials that ended with the US (shock or food); reinforcer marks in cumulative records. */
   us: boolean;
+  /** Groups of subjects: the line of each animal behind the mean. */
+  animals: boolean;
 }
-export const chartOverlays: ChartOverlays = { phases: true, cues: true, us: true };
+export const chartOverlays: ChartOverlays = { phases: true, cues: true, us: true, animals: false };
+
+/** The line of each animal of a group, behind the mean. */
+function drawThin(ctx: CanvasRenderingContext2D, color: string, lines: readonly (readonly [number, number][])[]): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.22;
+  ctx.lineWidth = 1;
+  for (const line of lines) {
+    ctx.beginPath();
+    line.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Band of ± one standard error around a mean, broken where a point is missing. */
+function drawBand(ctx: CanvasRenderingContext2D, color: string, points: readonly ({ x: number; lo: number; hi: number } | null)[]): void {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.18;
+  let run: { x: number; lo: number; hi: number }[] = [];
+  const flush = () => {
+    if (run.length > 1) {
+      ctx.beginPath();
+      run.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.hi) : ctx.lineTo(p.x, p.hi)));
+      for (let i = run.length - 1; i >= 0; i--) ctx.lineTo(run[i]!.x, run[i]!.lo);
+      ctx.closePath();
+      ctx.fill();
+    } else if (run[0]) ctx.fillRect(run[0].x - 3, run[0].hi, 6, run[0].lo - run[0].hi);
+    run = [];
+  };
+  for (const p of points) {
+    if (p) run.push(p);
+    else flush();
+  }
+  flush();
+  ctx.restore();
+}
 
 /**
  * Zoom on the x axis: drag across a chart to show only that stretch, double
@@ -189,6 +226,8 @@ function drawTrialMarkers(
   series: readonly Series[],
 ): void {
   if (!chartOverlays.cues && !chartOverlays.us) return;
+  // A group whose animals got the trials in different orders has no marks to show.
+  if (records.length > 0 && !records.some((r) => r.cues.length > 0 || r.us)) return;
   const colorOf = new Map(series.map((s) => [s.cue, s.color]));
   ctx.save();
   ctx.font = '9px Montserrat, system-ui, sans-serif';
@@ -275,7 +314,8 @@ function phaseSpans(
   return out.filter((s) => s.name);
 }
 
-export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[]): void {
+export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly TrialRecord[], series: Series[], spread?: TrialSpread, animals: readonly (readonly TrialRecord[])[] = []): void {
+  if (recorded({ kind: 'strength', target: canvas, records, series })) return;
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -340,6 +380,20 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   }
   drawPhaseLabels(ctx, phaseSpans(records, x), P.top, P.left, P.left + plotW);
 
+  if (chartOverlays.animals) {
+    for (const s of series) drawThin(ctx, s.color, animals.map((rs) => rs.slice(0, records.length).map((r, i) => [x(i + 1), y(r.strengths[s.cue] ?? 0)])));
+  }
+  for (const s of spread ? series : []) {
+    drawBand(
+      ctx,
+      s.color,
+      records.map((r, i) => {
+        const v = r.strengths[s.cue];
+        const e = spread?.[i]?.[s.cue];
+        return v === undefined || e === undefined ? null : { x: x(i + 1), lo: y(v - e), hi: y(v + e) };
+      }),
+    );
+  }
   ctx.lineWidth = 2;
   for (const s of series) {
     ctx.strokeStyle = s.color;
@@ -378,7 +432,10 @@ export function drawSuppressionChart(
   records: readonly TrialRecord[],
   color: string,
   series: readonly Series[] = [],
+  spread?: readonly (number | undefined)[],
+  animals: readonly (readonly TrialRecord[])[] = [],
 ): void {
+  if (recorded({ kind: 'suppression', target: canvas, records, color, series })) return;
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -435,6 +492,21 @@ export function drawSuppressionChart(
   }
   drawPhaseLabels(ctx, phaseSpans(records, x), P.top, P.left, P.left + plotW);
 
+  if (chartOverlays.animals) {
+    drawThin(ctx, color, animals.map((rs) => rs.slice(0, records.length).flatMap((r, i) => (r.suppressionRatio == null ? [] : [[x(i + 0.5), y(r.suppressionRatio)] as [number, number]]))));
+  }
+  if (spread) {
+    drawBand(
+      ctx,
+      color,
+      records.flatMap((r, i) => {
+        const v = r.suppressionRatio;
+        const e = spread[i];
+        // Trials without a ratio are skipped, as in the line itself.
+        return v === undefined || v === null || e === undefined ? [] : [{ x: x(i + 0.5), lo: y(Math.max(0, v - e)), hi: y(v + e) }];
+      }),
+    );
+  }
   // Each trial's ratio sits in the middle of its slot, above its markers.
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
@@ -493,6 +565,7 @@ export function drawCumulativeRecord(
   resetAt = 500,
   phaseNames: readonly string[] = [],
 ): void {
+  if (recorded({ kind: 'single', target: canvas, draw: () => drawCumulativeRecord(canvas, pressTicks, reinforcerTicks, view, phaseStartTicks, ticksPerMinute, color, resetAt, phaseNames) })) return;
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -607,10 +680,11 @@ export function drawCumulativeRecord(
 /** Presses per minute as bars, with phase boundaries (e.g. fig. 2.14). */
 export function drawRateChart(
   canvas: HTMLCanvasElement,
-  minutes: readonly { presses: number; phaseIndex: number; phaseName?: string }[],
+  minutes: readonly RateMinute[],
   totalMinutes: number,
   colors: readonly string[],
 ): void {
+  if (recorded({ kind: 'rate', target: canvas, minutes, totalMinutes, colors })) return;
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -618,7 +692,7 @@ export function drawRateChart(
   const plotW = w - P.left - P.right;
   const plotH = h - P.top - P.bottom;
   let yMax = 20;
-  for (const m of minutes) if (m.presses > yMax) yMax = m.presses;
+  for (const m of minutes) yMax = Math.max(yMax, m.presses + (m.sem ?? 0));
   yMax = Math.ceil(yMax / 20) * 20;
   const n = Math.max(1, Math.ceil(totalMinutes));
   const { d0, d1, x, zoomed } = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
@@ -645,6 +719,10 @@ export function drawRateChart(
     if (i + 1 < d0 || i > d1) return;
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
     ctx.fillRect(x(i) + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
+    if (m.sem) {
+      ctx.fillStyle = '#1f1b45';
+      ctx.fillRect(x(i) + bw / 2 - 0.5, y(m.presses + m.sem), 1, y(m.presses - m.sem) - y(m.presses + m.sem));
+    }
   });
   drawPhaseLabels(ctx, phaseSpans(minutes, x), P.top, P.left, P.left + plotW);
   ctx.restore();
@@ -669,6 +747,7 @@ export function drawDistributionChart(
   color: string,
   criterion: number | null,
 ): void {
+  if (recorded({ kind: 'distribution', target: canvas, current, initial, labels, color, criterion })) return;
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -715,22 +794,14 @@ export function drawDistributionChart(
 /** Two or more lines over a shared x axis (e.g. responses with the light on vs off, fig. 7.5). */
 export function drawLines(
   canvas: HTMLCanvasElement,
-  series: { label: string; color: string; values: (number | null)[] }[],
+  series: LineSeries[],
   xLabel: string,
   yMaxMin = 1,
   yFormat: (v: number) => string = (v) => String(Math.round(v)),
-  opts: {
-    minPoints?: number;
-    xTicks?: string[];
-    /**
-     * Phase (or session) of each point: draws a dashed line where it changes
-     * and names each phase above the plot. Pass it only for designs with a
-     * few phases of several points: with one point per phase (e.g. one per
-     * day) the x axis already says it.
-     */
-    phases?: readonly string[];
-  } = {},
+  opts: LineOptions = {},
 ): void {
+  if (recorded({ kind: 'lines', target: canvas, series, xLabel, yMaxMin, yFormat, opts })) return;
+  opts.onDraw?.(series);
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
@@ -741,16 +812,23 @@ export function drawLines(
   const P = opts.phases ? phasePad() : PAD;
   const plotW = w - P.left - P.right;
   const plotH = h - P.top - P.bottom;
+  // Everything drawn must fit: the lines, their bands and, when shown, each animal.
+  const extremes = series.flatMap((s) => [
+    ...s.values.flatMap((v, i) => (v === null ? [] : [v - (s.sem?.[i] ?? 0), v + (s.sem?.[i] ?? 0)])),
+    ...(chartOverlays.animals ? (s.animals ?? []).flatMap((a) => a.filter((v): v is number => v !== null)) : []),
+  ]);
   let yMax = yMaxMin;
-  let n = opts.minPoints ?? 10;
-  for (const s of series) {
-    n = Math.max(n, s.values.length);
-    for (const v of s.values) if (v !== null && v > yMax) yMax = v;
+  for (const v of extremes) if (v > yMax) yMax = v;
+  if (yMax > yMaxMin && series.some((s) => s.sem)) {
+    // Means and errors have decimals: round the axis up so its four steps are round.
+    const unit = (4 * 10 ** Math.floor(Math.log10(yMax))) / 10;
+    yMax = Math.ceil(yMax / unit - 1e-9) * unit;
   }
+  const n = Math.max(opts.minPoints ?? 10, ...series.map((s) => s.values.length));
   const axis = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
   // Negative values (e.g. an inhibitor's V) extend the axis below 0.
   let yMin = 0;
-  for (const s of series) for (const v of s.values) if (v !== null && v < yMin) yMin = v;
+  for (const v of extremes) if (v < yMin) yMin = v;
   // Keep 0 on a grid line: the negative part uses whole steps of the positive one.
   const step = yMax / 4;
   const below = yMin < 0 ? Math.ceil(-yMin / step - 1e-9) : 0;
@@ -810,6 +888,19 @@ export function drawLines(
   ctx.beginPath();
   ctx.rect(P.left, 0, plotW, h);
   ctx.clip();
+  if (chartOverlays.animals) {
+    for (const s of series) {
+      drawThin(ctx, s.color, (s.animals ?? []).map((a) => a.slice(0, s.values.length).flatMap((v, i) => (v === null ? [] : [[x(i), y(v)] as [number, number]]))));
+    }
+  }
+  for (const s of series) {
+    if (!s.sem) continue;
+    drawBand(
+      ctx,
+      s.color,
+      s.values.map((v, i) => (v === null ? null : { x: x(i), lo: y(v - (s.sem?.[i] ?? 0)), hi: y(v + (s.sem?.[i] ?? 0)) })),
+    );
+  }
   for (const s of series) {
     ctx.strokeStyle = s.color;
     ctx.fillStyle = s.color;
@@ -831,6 +922,17 @@ export function drawLines(
     });
   }
   ctx.restore();
+  if (opts.names) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    let right = w - P.right - 4;
+    for (const s of [...series].reverse()) {
+      const text = `━ ${s.label}`;
+      ctx.fillStyle = s.color;
+      ctx.fillText(text, right, P.top + 2);
+      right -= ctx.measureText(text).width + 12;
+    }
+  }
   drawZoomUi(ctx, canvas, axis.zoomed, w);
 }
 
@@ -841,26 +943,29 @@ export function drawLines(
  */
 export function drawScatter(
   canvas: HTMLCanvasElement,
-  points: { x: number; y: number; color: string; label: string }[],
-  curve: ((x: number) => number) | null,
+  points: ScatterPoint[],
+  /** Curve fitted to the points drawn (null = none). */
+  curve: ((points: readonly ScatterPoint[]) => ((x: number) => number) | null) | null,
   xLabel: string,
   yLabel: string,
-  /** Fixed axis maxima (e.g. 100 for percentages); otherwise they follow the data. */
-  bounds: { xMax?: number; yMax?: number } = {},
+  opts: ScatterOptions = {},
 ): void {
+  if (recorded({ kind: 'scatter', target: canvas, points, curve, xLabel, yLabel, opts })) return;
+  opts.onDraw?.(points);
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
   const plotW = w - PAD.left - PAD.right;
   const plotH = h - PAD.top - PAD.bottom;
+  const all = points.flatMap((p) => [p, ...(p.animals ?? [])]);
   const niceMax = (v: number) => {
     const step = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
     return Math.ceil(v / step) * step;
   };
-  const xMax = bounds.xMax ?? niceMax(Math.max(10, ...points.map((p) => p.x)) * 1.05);
-  const yRaw = Math.max(10, ...points.map((p) => p.y)) * 1.1;
+  const xMax = opts.xMax ?? niceMax(Math.max(10, ...all.map((p) => p.x)) * 1.05);
+  const yRaw = Math.max(10, ...all.map((p) => p.y)) * 1.1;
   const yStep = 2 * 10 ** Math.floor(Math.log10(yRaw));
-  const yMax = bounds.yMax ?? Math.ceil(yRaw / yStep) * yStep; // four round ticks
+  const yMax = opts.yMax ?? Math.ceil(yRaw / yStep) * yStep; // four round ticks
   const x = (v: number) => PAD.left + (plotW * v) / xMax;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
@@ -888,14 +993,15 @@ export function drawScatter(
   ctx.textBaseline = 'middle';
   ctx.fillText(yLabel, 0, 0);
   ctx.restore();
-  if (curve) {
+  const line = curve?.(points) ?? null;
+  if (line) {
     ctx.strokeStyle = '#5b5d78';
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {
       const vx = (xMax * i) / 100;
-      const vy = Math.min(yMax, curve(vx));
+      const vy = Math.min(yMax, line(vx));
       if (i === 0) ctx.moveTo(x(vx), y(vy));
       else ctx.lineTo(x(vx), y(vy));
     }
@@ -904,6 +1010,16 @@ export function drawScatter(
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
+  ctx.globalAlpha = 0.25;
+  for (const p of points) {
+    ctx.fillStyle = p.color;
+    for (const a of p.animals ?? []) {
+      ctx.beginPath();
+      ctx.arc(x(a.x), y(a.y), 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
   for (const p of points) {
     ctx.fillStyle = p.color;
     ctx.beginPath();

@@ -58,6 +58,11 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'El animal tiene algo de azar, como uno real. Con la misma semilla el resultado es siempre el mismo; cambia el número para ver otro "animal" y comparar.',
   },
   {
+    target: "#subjects",
+    title: "Un sujeto o un grupo",
+    text: "Con un solo sujeto ves la conducta de un animal en detalle. Con 30 por grupo, cada grupo tiene 30 animales distintos y las gráficas muestran la media y el error estándar, para ver la tendencia con más datos.",
+  },
+  {
     target: "#groups .group:not(.figure)",
     title: "Cada grupo, en su caja",
     text: "Cada grupo tiene su caja con el animal y las luces de los estímulos. Debajo, los contadores muestran lo que va ocurriendo.",

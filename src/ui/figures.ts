@@ -3,7 +3,9 @@
  * group panels).
  */
 import { fitHyperbola, type DataTable, type RatePoint } from '../engine';
+import { drawBars } from './bars';
 import { drawLines, drawScatter } from './chart';
+import type { BarRow } from './plots';
 import { esc } from './html';
 
 /** Minutes left out at the start, while the rate settles. */
@@ -15,6 +17,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   if (text !== undefined) e.textContent = text;
   return e;
 }
+
+/** "63 %" */
+const percent = (v: number) => `${Math.round(v)} %`;
 
 /** Mean responses per minute and reinforcers per hour after the warm-up, from an operant minute table. */
 export function ratePoint(table: DataTable): RatePoint | null {
@@ -61,7 +66,7 @@ export class MatchingFigure {
       if (p === 0 || r === 0) return [];
       return [{ x: (100 * sum('reforzadores_izq')) / r, y: (100 * sum('presiones_izq')) / p, color: this.colors[i % this.colors.length] as string, label: this.names[i] ?? '' }];
     });
-    drawScatter(this.canvas, points, (x) => x, '% de reforzadores en la izquierda', '% de presiones', { xMax: 100, yMax: 100 });
+    drawScatter(this.canvas, points, () => (x) => x, '% de reforzadores en la izquierda', '% de presiones', { xMax: 100, yMax: 100 });
   }
 }
 
@@ -87,13 +92,29 @@ export class HerrnsteinFigure {
   }
 
   render(tables: DataTable[]): void {
-    const pts = tables.map(ratePoint);
-    const shown = pts.flatMap((p, i) => (p ? [{ x: p.r, y: p.b, color: this.colors[i % this.colors.length] as string, label: this.names[i] ?? '' }] : []));
-    const fit = pts.filter((p): p is RatePoint => p !== null).length >= 3 ? fitHyperbola(pts.filter((p): p is RatePoint => p !== null)) : null;
-    drawScatter(this.canvas, shown, fit ? (x) => (fit.k * x) / (x + fit.re) : null, 'Reforzadores por hora', 'Presiones/min');
-    this.legend.innerHTML = fit
-      ? `Línea punteada: B = k·R/(R + Re) con k ≈ <strong>${fit.k.toFixed(0)}</strong> presiones/min (tasa máxima) y Re ≈ <strong>${fit.re.toFixed(0)}</strong> reforzadores/h (lo que valen las demás conductas).`
-      : 'Los puntos aparecen a partir del minuto 11 de la sesión.';
+    const points = tables.flatMap((t, i) => {
+      const p = ratePoint(t);
+      return p ? [{ x: p.r, y: p.b, color: this.colors[i % this.colors.length] as string, label: this.names[i] ?? '' }] : [];
+    });
+    const fit = (ps: readonly { x: number; y: number }[]) => (ps.length >= 3 ? fitHyperbola(ps.map((p): RatePoint => ({ r: p.x, b: p.y }))) : null);
+    drawScatter(
+      this.canvas,
+      points,
+      (ps) => {
+        const f = fit(ps);
+        return f && ((x) => (f.k * x) / (x + f.re));
+      },
+      'Reforzadores por hora',
+      'Presiones/min',
+      {
+        onDraw: (ps) => {
+          const f = fit(ps);
+          this.legend.innerHTML = f
+            ? `Línea punteada: B = k·R/(R + Re) con k ≈ <strong>${f.k.toFixed(0)}</strong> presiones/min (tasa máxima) y Re ≈ <strong>${f.re.toFixed(0)}</strong> reforzadores/h (lo que valen las demás conductas).`
+            : 'Los puntos aparecen a partir del minuto 11 de la sesión.';
+        },
+      },
+    );
   }
 }
 
@@ -242,23 +263,11 @@ export class EscapeTestFigure {
   }
 
   render(tables: DataTable[]): void {
-    this.bars.innerHTML = '';
-    tables.forEach((t, i) => {
+    const rows = tables.map((t, i): BarRow => {
       const testRows = t.rows.filter((r) => r['fase'] === this.testPhase);
-      const value = testRows.length ? testEscapeShare({ columns: t.columns, rows: testRows }) : null;
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${100 * (value ?? 0)}%`;
-      bar.style.background = this.colors[i % this.colors.length] as string;
-      track.append(bar);
-      row.append(
-        el('span', 'test-label', this.names[i] ?? ''),
-        track,
-        el('span', 'test-value', value === null ? '—' : `${Math.round(100 * value)} %`),
-      );
-      this.bars.append(row);
+      return { label: this.names[i] ?? '', value: testRows.length ? testEscapeShare({ columns: t.columns, rows: testRows }) : null, color: this.colors[i % this.colors.length] as string };
     });
+    drawBars(this.bars, rows, { max: () => 1, format: (v) => `${Math.round(100 * v)} %` });
   }
 }
 
@@ -291,23 +300,16 @@ export class TestRateFigure {
   }
 
   render(tables: DataTable[]): void {
-    this.bars.innerHTML = '';
-    const values = tables.map((t, i) => {
-      const rows = t.rows.filter((r) => r['fase'] === this.testPhases[i]);
-      return rows.length ? lastPhaseRate({ columns: t.columns, rows }) : null;
+    const rows = tables.map((t, i): BarRow => {
+      const test = t.rows.filter((r) => r['fase'] === this.testPhases[i]);
+      return {
+        label: this.names[i] ?? '',
+        value: test.length ? lastPhaseRate({ columns: t.columns, rows: test }) : null,
+        color: this.colors[Math.floor(i / 2) % this.colors.length] as string,
+        ...(i % 2 === 0 ? { opacity: 0.6 } : {}),
+      };
     });
-    const max = Math.max(20, ...values.map((v) => v ?? 0));
-    values.forEach((value, i) => {
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${(100 * (value ?? 0)) / max}%`;
-      bar.style.background = this.colors[Math.floor(i / 2) % this.colors.length] as string;
-      if (i % 2 === 0) bar.style.opacity = '0.6';
-      track.append(bar);
-      row.append(el('span', 'test-label', this.names[i] ?? ''), track, el('span', 'test-value', value === null ? '—' : value.toFixed(1)));
-      this.bars.append(row);
-    });
+    drawBars(this.bars, rows, { max: (rs) => Math.max(20, ...rs.map((r) => r.value ?? 0)), format: (v) => v.toFixed(1) });
   }
 }
 
@@ -444,18 +446,8 @@ export class BehaviorSystemFigure {
   }
 
   private bars(box: HTMLElement, values: (number | null)[]): void {
-    box.innerHTML = '';
-    const max = Math.max(1, ...values.map((v) => v ?? 0));
-    values.forEach((value, i) => {
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${(100 * Math.max(0, value ?? 0)) / max}%`;
-      bar.style.background = this.colors[i % this.colors.length] as string;
-      track.append(bar);
-      row.append(el('span', 'test-label', this.names[i] ?? ''), track, el('span', 'test-value', value === null ? '—' : value.toFixed(1)));
-      box.append(row);
-    });
+    const rows = values.map((value, i): BarRow => ({ label: this.names[i] ?? '', value, color: this.colors[i % this.colors.length] as string }));
+    drawBars(box, rows, { max: (rs) => Math.max(1, ...rs.map((r) => r.value ?? 0)), format: (v) => v.toFixed(1) });
   }
 }
 
@@ -710,23 +702,8 @@ export class DrinkFigure {
       return;
     }
     tables.forEach((t, i) => {
-      const box = this.boxes[i] as HTMLElement;
-      box.innerHTML = '';
-      const means = drinkPhaseMeans(t, this.lastPhases[i] ?? '');
-      if (means.length === 0) {
-        box.textContent = 'La prueba llega al final.';
-        return;
-      }
-      for (const m of means) {
-        const row = el('div', 'test-row wide');
-        const track = el('span', 'test-track');
-        const bar = el('span', 'test-bar');
-        bar.style.width = `${(100 * Math.min(m.licksPerMin, this.baseLicks * 1.2)) / (this.baseLicks * 1.2)}%`;
-        bar.style.background = this.colors[i % this.colors.length] as string;
-        track.append(bar);
-        row.append(el('span', 'test-label', m.water), track, el('span', 'test-value', m.licksPerMin.toFixed(0)));
-        box.append(row);
-      }
+      const rows = drinkPhaseMeans(t, this.lastPhases[i] ?? '').map((m): BarRow => ({ label: m.water, value: m.licksPerMin, color: this.colors[i % this.colors.length] as string }));
+      drawBars(this.boxes[i] as HTMLElement, rows, { max: () => this.baseLicks * 1.2, format: (v) => v.toFixed(0), empty: 'La prueba llega al final.' });
     });
   }
 }
@@ -845,26 +822,14 @@ export class PigeonFigure {
       return;
     }
     tables.forEach((t, i) => {
-      const box = this.boxes[i] as HTMLElement;
-      box.innerHTML = '';
       const x = nearKeyFromTable(t);
-      if (!x) {
-        box.textContent = 'Faltan ensayos.';
-        return;
-      }
-      for (const [label, value, color] of [
-        ['Tecla encendida', x.cs, this.colors[i % this.colors.length]],
-        ['El mismo tiempo antes', x.pre, '#b9ad94'],
-      ] as const) {
-        const row = el('div', 'test-row wide');
-        const track = el('span', 'test-track');
-        const bar = el('span', 'test-bar');
-        bar.style.width = `${value}%`;
-        bar.style.background = color as string;
-        track.append(bar);
-        row.append(el('span', 'test-label', label), track, el('span', 'test-value', `${Math.round(value)} %`));
-        box.append(row);
-      }
+      const rows: BarRow[] = x
+        ? [
+            { label: 'Tecla encendida', value: x.cs, color: this.colors[i % this.colors.length] as string },
+            { label: 'El mismo tiempo antes', value: x.pre, color: '#b9ad94' },
+          ]
+        : [];
+      drawBars(this.boxes[i] as HTMLElement, rows, { max: () => 100, format: percent, empty: 'Faltan ensayos.' });
     });
   }
 }
@@ -884,43 +849,23 @@ export function gradientFromTable(table: DataTable): { value: number; pecks: num
 
 /** Horizontal bars with the % of choices of the first key of each pair. */
 export function renderChoiceBars(box: HTMLElement, pairs: readonly { label: string; pct: number }[], color: string): void {
-  box.innerHTML = '';
-  if (pairs.length === 0) {
-    box.textContent = 'La prueba de elección llega al final.';
-    return;
-  }
-  for (const p of pairs) {
-    const row = el('div', 'test-row wide');
-    const track = el('span', 'test-track');
-    const bar = el('span', 'test-bar');
-    bar.style.width = `${p.pct}%`;
-    bar.style.background = color;
-    track.append(bar);
-    row.append(el('span', 'test-label', p.label), track, el('span', 'test-value', `${Math.round(p.pct)} %`));
-    box.append(row);
-  }
+  drawBars(
+    box,
+    pairs.map((p) => ({ label: p.label, value: p.pct, color })),
+    { max: () => 100, format: percent, empty: 'La prueba de elección llega al final.' },
+  );
 }
 
 /** Old vs new pictures in a categorization transfer test (fig. 8.5). */
 export function renderCategoryTransfer(box: HTMLElement, t: { old: number | null; fresh: number | null }, color: string): void {
-  box.innerHTML = '';
-  if (t.old === null && t.fresh === null) {
-    box.textContent = 'La prueba de transferencia llega al final.';
-    return;
-  }
-  for (const [label, v] of [
-    ['Imágenes del entrenamiento', t.old],
-    ['Imágenes nuevas', t.fresh],
-  ] as const) {
-    const row = el('div', 'test-row wide');
-    const track = el('span', 'test-track');
-    const bar = el('span', 'test-bar');
-    bar.style.width = `${v ?? 0}%`;
-    bar.style.background = color;
-    track.append(bar);
-    row.append(el('span', 'test-label', label), track, el('span', 'test-value', v === null ? '—' : `${Math.round(v)} %`));
-    box.append(row);
-  }
+  const rows: BarRow[] =
+    t.old === null && t.fresh === null
+      ? []
+      : [
+          { label: 'Imágenes del entrenamiento', value: t.old, color },
+          { label: 'Imágenes nuevas', value: t.fresh, color },
+        ];
+  drawBars(box, rows, { max: () => 100, format: percent, empty: 'La prueba de transferencia llega al final.' });
 }
 
 /** Categorization transfer from a trials table: % correct with old and new pictures. */
@@ -1110,26 +1055,15 @@ export class DmtsFigure {
       return;
     }
     tables.forEach((t, i) => {
-      const box = this.boxes[i] as HTMLElement;
-      box.innerHTML = '';
       const pct = (same: boolean) => {
         const rows = t.rows.filter((r) => r['igual_que_anterior'] === same);
         return rows.length ? (100 * rows.filter((r) => r['acierto'] === true).length) / rows.length : null;
       };
-      for (const [label, value, color] of [
-        ['Muestra anterior igual', pct(true), this.colors[2]],
-        ['Muestra anterior distinta', pct(false), this.colors[1]],
-      ] as const) {
-        if (value === null) continue;
-        const row = el('div', 'test-row wide');
-        const track = el('span', 'test-track');
-        const bar = el('span', 'test-bar');
-        bar.style.width = `${value}%`;
-        bar.style.background = color as string;
-        track.append(bar);
-        row.append(el('span', 'test-label', label), track, el('span', 'test-value', `${Math.round(value)} %`));
-        box.append(row);
-      }
+      const rows: BarRow[] = [
+        { label: 'Muestra anterior igual', value: pct(true), color: this.colors[2] as string },
+        { label: 'Muestra anterior distinta', value: pct(false), color: this.colors[1] as string },
+      ].filter((r) => r.value !== null);
+      drawBars(this.boxes[i] as HTMLElement, rows, { max: () => 100, format: percent });
     });
   }
 }
@@ -1179,8 +1113,7 @@ export class PavlovianTestFigure {
   }
 
   render(tables: DataTable[]): void {
-    this.bars.innerHTML = '';
-    const items: { label: string; value: number | null; color: string }[] = [];
+    const items: BarRow[] = [];
     tables.forEach((t, i) => {
       const phases = this.testPhases[i] ?? [];
       const rows = t.rows.filter((r) => phases.includes(String(r['fase'])));
@@ -1196,21 +1129,11 @@ export class PavlovianTestFigure {
         }
       }
     });
-    if (!items.length) {
-      this.bars.append(el('p', 'muted', 'Los resultados aparecen cuando los grupos llegan a la prueba.'));
-      return;
-    }
-    const max = this.ratio ? 0.6 : this.percentFigure ? 100 : Math.max(1, ...items.map((x) => x.value ?? 0));
-    for (const it of items) {
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${(100 * Math.max(0, it.value ?? 0)) / max}%`;
-      bar.style.background = it.color;
-      track.append(bar);
-      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : this.percentFigure ? `${Math.round(it.value)} %` : it.value.toFixed(2)));
-      this.bars.append(row);
-    }
+    drawBars(this.bars, items, {
+      max: (rs) => (this.ratio ? 0.6 : this.percentFigure ? 100 : Math.max(1, ...rs.map((r) => r.value ?? 0))),
+      format: (v) => (this.percentFigure ? percent(v) : v.toFixed(2)),
+      empty: 'Los resultados aparecen cuando los grupos llegan a la prueba.',
+    });
   }
 }
 

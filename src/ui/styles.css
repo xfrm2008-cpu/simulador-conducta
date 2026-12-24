@@ -246,3 +246,32 @@ main.at-home > :not(#home) { display: none !important; }
 .home-note { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
 .home-note strong { white-space: nowrap; color: var(--brand); }
 .chart-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+
+/* One subject or a group of them */
+.field-group { display: grid; gap: 0.25rem; }
+.field-name { font-size: 0.85rem; color: var(--muted); }
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; margin-left: -1px; white-space: nowrap; }
+.segmented button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.segmented button:last-child { border-radius: 0 999px 999px 0; }
+.segmented button[aria-pressed="true"] { background: var(--blue-text); color: #fff; border-color: var(--blue-text); }
+.busy { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.busy progress { flex: 1 1 12rem; max-width: 26rem; accent-color: var(--accent); }
+.animal-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.animal-picker button { padding: 0.1rem 0.6rem; font-size: 0.8rem; }
+.crowd-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
+#groups[data-tab="caja"] .crowd-note { display: none; }
+/* In a group's charts the live lines of the animal in the box would read as the group's. */
+#groups.crowd[data-tab="graficas"] .group > .status,
+#groups.crowd[data-tab="graficas"] .group > .lamps { display: none; }
+.test-plot { position: relative; display: block; }
+.test-plot .test-track { display: block; }
+.test-dot { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #1f1b45; opacity: 0.28; }
+.test-error { position: absolute; top: 50%; height: 2px; margin-top: -1px; min-width: 2px; background: #1f1b45; }
+.test-error::before, .test-error::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: #1f1b45; }
+.test-error::before { left: -1px; }
+.test-error::after { right: -1px; }
+.test-row.with-animals { grid-template-columns: 3.2rem 1fr 6.5rem; }
+.test-row.wide.with-animals { grid-template-columns: minmax(0, 11rem) minmax(3rem, 1fr) 6.5rem; }
+.chart-tools .sw-animals { background: repeating-linear-gradient(0deg, #251777 0 1px, transparent 1px 3px); height: 10px; }
+@media (max-width: 860px) { .test-row.wide.with-animals { grid-template-columns: minmax(0, 6.5rem) minmax(3rem, 1fr) auto; } }

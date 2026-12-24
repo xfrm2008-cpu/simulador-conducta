@@ -6,7 +6,7 @@
  * experiment's data can be downloaded as CSV.
  */
 import './ui/styles.css';
-import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
+import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, isShaping, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, renderToc } from './ui/toc';
 import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
@@ -25,6 +25,10 @@ const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
 import { holdStatusHeights } from './ui/holdHeights';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
+import { averagePlots, drawPlot } from './ui/crowd';
+import { record, type Plot } from './ui/plots';
+import { RunLog } from './ui/runLog';
+import { animalPicker, onSubjectsChange, setSubjects, subjects, subjectsSwitch } from './ui/subjectsMode';
 import { onCanvasResize } from './ui/canvasSize';
 import { soundFx } from './ui/sound';
 import { chartOverlays, setChartRedraw, type ChartOverlays } from './ui/chart';
@@ -45,6 +49,7 @@ function showTab(next: ViewTab): void {
   }
   const tools = document.getElementById('chart-tools');
   if (tools) tools.hidden = tab === 'caja' || (document.getElementById('view-tabs')?.hidden ?? true);
+  plots = null;
   // Charts hidden while another tab was open were drawn at zero width.
   dirty = true;
 }
@@ -57,6 +62,11 @@ let speed: Speed = 1;
 let playing = false;
 const soundButton = document.getElementById('sound') as HTMLButtonElement;
 let views: GroupView[] = [];
+/** Data of every animal: logs[group][animal]. The view of a group shows one of them, watched[group]. */
+let logs: RunLog[][] = [];
+let watched: number[] = [];
+$('subjects').append(subjectsSwitch());
+onSubjectsChange(() => load());
 let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null = null;
 let dirty = false;
 
@@ -148,12 +158,12 @@ let loadId = 0;
 let lastSave = 0;
 let pending: { progress: RunProgress; done: boolean } | null = null;
 /** The experiment the worker is running now (currentId may already point elsewhere). */
-let running: { key: string; template: ExperimentTemplate; seed: number } | null = null;
+let running: { key: string; template: ExperimentTemplate; seed: number; subjects: number } | null = null;
 
 /** Keep (or drop, once finished) the current experiment's progress in the browser. */
 function saveProgress(): void {
   if (!running || !pending) return;
-  const { key, template: t, seed } = running;
+  const { key, template: t, seed, subjects: n } = running;
   const { progress, done } = pending;
   pending = null;
   if (done) {
@@ -167,6 +177,7 @@ function saveProgress(): void {
     key,
     title: t.title,
     seed,
+    ...(n > 1 ? { subjects: n } : {}),
     progress,
     simSeconds: (maxSteps * TICK_MS) / 1000,
     savedAt: lastSave,
@@ -182,13 +193,14 @@ function resumeBanner(t: ExperimentTemplate): HTMLElement | null {
   box.className = 'resume-banner';
   const when = new Date(saved.savedAt).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const text = document.createElement('p');
-  text.textContent = `Dejaste este experimento a medio hacer: llegaste a ${simTimeLabel(saved.simSeconds)} de sesión con la semilla ${saved.seed} (guardado: ${when}).`;
+  text.textContent = `Dejaste este experimento a medio hacer: llegaste a ${simTimeLabel(saved.simSeconds)} de sesión con la semilla ${saved.seed}${(saved.subjects ?? 1) > 1 ? ` y ${saved.subjects} sujetos por grupo` : ''} (guardado: ${when}).`;
   const go = document.createElement('button');
   go.type = 'button';
   go.className = 'primary';
   go.textContent = '▶ Continuar donde lo dejé';
   go.addEventListener('click', () => {
     seedInput.value = String(saved.seed);
+    setSubjects(saved.subjects ?? 1, true);
     load(saved.progress);
   });
   const fresh = document.createElement('button');
@@ -211,6 +223,8 @@ function load(resume?: RunProgress): void {
   infoBox.innerHTML = '';
   groupsBox.innerHTML = '';
   views = [];
+  plots = null;
+  setBusy(null);
   soundFx.reset();
   figure = null;
   setPlaying(false);
@@ -333,12 +347,89 @@ function load(resume?: RunProgress): void {
                                       ? new CategorizationFigure(groupsBox, names, COLORS)
                                       : pavlovianTestFigure(t, names);
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
-  groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach(splitGroupCard);
+  const n = subjects();
+  logs = views.map((v) => [v.log, ...Array.from({ length: n - 1 }, () => new RunLog())]);
+  watched = views.map(() => 0);
+  groupsBox.classList.toggle('crowd', n > 1);
+  document.querySelector<HTMLElement>('#chart-tools [data-overlay="animals"]')!.hidden = n === 1;
+  groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach((card, g) => {
+    splitGroupCard(card);
+    if (n > 1) card.querySelector('h2')?.after(animalPicker(n, (k) => watch(g, k)), crowdNote(n, 'del grupo'));
+    const p = t.groups[g]?.protocol;
+    if (n > 1 && p && isShaping(p) && p.trainer === 'manual') {
+      const hint = card.querySelector('.reinforce-row .hint');
+      if (hint) hint.textContent += ` Tú entrenas al animal 1; a los otros ${n - 1} los entrena el ayudante automático.`;
+    }
+  });
+  if (n > 1) groupsBox.querySelector('.figure h2')?.after(crowdNote(n, 'de cada grupo'));
   showTab(tab);
 
   const seed = Number.parseInt(seedInput.value, 10) || 0;
-  running = { key: currentId, template: t, seed };
-  send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed, loadId, ...(resume ? { resume } : {}) });
+  running = { key: currentId, template: t, seed, subjects: n };
+  if (resume && n > 1) setBusy(0);
+  send({ type: 'load', runs: t.groups.map((g) => ({ name: g.name, protocol: g.protocol })), seed, subjects: n, loadId, ...(resume ? { resume } : {}) });
+}
+
+/** What the marks of a group's charts mean. */
+function crowdNote(n: number, whose: string): HTMLElement {
+  const p = document.createElement('p');
+  p.className = 'chart-note crowd-note';
+  p.textContent = `Media de ${n} animales ${whose}. La banda, o la raya sobre cada barra, es ± 1 error estándar; los puntos claros son los animales. El registro acumulativo es siempre el del animal elegido.`;
+  if (whose !== 'del grupo') p.textContent = p.textContent.replace(/ El registro acumulativo.*$/, '');
+  return p;
+}
+
+/** Puts another animal of a group in the box. */
+function watch(group: number, animal: number): void {
+  watched[group] = animal;
+  views[group]?.use(logs[group]![animal]!);
+  views[group]?.animate();
+  send({ type: 'watch', run: group, subject: animal });
+  plots = null;
+  dirty = true;
+}
+
+/** Averages now on the charts of the open tab; null = to be computed again from the data. */
+let plots: Plot[] | null = null;
+
+/**
+ * Charts of a group of subjects: the view (or the comparison figure) runs once
+ * per animal with its plots recorded, and their averages are drawn.
+ */
+function averages(): Plot[] {
+  const shown = () => views.forEach((v, g) => v.use(logs[g]![watched[g]!]!));
+  const animals = logs[0]?.length ?? 0;
+  if (tab === 'comparacion') {
+    const perAnimal = Array.from({ length: animals }, (_, k) => {
+      const tables = views.map((v, g) => {
+        v.use(logs[g]![k]!);
+        return v.table();
+      });
+      return record(() => figure?.render(tables));
+    });
+    shown();
+    return averagePlots(perAnimal, 0);
+  }
+  return views.flatMap((v, g) => {
+    const plotsOf = (k: number) => {
+      v.use(logs[g]![k]!);
+      return record(() => v.render());
+    };
+    const perAnimal = logs[g]!.map((_, k) => (k === watched[g] ? [] : plotsOf(k)));
+    // The animal in the box goes last, so the texts of the card are its own.
+    perAnimal[watched[g]!] = plotsOf(watched[g]!);
+    return averagePlots(perAnimal, watched[g]!);
+  });
+}
+
+/** Progress while the worker computes whole groups; null = finished. */
+function setBusy(share: number | null): void {
+  const box = $('busy');
+  box.hidden = share === null;
+  for (const id of ['play', 'end', 'next-phase']) $<HTMLButtonElement>(id).disabled = share !== null;
+  if (share === null) return;
+  box.querySelector('progress')!.value = share;
+  box.querySelector('span')!.textContent = `Calculando los ${subjects()} animales de cada grupo… ${Math.round(100 * share)} %`;
 }
 
 /**
@@ -397,12 +488,23 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
     setPlaying(false);
     return;
   }
-  msg.runs.forEach((run, i) => views[i]?.update(run));
-  if (!msg.playing) setPlaying(false);
-  if (msg.loadId === loadId) {
-    pending = { progress: msg.progress, done: msg.done };
-    if (msg.done || !msg.playing || Date.now() - lastSave > 4000) saveProgress();
+  // Late news from the experiment that was open before.
+  if (msg.loadId !== loadId) return;
+  if (msg.type === 'busy') {
+    setBusy(msg.share);
+    return;
   }
+  setBusy(null);
+  msg.runs.forEach((run, g) => {
+    const animal = msg.watched[g] ?? 0;
+    logs[g]?.[animal]?.add(run);
+    if (animal === watched[g]) views[g]?.animate();
+  });
+  for (const o of msg.others) logs[o.run]?.[o.subject]?.add(o.update);
+  plots = null;
+  if (!msg.playing) setPlaying(false);
+  pending = { progress: msg.progress, done: msg.done };
+  if (msg.done || !msg.playing || Date.now() - lastSave > 4000) saveProgress();
   dirty = true;
 };
 
@@ -422,6 +524,9 @@ let lastFrame = performance.now();
  */
 const VIEW_RENDER_MS = 100;
 let lastViewRender = 0;
+/** Averaging a group costs more than drawing one animal, so its charts wait at least this, and 8 times what they took. */
+const CROWD_RENDER_MS = 600;
+let crowdCostMs = 0;
 let frameMs = 16;
 let odd = false;
 let boxDt = 0;
@@ -437,11 +542,20 @@ function render(now: number): void {
     for (const v of views) v.box.draw(Math.min(0.1, boxDt));
     boxDt = 0;
   }
-  if (dirty && (!playing || now - lastViewRender >= VIEW_RENDER_MS)) {
+  const crowdCharts = subjects() > 1 && tab !== 'caja' && views.length > 0;
+  const wait = crowdCharts ? Math.max(CROWD_RENDER_MS, 8 * crowdCostMs) : VIEW_RENDER_MS;
+  if (dirty && (!playing || now - lastViewRender >= wait)) {
     dirty = false;
     lastViewRender = now;
-    for (const v of views) v.render();
-    if (tab === 'comparacion') figure?.render(views.map((v) => v.table()));
+    if (crowdCharts) {
+      const start = performance.now();
+      plots ??= averages();
+      plots.forEach(drawPlot);
+      crowdCostMs = performance.now() - start;
+    } else {
+      for (const v of views) v.render();
+      if (tab === 'comparacion') figure?.render(views.map((v) => v.table()));
+    }
     // Right after the text changes and before the frame is painted, so a line that
     // grows lifts the same line in every card at once.
     if (tab === 'caja') holdStatusHeights();
@@ -457,8 +571,12 @@ addEventListener('pagehide', saveProgress);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') saveProgress();
 });
-$('next-phase').addEventListener('click', () => send({ type: 'nextPhase' }));
+$('next-phase').addEventListener('click', () => {
+  if (subjects() > 1) setBusy(0);
+  send({ type: 'nextPhase' });
+});
 $('end').addEventListener('click', () => {
+  if (subjects() > 1) setBusy(0);
   send({ type: 'runToEnd' });
   showTab(tabAfterEnd(figure !== null));
 });
@@ -484,11 +602,22 @@ document.querySelectorAll<HTMLButtonElement>('.speed button').forEach((btn) => {
 $('csv').addEventListener('click', () => {
   const t = currentTemplate();
   if (!t || views.length === 0) return;
-  const table = mergeGroupTables(views.map((v, i) => ({ name: t.groups[i]?.name ?? `Grupo ${i + 1}`, table: v.table() })));
+  const several = subjects() > 1;
+  const table = mergeGroupTables(
+    views.flatMap((v, g) => {
+      const name = t.groups[g]?.name ?? `Grupo ${g + 1}`;
+      const rows = logs[g]!.map((log, k) => {
+        v.use(log);
+        return { name, ...(several ? { animal: k + 1 } : {}), table: v.table() };
+      });
+      v.use(logs[g]![watched[g]!]!);
+      return rows;
+    }),
+  );
   const blob = new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${t.id}-semilla-${Number.parseInt(seedInput.value, 10) || 0}.csv`;
+  a.download = `${t.id}-semilla-${Number.parseInt(seedInput.value, 10) || 0}${several ? `-${subjects()}-por-grupo` : ''}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
