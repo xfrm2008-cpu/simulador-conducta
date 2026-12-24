@@ -39,6 +39,12 @@ El botón **"⬇ Datos (CSV)"** entrega una tabla por ensayo o por bloque que se
 
 Con la misma semilla y los mismos parámetros, el simulador da siempre los mismos resultados. Así, el docente puede preparar una clase sabiendo qué verán los estudiantes, o asignar semillas distintas a cada grupo de trabajo.
 
+Con **30 por grupo** (en «Sujetos en cada grupo»), cualquier experimento (también los del Laboratorio libre) se corre con 30 animales en cada grupo, experimentales y de control. Las gráficas muestran la media y el error estándar, y el CSV trae los datos de cada animal, con su número en la columna «animal». Ideas para clase:
+
+- Correr primero con un animal, anotar la conclusión y repetir con 30: ¿se sostiene?
+- Activar **Cada animal** para discutir la variabilidad y por qué se usan grupos.
+- Calcular en Excel la media, la desviación típica y una prueba t entre el grupo experimental y el control. Las diferencias entre animales son un supuesto del simulador (ver [parametros.md](parametros.md)), así que el valor de p sirve para practicar, no como dato sobre ratas reales.
+
 ## Recorrido sugerido por capítulos
 
 | Capítulo | Experimentos recomendados para empezar |

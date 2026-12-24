@@ -34,6 +34,7 @@ Al elegir un experimento aparece su **ficha**: la fuente en el libro, el procedi
 | Control | Para qué sirve |
 | --- | --- |
 | Semilla | Fija el azar. Con la misma semilla, el experimento da siempre el mismo resultado; con otra, cada rata se comporta un poco distinto, como los animales reales. |
+| Sujetos en cada grupo | **Un solo sujeto** o **30 por grupo**, tanto en los grupos experimentales como en los de control. |
 | ▶ Iniciar / Pausa | Corre o detiene la simulación. |
 | x1, x10, x100 | Velocidad: tiempo real, 10 veces o 100 veces más rápido. |
 | Siguiente fase | Avanza rápido hasta que empieza la fase siguiente; los datos de la fase actual quedan completos. |
@@ -45,6 +46,17 @@ Los resultados se ven en tres pestañas: **Caja** (el animal animado en su caja,
 
 :::figura captura:tour-caja.jpg | La caja de Skinner con la rata: palanca, comedero, altavoz (tono), luz y rejilla.
 :::
+
+### Un sujeto o un grupo de 30
+
+Con **Un solo sujeto** sigues de cerca lo que hace un animal. Con **30 por grupo** ves la tendencia del grupo, como en las figuras del libro: cada animal simulado aprende un poco más rápido o más lento y es más o menos activo que los otros.
+
+- En la **Caja** ves un animal de cada grupo y eliges cuál con el selector. El animal 1 es el mismo del modo de un solo sujeto.
+- Las **gráficas** muestran la media del grupo. La banda o la barra que la rodea es el **error estándar**: cuanto más estrecha, más precisa es la media. Con el botón **Cada animal** ves además una línea fina por cada uno.
+- El **registro acumulativo** es siempre el del animal elegido: un promedio borraría las pausas y los escalones.
+- El archivo de **datos (CSV)** trae los resultados de cada animal, con su número en la columna «animal».
+
+Una buena costumbre: corre primero con un solo sujeto para entender el procedimiento y repite con 30 antes de sacar una conclusión. En las prácticas, los resultados descritos son los de un solo sujeto, salvo que se diga otra cosa.
 
 Si cierras la página a medias, el experimento se guarda solo y lo retomas con «Continuar donde lo dejé».
 
@@ -66,4 +78,4 @@ El capítulo **El Laboratorio libre**, al final de esta guía, explica cada bot�
 
 ## Una advertencia sobre los modelos
 
-El simulador no «reproduce una película» de los resultados: cada rata o paloma simulada aprende según modelos reconocidos (la ley del efecto, Rescorla-Wagner, Pearce-Hall, SOP, la ley de igualación, entre otros) y su conducta sale de ese aprendizaje. Por eso a veces una rata se desvía del promedio. Cuando eso ocurra, no es un error: es la oportunidad de pensar en la réplica y de por qué los experimentos reales usan grupos de varios animales.
+El simulador no «reproduce una película» de los resultados: cada rata o paloma simulada aprende según modelos reconocidos (la ley del efecto, Rescorla-Wagner, Pearce-Hall, SOP, la ley de igualación, entre otros) y su conducta sale de ese aprendizaje. Por eso a veces una rata se desvía del promedio. Cuando eso ocurra, no es un error: es la oportunidad de pensar en la réplica y de por qué los experimentos reales usan grupos de varios animales. Compruébalo con la opción **30 por grupo**: los casos raros siguen ahí, pero la media muestra la tendencia.

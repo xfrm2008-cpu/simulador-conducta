@@ -250,3 +250,17 @@ El docente prefirió no hacer público el código, y GitHub Pages en un reposito
 - **Sintetizados con Web Audio**: no hay archivos de audio que descargar (nada de peso extra para equipos modestos), y el navegador solo permite sonar después de un clic, por eso se activan al pulsar "Iniciar". El botón 🔊 recuerda la elección en el navegador.
 - **El motor no cambia**: los sonidos salen de comparar dos estados seguidos de cada caja (`src/ui/sound.ts`, con pruebas). Lo único nuevo en el motor es el contador `clicks` del programa operante, que no usa el azar y no altera ningún resultado.
 - **Choque sin crueldad**: la rejilla brilla y chispea, y la rata salta, tiembla un instante y muestra líneas de sobresalto y un "!", como en una ilustración. Basta para ver la reacción incondicionada y, después, el congelamiento.
+
+## 15. Grupos de sujetos
+
+Pedido del docente: poder correr cualquier experimento con muchos animales por grupo para ver las tendencias. La opción **Sujetos en cada grupo** («Un solo sujeto» / «30 por grupo») está en los controles de todos los experimentos y en el Laboratorio libre.
+
+- **30 animales, sin campo para elegir el número.** Es un punto medio entre curvas medias estables y tiempo de cálculo (ver [parametros.md](parametros.md), «Grupos de sujetos»). Un número fijo evita otra decisión al estudiante y hace comparables los resultados de la clase.
+- **Un animal sigue siendo el valor por defecto**, y el animal 1 del grupo es ese mismo animal. Ningún resultado de las guías con un solo sujeto cambia.
+- **Animales con diferencias individuales.** Con los mismos parámetros, todos aprenderían la misma V y el error estándar sería 0. Por eso cada animal tiene dos rasgos, aprendizaje y actividad, con media 1. Al comparar 30 animales con y sin rasgos en los 97 experimentos, la única diferencia notable apareció en la aversión con demoras; se corrigió con la fórmula 1 − (1 − tasa)^L y no reapareció.
+- **Se promedian las gráficas, no los modelos.** Cada gráfica se dibuja en memoria para cada animal (`record`, en `src/ui/plots.ts`) y se combinan las series punto a punto (`averagePlots`, en `crowd.ts`). Así, cualquier gráfica, también las nuevas, sirve para grupos sin escribirla dos veces. Se ve la media con una banda o barra de ± 1 error estándar; el botón «Cada animal» añade una línea fina por animal.
+- **El registro acumulativo no se promedia.** El promedio borraría las pausas y los escalones, que son lo que se lee en él; se muestra el del animal elegido.
+- **Una caja por grupo.** Se ve al animal elegido (1 a 30), no 30 cajas. El worker envía su estado unas 30 veces por segundo y el de los demás cada 0.6 s.
+- **El trabajo largo va por partes.** «Hasta el final», «Siguiente fase» y «Continuar» avanzan en tramos de 100 ms con una barra de progreso, así que la página responde. El experimento más lento tardó 6 s con 30 animales por grupo en el equipo de prueba.
+- **Moldeamiento manual**: el estudiante moldea al animal 1. Una bolita tiene que seguir a lo que hace cada rata, de modo que los mismos clics no sirven para las demás; a esas las moldea el entrenador automático.
+- **CSV**: las filas de cada animal, con su número en la columna «animal», para que los estudiantes calculen medias y pruebas estadísticas por su cuenta.

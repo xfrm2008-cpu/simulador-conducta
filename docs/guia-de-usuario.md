@@ -35,6 +35,17 @@ Arriba aparece la ficha del experimento:
 | **⏭ Hasta el final** | Calcula todo de una vez y muestra los resultados. |
 | **↺ Reiniciar** | Vuelve a empezar desde cero. |
 | **Semilla** | Fija el azar. Con la misma semilla el resultado se repite; con otra, es como probar con otro animal. |
+| **Sujetos en cada grupo** | **Un solo sujeto** o **30 por grupo** (en los grupos experimentales y en los de control). Al cambiarlo, el experimento vuelve a empezar. |
+
+### Un sujeto o un grupo de 30
+
+Con **Un solo sujeto** sigues de cerca a un animal. Con **30 por grupo** ves la tendencia: cada animal del grupo aprende un poco más rápido o más lento y es más o menos activo, como en un grupo real.
+
+- **Caja**: se ve un animal por grupo. Con el selector de animal pasas de uno a otro; el animal 1 es el mismo del modo de un solo sujeto.
+- **Gráficas**: muestran la media del grupo y, como banda o barra, el error estándar (± 1). El botón **Cada animal** añade una línea fina por cada uno. El registro acumulativo es siempre el del animal elegido, porque un promedio borraría sus pausas.
+- **Moldeamiento a mano**: tú moldeas al animal 1; a los demás los moldea el entrenador automático.
+
+«Hasta el final» tarda unos segundos más con 30 animales: una barra indica cuánto falta.
 
 ### Sonidos y señales de la caja
 
@@ -73,11 +84,11 @@ Las gráficas se calculan aunque su pestaña esté cerrada. Al pulsar **"⏭ Has
 
 ## 5. Descargar los datos
 
-**⬇ Datos (CSV)** descarga los resultados de todos los grupos. El archivo se abre con Excel, LibreOffice o Google Sheets (usa punto y coma y coma decimal) y sirve para hacer gráficas propias o informes.
+**⬇ Datos (CSV)** descarga los resultados de todos los grupos. El archivo se abre con Excel, LibreOffice o Google Sheets (usa punto y coma y coma decimal) y sirve para hacer gráficas propias o informes. Con 30 sujetos por grupo trae los datos de cada animal, con su número en la columna «animal».
 
 ## 6. Diseñar un experimento propio
 
-En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puedes empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Además de los diseños pavlovianos y operantes, puedes empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
+En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puedes empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Junto a ese botón está la opción **Sujetos en cada grupo**, la misma de los demás experimentos. Además de los diseños pavlovianos y operantes, puedes empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
 
 El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtienes un archivo para abrirlo otro día o compartirlo con la clase.
 
