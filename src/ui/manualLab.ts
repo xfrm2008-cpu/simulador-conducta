@@ -291,6 +291,8 @@ export class ManualLab {
     this.count = 1;
     this.stage.replaceChildren();
     this.charts.replaceChildren();
+    // Its buttons belong to the session that ends, even if the new steps read the same.
+    this.plan.replaceChildren();
     this.records.replaceChildren();
     this.records.hidden = PROCEDURES.some((b) => b.id === this.benchId);
     this.send({ type: 'pause' });
