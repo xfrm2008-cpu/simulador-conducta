@@ -160,4 +160,19 @@ describe('manual host', () => {
     expect(last.trials).toHaveLength(1);
     expect(last.others.map((o) => o.length)).toEqual([1, 1]);
   });
+
+  it('the first animal of a group is the one of the single-subject mode, and the others learn at their own pace', () => {
+    const strengths = (subjects: number) => {
+      let last: ManualUpdate | undefined;
+      const host = new ManualHost((m) => m.type === 'update' && (last = m));
+      host.handle({ type: 'load', loadId: 1, seed: 9, subjects, config: { animal: 'rat', experience: 'trained' } });
+      host.handle({ type: 'act', action: { type: 'program', trials: Array.from({ length: 4 }, () => ({ cues: ['T'], us: 'shock' as const, csS: 10, gapS: 30 })) } });
+      host.handle({ type: 'finishProgram' });
+      return [last!.trials, ...last!.others].map((ts) => ts.at(-1)!.strengths.shock.T!);
+    };
+    const group = strengths(30);
+    expect(group[0]).toBe(strengths(1)[0]);
+    expect(new Set(group).size).toBeGreaterThan(20);
+    expect(group.reduce((a, b) => a + b, 0) / 30).toBeCloseTo(group[0]!, 1);
+  });
 });

@@ -47,11 +47,16 @@ export function toCsv(table: DataTable): string {
   return `﻿${lines.join('\r\n')}\r\n`;
 }
 
-/** Stack the tables of several groups into one, adding a "grupo" column and the union of columns. */
-export function mergeGroupTables(groups: { name: string; table: DataTable }[]): DataTable {
-  const columns = ['grupo'];
+/**
+ * Stack the tables of several groups into one, adding a "grupo" column and the
+ * union of columns. With several subjects per group there is one table per
+ * animal, and an "animal" column (1, 2, 3…) tells them apart.
+ */
+export function mergeGroupTables(groups: { name: string; animal?: number; table: DataTable }[]): DataTable {
+  const several = groups.some((g) => g.animal !== undefined);
+  const columns = several ? ['grupo', 'animal'] : ['grupo'];
   for (const g of groups) for (const c of g.table.columns) if (!columns.includes(c)) columns.push(c);
-  const rows = groups.flatMap((g) => g.table.rows.map((r) => ({ grupo: g.name, ...r })));
+  const rows = groups.flatMap((g) => g.table.rows.map((r) => ({ grupo: g.name, ...(several ? { animal: g.animal } : {}), ...r })));
   return { columns, rows };
 }
 

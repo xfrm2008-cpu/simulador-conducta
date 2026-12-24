@@ -45,6 +45,7 @@ import {
   type ScheduleType,
   type StimulusDef,
 } from '../engine';
+import { subjectsSwitch } from './subjectsMode';
 import { LAB_ID } from './toc';
 import { button, check, el, num, select, text } from './labFields';
 import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor, habituationEditor } from './labEditors';
@@ -366,6 +367,7 @@ export class Lab {
       fileInput.value = '';
     });
     actions.append(
+      subjectsSwitch(),
       button('▶ Ejecutar experimento', () => this.runDraft(), 'primary'),
       button('💾 Guardar en un archivo', () => this.download()),
       button('📂 Abrir archivo', () => fileInput.click()),

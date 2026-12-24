@@ -81,7 +81,7 @@ Consecuencia de una conducta que aumenta la probabilidad de que esa conducta se 
 Este es tu primer experimento: combina los dos tipos de aprendizaje de Skinner. La rata presiona la palanca porque recibe comida (operante) y, al mismo tiempo, aprende que un tono anuncia un choque (respondiente). El capítulo 3 vuelve sobre este método en detalle.
 > antes: En el control, alrededor de 0,5: el tono no anuncia nada, así que la rata presiona igual durante el tono que antes de él. En el grupo tono-choque, cerca de 0 al final del condicionamiento: la rata casi deja de presionar durante el tono.
 > despues: Porque el miedo se mide de forma indirecta: una rata asustada se congela y deja de hacer lo que estaba haciendo. Si durante el tono presiona mucho menos que en el minuto anterior, la proporción presiones durante / (antes + durante) se acerca a 0. La razón compara a la rata consigo misma, de modo que no importa si es una rata que presiona mucho o poco.
-> probar: Con otras semillas la razón siempre baja, pero no a la misma velocidad: algunas ratas llegan cerca de 0 en 3 o 4 ensayos y otras en más. Es la variabilidad individual que obliga a usar grupos y promedios en los experimentos reales.
+> probar: Con otras semillas la razón siempre baja, pero no a la misma velocidad: algunas ratas llegan cerca de 0 en 3 o 4 ensayos y otras en más. Es la variabilidad individual que obliga a usar grupos y promedios en los experimentos reales. Elige **30 por grupo** y pulsa **Cada animal** para ver las dos cosas a la vez: la media y las diferencias entre ratas.
 :::
 
 ### Edward C. Tolman

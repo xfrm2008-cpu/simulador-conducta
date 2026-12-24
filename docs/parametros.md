@@ -648,6 +648,25 @@ Notas:
 - Los descansos entre sesiones (`restBeforeS`) no se simulan instante a instante: los procesos decaen de una vez según el tiempo que pasó.
 - Bouton ilustra la especificidad con la comida en personas (figs. 2.4-2.5). Aquí el mismo principio se muestra con el sobresalto en la rata.
 
+## Grupos de sujetos (`src/engine/population.ts`)
+
+Con la opción **30 por grupo**, cada grupo del experimento se corre con 30 animales independientes. El procedimiento es el mismo para todos; cambian la semilla y dos rasgos de cada animal.
+
+| Parámetro | Valor | Qué hace | Justificación |
+|---|---|---|---|
+| `GROUP_SIZE` | 30 por grupo | Animales de cada grupo | Decisión de diseño: con 30, el error estándar es un 18 % de la desviación típica (1/√30) y las curvas medias salen suaves; con 8 a 12, lo habitual en experimentos con animales, sería de 29 a 35 %. Más animales mejoran poco (100: 10 %) y triplican el cálculo. |
+| `TRAIT_CV` | 0.15 | Coeficiente de variación de cada rasgo | Ilustrativo: diferencias visibles entre animales sin que cambie el resultado del grupo. No sale de un dato publicado. |
+| Rasgo «aprendizaje» (L) | log-normal, media 1, limitado a ±2.5 DE (de 0.68 a 1.44) | Saliencia (α) de los EC y del contexto; tasas de aprendizaje y de extinción | Ilustrativo |
+| Rasgo «actividad» (A) | igual | Presiones, picotazos, lengüetazos, entradas al comedero, cruces y sobresalto base | Ilustrativo |
+
+Detalles:
+- Las proporciones (α, tasas) cambian como 1 − (1 − tasa)^L: para tasas pequeñas equivale a tasa × L y nunca pasa de 1. Así, lo que se aprende en un solo ensayo (tasa 1) se aprende en un ensayo en todos los animales. Las respuestas por minuto se multiplican por A.
+- Casos particulares: en la economía conductual, L multiplica el valor de los bienes (`valueScale`) y A el ritmo de trabajo; en la igualación a la muestra demorada, L multiplica la duración de la memoria (`decayS`).
+- **El animal 1 no tiene rasgos propios**: usa la semilla del grupo y los parámetros tal como están en el protocolo, así que es exactamente el animal del modo de un solo sujeto.
+- La semilla de los demás sale de la del grupo (`subjectSeed`), de modo que todo el grupo se repite con la misma semilla.
+- La dispersión que se ve es la suma de los rasgos y del azar de cada sesión. En los experimentos cuyo modelo es casi determinista (p. ej. la fuerza asociativa V), casi toda viene de los rasgos.
+- Resumen: media y error estándar de la media (EEM = DE/√n, con n − 1 en la DE).
+
 ## Tiempos de sesión (`src/engine/templates.ts`)
 
 | Parámetro | Por defecto en las plantillas | Justificación |

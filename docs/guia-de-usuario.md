@@ -35,6 +35,17 @@ Arriba aparece la ficha del experimento:
 | **⏭ Hasta el final** | Calcula todo de una vez y muestra los resultados. |
 | **↺ Reiniciar** | Vuelve a empezar desde cero. |
 | **Semilla** | Fija el azar. Con la misma semilla el resultado se repite; con otra, es como probar con otro animal. |
+| **Sujetos en cada grupo** | **Un solo sujeto** o **30 por grupo** (en los grupos experimentales y en los de control). Al cambiarlo, el experimento vuelve a empezar. |
+
+### Un sujeto o un grupo de 30
+
+Con **Un solo sujeto** sigues de cerca a un animal. Con **30 por grupo** ves la tendencia: cada animal del grupo aprende un poco más rápido o más lento y es más o menos activo, como en un grupo real.
+
+- **Caja**: se ve un animal por grupo. Con el selector de animal pasas de uno a otro; el animal 1 es el mismo del modo de un solo sujeto.
+- **Gráficas**: muestran la media del grupo y, como banda o barra, el error estándar (± 1). El botón **Cada animal** añade una línea fina por cada uno. El registro acumulativo es siempre el del animal elegido, porque un promedio borraría sus pausas.
+- **Moldeamiento a mano**: tú moldeas al animal 1; a los demás los moldea el entrenador automático.
+
+«Hasta el final» tarda unos segundos más con 30 animales: una barra indica cuánto falta.
 
 ### Sonidos y señales de la caja
 
@@ -73,11 +84,11 @@ Las gráficas se calculan aunque su pestaña esté cerrada. Al pulsar **"⏭ Has
 
 ## 5. Descargar los datos
 
-**⬇ Datos (CSV)** descarga los resultados de todos los grupos. El archivo se abre con Excel, LibreOffice o Google Sheets (usa punto y coma y coma decimal) y sirve para hacer gráficas propias o informes.
+**⬇ Datos (CSV)** descarga los resultados de todos los grupos. El archivo se abre con Excel, LibreOffice o Google Sheets (usa punto y coma y coma decimal) y sirve para hacer gráficas propias o informes. Con 30 sujetos por grupo trae los datos de cada animal, con su número en la columna «animal».
 
 ## 6. Diseñar un experimento propio
 
-En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puedes empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Además de los diseños pavlovianos y operantes, puedes empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
+En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, estímulos, número de ensayos y parámetros como la saliencia (α) o la magnitud del EI (λ). Puedes empezar desde una plantilla del libro o desde cero, cambiarla y pulsar **Ejecutar**. Junto a ese botón está la opción **Sujetos en cada grupo**, la misma de los demás experimentos. Además de los diseños pavlovianos y operantes, puedes empezar un diseño nuevo de **elección entre dos palancas** (ley de igualación, castigo de una palanca, devaluación), **autocontrol** (recompensa pequeña y pronta frente a grande y demorada), **evitación y escape** (señalada, de Sidman, choques inescapables), **bebedero** (aversión al sabor, con malestar o choque) y, con **palomas**, el automoldeamiento con teclas de colores y la igualación a la muestra demorada. Por ahora no se editan el moldeamiento (ya es interactivo), la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, los dos reforzadores ni los gradientes de generalización.
 
 El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtienes un archivo para abrirlo otro día o compartirlo con la clase.
 
@@ -100,9 +111,11 @@ En la caja libre y en los experimentos pavlovianos puedes usar el teclado: **1, 
 
 Debajo quedan el registro de los últimos dos minutos, la tabla de ensayos (cuánto duró cada estímulo, cuándo llegó la consecuencia, qué hizo el animal antes y durante) y las gráficas. **⬇ Datos (CSV)** descarga todo.
 
+**Un solo sujeto o 30.** El interruptor **Sujetos** es el mismo de los experimentos y del Laboratorio libre. Con **30 por grupo**, cada cosa que haces les llega en el mismo instante a 30 animales distintos, y las gráficas y la tabla muestran la media, con el error estándar en las gráficas. En la caja y en el registro acumulativo ves al animal 1, que es el mismo del modo de un solo sujeto. El CSV trae a los 30, con una columna "animal". Cambiar el interruptor empieza una sesión nueva.
+
 **Los 97 experimentos se pueden hacer a mano.** Hay tres diferencias con la versión programada:
 
-- El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar.
+- El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar. Hazlo con un solo sujeto: con 30, la comida cae para todos a la vez aunque cada uno esté haciendo algo distinto.
 - Se lleva **un grupo a la vez**. La gráfica que compara los grupos está en la versión programada.
 - En los procedimientos por ensayos (autocontrol, evitación con aviso, igualación a la muestra, tiempo) tú das cada ensayo, pero el aparato lleva los segundos de cada parte, como en un laboratorio real.
 

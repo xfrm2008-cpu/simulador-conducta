@@ -5,8 +5,8 @@
  * With several subjects, the first one is the animal on the screen and the
  * rest receive exactly the same events at the same moments.
  */
-import { FixedStepRunner } from '../engine';
-import { ManualSession, type ManualAction, type ManualConfig, type ManualEvent, type ManualSnapshot, type ManualTrial } from '../engine/manualSession';
+import { FixedStepRunner, individualTraits, scaled, subjectProtocol, subjectSeed } from '../engine';
+import { MANUAL_STIMULI, ManualSession, type ManualAction, type ManualConfig, type ManualEvent, type ManualSnapshot, type ManualTrial } from '../engine/manualSession';
 import type { SessionSnapshot } from '../engine';
 import type { Speed } from './messages';
 import { groupSeed } from './simulationHost';
@@ -36,6 +36,17 @@ export type FromManual = ManualUpdate | { type: 'error'; message: string };
 /** After the automatic trials, time for the last one to be closed and recorded (s). */
 const SETTLE_TICKS = 20 * 120;
 
+/** Animal `k` of the group: the first one is exactly the animal of the single-subject mode (population.ts). */
+function animal(config: ManualConfig, seed: number, k: number): ManualSession {
+  const own = subjectSeed(seed, k);
+  if (k === 0) return new ManualSession(config, own);
+  const traits = individualTraits(own);
+  const { protocol } = config;
+  const alpha = protocol ? { ...config.alpha } : { ...Object.fromEntries(MANUAL_STIMULI[config.animal].map((s) => [s.id, s.alpha])), ...config.alpha };
+  for (const id of Object.keys(alpha)) alpha[id] = scaled(alpha[id] as number, traits.learning);
+  return new ManualSession({ ...config, alpha, activity: traits.activity, ...(protocol ? { protocol: subjectProtocol(protocol, k, own) } : {}) }, own);
+}
+
 export class ManualHost {
   private sessions: ManualSession[] = [];
   private runners: FixedStepRunner[] = [];
@@ -50,7 +61,7 @@ export class ManualHost {
       switch (m.type) {
         case 'load':
           this.loadId = m.loadId;
-          this.sessions = Array.from({ length: Math.max(1, m.subjects ?? 1) }, (_, i) => new ManualSession(m.config, groupSeed(m.seed, i)));
+          this.sessions = Array.from({ length: Math.max(1, m.subjects ?? 1) }, (_, k) => animal(m.config, groupSeed(m.seed, 0), k));
           this.runners = this.sessions.map((s) => new FixedStepRunner(s));
           this.playing = false;
           break;

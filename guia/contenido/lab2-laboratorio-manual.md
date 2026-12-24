@@ -35,6 +35,12 @@ Debajo de la caja quedan el registro de los últimos dos minutos (qué estímulo
 :::figura captura:lab-manual-discriminacion.jpg | Control de estímulos en el montaje de palanca: la luz se enciende y se apaga con un botón, y los controles cambian el programa de cada momento.
 :::
 
+### Uno o 30 sujetos
+
+El interruptor **Sujetos** es el mismo de los demás experimentos: **Un solo sujeto** o **30 por grupo**. Con 30, cada cosa que haces les llega en el mismo instante a 30 animales distintos. Las gráficas y la tabla muestran la media, y las gráficas añaden el error estándar. En la caja y en el registro acumulativo ves al animal 1, que es el mismo del modo de un solo sujeto. El archivo de datos trae a los 30, con su número en la columna «animal». Cambiar el interruptor empieza una sesión nueva.
+
+Para moldear conviene un solo sujeto: con 30, la comida cae para todos a la vez aunque cada uno esté haciendo algo distinto.
+
 ### En qué se diferencia de la versión programada
 
 **Los 97 experimentos se pueden hacer a mano**, con tres diferencias:
