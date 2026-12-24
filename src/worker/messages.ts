@@ -1,5 +1,5 @@
 /** Message protocol between the UI thread and the simulation worker. */
-import type { AnyProtocol, RegulationRecord, RegulationSnapshot, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, KeyComponentRecord, DmtsSnapshot, DmtsTrial, CategorySnapshot, CategoryTrial, EconomyDay, EconomySnapshot, PitSnapshot, PitTrial, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
+import type { AnyProtocol, MazeSnapshot, MazeTrial, RegulationRecord, RegulationSnapshot, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, KeyComponentRecord, DmtsSnapshot, DmtsTrial, CategorySnapshot, CategoryTrial, EconomyDay, EconomySnapshot, PitSnapshot, PitTrial, TimingSnapshot, TimingTrial, HabituationSnapshot, HabituationTrial, PeriodicMinute, PeriodicSnapshot, AversiveMinute, AversiveSnapshot, AversiveTrial, ChoiceMinute, ChoiceSnapshot, DelayChoiceSnapshot, DelayChoiceTrial, MinuteRecord, OperantSnapshot, SessionSnapshot, ShapingMinute, ShapingSnapshot, TrialRecord } from '../engine';
 
 export type Speed = 1 | 10 | 100;
 
@@ -33,7 +33,7 @@ export interface RunProgress {
 
 export interface RunUpdate {
   name: string;
-  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot | PitSnapshot | EconomySnapshot | DrinkSnapshot | GeneralizationSnapshot | DmtsSnapshot | CategorySnapshot | RegulationSnapshot;
+  snapshot: SessionSnapshot | OperantSnapshot | ShapingSnapshot | ChoiceSnapshot | DelayChoiceSnapshot | AversiveSnapshot | PeriodicSnapshot | HabituationSnapshot | TimingSnapshot | PitSnapshot | EconomySnapshot | DrinkSnapshot | GeneralizationSnapshot | DmtsSnapshot | CategorySnapshot | RegulationSnapshot | MazeSnapshot;
   /** Pavlovian trials completed since the previous update. */
   newTrials: TrialRecord[];
   /** Operant minutes completed since the previous update. */
@@ -59,6 +59,8 @@ export interface RunUpdate {
   newEconomyDays: EconomyDay[];
   /** Behavioral regulation sessions completed since the previous update. */
   newRegulationSessions: RegulationRecord[];
+  /** Maze trials completed since the previous update. */
+  newMazeTrials: MazeTrial[];
   /** Drinks (water bottle) completed since the previous update. */
   newDrinks: DrinkRecord[];
   /** Pigeon key components (generalization) completed since the previous update. */

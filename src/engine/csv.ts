@@ -11,6 +11,7 @@ import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
 import { REGULATION_UNIT_S, type RegulationRecord } from './regulationSession';
+import type { MazeTrial } from './mazeSession';
 import type { TimingTrial } from './timingSession';
 import type { PitTrial } from './pitSession';
 import type { EconomyDay } from './economySession';
@@ -426,6 +427,25 @@ export function habituationTrialsTable(trials: readonly HabituationTrial[]): Dat
     habituacion_largo_plazo: t.longTerm,
     sensibilizacion: t.arousal,
     tiempo_s: t.timeS,
+  }));
+  return { columns, rows };
+}
+
+const GOAL_LABEL = { G1: 'G1 (oeste)', G2: 'G2 (este)' } as const;
+
+/** Mazes: one row per trial. */
+export function mazeTrialsTable(trials: readonly MazeTrial[]): DataTable {
+  const plus = trials.some((t) => t.start !== undefined);
+  const columns = plus ? ['ensayo', 'fase', 'salida', 'meta_elegida', 'correcto', 'comida', 'tiempo_s'] : ['ensayo', 'fase', 'errores', 'comida', 'tiempo_s'];
+  const rows = trials.map((t) => ({
+    ensayo: t.trial,
+    fase: t.phaseName,
+    errores: t.errors,
+    salida: t.start,
+    meta_elegida: t.goal ? GOAL_LABEL[t.goal] : undefined,
+    correcto: t.correct === undefined ? undefined : t.correct ? 1 : 0,
+    comida: t.reward ? 'sí' : 'no',
+    tiempo_s: Math.round(t.timeS * 10) / 10,
   }));
   return { columns, rows };
 }

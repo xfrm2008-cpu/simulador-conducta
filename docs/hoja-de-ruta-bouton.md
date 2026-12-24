@@ -6,7 +6,7 @@ Las páginas son las del libro impreso (no las del PDF; en el PDF del proyecto, 
 
 ## Cómo leer las tablas
 
-- **Estado**: ✅ disponible en esta versión · 🟡 previsto para la fase 1 (ratas) · 🐦 fase 2 (palomas) · ⛔ fuera del alcance actual (otros aparatos o especies, humanos, laberintos).
+- **Estado**: ✅ disponible en esta versión · 🟡 previsto para la fase 1 (ratas) · 🐦 fase 2 (palomas) · ⛔ fuera del alcance actual (otros aparatos o especies, humanos).
 - **Modelo**: qué parte del motor hace falta para que el resultado salga de la simulación y no esté "programado a mano".
   - **RW**: Rescorla-Wagner (implementado).
   - **RW+ctx**: Rescorla-Wagner con el contexto como estímulo (implementado).
@@ -123,6 +123,8 @@ El núcleo del módulo operante con la rata y la palanca.
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
+| Laberintos de Tolman: lugar o respuesta | 249-250, fig. 7.3 | Laberinto en cruz elevado; aprendizaje de lugares y de giros con la regla delta | ✅ `lugar-respuesta` |
+| Aprendizaje latente (Tolman y Honzik) | 250-252, fig. 7.4 | Laberinto de 14 unidades en T; mapa aprendido sin comida y motivación por la comida | ✅ `aprendizaje-latente` |
 | Control de estímulos: luz como E discriminativo | 252-254, fig. 7.5 | Operante + Ed | ✅ `discriminacion-luz` (programa múltiple IV / extinción) |
 | Reforzamiento condicionado; cadenas de conducta | 254-257, fig. 7.6 | Operante | ✅ |
 | **Registro acumulativo** | 257-258, fig. 7.7 | Visualización | ✅ en todas las plantillas operantes (`programas-reforzamiento`) |

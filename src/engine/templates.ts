@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_MAZE_PARAMS, validateMazeProtocol, type MazePhaseDef, type MazeProtocol } from './mazeSession';
 import { DEFAULT_REGULATION_PARAMS, validateRegulationProtocol, type RegulationContingency, type RegulationPhaseDef, type RegulationProtocol } from './regulationSession';
 import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkParams, type DrinkProtocol, type FlavorMemoryDef } from './drinkSession';
 import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
@@ -49,6 +50,7 @@ import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type Dru
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
+  | MazeProtocol
   | RegulationProtocol
   | PavlovianProtocol
   | OperantProtocol
@@ -122,12 +124,16 @@ export function isRegulation(p: AnyProtocol): p is RegulationProtocol {
   return (p as RegulationProtocol).kind === 'regulation';
 }
 
+export function isMaze(p: AnyProtocol): p is MazeProtocol {
+  return (p as MazeProtocol).kind === 'maze';
+}
+
 export function isDrink(p: AnyProtocol): p is DrinkProtocol {
   return (p as DrinkProtocol).kind === 'drink';
 }
 
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p) && !isCategory(p) && !isRegulation(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p) && !isCategory(p) && !isRegulation(p) && !isMaze(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -142,6 +148,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isPit(p)) validatePitProtocol(p);
   else if (isEconomy(p)) validateEconomyProtocol(p);
   else if (isRegulation(p)) validateRegulationProtocol(p);
+  else if (isMaze(p)) validateMazeProtocol(p);
   else if (isGeneralization(p)) validateGeneralizationProtocol(p);
   else if (isDmts(p)) validateDmtsProtocol(p);
   else if (isCategory(p)) validateCategoryProtocol(p);
@@ -165,7 +172,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2459,6 +2466,53 @@ const LEVER_LEVEL = 0.02;
 /** Allison (1989), fig. 7.20: ratio schedules from rich to lean. */
 export const MIN_DISTANCE_RATIOS = [1, 2, 4, 8, 16, 32];
 
+const mazeProtocol = (name: string, apparatus: MazeProtocol['apparatus'], phases: MazePhaseDef[]): MazeProtocol => ({
+  version: 1,
+  kind: 'maze',
+  name,
+  apparatus,
+  params: { ...DEFAULT_MAZE_PARAMS },
+  phases,
+});
+
+const MAZE_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'lugar-respuesta',
+    title: 'Aprender lugares o respuestas en el laberinto en cruz (Tolman, Ritchie y Kalish, 1946b)',
+    summary:
+      'Un laberinto elevado en forma de cruz, con dos salidas (S1 al sur y S2 al norte) y dos metas (G1 al oeste y G2 al este). Las ratas salen desde S1 y S2 en ensayos alternados. En un grupo la comida está siempre en el mismo lugar (G1), así que unas veces hay que girar a la izquierda y otras a la derecha. En el otro grupo la comida está siempre al final del mismo giro (a la izquierda), así que unas veces está en G1 y otras en G2. Si la rata va al brazo equivocado, el ensayo termina sin comida.',
+    expected:
+      'Las ratas que buscan un lugar aprenden mucho más rápido que las que deben hacer siempre el mismo giro (p. 250). Para Tolman, a las ratas les resulta más fácil aprender sobre lugares que sobre respuestas: aprenden dónde está la comida, no solo qué movimiento hacer.',
+    source: { chapter: 7, pages: '249-250', figures: '7.3' },
+    figure: 'plus-maze',
+    groups: [
+      { name: 'Lugar: la comida siempre en G1', protocol: mazeProtocol('Lugar: siempre G1', 'plus', [{ name: 'Entrenamiento: 48 ensayos, comida siempre en G1', trials: 48, rule: 'place', goal: 'G1', itiS: 10 }]) },
+      { name: 'Respuesta: la comida siempre a la izquierda', protocol: mazeProtocol('Respuesta: siempre a la izquierda', 'plus', [{ name: 'Entrenamiento: 48 ensayos, comida siempre tras girar a la izquierda', trials: 48, rule: 'response', turn: 'left', itiS: 10 }]) },
+    ],
+  },
+  {
+    id: 'aprendizaje-latente',
+    title: 'Aprendizaje latente en el laberinto de 14 unidades (Tolman y Honzik, 1930)',
+    summary:
+      'Un laberinto con 14 puntos de elección en T: en cada uno, un camino sigue y el otro termina en un callejón sin salida; entrar en un callejón es un error. Hay un ensayo por día. El grupo R encuentra comida en la meta en todos los ensayos. El grupo NR nunca la encuentra: al llegar a la meta, se le saca del laberinto. El grupo NR-R no encuentra comida en los primeros 10 ensayos y sí desde el ensayo 11.',
+    expected:
+      'Los errores del grupo R bajan poco a poco; los del grupo NR casi no bajan. El grupo NR-R, tras la primera comida, comete muy pocos errores desde el ensayo siguiente, tan pocos como el grupo R o menos (fig. 7.4B). Había aprendido el laberinto sin comida, aunque no lo mostraba: el aprendizaje no es lo mismo que la ejecución, y el reforzador no "imprime" la respuesta, sino que da a la rata un motivo para usar lo que sabe.',
+    source: { chapter: 7, pages: '250-252', figures: '7.4' },
+    figure: 'maze-errors',
+    groups: [
+      { name: 'R: comida siempre', protocol: mazeProtocol('Aprendizaje latente: R', 'multiT', [{ name: 'Ensayos 1-17 con comida en la meta', trials: 17, reward: true }]) },
+      { name: 'NR: nunca comida', protocol: mazeProtocol('Aprendizaje latente: NR', 'multiT', [{ name: 'Ensayos 1-17 sin comida', trials: 17, reward: false }]) },
+      {
+        name: 'NR-R: comida desde el ensayo 11',
+        protocol: mazeProtocol('Aprendizaje latente: NR-R', 'multiT', [
+          { name: 'Ensayos 1-10 sin comida', trials: 10, reward: false },
+          { name: 'Ensayos 11-17 con comida en la meta', trials: 7, reward: true },
+        ]),
+      },
+    ],
+  },
+];
+
 const REGULATION_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'premack-preferencia',
@@ -3393,6 +3447,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...DEMAND_TEMPLATES,
   ...ECONOMY_TEMPLATES,
   ...REGULATION_TEMPLATES,
+  ...MAZE_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

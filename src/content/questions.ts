@@ -701,6 +701,22 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
       '¿Qué estímulo podría funcionar como "señal" en la evitación de Sidman?',
     tryIt: "Cambia el intervalo respuesta-choque y mira el efecto en la tasa.",
   },
+  "lugar-respuesta": {
+    predict:
+      "¿Qué será más fácil para la rata: ir siempre al mismo lugar, aunque tenga que girar distinto, o hacer siempre el mismo giro, aunque termine en otro lugar?",
+    reflect:
+      "¿Qué dice el resultado sobre lo que aprende la rata: una respuesta (E-R) o dónde está la comida?",
+    tryIt:
+      "En el laboratorio manual, entrena el lugar y después cambia la comida a la otra meta. ¿Cuántos ensayos tarda en cambiar?",
+  },
+  "aprendizaje-latente": {
+    predict:
+      "Si la rata recorre el laberinto 10 días sin encontrar comida, ¿habrá aprendido algo del camino?",
+    reflect:
+      "¿Por qué el grupo NR-R mejora tan de golpe? ¿Qué hace entonces el reforzador, si no es necesario para aprender?",
+    tryIt:
+      "En el laboratorio libre, baja «Motivación sin comida» a 0. ¿Qué pasa con los errores del grupo NR y con la caída del NR-R?",
+  },
   "evitacion-transferencia": {
     predict:
       "El tono y la luz nunca aparecieron mientras la rata evitaba. ¿Cambiarán algo cuando se presenten durante la evitación?",

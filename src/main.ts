@@ -13,7 +13,7 @@ import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
 import { ManualLab } from './ui/manualLab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, SignalOutcomeFigure, AvoidanceFactorialFigure, AvoidanceTransferFigure, FreezingAvoidanceFigure, RegulationChangeFigure, RegulationSchedulesFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, MazeErrorsFigure, PlusMazeFigure, SignalOutcomeFigure, AvoidanceFactorialFigure, AvoidanceTransferFigure, FreezingAvoidanceFigure, RegulationChangeFigure, RegulationSchedulesFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
   MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure, ToleranceFigure, PrimingFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
@@ -72,7 +72,7 @@ let watched: number[] = [];
 let catchingUp: boolean[] = [];
 $('subjects').append(subjectsSwitch());
 onSubjectsChange(() => load());
-let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | RegulationChangeFigure | RegulationSchedulesFigure | SignalOutcomeFigure | AvoidanceTransferFigure | AvoidanceFactorialFigure | FreezingAvoidanceFigure | null = null;
+let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | RegulationChangeFigure | RegulationSchedulesFigure | MazeErrorsFigure | PlusMazeFigure | SignalOutcomeFigure | AvoidanceTransferFigure | AvoidanceFactorialFigure | FreezingAvoidanceFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -447,6 +447,10 @@ function load(resume?: RunProgress): void {
                       ? new BisectionFigure(groupsBox, names, COLORS)
                       : t.figure === 'pit'
                         ? new PitFigure(groupsBox, names, renderPitBars)
+                        : t.figure === 'maze-errors'
+                          ? new MazeErrorsFigure(groupsBox, names, COLORS)
+                          : t.figure === 'plus-maze'
+                            ? new PlusMazeFigure(groupsBox, names, COLORS)
                         : t.figure === 'signal-outcome'
                           ? new SignalOutcomeFigure(groupsBox, names, COLORS, t.groups.map((g) => (g.protocol as { phases: { name: string }[] }).phases.at(-1)?.name ?? ''))
                         : t.figure === 'avoidance-transfer'

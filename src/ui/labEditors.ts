@@ -5,6 +5,8 @@
  * pigeon's delayed matching to sample. Each edits the same protocol JSON that the book templates use.
  */
 import type {
+  MazePhaseDef,
+  MazeProtocol,
   AversiveCue,
   AvoidanceResponse,
   RegulationActivity,
@@ -1354,5 +1356,83 @@ export function regulationEditor(
       return wrap;
     },
     () => clone(p.phases.at(-1)!),
+  );
+}
+
+// ----- Mazes: Tolman's multiple-T maze and plus maze -----
+
+export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): void {
+  const k = p.params;
+  const plus = p.apparatus === "plus";
+  box.append(
+    el("h4", undefined, "Laberinto y rata"),
+    row(
+      select<MazeProtocol["apparatus"]>(
+        "Laberinto",
+        [
+          ["multiT", "14 unidades en T (Tolman y Honzik)"],
+          ["plus", "Cruz elevada (Tolman, Ritchie y Kalish)"],
+        ],
+        () => p.apparatus,
+        (v) =>
+          change(() => {
+            p.apparatus = v;
+            const first: MazePhaseDef = v === "plus" ? { name: "Entrenamiento", trials: 48, rule: "place", goal: "G1", itiS: 10 } : { name: "Ensayos con comida", trials: 17, reward: true };
+            p.phases = [first];
+          }, true),
+      ),
+      num("Velocidad (laberintos/s)", () => k.speed, (v) => change(() => (k.speed = v)), { min: 0.01, max: 1, step: 0.01 }),
+    ),
+    plus
+      ? row(
+          num("Aprendizaje de lugares", () => k.placeRate, (v) => change(() => (k.placeRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo sobre dónde estuvo la comida." }),
+          num("Aprendizaje de giros", () => k.responseRate, (v) => change(() => (k.responseRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo sobre qué giro dio comida. Más bajo que el de lugares: según Tolman, a la rata le cuesta más aprender respuestas." }),
+          num("Precisión de la elección", () => k.choiceBeta, (v) => change(() => (k.choiceBeta = v)), { min: 0.1, step: 0.5 }),
+        )
+      : row(
+          num("Puntos de elección", () => k.units, (v) => change(() => (k.units = Math.max(2, Math.min(30, Math.round(v)))), true), { min: 2, max: 30, step: 1 }),
+          num("Aprendizaje del laberinto", () => k.mapRate, (v) => change(() => (k.mapRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende del camino correcto en cada recorrido, haya comida o no." }),
+          num("Aprendizaje de la comida", () => k.incentiveRate, (v) => change(() => (k.incentiveRate = v)), { min: 0, max: 1, step: 0.05, hint: "Qué tan rápido aprende que hay comida en la meta (o que ya no la hay)." }),
+          num("Motivación sin comida", () => k.baseMotivation, (v) => change(() => (k.baseMotivation = v)), { min: 0, max: 1, step: 0.05, hint: "Cuánto le importa llegar a la meta si no espera comida: con 0 recorre el laberinto al azar." }),
+        ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: MazePhaseDef, pi) => {
+      const wrap = el("div");
+      const r = row(
+        text("Fase", () => ph.name, (v) => change(() => (ph.name = v)), 18),
+        num("Ensayos", () => ph.trials, (v) => change(() => (ph.trials = Math.max(1, Math.round(v)))), { min: 1, step: 1 }),
+        num("Fuera del laberinto entre ensayos (s)", () => ph.itiS ?? 20, (v) => change(() => (ph.itiS = v)), { min: 0 }),
+        ...phaseButtons(change, p.phases, pi),
+      );
+      wrap.append(r);
+      if (plus) {
+        const rr = row(
+          select<"place" | "response">(
+            "La comida sigue a",
+            [
+              ["place", "un lugar (siempre la misma meta)"],
+              ["response", "una respuesta (siempre el mismo giro)"],
+            ],
+            () => ph.rule ?? "place",
+            (v) =>
+              change(() => {
+                ph.rule = v;
+                if (v === "place") ph.goal ??= "G1";
+                else ph.turn ??= "left";
+              }, true),
+          ),
+        );
+        if ((ph.rule ?? "place") === "place")
+          rr.append(select<"G1" | "G2">("Meta con comida", [["G1", "G1 (oeste)"], ["G2", "G2 (este)"]], () => ph.goal ?? "G1", (v) => change(() => (ph.goal = v))));
+        else rr.append(select<"left" | "right">("Giro con comida", [["left", "a la izquierda"], ["right", "a la derecha"]], () => ph.turn ?? "left", (v) => change(() => (ph.turn = v))));
+        wrap.append(rr);
+      } else wrap.append(row(check("Comida en la meta", () => ph.reward ?? false, (v) => change(() => (ph.reward = v)))));
+      return wrap;
+    },
+    (): MazePhaseDef => (plus ? { name: `Fase ${p.phases.length + 1}`, trials: 24, rule: "place", goal: "G1", itiS: 10 } : { name: `Fase ${p.phases.length + 1}`, trials: 7, reward: true }),
   );
 }

@@ -439,6 +439,14 @@ export const READINGS: Record<string, ChartReading> = {
     read: 'En las gráficas de cada grupo, eje horizontal: minutos en bloques de 5; las líneas son presiones por minuto y choques por minuto.',
     book: 'Fig. 10.4: con respuesta-choque de 20 s las presiones suben y los choques bajan; con 2,5 s no.',
   },
+  'lugar-respuesta': {
+    read: 'En la comparación y en las gráficas de cada grupo, eje horizontal: bloques de 8 ensayos; eje vertical: porcentaje de ensayos en que la rata fue al brazo con comida. 50 % es el azar.',
+    book: 'Fig. 7.3 muestra el laberinto; el texto (p. 250) dice que el grupo de lugar aprendió claramente mejor que el de respuesta. En el original, todas las ratas de lugar aprendieron en unos 8 ensayos y varias de respuesta no llegaron a aprender.',
+  },
+  'aprendizaje-latente': {
+    read: 'En la comparación, eje horizontal: ensayos (uno por día); eje vertical: errores, es decir, callejones sin salida en que entró la rata. Arriba, el laberinto visto desde arriba; los puntos bajo el pasillo muestran cuánto sabe la rata de cada punto de elección.',
+    book: 'Fig. 7.4B: NR baja poco (de unos 9 a unos 7 errores), R baja poco a poco hasta unos 3, y NR-R cae de golpe tras la primera comida (ensayo 11) hasta el nivel de R o por debajo.',
+  },
   'evitacion-transferencia': {
     read: 'En la comparación, cada barra son los cruces por minuto: en los 30 s antes de cada estímulo (línea base), durante el tono (EC+) y durante la luz (EC−). En las gráficas del grupo, la línea de cruces y choques por minuto y, al final, las mismas barras.',
     book: 'Fig. 9.15 (perros): línea base 15, EC+ 26 y EC− 4 respuestas por minuto. Lo que importa es el orden: el EC+ sube la evitación por encima de la línea base y el EC− la baja por debajo.',

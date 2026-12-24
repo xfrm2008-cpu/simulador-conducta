@@ -18,6 +18,7 @@ export class RunLog {
   readonly pitTrials: Lists['newPitTrials'] = [];
   readonly economyDays: Lists['newEconomyDays'] = [];
   readonly regulationSessions: Lists['newRegulationSessions'] = [];
+  readonly mazeTrials: Lists['newMazeTrials'] = [];
   readonly drinks: Lists['newDrinks'] = [];
   readonly keyComponents: Lists['newKeyComponents'] = [];
   readonly dmtsTrials: Lists['newDmtsTrials'] = [];
@@ -44,6 +45,7 @@ export class RunLog {
     append(this.pitTrials, run.newPitTrials);
     append(this.economyDays, run.newEconomyDays);
     append(this.regulationSessions, run.newRegulationSessions);
+    append(this.mazeTrials, run.newMazeTrials);
     append(this.drinks, run.newDrinks);
     append(this.keyComponents, run.newKeyComponents);
     append(this.dmtsTrials, run.newDmtsTrials);
