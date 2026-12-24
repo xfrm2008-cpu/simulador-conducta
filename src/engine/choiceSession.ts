@@ -83,6 +83,8 @@ export interface ChoiceMinute {
   reinforcersBySide: [number, number];
   /** Punishment: shocks received during the minute. */
   shocks?: number;
+  /** Only when a change of phase cut the minute short: how long it lasted (s). */
+  seconds?: number;
 }
 
 export interface ChoiceSnapshot {
@@ -183,6 +185,7 @@ export class ChoiceSession implements Steppable {
   private readonly earned: [number, number] = [0, 0];
   private eatUntil = -1;
   private pressShownUntil = -1;
+  private minuteStart = 0;
   private minutePresses: [number, number] = [0, 0];
   private minuteReinforcers: [number, number] = [0, 0];
   /** Punishment learning; null when no phase punishes (keeps the random sequence of other protocols). */
@@ -376,6 +379,9 @@ export class ChoiceSession implements Steppable {
       pressesBySide: this.minutePresses,
       reinforcersBySide: this.minuteReinforcers,
     };
+    const seconds = ((this.tick - this.minuteStart) * TICK_MS) / 1000;
+    if (seconds < 60) record.seconds = seconds;
+    this.minuteStart = this.tick;
     if (this.punisher) record.shocks = this.minuteShocks;
     this.minuteShocks = 0;
     this.minutes.push(record);

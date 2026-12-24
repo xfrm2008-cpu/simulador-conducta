@@ -4,12 +4,14 @@ import type { AnyProtocol, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, K
 export type Speed = 1 | 10 | 100;
 
 export type ToWorker =
-  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number; resume?: RunProgress; loadId?: number }
+  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number; resume?: RunProgress; loadId?: number; /** Phases will be added later (manual lab). */ growing?: boolean }
   | { type: 'play'; speed: Speed }
   | { type: 'pause' }
   | { type: 'runToEnd' }
   /** Fast-forward every group to the start of its next phase. */
   | { type: 'nextPhase' }
+  /** Manual lab: fast-forward to the start of phase `phase` (or to the end). */
+  | { type: 'skipTo'; phase: number }
   /** Shaping: the student delivers a pellet to the rat of run `run`. */
   | { type: 'reinforce'; run: number };
 
@@ -21,6 +23,8 @@ export type ToWorker =
 export interface RunProgress {
   steps: number[];
   pellets: number[][];
+  /** Tick at which the current phase of each group began. */
+  phaseTick?: number[];
 }
 
 export interface RunUpdate {

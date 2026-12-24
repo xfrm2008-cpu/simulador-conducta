@@ -8,6 +8,8 @@ import type { BookChapter, ExperimentStatus } from '../content/chapters';
 
 /** Id of the free lab entry (also its URL hash). */
 export const LAB_ID = 'laboratorio';
+/** Id of the manual lab. `laboratorio-manual/<template>` opens it with that experiment. */
+export const MANUAL_ID = 'laboratorio-manual';
 
 const STATUS_LABEL: Record<Exclude<ExperimentStatus, 'available'>, string> = {
   planned: 'próximamente',
@@ -45,6 +47,13 @@ export function renderToc(
   lab.addEventListener('click', () => onSelect(LAB_ID));
   root.append(lab);
   buttons.set(LAB_ID, [lab]);
+  const manual = document.createElement('button');
+  manual.type = 'button';
+  manual.className = 'toc-lab toc-manual';
+  manual.innerHTML = '<span aria-hidden="true">✋</span> <span><strong>Laboratorio manual</strong><small>Lleva el experimento con tus manos</small></span>';
+  manual.addEventListener('click', () => onSelect(MANUAL_ID));
+  root.append(manual);
+  buttons.set(MANUAL_ID, [manual]);
 
   for (const ch of chapters) {
     const details = document.createElement('details');

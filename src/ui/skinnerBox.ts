@@ -120,6 +120,15 @@ export class SkinnerBoxView {
     this.ctx = canvas.getContext('2d');
   }
 
+  /** Take over from the view of the same session before a change, so the rat does not jump. */
+  continueFrom(prev: SkinnerBoxView): void {
+    Object.assign(this.anim, prev.anim);
+    this.timeS = prev.timeS;
+    this.wheelAngle = prev.wheelAngle;
+    this.pressedSide = prev.pressedSide;
+    this.soundState = prev.soundState;
+  }
+
   update(snapshot: BoxSnapshot): void {
     this.snapshot = snapshot;
     // Extra fields (clicks, phase, done) come from the session snapshot when it has them.

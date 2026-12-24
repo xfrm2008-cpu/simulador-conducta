@@ -81,6 +81,33 @@ En **Laboratorio libre** se arma un experimento con formularios: grupos, fases, 
 
 El borrador se guarda solo en el navegador, y con **💾 Guardar en un archivo** obtienes un archivo para abrirlo otro día o compartirlo con la clase.
 
+## 7. Llevar el experimento con tus manos
+
+En **✋ Laboratorio manual** (arriba del índice, o con el botón **"✋ Hacerlo a mano"** de cualquier ficha) tú enciendes y apagas los estímulos, das la comida o el choque y decides cuándo, mientras corre el cronómetro. No hay nada programado: el animal aprende de lo que de verdad pasó en la caja y en el momento en que pasó.
+
+1. **Montaje**: qué caja y qué aparato usarás (rata o paloma en caja libre, palanca, dos palancas, evitación, bebedero, tecla de colores, etc.).
+2. **Reproducir un experimento del libro**: pone el aparato, los estímulos y los valores de ese experimento, y muestra sus **pasos**, fase por fase, con la cuenta de los ensayos que llevas. Con "Ninguno: mi propio arreglo" armas el tuyo. Si el experimento tiene varios grupos, elige cuál vas a hacer.
+3. **Cronómetro**: el tiempo de la sesión y, al lado, cuánto lleva encendido el estímulo o cuánto hace que no pasa nada.
+4. **Controles**: pasa el puntero sobre cada uno para leer qué cambia en la conducta, o abre **"Qué hace cada control y qué esperar al cambiarlo"**, al final de la página.
+
+| En los pasos | Para qué sirve |
+|---|---|
+| **Dar uno** | Da un ensayo con las duraciones exactas del experimento. |
+| **⏩ Completar la fase por mí** | Da de una vez los ensayos que faltan. Útil cuando son decenas o cientos: haz unos cuantos a mano y completa el resto. |
+| **Pasar a esta fase / Preparar esta fase** | Deja el aparato como lo pide esa fase (caja, programa, días de descanso). |
+
+En la caja libre y en los experimentos pavlovianos puedes usar el teclado: **1, 2, 3** encienden y apagan los estímulos, **C** da comida, **X** da choque y **P** pausa. A x10 y x100 pasan rápido los intervalos; al encender un estímulo la velocidad vuelve sola a x1.
+
+Debajo quedan el registro de los últimos dos minutos, la tabla de ensayos (cuánto duró cada estímulo, cuándo llegó la consecuencia, qué hizo el animal antes y durante) y las gráficas. **⬇ Datos (CSV)** descarga todo.
+
+**Los 97 experimentos se pueden hacer a mano.** Hay tres diferencias con la versión programada:
+
+- El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar.
+- Se lleva **un grupo a la vez**. La gráfica que compara los grupos está en la versión programada.
+- En los procedimientos por ensayos (autocontrol, evitación con aviso, igualación a la muestra, tiempo) tú das cada ensayo, pero el aparato lleva los segundos de cada parte, como en un laboratorio real.
+
+La sesión manual no se guarda al cerrar la página: descarga los datos antes de salir.
+
 ## Sugerencias para clase
 
 - Empieza por el capítulo 3 (supresión condicionada, adquisición y extinción) y luego el capítulo 4 (bloqueo).

@@ -28,6 +28,11 @@ export const TOUR_STEPS: TourStep[] = [
     text: "Aquí puedes diseñar tu propio experimento con formularios, sin programar: grupos, fases, estímulos y parámetros. También puedes guardarlo en un archivo y abrirlo otro día.",
   },
   {
+    target: ".toc-manual",
+    title: "Laboratorio manual",
+    text: "Aquí llevas tú el experimento, en tiempo real: enciendes el tono o la luz, das la comida o el choque y mides con el cronómetro. Sirve para los experimentos del libro y para los que tú inventes.",
+  },
+  {
     target: "#info",
     title: "Qué se hace y qué esperar",
     text: "Esta ficha resume el procedimiento y lo que debería pasar. Léela antes de iniciar y compárala con lo que observes.",

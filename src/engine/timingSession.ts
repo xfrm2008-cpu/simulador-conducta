@@ -51,6 +51,8 @@ export interface BisectionPhaseDef {
   trials: number;
   /** Test durations (s), presented without reinforcement among the training trials. */
   testDurationsS?: number[];
+  /** Manual lab: every training trial lasts this long (`shortS` or `longS`) instead of either at random. */
+  trainDurationS?: number;
   /** Share of test trials when there are test durations, 0..1. */
   testFraction?: number;
   itiMeanS: number;
@@ -188,7 +190,7 @@ export function validateTimingProtocol(p: TimingProtocol): void {
     if (ph.task === "peak") {
       if (!(ph.intervalS > 0))
         fail(`el intervalo reforzado de "${ph.name}" debe ser mayor que 0`);
-      if (!(ph.probeFraction >= 0 && ph.probeFraction < 1))
+      if (!(ph.probeFraction >= 0 && ph.probeFraction <= 1))
         fail(
           `la proporción de ensayos vacíos de "${ph.name}" debe estar entre 0 y 1`,
         );
@@ -205,7 +207,7 @@ export function validateTimingProtocol(p: TimingProtocol): void {
         );
       if (
         ph.testFraction !== undefined &&
-        !(ph.testFraction >= 0 && ph.testFraction < 1)
+        !(ph.testFraction >= 0 && ph.testFraction <= 1)
       )
         fail(`la proporción de pruebas de "${ph.name}" debe estar entre 0 y 1`);
     } else fail(`tarea desconocida en "${(ph as TimingPhaseDef).name}"`);
@@ -252,32 +254,40 @@ export class TimingSession implements Steppable {
   /** Bisection: choice accuracy (0 = random). */
   private accuracy = 0;
 
-  constructor(protocol: TimingProtocol, seed: number) {
+  /**
+   * `scheduleSeed`: draw the order of the trials from its own stream, so that
+   * the manual lab can add phases to a running session (by replaying a longer
+   * protocol) without changing what has already happened.
+   */
+  constructor(protocol: TimingProtocol, seed: number, scheduleSeed?: number) {
     validateTimingProtocol(protocol);
     this.protocol = protocol;
     this.seed = seed;
     this.p = { ...DEFAULT_TIMING_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
     this.pacer = new Pacer(this.rng);
+    const planRng = scheduleSeed === undefined ? this.rng : new Rng(scheduleSeed);
     protocol.phases.forEach((ph, phaseIndex) => {
       const trials: PlannedTrial[] = [];
       for (let i = 0; i < ph.trials; i++) {
-        const itiS = Math.max(5, this.rng.exponential(ph.itiMeanS));
+        const itiS = Math.max(5, planRng.exponential(ph.itiMeanS));
         if (ph.task === "peak") {
-          // The first few trials of a phase are always reinforced.
+          // The first few trials of a phase are always reinforced (unless each one is given by hand).
           trials.push({
             phaseIndex,
-            probe: i >= 5 && this.rng.chance(ph.probeFraction),
+            probe: (i >= 5 || scheduleSeed !== undefined) && planRng.chance(ph.probeFraction),
             durationS: ph.intervalS,
             itiS,
           });
         } else {
           const tests = ph.testDurationsS ?? [];
           const test =
-            tests.length > 0 && this.rng.chance(ph.testFraction ?? 0.3);
+            tests.length > 0 && planRng.chance(ph.testFraction ?? 0.3);
           const durationS = test
-            ? (tests[this.rng.int(0, tests.length - 1)] as number)
-            : this.rng.chance(0.5)
+            ? (tests[planRng.int(0, tests.length - 1)] as number)
+            : ph.trainDurationS !== undefined
+              ? ph.trainDurationS
+              : planRng.chance(0.5)
               ? ph.shortS
               : ph.longS;
           trials.push({ phaseIndex, probe: test, durationS, itiS });
