@@ -629,7 +629,9 @@ function render(now: number): void {
     }
     // Right after the text changes and before the frame is painted, so a line that
     // grows lifts the same line in every card at once.
-    if (tab === 'caja') holdStatusHeights();
+    // In the charts tab only while it runs: each change of height repaints the background
+    // of the whole page, which costs slow computers about 0.3 s.
+    if (tab === 'caja' || playing) holdStatusHeights();
   }
   requestAnimationFrame(render);
 }
