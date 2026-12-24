@@ -158,7 +158,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1393,6 +1393,12 @@ const SUPERSTITION_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/**
+ * Food-cup entries (goal tracking). Values are illustrative; see
+ * docs/parametros.md ("Entrada al comedero").
+ */
+export const GOAL_TRACKING: GoalTrackingDef = { baseEntriesPerMin: 3, gainEntriesPerMin: 60, eatDurationS: 3 };
+
 /** A protocol learned with Wagner's SOP model in real time. */
 function sop(p: PavlovianProtocol): PavlovianProtocol {
   return { ...p, timing: { model: 'sop' } };
@@ -1440,6 +1446,38 @@ const TIMING_TEMPLATES: ExperimentTemplate[] = [
         protocol(`SOP hacia atrás: ${gap} s`, [TONE], [phase('Condicionamiento hacia atrás', [plus(['T'], 20)], { backwardGapS: gap, itiMeanS: Math.max(120, gap + 120) })]),
       ),
     })),
+  },  {
+    id: 'autopreparacion-ec',
+    title: 'Autopreparación del EC (Sunsay, Stetson y Bouton, 2004)',
+    summary:
+      'Las ratas aprenden que una luz y un tono, cada uno por separado, anuncian una bolita de comida; la medida son las entradas al comedero durante el EC, menos las del mismo tiempo antes. Entre un ensayo y otro pasan unos 18 minutos. El grupo control no recibe nada más. Los otros dos reciben, 60 s antes de cada ensayo, una presentación del mismo EC que se va a emparejar con la comida (preparación con el mismo EC) o del otro EC (preparación con otro EC). El modelo es SOP: un EC presentado hace poco sigue en la memoria a corto plazo (en A2) y no puede volver a A1.',
+    expected:
+      'El control aprende normalmente y la preparación con el otro EC cambia poco. La preparación con el mismo EC hace más lento el aprendizaje: ese grupo responde menos en todos los bloques (fig. 4.11B). Según Wagner, el EC preparado ya no es sorpresivo, porque una parte de sus elementos sigue en A2: llega menos a A1, provoca menos el recuerdo de la comida y aprende menos. Con un solo sujeto las entradas al comedero varían mucho de un bloque a otro: con 30 por grupo la diferencia se ve clara.',
+    source: { chapter: 4, pages: '138-140', figures: '4.11' },
+    figure: 'priming',
+    groups: (
+      [
+        ['Control', null],
+        ['Preparación con otro EC', 'other'],
+        ['Preparación con el mismo EC', 'same'],
+      ] as const
+    ).map(([name, kind]) => {
+      const trial = (cue: string, other: string): TrialTypeDef => ({ cues: [cue], us: true, count: 6, ...(kind ? { prime: { cues: [kind === 'same' ? cue : other], gapS: 60 } } : {}) });
+      return {
+        name,
+        protocol: {
+          ...sop(
+            protocol(
+              `Autopreparación: ${name}`,
+              [LIGHT, TONE],
+              [1, 2, 3].map((day) => phase(`Sesión ${day}`, [trial('L', 'T'), trial('T', 'L')], { usDurationS: 1, itiMeanS: 1080, ...(day > 1 ? { restDaysBefore: 1 } : {}) })),
+            ),
+          ),
+          rw: { betaReinforced: 0.2, betaNonreinforced: 0.1 },
+          goalTracking: GOAL_TRACKING,
+        },
+      };
+    }),
   },
 ];
 
@@ -1477,11 +1515,6 @@ function linkGroups(
   }));
 }
 
-/**
- * Food-cup entries (goal tracking). Values are illustrative; see
- * docs/parametros.md ("Entrada al comedero").
- */
-export const GOAL_TRACKING: GoalTrackingDef = { baseEntriesPerMin: 3, gainEntriesPerMin: 60, eatDurationS: 3 };
 
 const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
   {

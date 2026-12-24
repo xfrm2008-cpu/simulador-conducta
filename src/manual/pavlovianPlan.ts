@@ -62,6 +62,10 @@ export function describeTrial(p: PavlovianProtocol, ph: PhaseDef, t: TrialTypeDe
   const us = usKindOf(p) === 'food' ? 'comida' : p.drug ? 'inyección de morfina' : 'choque';
   const size = t.usMagnitude && t.usMagnitude !== 1 ? ` (intensidad ${t.usMagnitude})` : '';
   const s = `${ph.csDurationS} s`;
+  if (t.prime) {
+    const { prime, ...rest } = t;
+    return `${prime.cues.map(name).join(' + ')} sola ${s}; ${prime.gapS} s después, ${describeTrial(p, ph, rest)}`;
+  }
   if (t.cues.length === 0) return t.us ? `${us}${size} sin ningún estímulo` : `la caja sola, ${ph.csDurationS + ph.itiMeanS} s`;
   const cues = t.cues.map(name).join(' + ');
   if (t.then?.length) return `${cues} ${s} y, al apagarse, ${t.then.map(name).join(' + ')} ${s}${t.us ? `, con ${us}${size} al final` : ''}`;
@@ -76,7 +80,14 @@ export function remainingProgram(p: PavlovianProtocol, index: number, labels: Re
   const ph = p.phases[index] as PhaseDef;
   const list = goals(p, index, labels).flatMap((g, i) => {
     const n = g.trial.count - g.done;
-    return Array.from({ length: n }, (_, k) => ({ at: ph.order === 'random' ? (k + 0.5 + 0.01 * i) / n : i, trial: programTrial(p, ph, g.trial) }));
+    return Array.from({ length: n }, (_, k) => ({ at: ph.order === 'random' ? (k + 0.5 + 0.01 * i) / n : i, trial: g.trial }));
   });
-  return list.sort((a, b) => a.at - b.at).map((x) => x.trial);
+  // A trial with a priming presentation (fig. 4.11) is two: the prime alone, then the trial after the gap.
+  return list
+    .sort((a, b) => a.at - b.at)
+    .flatMap(({ trial: t }) =>
+      t.prime
+        ? [programTrial(p, ph, { cues: t.prime.cues, us: false, count: 1 }), programTrial(p, ph, t, t.prime.gapS)]
+        : [programTrial(p, ph, t)],
+    );
 }

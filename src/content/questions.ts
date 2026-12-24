@@ -153,6 +153,14 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Compara con el intervalo de huella del capítulo 2, que se mide en segundos.",
   },
+  "autopreparacion-ec": {
+    predict:
+      "Si la luz se presenta sola 60 s antes de cada ensayo luz-comida, ¿la rata aprenderá más rápido, igual o más lento que sin esa presentación?",
+    reflect:
+      "¿Por qué preparar con el mismo EC frena el aprendizaje y preparar con el otro EC casi no lo cambia? ¿Qué dice Wagner sobre la sorpresa?",
+    tryIt:
+      "Abre los parámetros y alarga a varios minutos el tiempo entre la preparación y el ensayo: ¿desaparece el efecto?",
+  },
   "tolerancia-morfina": {
     predict:
       "Los dos grupos recibieron la misma droga el mismo número de veces. ¿Por qué podría importar en qué cuarto la recibieron?",

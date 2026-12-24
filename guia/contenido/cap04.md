@@ -193,6 +193,13 @@ La memoria a corto plazo tiene capacidad limitada y mantiene lo que se está pro
 muestran el experimento de preparación del EC y el efecto de la preparación en la habituación.
 :::
 
+:::practica autopreparacion-ec
+Usa el modelo SOP con entradas al comedero. Entre ensayos pasan unos 18 minutos; los grupos con preparación ven un EC solo 60 s antes de cada ensayo con comida.
+> antes: Más lento. La luz presentada 60 s antes sigue en la memoria a corto plazo cuando vuelve a aparecer con la comida, así que sorprende menos y se procesa menos.
+> despues: En SOP, una parte de los elementos del EC preparado sigue en A2 y no puede volver a A1. El EC llega menos a A1, provoca menos el recuerdo de la comida (responde menos) y aprende menos, porque el aprendizaje excitatorio necesita al EC y al EI juntos en A1. La preparación con el otro EC no ocupa los elementos del EC que se condiciona; solo lo afecta un poco porque el otro EC, ya asociado, trae el recuerdo de la comida.
+> probar: Con varios minutos entre la preparación y el ensayo, el EC preparado ya volvió casi entero al estado inactivo y el efecto desaparece: la preparación autogenerada dura poco, como la memoria a corto plazo.
+:::
+
 :::revisita habituacion-espaciamiento
 Este experimento del capítulo 2 se explica con la preparación autogenerada: con estímulos cada 2 s el ruido siempre está en la memoria a corto plazo, sorprende poco y se responde poco, pero también se procesa poco y deja menos habituación a largo plazo.
 :::

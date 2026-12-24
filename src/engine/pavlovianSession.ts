@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type DrugDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type DrugDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef, type TrialTypeDef } from './protocol';
 import { normalCdf } from './dmtsSession';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
@@ -487,7 +487,7 @@ export class PavlovianSession implements Steppable {
     const value =
       seg.cues && this.model instanceof OccasionSettingModel
         ? this.model.predictSerial(trial.cues, seg.cues)
-        : this.response(present, this.box);
+        : this.response(present, this.box) * (this.model instanceof SOPModel && seg.kind === 'cs' && !seg.cues ? this.model.availability(present, this.itiOf(trial)) : 1);
     const goal = this.protocol.goalTracking;
     if (goal) {
       // Appetitive: the cues raise food-cup entries instead of fear.
@@ -665,6 +665,12 @@ export class PavlovianSession implements Steppable {
     return before;
   }
 
+  /** Seconds of the interval before this trial. */
+  private itiOf(trial: ScheduledTrial): number {
+    const first = trial.segments[0];
+    return first?.kind === 'iti' ? (first.ticks * TICK_MS) / 1000 : 0;
+  }
+
   /** Response to these cues: own strength plus what they call up through S-S links, scaled by the US value. */
   private response(cues: readonly string[], box: string): number {
     return this.mediate(this.model.predict(cues, box), cues, box);
@@ -730,17 +736,37 @@ function drawIti(phase: PhaseDef, rng: Rng): number {
 function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] {
   const out: ScheduledTrial[] = [];
   protocol.phases.forEach((phase, phaseIndex) => {
-    const types: { cues: string[]; then: string[]; us: boolean; lambda: number; label: string }[] = [];
+    const types: { cues: string[]; then: string[]; us: boolean; lambda: number; label: string; prime?: TrialTypeDef['prime'] }[] = [];
     for (const t of phase.trials) {
       for (let i = 0; i < t.count; i++) {
-        types.push({ cues: t.cues, then: t.then ?? [], us: t.us, lambda: t.us ? (t.usMagnitude ?? 1) : 0, label: trialLabel(t) });
+        types.push({ cues: t.cues, then: t.then ?? [], us: t.us, lambda: t.us ? (t.usMagnitude ?? 1) : 0, label: trialLabel(t), ...(t.prime ? { prime: t.prime } : {}) });
       }
     }
     if (phase.order === 'random') rng.shuffle(types);
-    types.forEach((t, i) => {
+    let inPhase = 0;
+    types.forEach((t) => {
       const hasCs = t.cues.length > 0;
       const trace = phase.traceIntervalS ?? 0;
-      const segments: Segment[] = [{ kind: 'iti', ticks: secondsToTicks(drawIti(phase, rng)) }];
+      let iti = drawIti(phase, rng);
+      if (t.prime) {
+        // The priming presentation comes after the ITI; the trial follows it after the gap.
+        out.push({
+          phaseIndex,
+          trialInPhase: ++inPhase,
+          cues: [...t.prime.cues],
+          then: [],
+          us: false,
+          lambda: 0,
+          label: `${t.prime.cues.join('')} (preparación)`,
+          csOverlapsUs: false,
+          segments: [
+            { kind: 'iti', ticks: secondsToTicks(iti) },
+            { kind: 'cs', ticks: secondsToTicks(phase.csDurationS) },
+          ],
+        });
+        iti = t.prime.gapS;
+      }
+      const segments: Segment[] = [{ kind: 'iti', ticks: secondsToTicks(iti) }];
       const backward = phase.backwardGapS !== undefined && t.us && hasCs;
       if (backward) {
         // US first, then a gap, then the CS (fig. 3.9D).
@@ -757,7 +783,7 @@ function buildSchedule(protocol: PavlovianProtocol, rng: Rng): ScheduledTrial[] 
       }
       out.push({
         phaseIndex,
-        trialInPhase: i + 1,
+        trialInPhase: ++inPhase,
         cues: [...t.cues],
         then: [...t.then],
         us: t.us,

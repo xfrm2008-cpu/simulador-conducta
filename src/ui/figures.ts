@@ -1313,3 +1313,43 @@ export class ToleranceFigure {
     drawBars(this.bars, items, { max: (rs) => Math.max(30, ...rs.map((r) => r.value ?? 0)), format: (v) => `${v.toFixed(1)} s`, empty: 'Los resultados aparecen cuando los grupos llegan a la prueba.' });
   }
 }
+
+/** Food-cup entries during the CS minus before it, in blocks of `block` conditioning trials (priming presentations left out). */
+export function primingBlocks(table: DataTable, block = 4): (number | null)[] {
+  const rows = table.rows.filter((r) => !String(r['tipo']).includes('preparación') && r['entradas_comedero_EC'] !== undefined && r['entradas_comedero_EC'] !== '');
+  const out: (number | null)[] = [];
+  for (let i = 0; i < rows.length; i += block) {
+    const sel = rows.slice(i, i + block);
+    out.push(sel.reduce((a, r) => a + Number(r['entradas_comedero_EC'] ?? 0) - Number(r['entradas_comedero_pre_EC'] ?? 0), 0) / sel.length);
+  }
+  return out;
+}
+
+/** Self-generated priming of the CS (fig. 4.11B): entries over baseline, blocks of four trials, one line per group. */
+export class PrimingFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Entradas al comedero sobre la línea base de cada grupo, en bloques de cuatro ensayos');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos'),
+      el('h3', undefined, 'Entradas al comedero durante el EC menos antes del EC, en bloques de 4 ensayos con comida (fig. 4.11B)'),
+      this.canvas,
+      this.legend,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: primingBlocks(t) }));
+    drawLines(this.canvas, series, 'Bloques de 4 ensayos', 4, (v) => v.toFixed(1), { minPoints: Math.max(1, ...series.map((x) => x.values.length)) });
+    this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
+  }
+}

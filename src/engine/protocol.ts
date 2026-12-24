@@ -36,6 +36,14 @@ export interface TrialTypeDef {
    * and sensory preconditioning (Bouton, 2016, pp. 82-84). No US allowed.
    */
   then?: string[];
+  /**
+   * Self-generated priming (Bouton, 2016, pp. 138-140, fig. 4.11; Sunsay,
+   * Stetson & Bouton, 2004): before every trial of this type these cues are
+   * presented alone (for the phase's CS duration, without the US), and the
+   * trial follows `gapS` seconds after they go off. The ITI of the phase
+   * goes before the prime.
+   */
+  prime?: { cues: string[]; gapS: number };
 }
 
 export type ItiDistribution = 'fixed' | 'uniform' | 'exponential';
@@ -394,6 +402,11 @@ export function validateProtocol(p: PavlovianProtocol): void {
         fail(`ensayo vacío (sin EC ni EI) en "${ph.name}"; active el contexto como estímulo`);
       }
       for (const c of t.cues) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en "${ph.name}"`);
+      if (t.prime) {
+        if (t.prime.cues.length === 0) fail(`la preparación de "${ph.name}" necesita al menos un estímulo`);
+        for (const c of t.prime.cues) if (!ids.has(c)) fail(`estímulo desconocido "${c}" en la preparación de "${ph.name}"`);
+        if (!(t.prime.gapS >= 0)) fail(`el intervalo entre la preparación y el ensayo en "${ph.name}" no puede ser negativo`);
+      }
       if ((t.usMagnitude ?? 1) < 0) fail(`magnitud del EI negativa en "${ph.name}"`);
       if (t.then !== undefined) {
         if (t.then.length === 0 || t.cues.length === 0) fail(`el compuesto serial de "${ph.name}" necesita un primer y un segundo EC`);

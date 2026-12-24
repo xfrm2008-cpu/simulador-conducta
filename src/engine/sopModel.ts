@@ -163,6 +163,28 @@ export class SOPModel implements AssociativeModel {
     }
   }
 
+  /**
+   * Share of the elements of these CS nodes that are still inactive (I)
+   * after `afterS` seconds more with nothing on: only those can reach A1 when
+   * the CS comes on. A CS presented shortly before is still in A2, so it is
+   * less surprising and evokes less of the US (self-generated priming,
+   * Bouton, 2016, pp. 138-140, fig. 4.11). The CR follows V times this share.
+   */
+  availability(cues: readonly CueId[], afterS: number): number {
+    const present = [...new Set(cues)].filter((c) => this.cs.has(c));
+    if (present.length === 0) return 1;
+    let sum = 0;
+    for (const c of present) {
+      const n = this.cs.get(c) as SopNode;
+      const copy = new SopNode(n.rates);
+      copy.a1 = n.a1;
+      copy.a2 = n.a2;
+      copy.decay(afterS);
+      sum += Math.max(0, 1 - copy.a1 - copy.a2);
+    }
+    return sum / present.length;
+  }
+
   rest(): void {
     // Days between sessions: every node is long inactive.
     this.us.decay(1e6);
