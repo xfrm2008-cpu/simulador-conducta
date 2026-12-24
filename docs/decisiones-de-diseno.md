@@ -222,11 +222,14 @@ Se corrieron las 97 plantillas con 20 a 30 semillas y se compararon con las figu
 - **Elementos reemplazados** definidos frente a todos los estímulos del experimento, para reproducir la fig. 4.18B.
 - **La caja y la respuesta compiten como señales del choque** en el castigo (figs. 10.14 y 10.15).
 
+- **Validez relativa** (fig. 3.17): Rescorla-Wagner da V(X) = 0.38 y 0.56, una diferencia menor que la de la conducta (22 y 81 %). El libro mide ensayos con respuesta, que es una medida de todo o nada, así que la respuesta aparece cuando ΣV supera un umbral que varía de un momento a otro (`crThreshold`). El aprendizaje no cambia. Solo se usa en esta plantilla: en las demás, la respuesta sigue siendo proporcional a ΣV.
+- **Desplazamiento del máximo** (fig. 8.12): los colores se parecen más entre sí (σ = 20 nm) y el picoteo cae más rápido que el parecido (exponente 4). Con S− = 590 nm el máximo pasa a 540 nm, y con S− = 555 nm a 530 nm, en todas las palomas simuladas. El grupo de 555 nm tiene 75 componentes de cada tipo y no 100, porque con más el máximo se alejaba demasiado.
+- **Desamparo aprendido** (fig. 10.11): en la prueba la respuesta es nueva, como en el original (panel en la fase 1, saltar la barrera en la 2), y el choque termina solo a los 8 s. Resultado: 73, 27 y 72 % frente a 74, 28 y 78 %.
+
 Diferencias con el libro que siguen, porque vienen del modelo y no de sus valores:
 
-- Validez relativa (fig. 3.17): el sentido es correcto (38 frente a 56), pero la diferencia es menor que en el libro.
-- Desplazamiento del máximo (fig. 8.12): aparece con S− = 555 nm; con 590 nm el máximo casi no se mueve.
-- Desamparo aprendido (fig. 10.11): 100, 32 y 93 % de escapes frente a 74, 28 y 78 %. El patrón es el mismo, pero las ratas simuladas que aprenden escapan casi siempre.
+- Contraste negativo (fig. 9.9): la rata simulada se recupera en unos 20 minutos; en el libro el contraste con sacarosa dura varios días.
+- Desplazamiento del máximo: el aumento general del picoteo con la discriminación (contraste conductual) es menor que en la fig. 8.12 con S− = 590 nm.
 - Condicionamiento simultáneo y ensayos espaciados con SOP: ver parametros.md.
 
 ## 13. Versión de escritorio con Tauri (entrega 44)

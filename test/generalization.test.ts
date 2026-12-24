@@ -74,6 +74,9 @@ describe("pigeons: stimulus generalization (Bouton, 2016, ch. 8)", () => {
     expect([540, 550, 560]).toContain(peak(control!));
     expect(peak(near!)).toBeLessThan(550);
     expect(near!.get(540)!).toBeGreaterThan(near!.get(550)!);
+    // The farther S− moves the peak as well, but less.
+    expect(peak(far!)).toBe(540);
+    expect(far!.get(550)!).toBeGreaterThan(0.75 * far!.get(540)!);
     expect(near!.get(560)!).toBeLessThan(0.1 * control!.get(560)!);
     expect(far!.get(600)!).toBeLessThan(0.3 * control!.get(600)!);
   });

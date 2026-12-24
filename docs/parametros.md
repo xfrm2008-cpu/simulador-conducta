@@ -38,6 +38,7 @@ Ecuación (Bouton, 2016, pp. 115-117; Rescorla y Wagner, 1972):
 - Todos los estímulos presentes en un ensayo se actualizan a partir del **mismo** ΣV calculado antes del ensayo (actualización simultánea), como en la formulación original.
 - En la plantilla de **contingencia** se usan tasas bajas (α tono = 0.1, α contexto = 0.2). Con tasas altas, el grupo de contingencia cero oscila visiblemente alrededor de 0 según qué ensayos tocaron al final de la secuencia aleatoria; con tasas bajas el modelo promedia la contingencia, que es lo que ilustran las figuras 3.14 y 4.6.
 - **Validez relativa** (Wagner et al., 1968; Bouton, pp. 106-108): con saliencias iguales, RW da V(X) = 1/3 en el grupo correlacionado sea cual sea β, porque X cambia en cada ensayo lo mismo que A y B juntos. En el no correlacionado, V(X) = (2/3)·β+/(β+ + β−). El efecto aparece solo si los ensayos reforzados enseñan más que los no reforzados (β+ = 0.5 > β− = 0.1), el supuesto habitual de Rescorla y Wagner (1972); por eso la plantilla usa esos valores (y α = 0.2 para los tres estímulos).
+- **Umbral de la respuesta** (`crThreshold`): en validez relativa la respuesta aparece con probabilidad Φ((ΣV − 0.46)/0.11), ajustada al 22 y 81 % de ensayos con respuesta de la fig. 3.17B. Rescorla y Wagner (1972) solo suponen que la respuesta crece con V, no que sea proporcional.
 - **Preexposición al EI y controles** usan el contexto como estímulo (α = 0.2): los choques solos condicionan la caja, que después bloquea al tono o lo vuelve inhibidor si el tono anuncia la ausencia del choque. El modelo no tiene sensibilización no asociativa.
 - **Desbloqueo**: el choque débil (1 mA) se representa con λ = 1 y el fuerte (4 mA) con λ = 1.8. Se mide con la razón de supresión, con los tres grupos de la fig. 3.16.
 - **Limitaciones conocidas** (Bouton, pp. 128-129): RW predice que presentar solo un inhibidor lo extingue (no ocurre en los datos), no predice la inhibición latente y no explica todos los resultados de bloqueo de Mackintosh y Turner (1971). Hay una prueba automatizada que documenta la primera limitación. Los modelos de atención (Mackintosh, Pearce-Hall) se añadirán en una entrega posterior.
@@ -265,7 +266,7 @@ Un tipo de sesión propio (`kind: "aversive"`) con cinco procedimientos por fase
 | `freezeGain` | 1.6 | fracción de tiempo congelada = 1 − exp(−1.6·miedo) | El congelamiento es una reacción de defensa propia de la especie (Bolles, 1970) que compite con la presión. Por eso la evitación con palanca es lenta e incompleta (p. 420). |
 | `pressRatePerMin`, `shockActivity` | 40 por min; 0.1 | durante el choque, la rata presiona por azar a 4 por min, y más a medida que aprende | Una rata ingenua suele escapar en los 30 s que dura el choque como máximo. |
 | Miedo al reloj de Sidman | V·exp(−s hasta el choque / 5 s) | el miedo crece a medida que se acerca el siguiente choque. Presionar refuerza si aleja el choque y castiga si lo acerca (R-C < C-C) | Anger (1963): el tiempo desde la última respuesta funciona como señal (p. 417). |
-| Control percibido C | (escapes + 2) / (escapes + finales sin respuesta + 4) | multiplica la actividad y el aprendizaje durante el choque por max(0.1, min(1, 2C)) | Desamparo aprendido: déficit motivacional y cognitivo (Seligman y Maier, 1967). Los conteos no se olvidan, y por eso el control previo protege (inmunización, p. 432). |
+| Control percibido C | (escapes + 2) / (escapes + finales sin respuesta + 4) | multiplica la actividad y el aprendizaje durante el choque por max(0.3, min(1, 2C)) | Desamparo aprendido: déficit motivacional y cognitivo (Seligman y Maier, 1967). Los conteos no se olvidan, y por eso el control previo protege (inmunización, p. 432). |
 | Miedo a la caja | 0.1 por choque; se apaga en 10 min sin choques | se suma al miedo del aviso; empieza en 0 al cambiar de caja | Condicionamiento del contexto. |
 | Duración de los choques inescapables | 5 s de media (exponencial) | iguala aproximadamente la latencia media de escape de la rata escapable | Simplificación del acoplamiento: en el original, cada animal acoplado recibía exactamente los choques de su pareja. |
 
@@ -451,12 +452,13 @@ Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Ha
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
-| Longitud de onda: unidades, σ, α | 81 unidades de 460 a 660 nm, σ = 12 nm, α = 0.5 | ancho del gradiente de color | Da gradientes como los de las figs. 8.8 y 8.12. Ilustrativo. |
+| Longitud de onda: unidades, σ, α | 81 unidades de 460 a 660 nm, σ = 20 nm, α = 0.5 | ancho del gradiente de color | Da gradientes como los de las figs. 8.8 y 8.12. Ilustrativo. |
 | Tono: σ, σ fina, α | 0.4 y 0.04 octavas, α = 0.08 | el tono es poco saliente; las unidades finas permiten separar 950 de 1000 Hz | Fig. 8.9. Ilustrativo. |
 | Atención (solo fig. 8.9) | tasa 0.05, mínimo 0.05; las unidades finas empiezan con 0.1 | la atención se va al grupo que mejor predice | Mackintosh (1975), que el libro propone para este resultado (p. 308). |
 | Inclinación: σ, α | 22°, α = 0.4 (circular, 180° = 0°) | | Fig. 8.10. Ilustrativo. |
 | Tecla blanca, α | 0.4 | | Ilustrativo. |
-| α del contexto | 0.03 (0.3 en la fig. 8.9) | competencia del contexto | Ilustrativo. |
+| `responseExponent` | 4 en los experimentos de color (1 en los demás) | el picoteo crece con V⁴ | Ajustado a las figs. 8.8 y 8.12: la tasa cae más rápido que el parecido entre colores. |
+| α del contexto | 0.03 (0.2 con colores, 0.3 en la fig. 8.9) | competencia del contexto | Ilustrativo. |
 | β | 0.5 | | Ilustrativo. |
 | IV, picoteo máximo | 30 s, 60 picotazos por minuto | | Ilustrativo. |
 | Entrenamiento y prueba | 100-200 componentes de cada tipo; 6 componentes de 30 s por estímulo de prueba, en extinción y sin aprendizaje | | Ilustrativo. |
@@ -580,7 +582,8 @@ Tres maneras de representar un compuesto de estímulos (Bouton, pp. 150-153, fig
 
 | Parámetro | Valor | Fuente / justificación |
 |---|---|---|
-| `replacement` (r) | 0.2 | Ilustrativo. Con r = 0.2, un A condicionado conserva cerca del 79 % de la respuesta al agregar un estímulo y del 64 % al agregar dos; de un ABC condicionado queda cerca del 53 % al quitar uno y del 21 % al quitar dos. Quitar perjudica más que agregar, como en la fig. 4.18B (Brandon, Vogel y Wagner, 2000). |
+| `replacement` (r) | 0.2 | Ilustrativo. Con r = 0.2, un A condicionado pasa de 84 a 67 y 54 % al agregar uno y dos estímulos (80, 67 y 53 % en el libro), y un ABC condicionado pasa de 85 a 45 y 18 % al quitar uno y dos (88, 47 y 17 %). Quitar perjudica más que agregar, como en la fig. 4.18B (Brandon, Vogel y Wagner, 2000). |
+| λ en `agregar-quitar-estimulos` | 0.85 | Cerca del 85 % de respuestas al estímulo entrenado (fig. 4.18B). |
 | α de A, B y C | 0.3 | Igual que en el resto de las plantillas pavlovianas. |
 
 Notas:

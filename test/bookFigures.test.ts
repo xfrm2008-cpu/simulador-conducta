@@ -166,3 +166,27 @@ describe("taste aversion (figs. 2.16C, 2.19 and 6.1)", () => {
     [0.61, 0.78, 0.96].forEach((b, i) => near(rows[1]![4 + i]!, b, 0.15));
   });
 });
+
+describe("percentage of trials with a CR (figs. 3.17 and 4.18)", () => {
+  const cr = (id: string, group: number, type: string) =>
+    mean(
+      Array.from({ length: 30 }, (_, i) => i + 1).flatMap((seed) =>
+        runGroup<TrialRecord>(id, group, seed)
+          .filter((r) => r.phaseIndex === 1 && r.label === type)
+          .map((r) => r.csFreezingPct!),
+      ),
+    );
+  it("relative validity: 22 and 81 %", () => {
+    near(cr("validez-relativa", 0, "X−"), 22, 10);
+    near(cr("validez-relativa", 1, "X−"), 81, 10);
+  });
+  it("adding and removing stimuli with replaced elements", () => {
+    const types = ["A−", "AB−", "ABC−"];
+    [80, 67, 53].forEach((b, i) =>
+      near(cr("agregar-quitar-estimulos", 2, types[i]!), b, 10),
+    );
+    [17, 47, 88].forEach((b, i) =>
+      near(cr("agregar-quitar-estimulos", 3, types[i]!), b, 10),
+    );
+  });
+});
