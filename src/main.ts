@@ -68,6 +68,8 @@ let views: GroupView[] = [];
 /** Data of every animal: logs[group][animal]. The view of a group shows one of them, watched[group]. */
 let logs: RunLog[][] = [];
 let watched: number[] = [];
+/** The animal was just put in the box and its latest data have not come yet (the others send theirs less often). */
+let catchingUp: boolean[] = [];
 $('subjects').append(subjectsSwitch());
 onSubjectsChange(() => load());
 let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null = null;
@@ -474,6 +476,8 @@ function load(resume?: RunProgress): void {
   const n = subjects();
   logs = views.map((v) => [v.log, ...Array.from({ length: n - 1 }, () => new RunLog())]);
   watched = views.map(() => 0);
+  catchingUp = views.map(() => false);
+  if (n > 1) for (const v of views) v.box.label(0);
   groupsBox.classList.toggle('crowd', n > 1);
   document.querySelector<HTMLElement>('#chart-tools [data-overlay="animals"]')!.hidden = n === 1;
   groupsBox.querySelectorAll<HTMLElement>('.group:not(.figure)').forEach((card, g) => {
@@ -507,7 +511,9 @@ function crowdNote(n: number, whose: string): HTMLElement {
 function watch(group: number, animal: number): void {
   watched[group] = animal;
   views[group]?.use(logs[group]![animal]!);
+  views[group]?.box.showAnimal(animal);
   views[group]?.animate();
+  catchingUp[group] = true;
   send({ type: 'watch', run: group, subject: animal });
   plots = null;
   dirty = true;
@@ -622,7 +628,11 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
   msg.runs.forEach((run, g) => {
     const animal = msg.watched[g] ?? 0;
     logs[g]?.[animal]?.add(run);
-    if (animal === watched[g]) views[g]?.animate();
+    if (animal !== watched[g]) return;
+    // What it did while nobody was looking is not animated as if it happened now.
+    if (catchingUp[g]) views[g]?.box.catchUp();
+    catchingUp[g] = false;
+    views[g]?.animate();
   });
   for (const o of msg.others) logs[o.run]?.[o.subject]?.add(o.update);
   plots = null;

@@ -41,7 +41,7 @@ Arriba aparece la ficha del experimento:
 
 Con **Un solo sujeto** sigues de cerca a un animal. Con **30 por grupo** ves la tendencia: cada animal del grupo aprende un poco más rápido o más lento y es más o menos activo, como en un grupo real.
 
-- **Caja**: se ve un animal por grupo. Con el selector de animal pasas de uno a otro; el animal 1 es el mismo del modo de un solo sujeto.
+- **Caja**: se ve un animal por grupo. Con el selector de animal pasas de uno a otro; el animal 1 es el mismo del modo de un solo sujeto. Cada animal lleva su número debajo y una marca de color propia en el lomo (el 1 no lleva marca), y su tamaño varía un poco. Las marcas solo sirven para reconocerlo: no cambian su conducta.
 - **Gráficas**: muestran la media del grupo y, como banda o barra, el error estándar (± 1). El botón **Cada animal** añade una línea fina por cada uno. El registro acumulativo es siempre el del animal elegido, porque un promedio borraría sus pausas.
 - **Moldeamiento a mano**: tú moldeas al animal 1; a los demás los moldea el entrenador automático.
 

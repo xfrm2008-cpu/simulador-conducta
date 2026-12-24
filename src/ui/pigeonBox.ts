@@ -6,6 +6,7 @@
  * (where the bird wanders) uses Math.random because it never affects the
  * simulation results.
  */
+import { animalLook, drawMark, type AnimalLook } from "./animalLook";
 import { canvasSize } from "./canvasSize";
 import type { PigeonActivity, StimulusDef } from "../engine";
 import { soundEvents, soundFx, type SoundState } from "./sound";
@@ -76,6 +77,9 @@ export class PigeonBoxView {
   private wanderTimer = 0;
   private facing: 1 | -1 = -1;
   private soundState?: SoundState;
+  private look: AnimalLook | null = null;
+  /** The pigeon has just been put in the box: it appears in its place instead of walking there. */
+  private arriving = false;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -92,6 +96,24 @@ export class PigeonBoxView {
     this.facing = prev.facing;
     this.timeS = prev.timeS;
     this.soundState = prev.soundState;
+  }
+
+  /** Groups of subjects: number and mark of the animal in the box. */
+  label(animal: number): void {
+    this.look = animalLook(animal);
+  }
+
+  /** Puts another animal of the group in the box, in a place of its own. */
+  showAnimal(animal: number): void {
+    this.label(animal);
+    this.snapshot = undefined;
+    this.arriving = true;
+    this.catchUp();
+  }
+
+  /** The next data are a starting point, not news: what the animal did before was not seen here. */
+  catchUp(): void {
+    this.soundState = undefined;
   }
 
   update(snapshot: PigeonBoxSnapshot): void {
@@ -132,10 +154,20 @@ export class PigeonBoxView {
     ctx.clearRect(0, 0, W, H);
     this.drawChamber(ctx);
     this.drawPigeon(ctx);
+    if (this.look) {
+      // Its number, under the floor so that it never covers the bird.
+      ctx.font = "10px Montserrat, system-ui, sans-serif";
+      ctx.fillStyle = "#5b5d78";
+      ctx.fillText(`Paloma ${this.look.number}`, Math.max(WALL_X, Math.min(W - 80, this.x - 22)), FLOOR_Y + 20);
+    }
   }
 
   private animate(dt: number): void {
     const a = this.snapshot?.activity ?? "away";
+    if (this.arriving) {
+      this.targetX = X.min + (this.look?.spot ?? 0.5) * (X.max - X.min);
+      this.wanderTimer = 1.5;
+    }
     if (a === "peck" || a === "near") this.targetX = X.key + 34;
     else if (a === "eat") this.targetX = X.hopper + 36;
     else {
@@ -144,6 +176,10 @@ export class PigeonBoxView {
         this.targetX = X.min + Math.random() * (X.max - X.min);
         this.wanderTimer = 1.5 + Math.random() * 2.5;
       }
+    }
+    if (this.arriving && this.snapshot) {
+      this.x = this.targetX;
+      this.arriving = false;
     }
     const dx = this.targetX - this.x;
     const step = Math.min(Math.abs(dx), dt * 140);
@@ -288,7 +324,8 @@ export class PigeonBoxView {
     const peck = a === "peck" ? Math.abs(Math.sin(this.timeS * 18)) : 0;
     ctx.save();
     ctx.translate(this.x, FLOOR_Y - 34 + bob * 0.3);
-    ctx.scale(this.facing === -1 ? 1 : -1, 1);
+    const size = this.look?.scale ?? 1;
+    ctx.scale(this.facing === -1 ? size : -size, size);
     // Legs
     ctx.strokeStyle = "#c0612b";
     ctx.lineWidth = 2;
@@ -323,6 +360,7 @@ export class PigeonBoxView {
     ctx.moveTo(6, 6);
     ctx.lineTo(20, 5);
     ctx.stroke();
+    drawMark(ctx, this.look, 6, -9);
     // Neck and head: forward when pecking, down when eating, up near the key.
     const headX = a === "eat" ? -24 : -16 - peck * 10;
     const headY =
