@@ -42,6 +42,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import { PRESS_DISPLAY_S } from "./ratBehavior";
 import { Rng } from "./rng";
+import { Pacer } from "./steady";
 
 export type AversiveProcedure =
   | "signaled"
@@ -268,6 +269,8 @@ export class AversiveSession implements Steppable {
   /** No food in this procedure (kept for the host's common interface). */
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
   private readonly p: AversiveParams;
   private events: AversiveEvent[] = [];
   private readonly trials: AversiveTrial[] = [];
@@ -313,6 +316,7 @@ export class AversiveSession implements Steppable {
     this.seed = seed;
     this.p = { ...DEFAULT_AVERSIVE_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
     this.strength = this.p.initialStrength;
     this.box = protocol.phases[0]?.box ?? "A";
     this.enterPhase(0);
@@ -584,7 +588,7 @@ export class AversiveSession implements Steppable {
       rate =
         k.pressRatePerMin * (0.02 + this.strength * fear * this.helplessness);
     }
-    if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
+    if (!this.pacer.advance((rate / 60) * (TICK_MS / 1000))) return;
     this.pressTicks.push(this.tick);
     this.minutePresses++;
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);

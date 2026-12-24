@@ -28,6 +28,7 @@
 import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import { Rng } from "./rng";
+import { Pacer } from "./steady";
 
 export interface PeakPhaseDef {
   name: string;
@@ -226,6 +227,8 @@ export class TimingSession implements Steppable {
   readonly pressTicks: number[] = [];
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
   private readonly p: TimingParams;
   private events: TimingEvent[] = [];
   private readonly plan: PlannedTrial[] = [];
@@ -255,6 +258,7 @@ export class TimingSession implements Steppable {
     this.seed = seed;
     this.p = { ...DEFAULT_TIMING_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
     protocol.phases.forEach((ph, phaseIndex) => {
       const trials: PlannedTrial[] = [];
       for (let i = 0; i < ph.trials; i++) {
@@ -339,7 +343,7 @@ export class TimingSession implements Steppable {
         (high
           ? this.strength * (this.p.highRatePerMin - this.p.lowRatePerMin)
           : 0);
-      if (this.rng.chance((perMin / 60) * (TICK_MS / 1000))) {
+      if (this.pacer.advance((perMin / 60) * (TICK_MS / 1000))) {
         this.press(0);
         const bin = Math.floor(t / (ph.intervalS / PEAK_BINS_PER_INTERVAL));
         if (bin < this.bins.length)

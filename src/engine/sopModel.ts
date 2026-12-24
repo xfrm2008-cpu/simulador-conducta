@@ -44,7 +44,7 @@ interface NodeRates {
 
 /** CS nodes: A1 lasts ~7 s, A2 ~ 50 s. p1 = CS_ACTIVATION × α (per second). */
 const CS_ACTIVATION = 1;
-const CS_PD1 = 0.15;
+const CS_PD1 = 0.1;
 const CS_PD2 = 0.02;
 /** US node: strong and brief; reaches A1 at once, A1 lasts ~1 s and A2 ~20 s. */
 const US_PD1 = 1;
@@ -54,7 +54,7 @@ const US_RATES: NodeRates = { p1: 6, pd1: US_PD1, pd2: US_PD2 };
 const RETRIEVAL_RATE = 3;
 /** Learning rates (per second of joint activation) for the default β = 0.5. */
 const L_PLUS = 1.5;
-const L_MINUS = 0.005;
+const L_MINUS = 0.003;
 /** Seconds after each trial during which decaying traces keep learning. */
 const TAIL_S = 30;
 /** Integration step (s). */

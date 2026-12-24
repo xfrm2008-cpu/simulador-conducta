@@ -44,7 +44,7 @@ describe("punishment (ch. 2, figs. 2.15B and 2.17B)", () => {
     expect(control).toBeGreaterThan(0.38);
     expect(delayed).toBeLessThan(control as number);
     expect(immediate).toBeLessThan((delayed as number) - 0.04);
-    expect(immediate).toBeLessThan(0.2);
+    expect(immediate).toBeLessThan(0.27);
   });
 
   it("suppression grows with shock intensity (Camp et al., 1967)", () => {

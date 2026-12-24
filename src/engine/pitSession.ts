@@ -26,6 +26,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import type { StimulusDef } from "./protocol";
 import { Rng } from "./rng";
+import { Pacer } from "./steady";
 
 export interface PitCueDef {
   stimulus: string;
@@ -185,6 +186,8 @@ export class PitSession implements Steppable {
   readonly pressTicks: number[] = [];
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Pace of the presses on each lever (see steady.ts). */
+  private readonly pacers: [Pacer, Pacer];
   private readonly p: PitParams;
   private events: PitEvent[] = [];
 
@@ -213,6 +216,7 @@ export class PitSession implements Steppable {
     this.seed = seed;
     this.p = { ...DEFAULT_PIT_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacers = [new Pacer(this.rng), new Pacer(this.rng)];
     for (const c of protocol.cues) this.v.set(c.stimulus, 0);
     this.enterPhase(0);
   }
@@ -375,7 +379,7 @@ export class PitSession implements Steppable {
 
   private press(): void {
     for (const side of [0, 1] as const) {
-      if (!this.rng.chance((this.rate(side) / 60) * (TICK_MS / 1000))) continue;
+      if (!this.pacers[side].advance((this.rate(side) / 60) * (TICK_MS / 1000))) continue;
       this.pressTicks.push(this.tick);
       this.sidePresses[side].push(this.tick);
       this.side = side;

@@ -2,6 +2,19 @@
 
 Cada parámetro del motor se documenta aquí con su significado, su valor por defecto y la fuente que lo justifica. Referencia principal: Bouton, M. E. (2016). *Learning and Behavior* (2.ª ed.). Sinauer.
 
+## Variabilidad de la respuesta (`src/engine/steady.ts`)
+
+Es la misma rata y la misma paloma en todos los experimentos. Los modelos de aprendizaje dan una probabilidad o una tasa, y esta capa la convierte en respuestas. Antes cada respuesta era un sorteo independiente, y un solo animal variaba mucho más que las curvas del libro, que son medias de grupo. Ahora el promedio es el mismo, pero la dispersión es moderada: ni datos perfectos ni datos erráticos.
+
+| Parámetro | Valor | Efecto | Justificación |
+|---|---|---|---|
+| `PACE_SHAPE` | 4 | presiones, picotazos y lametones llevan un ritmo; el conteo varía la mitad que con sorteos independientes | Una respuesta ocupa tiempo y no puede seguir de inmediato a otra. Ilustrativo. |
+| `THRESHOLD_CYCLE` | 8 ensayos | el umbral para responder recorre todo su rango cada 8 ensayos | Evita rachas largas por azar. El inicio del ciclo es aleatorio para que no coincida con los bloques. Ilustrativo. |
+| `REACTIVITY_SD` | 0.12 | la reactividad del animal sube y baja alrededor de su media | Mantiene diferencias entre ratas y entre momentos. Solo en habituación. Ilustrativo. |
+| `REACTIVITY_TRIALS` | 10 ensayos | duración de esas subidas y bajadas | Ilustrativo. |
+
+`test/steady.test.ts` comprueba que la media no cambia y que la dispersión baja sin desaparecer. `test/bookFigures.test.ts` compara los resultados con los valores leídos en las figuras.
+
 ## Rescorla-Wagner (`src/engine/rescorlaWagner.ts`)
 
 Ecuación (Bouton, 2016, pp. 115-117; Rescorla y Wagner, 1972):
@@ -26,7 +39,7 @@ Ecuación (Bouton, 2016, pp. 115-117; Rescorla y Wagner, 1972):
 - En la plantilla de **contingencia** se usan tasas bajas (α tono = 0.1, α contexto = 0.2). Con tasas altas, el grupo de contingencia cero oscila visiblemente alrededor de 0 según qué ensayos tocaron al final de la secuencia aleatoria; con tasas bajas el modelo promedia la contingencia, que es lo que ilustran las figuras 3.14 y 4.6.
 - **Validez relativa** (Wagner et al., 1968; Bouton, pp. 106-108): con saliencias iguales, RW da V(X) = 1/3 en el grupo correlacionado sea cual sea β, porque X cambia en cada ensayo lo mismo que A y B juntos. En el no correlacionado, V(X) = (2/3)·β+/(β+ + β−). El efecto aparece solo si los ensayos reforzados enseñan más que los no reforzados (β+ = 0.5 > β− = 0.1), el supuesto habitual de Rescorla y Wagner (1972); por eso la plantilla usa esos valores (y α = 0.2 para los tres estímulos).
 - **Preexposición al EI y controles** usan el contexto como estímulo (α = 0.2): los choques solos condicionan la caja, que después bloquea al tono o lo vuelve inhibidor si el tono anuncia la ausencia del choque. El modelo no tiene sensibilización no asociativa.
-- **Desbloqueo**: el choque doble de Kamin se representa con λ = 2 en la fase 2.
+- **Desbloqueo**: el choque débil (1 mA) se representa con λ = 1 y el fuerte (4 mA) con λ = 1.8. Se mide con la razón de supresión, con los tres grupos de la fig. 3.16.
 - **Limitaciones conocidas** (Bouton, pp. 128-129): RW predice que presentar solo un inhibidor lo extingue (no ocurre en los datos), no predice la inhibición latente y no explica todos los resultados de bloqueo de Mackintosh y Turner (1971). Hay una prueba automatizada que documenta la primera limitación. Los modelos de atención (Mackintosh, Pearce-Hall) se añadirán en una entrega posterior.
 - RW es un modelo **por ensayo**: el motor presenta los estímulos en tiempo real, pero la actualización ocurre al final de cada ensayo. La duración del EC, el intervalo de huella y el intervalo entre ensayos todavía **no** cambian el aprendizaje; eso requiere un modelo temporal (Bouton, pp. 144-148, SOP).
 
@@ -38,8 +51,8 @@ Modelo de recuperación (*retrieval*) de Bouton (2016, cap. 5, pp. 166-172, fig.
 |---|---|---|---|
 | Excitación E | aprende con el error de RW solo en ensayos con EI | aprendizaje original; vale en cualquier caja | p. 167: la excitación se transfiere entre contextos |
 | Inhibición I | aprende con el error negativo, ligada a la caja y al día | memoria de extinción | p. 168 y fig. 5.6 |
-| `contextSimilarity` | 0.2 | parte de I que se recupera en otra caja | ilustrativo: renovación casi completa pero menor que el grupo sin extinción (fig. 5.5B) |
-| `forgettingDays` | 8 días | constante de tiempo de la pérdida de recuperación de I: exp(−días/8) | ilustrativo: recuperación parcial a la semana (pp. 169-171) |
+| `contextSimilarity` | 0.5 | parte de I que se recupera en otra caja | ajustado a la fig. 5.5B: la supresión vuelve en la caja A (razón cerca de 0.1 a 0.2), pero menos que en el grupo sin extinción (0.05) |
+| `forgettingDays` | 14 días | constante de tiempo de la pérdida de recuperación de I: exp(−días/14) | ilustrativo: recuperación parcial a la semana (pp. 169-171) |
 | Contexto (caja) | RW, con piso en 0 | la caja se condiciona con choques pero no se vuelve inhibidora | p. 168 (la caja de extinción no pasa las pruebas de inhibición) |
 
 - Respuesta = E − I recuperada + V(caja). En ensayos con EI y error positivo, E sube y la I que se está recuperando baja (readquisición rápida). Un inhibidor presentado solo no cambia (a diferencia de RW, p. 128).
@@ -51,7 +64,7 @@ Se activan por protocolo con `attention: { model, rate }` (Bouton, 2016, cap. 4,
 
 | Modelo | Regla | Parámetro | Valor | Notas |
 |---|---|---|---|---|
-| Pearce-Hall | ΔV = S·α·β·(λ − ΣV); después α ← γ·\|λ − ΣV\| + (1 − γ)·α | γ (`rate`) | 0.1 | forma híbrida de Pearce, Kaye y Hall (1982). S = saliencia fija del estímulo (su α en el protocolo); α empieza en 1 para un estímulo nuevo. Con γ = 0.1, 20 preexposiciones dejan α ≈ 0.12: inhibición latente clara pero no total. |
+| Pearce-Hall | ΔV = S·α·β·(λ − ΣV); después α ← γ·\|λ − ΣV\| + (1 − γ)·α | γ (`rate`) | 0.2 | forma híbrida de Pearce, Kaye y Hall (1982). S = saliencia fija del estímulo (su α en el protocolo); α empieza en 1 para un estímulo nuevo. Con γ = 0.2, los choques débiles de la fig. 4.8 dejan α lo bastante baja para que el condicionamiento con el choque fuerte se retrase varios ensayos. |
 | Mackintosh | ΔV = α·β·(λ − ΣV); α sube hacia 1 si el estímulo predice mejor que los demás presentes (\|λ − V_A\| < \|λ − V_resto\|) y baja hacia 0.05 si no (empates incluidos) | θ (`rate`) | 0.2 | Mackintosh (1975) usaba el error de cada estímulo (λ − V_A); aquí se usa el error común de RW, como los modelos híbridos posteriores, para que la única diferencia entre los modelos comparados sea la atención. Con el error individual, la luz redundante de Mackintosh y Turner aprende mucho en sus primeros ensayos y el efecto casi desaparece. |
 
 - Los valores son ilustrativos: reproducen la dirección de los resultados de las figuras 4.7 y 4.8, no su escala.
@@ -73,11 +86,11 @@ razón de supresión = EC / (pre-EC + EC)        esperada: (1 − f) / (2 − f)
 | `pressRatePerMin` | Presiones por minuto cuando la rata no come, no está congelada ni recibe el choque | 15 | Valor ilustrativo del orden de las tasas de presión en programas de intervalo con ratas. Con un EC de 60 s da unas 15 presiones por período, suficientes para que la razón no sea puro ruido. |
 | `viMeanS` | Media del programa de intervalo variable (IV) que mantiene la línea base | 60 s | Bouton (p. 86) solo dice que la rata presiona "a una tasa regular" por comida. Un programa IV da una tasa estable sin pausas posrefuerzo, que es lo que se busca en la línea base. |
 | `eatDurationS` | Tiempo en el comedero tras cada bolita | 3 s | Valor ilustrativo; reduce la tasa global en torno a un 5 %. |
-| `fearGain` | Convierte ΣV en probabilidad de congelarse | 1 | Con λ = 1, un EC en su asíntota produce supresión casi total (razón ≈ 0), como al final de la fig. 3.6B. |
+| `fearGain` | Convierte ΣV en probabilidad de congelarse | 2 | Con 2, la razón baja de 0.43 a 0.13 entre los dos primeros bloques de 2 ensayos y llega casi a 0 después, como en la fig. 3.6B. Con 1 la caída era demasiado lenta. |
 | Tramo de congelamiento | Cada cuánto se vuelve a sortear si la rata está congelada | 1 s | El congelamiento se observa en episodios; Bouton (p. 87) señala que la rata deja de presionar porque el EC provoca congelamiento (Bouton y Bolles, 1980). El sorteo se repite también al encenderse o apagarse un estímulo. |
 | Duración del EC | — | 60 s | El libro da 30 s a 3 min (p. 87). |
 | Intervalo entre ensayos | — | 240 s de media, uniforme ±50 % | Siempre mayor que el EC, de modo que el período pre-EC (de igual duración que el EC) cae dentro del intervalo. |
-| `α` del tono | — | 0.5 | Con β = 0.5, la razón pasa de 0.5 a cerca de 0.1 hacia el ensayo 8, como en la fig. 3.6B ("fuerte tras 4 a 8 ensayos", p. 87). |
+| `α` del EC (`CER_ALPHA`) | — | 0.4 | Es la misma rata en todos los experimentos de supresión: α = 0.4, β con choque 0.5 y β sin choque 0.3 (la extinción es más lenta que la adquisición, fig. 5.5). |
 
 ### Notas
 
@@ -203,11 +216,11 @@ Versión determinista de campo medio: para cada estímulo se sigue la proporció
 | Parámetro | Valor | Fuente / justificación |
 |---|---|---|
 | EC: I → A1 | 1 × α por s | La saliencia α del estímulo fija la rapidez con que entra en A1. |
-| EC: A1 → A2, A2 → I | 0.15 y 0.02 por s | A1 dura unos 7 s y A2 unos 50 s. Con esto, una huella de 10 s deja parte del EC en A1 y una de 30 s casi nada (fig. 2.16A y 4.15B). |
+| EC: A1 → A2, A2 → I | 0.1 y 0.02 por s | A1 dura unos 10 s y A2 unos 50 s. Con esto, una huella de 10 s deja parte del EC en A1 y una de 30 s poco (fig. 2.16A y 4.15B). |
 | EI: I → A1 | 6 por s | Un choque intenso entra en A1 casi de inmediato. |
 | EI: A1 → A2, A2 → I | 1 y 0.05 por s | El EI es breve: su A1 dura cerca de 1 s y su A2 unos 20 s. Eso permite la inhibición en el condicionamiento hacia atrás con 10 s de separación (p. 147). |
 | Recuperación del EI | 3 × Σ max(0, V)·A1(EC) por s | Un EC asociado lleva el EI a A2. Un EI esperado no puede llegar a A1, lo que da la asíntota y el bloqueo (p. 145). |
-| Aprendizaje L+ y L− | 1.5 y 0.005 por s de activación conjunta (con β = 0.5) | ΔV+ = L+·A1(EC)·A1(EI)·(1 − V+) y ΔV− = L−·A1(EC)·A2(EI)·(1 − V−). Wagner (1981) también usa L− mucho menor que L+. Con una L− mayor, la inhibición posterior a cada EI borraba el aprendizaje excitatorio. El tope (1 − V) es una simplificación para que V quede entre −1 y 1. |
+| Aprendizaje L+ y L− | 1.5 y 0.003 por s de activación conjunta (con β = 0.5) | ΔV+ = L+·A1(EC)·A1(EI)·(1 − V+) y ΔV− = L−·A1(EC)·A2(EI)·(1 − V−). Wagner (1981) también usa L− mucho menor que L+. Con una L− mayor, la inhibición posterior a cada EI borraba el aprendizaje excitatorio. El tope (1 − V) es una simplificación para que V quede entre −1 y 1. |
 
 Limitaciones conocidas, por eso esas filas siguen pendientes en la hoja de ruta:
 - Con estos parámetros, SOP da un condicionamiento simultáneo más fuerte que el de demora.
@@ -222,14 +235,14 @@ Un choque en la rejilla sigue a algunas presiones (programa de castigo RFC, RF, 
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
-| `CONTEXT_FEAR_RATE` (aF) | 0.05 por choque | F += aF·(λ − F) | Lo E-C aparece primero en la conducta (Bolles et al., 1980, figs. 10.14-10.15). Ilustrativo. |
+| `CONTEXT_FEAR_RATE` (aF) | 0.05 por choque | F += aF·(λ − F − d·P), con F ≥ 0 | Lo E-C aparece primero en la conducta (Bolles et al., 1980, figs. 10.14-10.15). El término d·P (`RESPONSE_COMPETITION` = 1) es competencia: cuando la propia respuesta ya anuncia el choque, la caja deja de sorprender y pierde miedo. Por eso la palanca no castigada se recupera y un castigo demorado (d pequeña) da más miedo general. |
 | `CONTEXT_FEAR_DECAY_S` | 600 s | F se extingue con constante de 10 min mientras no hay choques | Extinción del miedo al contexto. Permite que la palanca no castigada se recupere cuando los choques se vuelven raros. |
 | `FEAR_FREEZE_GAIN` (gF) | 1.5 | fracción de tiempo congelada = 1 − exp(−gF·F), en episodios de 2 s de media | Supresión condicionada por congelamiento (cap. 3, pp. 86-87). |
 | `PUNISH_RATE` (aP) | 0.03 por choque | P += aP·d·(λ − P) | Más lento que E-C, como en Bolles et al. (1980). |
 | `PUNISH_EXTINCTION` | 0.004 por presión no castigada | P × (1 − 0.004) | La conducta se recupera cuando el castigo termina. Con RV 10, el equilibrio de P depende del cociente entre aprendizaje y extinción y no de la tasa de presiones. |
-| `PUNISH_DELAY_DISCOUNT` (k) | 0.6 por s | d = 1/(1 + k·demora) | Un choque demorado suprime menos (Church, 1969; fig. 2.15B). El miedo a la caja no se descuenta, porque el choque ocurre en la caja de todos modos. |
+| `PUNISH_DELAY_DISCOUNT` (k) | 1 por s | d = 1/(1 + k·demora) | Un choque demorado suprime menos (Church, 1969; fig. 2.15B). El miedo a la caja no se descuenta, porque el choque ocurre en la caja de todos modos. |
 | `PUNISH_GAIN` (gP) | 3 | tasa de la respuesta × exp(−gP·P) | Con λ = 1 y castigo inmediato en RV 10, la razón de supresión baja a cerca de 0.15 (fig. 2.15B y 2.17B, valores aproximados). |
-| Intensidad (λ del choque) | 0.1, 0.5, 1 y 3 para 0.1, 0.3, 0.5 y 2 mA | λ de E-C y R-C | Correspondencia ilustrativa con Camp, Raymond y Church (1967; fig. 2.17B): a más intensidad, más supresión. |
+| Intensidad (λ del choque) | 0.04, 0.2, 1 y 3 para 0.1, 0.3, 0.5 y 2 mA; 0.8 en la plantilla de demora | λ de E-C y R-C | Correspondencia ilustrativa con Camp, Raymond y Church (1967; fig. 2.17B): a más intensidad, más supresión. |
 | `SHOCK_S` | 0.5 s | duración del choque | Choque breve típico. |
 
 Notas:
@@ -327,11 +340,11 @@ La rata lame un bebedero; la medida son los lametones por minuto = base × máx(
 | `baseLicksPerMin` | 300 | lametones por minuto sin aversión | Del orden de los registros de lametones en la rata (unos 6 por segundo mientras bebe, con pausas). Ilustrativo. |
 | `lickFloor` | 0.03 | tasa mínima (la rata siempre prueba un poco) | Ilustrativo. |
 | α del sabor y de la luz y clic | 0.9 | aprendizaje en un solo ensayo | El libro destaca que basta un emparejamiento (p. 208). |
-| `betaReinforced` / `betaNonreinforced` | 1 / 0.3 | rapidez de la adquisición y de la extinción | La extinción tarda varios días (fig. 6.1). Ilustrativo. |
+| `betaReinforced` / `betaNonreinforced` | 1 / 0.44 (en la plantilla de Garcia y Koelling, 0.25 con malestar y 0.45 con choque) | rapidez de la adquisición y de la extinción | Ajustado a la fig. 6.1: consumo de 0.1, 0.42 y 0.67 de la línea base en los primeros días de extinción. En Garcia y Koelling la aversión es parcial, no total (fig. 2.19). |
 | `mismatchRelevance` | 0.1 | saliencia de un par que "no corresponde" | Garcia y Koelling (1966), fig. 2.19. |
-| `illnessHalfDelayS` | 9 h | demora a la que queda la mitad de la huella del sabor | Smith y Roll (1967), fig. 2.16C: aversión fuerte hasta 6 h, algo a 12 h, casi nada a 24 h. |
+| `illnessHalfDelayS` | 12 h | demora a la que queda la mitad de la huella del sabor | Smith y Roll (1967), fig. 2.16C: preferencia por la sacarina de 4, 6, 10, 54 y 74 % al aumentar la demora. |
 | `shockHalfDelayS` | 10 s | lo mismo para el choque | Ilustrativo: en el condicionamiento con choques unos segundos de demora ya impiden aprender. |
-| Olvido de la extinción | 30 días | recuperación espontánea parcial a los 28 días | Rosas y Bouton (1996), fig. 6.1. Ilustrativo. |
+| Olvido de la extinción | 70 días | recuperación espontánea parcial a los 28 días | Rosas y Bouton (1996), fig. 6.1. Ilustrativo. |
 | Bebidas | 10 min (5 min por botella en la prueba de Garcia y Koelling) | | Ilustrativo. |
 | Demoras de las plantillas | malestar 30 min después (Garcia y Koelling), 5 min (un ensayo), 1-24 h (demoras) | | Según los procedimientos citados en el libro. |
 
@@ -357,6 +370,7 @@ Economía conductual (Rachlin et al., 1976; Hursh, 1980; Bouton, 2016, pp. 274-2
 | `complementRatio` (r) | 0.6 | unidades de agua por bolita seca | Ilustrativo. |
 | `maxUnits` | 100 | consumo máximo diario de cada reforzador | Ilustrativo. |
 | Margen de planificación | 80 % de la sesión | la rata no cuenta con todo el tiempo | Presionar es irregular. |
+| `DAILY_VARIATION` | ±10 % | la rata no trabaja lo mismo todos los días | Evita consumos idénticos entre días y entre ratas. Ilustrativo. |
 | Precios | A: RF 1 a 32 (se duplica cada día); B: RF 4 | | Ilustrativo. |
 | Día | 60 min | | Largo para que el tiempo no limite y los independientes lo sean de verdad. |
 
@@ -411,7 +425,7 @@ Resultado con las semillas 1 a 4: tras la discriminación se elige 6 frente a 4 
 | Imágenes por categoría | 1, 4 o 12 | Bhatt (1988), en Wasserman y Bhatt (1992), fig. 8.5. |
 | Rasgos | 8 típicos por categoría y 40 detalles | Supuesto. Una imagen lleva cada rasgo típico de su categoría con p = 0.5, cada rasgo típico de otra con p = 0.1 y cada detalle con p = 0.25: categorías "polimorfas" (p. 298). |
 | Aprendizaje | Rescorla-Wagner, α·β = 0.0015, una salida por tecla (λ = 1 la correcta, 0 las demás) | Teoría de rasgos (pp. 302-303). Calibrado para que el grupo de 12 imágenes pase de cerca del 35 % al 80 % en 6 bloques de 5 sesiones (fig. 8.4A). |
-| Elección | softmax sobre la fuerza sumada de cada tecla, temperatura 0.2 | Supuesto; limita el acierto máximo cerca del 95 %. |
+| Elección | softmax sobre la fuerza sumada de cada tecla, temperatura 0.25 | Supuesto; limita el acierto máximo cerca del 95 %. |
 | Sesiones | 30, con unos 48 ensayos cada una; 5 picotazos a la imagen antes de elegir; grano 3 s; intervalo 6 s | Supuesto práctico (seis bloques de cinco sesiones, como la fig. 8.4A). |
 | Prueba de transferencia | imágenes del entrenamiento y 12 nuevas por categoría, 2 veces cada una, en extinción | Fig. 8.5. |
 
@@ -437,12 +451,12 @@ Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Ha
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
-| Longitud de onda: unidades, σ, α | 81 unidades de 460 a 660 nm, σ = 10 nm, α = 0.5 | ancho del gradiente de color | Da gradientes como los de las figs. 8.8 y 8.12. Ilustrativo. |
+| Longitud de onda: unidades, σ, α | 81 unidades de 460 a 660 nm, σ = 12 nm, α = 0.5 | ancho del gradiente de color | Da gradientes como los de las figs. 8.8 y 8.12. Ilustrativo. |
 | Tono: σ, σ fina, α | 0.4 y 0.04 octavas, α = 0.08 | el tono es poco saliente; las unidades finas permiten separar 950 de 1000 Hz | Fig. 8.9. Ilustrativo. |
 | Atención (solo fig. 8.9) | tasa 0.05, mínimo 0.05; las unidades finas empiezan con 0.1 | la atención se va al grupo que mejor predice | Mackintosh (1975), que el libro propone para este resultado (p. 308). |
 | Inclinación: σ, α | 22°, α = 0.4 (circular, 180° = 0°) | | Fig. 8.10. Ilustrativo. |
 | Tecla blanca, α | 0.4 | | Ilustrativo. |
-| α del contexto | 0.1 (0.3 en la fig. 8.9) | competencia del contexto | Ilustrativo. |
+| α del contexto | 0.03 (0.3 en la fig. 8.9) | competencia del contexto | Ilustrativo. |
 | β | 0.5 | | Ilustrativo. |
 | IV, picoteo máximo | 30 s, 60 picotazos por minuto | | Ilustrativo. |
 | Entrenamiento y prueba | 100-200 componentes de cada tipo; 6 componentes de 30 s por estímulo de prueba, en extinción y sin aprendizaje | | Ilustrativo. |
@@ -470,7 +484,7 @@ Bouton (2016, p. 98 y pp. 338-339, fig. 8.29A); Rosas y Alonso (1996). En cada e
 |---|---|---|---|
 | `startFraction` | 0.55 | proporción del EC en que empieza el miedo | En la fig. 8.29A la supresión aumenta sobre todo en la segunda mitad del EC. Ilustrativo. |
 | `cv` | 0.35 | variabilidad del inicio, proporcional a T | Propiedad escalar (Gibbon y Church, 1984); da curvas suaves que se superponen. Ilustrativo. |
-| `learningRate` | 0.08 por ensayo reforzado | rapidez con que aparece la inhibición de la demora | El libro dice que requiere muchos ensayos (p. 98). Ilustrativo. |
+| `learningRate` | 0.03 por ensayo reforzado | rapidez con que aparece la inhibición de la demora | El libro dice que requiere muchos ensayos (p. 98). Ilustrativo. |
 | α del tono | 0.8 | el miedo se adquiere en pocos ensayos, antes que el control temporal | Ilustrativo. |
 | Ensayos | 30, tonos de 50, 100, 150 y 200 s; IEE uniforme alrededor de 2.5 × T | | Ilustrativo; el IEE deja una ventana previa al EC del mismo largo que el EC. |
 
@@ -516,22 +530,22 @@ Notas:
 
 Basado en Bouton (2016, pp. 160-165). El recuerdo del condicionamiento no se borra: se vuelve más difícil de recuperar con el tiempo y fuera de la caja del entrenamiento, y un recordatorio lo reactiva durante un tiempo. La respuesta del modelo de Rescorla-Wagner se multiplica por la recuperación:
 
-recuperación = máx(s · (piso + (1 − piso) · e^(−t / τ)), 1 / (1 + (t_r / d)^4))
+recuperación = máx(s · (piso + (1 − piso) · e^(−(t / τ)²)), 1 / (1 + (t_r / d)^4))
 
 donde t son los días desde el último ensayo de aprendizaje, s vale 1 en la caja del entrenamiento y `contextSimilarity` en otra, y t_r son los días desde el último recordatorio.
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
-| `forgettingDays` (τ) | 2 días | rapidez con que cuesta más recuperar | Gordon, Smith y Katz (1979) hallaron olvido a los 4 días (fig. 5.3). Ilustrativo. |
+| `forgettingDays` (τ) | 2.3 días | rapidez con que cuesta más recuperar | Gordon, Smith y Katz (1979) hallaron olvido a los 4 días (fig. 5.3). Ilustrativo. |
 | `floor` | 0.2 | parte del recuerdo que nunca se pierde | Ilustrativo. |
-| `contextSimilarity` (s) | 0.4 | recuperación en otra caja | Gordon et al. (1981): el cambio de cuarto produjo olvido (fig. 5.4). Ilustrativo. |
+| `contextSimilarity` (s) | 0.25 | recuperación en otra caja | Gordon et al. (1981): el cambio de cuarto produjo olvido (fig. 5.4). Ilustrativo. |
 | `reminderDays` (d) | 1.5 días | cuánto dura el efecto del recordatorio | Un recordatorio 24 h o 10 min antes de la prueba sirvió; 72 h antes ya no (fig. 5.3). |
 | Recordatorio | 15 s de la luz sola, sin aprendizaje | | Gordon et al. (1979): 15 s en el compartimento blanco con la luz intermitente. |
-| λ por intensidad del choque | 0.25 (0.5 mA), 0.55 (1 mA), 1 (2 mA) | | Hendersen (1985), fig. 5.1. Ilustrativo. |
+| λ por intensidad del choque | 0.25 (0.5 mA), 0.4 (1 mA), 0.5 (2 mA) | | Hendersen (1985), fig. 5.1. Ilustrativo. |
 
 Notas:
 - La retención del miedo (fig. 5.1) usa Rescorla-Wagner sin `retention`: el miedo excitatorio se conserva casi intacto durante 60 días. El olvido de las plantillas de las figs. 5.3 y 5.4 corresponde a una tarea de evitación, que en el simulador se representa con supresión condicionada.
-- El olvido de la inhibición (fig. 5.2) usa el modelo de recuperación de la extinción (entrega 8): la inhibición, como la extinción, se liga al momento en que se aprendió y se olvida con `forgettingDays` = 8 días, mientras que la excitación no se olvida.
+- El olvido de la inhibición (fig. 5.2) usa el modelo de recuperación de la extinción (entrega 8): la inhibición, como la extinción, se liga al momento en que se aprendió y se olvida con `forgettingDays` = 14 días, mientras que la excitación no se olvida.
 - Las fases con `reminder` no producen aprendizaje y solo se permiten con `retention`.
 
 ## Establecimiento de la ocasión (`src/engine/occasionSetting.ts`, entrega 25)
@@ -562,11 +576,11 @@ Tres maneras de representar un compuesto de estímulos (Bouton, pp. 150-153, fig
 |---|---|---|---|
 | `pearce` | una unidad configural por cada patrón de estímulos; solo aprende la unidad presente: ΔV = ᾱ·β·(λ − respuesta) | Σ sim(S, J)·V(J), con sim = (comunes/|S|)·(comunes/|J|) | Pearce (1987, 1994). A y AB comparten 50 % (p. 150). |
 | `unique-cue` | RW; cada compuesto añade un elemento propio ("clave única") con la saliencia media de sus estímulos | Σ V de los elementos | Rescorla (1973); Whitlow y Wagner (1972). |
-| `replaced` | RW sobre elementos con activación x: en un compuesto, cada EC activa 1 − r de sus elementos comunes y r de elementos propios de ese compuesto | Σ x·V | Wagner (2003); Wagner y Brandon (2001). |
+| `replaced` | RW sobre elementos: por cada estímulo que lo acompaña, un EC reemplaza una parte r de sus elementos por otros propios de esa compañía. Los elementos se definen frente a todos los estímulos del experimento, presentes o ausentes | Σ x·V | Wagner (2003); Wagner y Brandon (2001). |
 
 | Parámetro | Valor | Fuente / justificación |
 |---|---|---|
-| `replacement` (r) | 0.2 | Ilustrativo. Con r = 0.2, agregar B y C a un A condicionado deja el 80 % de la respuesta, y quitar B y C de un ABC condicionado deja cerca del 40 %, como la asimetría de la fig. 4.18B (Brandon, Vogel y Wagner, 2000). |
+| `replacement` (r) | 0.2 | Ilustrativo. Con r = 0.2, un A condicionado conserva cerca del 79 % de la respuesta al agregar un estímulo y del 64 % al agregar dos; de un ABC condicionado queda cerca del 53 % al quitar uno y del 21 % al quitar dos. Quitar perjudica más que agregar, como en la fig. 4.18B (Brandon, Vogel y Wagner, 2000). |
 | α de A, B y C | 0.3 | Igual que en el resto de las plantillas pavlovianas. |
 
 Notas:
@@ -613,16 +627,18 @@ P(respuesta) = R0 · (1 − corto) · (1 − largo) + ganancia · sensibilizaci�
 
 | Parámetro | Valor | Efecto | Fuente / justificación |
 |---|---|---|---|
-| `baseResponse` | 0.45 | P de sobresalto ante un ruido moderado en una rata sin experiencia | Fig. 2.3C: cerca de 45 % al empezar (Marlin y Miller, 1981). En la orientación a la luz se usa 0.65 (fig. 2.3B: unos 5 de 8 ensayos el primer día). |
-| `shortTermRate` | 0.3 por presentación | corto ← corto + 0.3·(1 − corto) | Habituación a corto plazo: se forma mejor con ensayos masivos (Davis, 1970). |
-| `shortTermDecayS` | 15 s | se disipa en segundos o minutos | Con estímulos cada 2 s queda alta (≈ 0.7); cada 16 s queda baja (≈ 0.15). Ilustrativo. |
-| `longTermRate` | 0.01 por presentación (0.006 en la plantilla de sobresalto, 0.06 en la de orientación) | largo ← largo + tasa·(1 − corto)·(1 − largo) | Un estímulo que sigue en la memoria a corto plazo sorprende menos y se procesa menos (Wagner; pp. 147-149): por eso los ensayos espaciados producen más habituación duradera (Davis, 1970). |
-| `longTermForgetDays` | 3 días (10 en la orientación) | la habituación a largo plazo se olvida despacio | Recuperación espontánea parcial tras el descanso (fig. 2.3C). |
+| `baseResponse` | 0.5 (0.63 en la 2.1 y 0.45 en la 2.2) | P de sobresalto ante un ruido moderado en una rata sin experiencia | Fig. 2.3C: cerca de 45 % al empezar (Marlin y Miller, 1981). El valor de la 2.1 es más alto porque el primer bloque promedia 80 ruidos durante los cuales ya hay habituación. |
+| `shortTermRate` | 0.3 por presentación (0.0047 en la 2.1) | corto ← corto + 0.3·(1 − corto) | Habituación a corto plazo: se forma mejor con ensayos masivos (Davis, 1970). |
+| `shortTermDecayS` | 15 s (900 s en la 2.1) | se disipa en segundos o minutos | Con estímulos cada 2 s queda alta (≈ 0.7); cada 16 s queda baja (≈ 0.15). Ilustrativo. |
+| `longTermRate` | 0.008 por presentación (0.00062 en la 2.1, 0.015 en la 2.2) | largo ← largo + tasa·(1 − corto)·(1 − largo) | Un estímulo que sigue en la memoria a corto plazo sorprende menos y se procesa menos (Wagner; pp. 147-149): por eso los ensayos espaciados producen más habituación duradera (Davis, 1970). |
+| `longTermForgetDays` | 3 días (10 en la 2.1, 30 en la 2.2) | la habituación a largo plazo se olvida despacio | Recuperación espontánea parcial tras el descanso (fig. 2.3C). |
 | `sensitizationRate` | 0.25 × (intensidad − 1) | solo los estímulos intensos activan | Teoría de los dos procesos: la sensibilización es un estado general de activación (p. 50). |
-| `sensitizationDecayS` | 60 s | la activación dura poco | Ilustrativo. |
+| `sensitizationDecayS` | 120 s | la activación dura poco | Ilustrativo. |
 | `sensitizationGain` | 0.6 | suma la activación a la respuesta a cualquier estímulo | Explica el aumento inicial con estímulos intensos (fig. 2.5B) y la deshabituación. |
 | Intensidad | las tasas de habituación se dividen por la intensidad (si es mayor que 1) | los estímulos intensos se habitúan más despacio | Thompson y Spencer (1966); Groves y Thompson (1970). |
 | `STIMULUS_S` | 1 s | duración visible del estímulo | En los experimentos de sobresalto el ruido dura milisegundos; se alarga para que se vea en la caja. |
+
+La práctica 2.1 sigue el procedimiento de Marlin y Miller (1981): dos sesiones de 800 ruidos, uno cada 5 s, en bloques de 80. Con 15 veces más ensayos, sus tasas por ensayo son mucho menores que las de las otras plantillas. Resultado medio: de 54 a 26 % en la sesión 1 y de 39 a 19 % en la 2; en la fig. 2.3C, de 48 a 27 % y de 45 a 12 %.
 
 Notas:
 - La habituación es específica del estímulo: cada estímulo tiene su propia habituación y no se generaliza a otros. La deshabituación viene de la sensibilización que produce un estímulo nuevo e intenso.

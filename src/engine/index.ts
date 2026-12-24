@@ -3,6 +3,7 @@
  * can run on the main thread, in a Web Worker or under Node (tests).
  */
 export * from './rng';
+export * from './steady';
 export * from './fixedStep';
 export * from './rescorlaWagner';
 export * from './protocol';

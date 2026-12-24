@@ -24,6 +24,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
+import { Thresholds } from './steady';
 
 export type Lever = 0 | 1;
 
@@ -145,6 +146,8 @@ export class DelayChoiceSession implements Steppable {
   readonly protocol: DelayChoiceProtocol;
   readonly seed: number;
   private readonly rng: Rng;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
   private readonly p: DelayChoiceParams;
 
   readonly pressTicks: number[] = [];
@@ -172,6 +175,7 @@ export class DelayChoiceSession implements Steppable {
     this.seed = seed;
     this.p = { ...DEFAULT_DELAY_CHOICE_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.thresholds = new Thresholds(this.rng);
     this.enterPhase(0);
   }
 
@@ -234,7 +238,7 @@ export class DelayChoiceSession implements Steppable {
   }
 
   private press(): void {
-    this.side = this.forcedSide ?? (this.rng.chance(this.pRight()) ? 1 : 0);
+    this.side = this.forcedSide ?? (this.thresholds.passes(this.pRight()) ? 1 : 0);
     this.pressTicks.push(this.tick);
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     this.state = 'delay';

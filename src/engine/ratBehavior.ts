@@ -25,6 +25,7 @@
 import { secondsToTicks, TICK_MS } from './fixedStep';
 import type { OperantBaselineDef } from './protocol';
 import type { Rng } from './rng';
+import { Pacer, Thresholds } from './steady';
 
 export type RatActivity =
   | 'explore'
@@ -93,7 +94,10 @@ export interface BehaviorSnapshot {
 }
 
 export class RatBehavior {
-  private readonly pressProb: number;
+  /** Presses expected per tick while it is free to press. */
+  private readonly pressRate: number;
+  private readonly pacer: Pacer;
+  private readonly thresholds: Thresholds;
   private readonly freezeBoutTicks = secondsToTicks(FREEZE_BOUT_S);
   private readonly pressDisplayTicks = secondsToTicks(PRESS_DISPLAY_S);
   private readonly eatTicks: number;
@@ -115,7 +119,9 @@ export class RatBehavior {
     private readonly params: OperantBaselineDef,
     private readonly rng: Rng,
   ) {
-    this.pressProb = (params.pressRatePerMin / 60) * (TICK_MS / 1000);
+    this.pacer = new Pacer(rng);
+    this.thresholds = new Thresholds(rng);
+    this.pressRate = (params.pressRatePerMin / 60) * (TICK_MS / 1000);
     this.eatTicks = secondsToTicks(params.eatDurationS);
     this.viArmTick = this.drawViInterval(0);
   }
@@ -137,7 +143,7 @@ export class RatBehavior {
     this.shockOn = input.shock;
 
     if (this.boutTicksLeft <= 0) {
-      this.freezing = this.rng.chance(this.fear);
+      this.freezing = this.thresholds.passes(this.fear);
       this.boutTicksLeft = this.freezeBoutTicks;
     }
     this.boutTicksLeft--;
@@ -152,7 +158,7 @@ export class RatBehavior {
       this.freezeTicks++;
       return;
     }
-    if (this.pressProb > 0 && this.rng.chance(this.pressProb)) {
+    if (this.pacer.advance(this.pressRate)) {
       this.pressTicks.push(tick);
       this.pressShownUntil = tick + this.pressDisplayTicks;
       if (tick >= this.viArmTick) {

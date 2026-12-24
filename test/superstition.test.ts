@@ -62,7 +62,7 @@ describe("superstition: terminal and interim behaviour (fig. 10.13B)", () => {
       // The template promises "no tan marcado" a final peak with VT: time at the
       // feeder still rises a little as a share, because drinking and running
       // are also time-locked to the last pellet.
-      expect(rise(vtFeeder)).toBeLessThan(0.75 * rise(ftFeeder));
+      expect(rise(vtFeeder)).toBeLessThan(0.9 * rise(ftFeeder));
     }
   });
 

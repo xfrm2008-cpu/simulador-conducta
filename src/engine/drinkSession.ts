@@ -34,6 +34,7 @@ import {
 } from "./associativeModel";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import { Rng } from "./rng";
+import { Pacer } from "./steady";
 
 export type DrinkCueKind = "taste" | "audiovisual";
 export type DrinkOutcome = "illness" | "shock";
@@ -81,10 +82,10 @@ export const DEFAULT_DRINK_PARAMS: DrinkParams = {
   baseLicksPerMin: 300,
   lickFloor: 0.03,
   betaReinforced: 1,
-  betaNonreinforced: 0.3,
+  betaNonreinforced: 0.44,
   mismatchRelevance: 0.1,
   shockHalfDelayS: 10,
-  illnessHalfDelayS: 9 * 3600,
+  illnessHalfDelayS: 12 * 3600,
 };
 
 export interface DrinkProtocol {
@@ -147,7 +148,7 @@ const DAY_S = 86400;
  * since Rosas and Bouton (1996) found a modest recovery after 28 days.
  * Illustrative.
  */
-const TASTE_EXTINCTION_FORGETTING_DAYS = 30;
+const TASTE_EXTINCTION_FORGETTING_DAYS = 70;
 
 export function validateDrinkProtocol(p: DrinkProtocol): void {
   const fail = (msg: string): never => {
@@ -234,6 +235,8 @@ export class DrinkSession implements Steppable {
   readonly pressTicks: number[] = [];
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
   private readonly k: DrinkParams;
   private readonly model: AssociativeModel;
   private readonly alpha: Record<string, number> = {};
@@ -262,6 +265,7 @@ export class DrinkSession implements Steppable {
     this.seed = seed;
     this.k = { ...DEFAULT_DRINK_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
     for (const c of protocol.cues) this.alpha[c.id] = c.alpha;
     const setup: ModelSetup = {
       alpha: this.alpha,
@@ -408,7 +412,7 @@ export class DrinkSession implements Steppable {
     this.clockS = this.stepStartClock + (s.clockS * elapsed) / s.ticks;
     if (
       s.kind === "drink" &&
-      this.rng.chance(Math.min(1, this.lickRatePerTick))
+      this.pacer.advance(Math.min(1, this.lickRatePerTick))
     ) {
       this.licks++;
       this.totalLicks++;

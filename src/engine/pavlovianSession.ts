@@ -18,6 +18,7 @@ import { SOPModel, type TrialTimeline } from './sopModel';
 import { DEFAULT_REPLACEMENT, ElementModel, PearceModel } from './configuralModel';
 import { OccasionSettingModel, SERIAL_FEATURE_WEIGHT } from './occasionSetting';
 import { Rng } from './rng';
+import { Pacer, Thresholds } from './steady';
 
 /** Mixed into the seed so the behaviour stream is independent of the trial schedule. */
 const BEHAVIOR_SEED_SALT = 0x5bd1e995;
@@ -58,7 +59,7 @@ export const CROSSING_S = 2;
 export const SECOND_ORDER_GAIN = 1;
 export const SS_LINK_RATE = 0.1;
 /** US habituation lowers the US value toward this floor (Rescorla, 1973: reduced, not abolished). */
-export const US_VALUE_FLOOR = 0.2;
+export const US_VALUE_FLOOR = 0.47;
 
 export type SegmentKind = 'iti' | 'cs' | 'trace' | 'us';
 
@@ -213,6 +214,11 @@ export class PavlovianSession implements Steppable {
   private readonly targets = new Set<string>();
   /** Goal tracking: entry stream, entry ticks and the current entry rate. */
   private readonly goalRng: Rng | null;
+  /** Pace of entries, crossings and pecks, and the pigeon's choice of place (see steady.ts). */
+  private readonly entryPacer: Pacer | null;
+  private readonly crossPacer: Pacer | null;
+  private readonly peckPacer: Pacer | null;
+  private readonly nearThresholds: Thresholds | null;
   private readonly entryTicks: number[] = [];
   private entryRatePerTick = 0;
   private entryUntil = -1;
@@ -274,6 +280,10 @@ export class PavlovianSession implements Steppable {
     this.crossRng = protocol.behaviorSystem ? new Rng(seed ^ CROSS_SEED_SALT) : null;
     this.delayRng = protocol.delayTiming ? new Rng(seed ^ DELAY_SEED_SALT) : null;
     this.pigeonRng = protocol.signTracking ? new Rng(seed ^ PIGEON_SEED_SALT) : null;
+    this.entryPacer = this.goalRng && new Pacer(this.goalRng);
+    this.crossPacer = this.crossRng && new Pacer(this.crossRng);
+    this.peckPacer = this.pigeonRng && new Pacer(this.pigeonRng);
+    this.nearThresholds = this.pigeonRng && new Thresholds(this.pigeonRng);
     this.schedule = buildSchedule(protocol, new Rng(seed));
     if (this.schedule.length === 0) {
       this.finished = true;
@@ -313,7 +323,7 @@ export class PavlovianSession implements Steppable {
     this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
     if (this.crossRng) this.behaviorSystemStep(kind);
     if (this.pigeonRng) this.pigeonStep(kind);
-    if (this.goalRng && this.tick >= this.eatUntil && this.goalRng.chance(this.entryRatePerTick)) {
+    if (this.entryPacer && this.tick >= this.eatUntil && this.entryPacer.advance(this.entryRatePerTick)) {
       this.entryTicks.push(this.tick);
       this.entryUntil = this.tick + secondsToTicks(ENTRY_S);
     }
@@ -389,7 +399,7 @@ export class PavlovianSession implements Steppable {
       general = v * (1 - focal);
     }
     const busy = this.tick < this.eatUntil || this.tick < this.entryUntil || this.tick < this.crossUntil;
-    if (!busy && this.crossRng?.chance(perTick(bs.baseCrossingsPerMin + bs.gainCrossingsPerMin * general))) {
+    if (!busy && this.crossPacer?.advance(perTick(bs.baseCrossingsPerMin + bs.gainCrossingsPerMin * general))) {
       this.crossTicks.push(this.tick);
       this.crossUntil = this.tick + secondsToTicks(CROSSING_S);
     }
@@ -403,12 +413,12 @@ export class PavlovianSession implements Steppable {
     const perSecond = secondsToTicks(PIGEON_MOVE_S);
     if (this.tick % perSecond === 0) {
       if (kind === 'us') this.nearKey = false;
-      else if (rng.chance(PIGEON_MOVE_PROB)) this.nearKey = rng.chance(Math.min(1, Math.max(0, t.nearBase + t.approachGain * v)));
+      else if (rng.chance(PIGEON_MOVE_PROB)) this.nearKey = this.nearThresholds?.passes(Math.min(1, Math.max(0, t.nearBase + t.approachGain * v)), kind === 'cs' ? 'cs' : 'iti') ?? false;
       this.nearCum.push((this.nearCum.at(-1) as number) + (this.nearKey ? 1 : 0));
     }
     if (kind === 'cs' && this.nearKey && v > t.peckThreshold) {
       const drive = (v - t.peckThreshold) / (1 - t.peckThreshold);
-      if (rng.chance(((t.maxPecksPerMin * Math.min(1, drive)) / 60) * (TICK_MS / 1000))) {
+      if (this.peckPacer?.advance(((t.maxPecksPerMin * Math.min(1, drive)) / 60) * (TICK_MS / 1000))) {
         this.peckTicks.push(this.tick);
         this.peckUntil = this.tick + secondsToTicks(PECK_SHOWN_S);
       }
@@ -638,12 +648,16 @@ export class PavlovianSession implements Steppable {
     return this.restDays + (this.tick * TICK_MS) / 1000 / 86400;
   }
 
-  /** How well the memory is retrieved now in this box (1 without `retention`). */
+  /**
+   * How well the memory is retrieved now in this box (1 without `retention`).
+   * The curve is flat at first: one day later in the same box the memory is
+   * almost intact (fig. 5.4), and at four days most of it is lost (fig. 5.3).
+   */
   retrieval(box: string): number {
     const r = this.protocol.retention;
     if (!r) return 1;
     const sim = box === this.trainBox ? 1 : r.contextSimilarity;
-    const base = sim * (r.floor + (1 - r.floor) * Math.exp(-(this.day - this.trainDay) / r.forgettingDays));
+    const base = sim * (r.floor + (1 - r.floor) * Math.exp(-(((this.day - this.trainDay) / r.forgettingDays) ** 2)));
     const sinceReminder = this.day - this.reminderDay;
     const reminded = sinceReminder >= 0 ? 1 / (1 + (sinceReminder / r.reminderDays) ** 4) : 0;
     return Math.max(base, reminded);

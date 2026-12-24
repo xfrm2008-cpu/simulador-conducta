@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ShapingSnapshot,
   DEFAULT_SHAPING_PARAMS,
+  secondsToTicks,
   findTemplate,
   OperantSession,
   ShapingSession,
@@ -52,15 +53,22 @@ describe('shaping by successive approximations (Bouton, 2016, pp. 52-54)', () =>
 
   it('a pellet strengthens the behaviour being performed and its neighbours (induction)', () => {
     const s = new ShapingSession(proto('manual', 600), 3);
-    // Wait until the rat is near the lever (class 1), then reinforce it.
+    // Wait until the rat has been near the lever (class 1) for longer than the
+    // grace period in which a pellet still counts for the previous bout.
+    const settled = secondsToTicks(DEFAULT_SHAPING_PARAMS.graceS) + 1;
+    let inClass = 0;
     let guard = 0;
-    while (s.snapshot().behavior !== 'near' && guard++ < 100000) s.step();
+    while (inClass < settled && guard++ < 100000) {
+      s.step();
+      inClass = s.snapshot().behavior === 'near' ? inClass + 1 : 0;
+    }
     const before = s.distribution();
     s.deliverPellet();
     s.step();
     const after = s.distribution();
     expect(after[1]!).toBeGreaterThan(before[1]!);
-    expect(after[2]!).toBeGreaterThan(before[2]!);
+    // The neighbour gains on the unrelated behaviour, although all shares add up to 1.
+    expect(after[2]! / after[0]!).toBeGreaterThan(before[2]! / before[0]!);
     expect(after[0]!).toBeLessThan(before[0]!);
     expect(s.snapshot().rat.activity).toBe('eat');
   });

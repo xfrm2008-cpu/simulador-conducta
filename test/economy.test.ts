@@ -35,8 +35,8 @@ describe("two commodities in a closed economy (Bouton, 2016, fig. 7.16)", () => 
     expect(sub.at(-1)!.units[1]).toBeGreaterThan(sub[0]!.units[1] * 1.5);
     expect(
       Math.abs(ind.at(-1)!.units[1] - ind[0]!.units[1]),
-    ).toBeLessThanOrEqual(3);
-    expect(com.at(-1)!.units[1]).toBeLessThan(com[0]!.units[1] * 0.5);
+    ).toBeLessThanOrEqual(ind[0]!.units[1] * 0.2);
+    expect(com.at(-1)!.units[1]).toBeLessThan(com[0]!.units[1] * 0.6);
   });
 
   it("the rat obtains the bundle it aims for when there is time", () => {

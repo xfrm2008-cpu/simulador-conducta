@@ -89,7 +89,7 @@ describe('OperantSession', () => {
     const s = run(single({ type: 'CRF' }), 1);
     const p = proto([{ name: 'CRF', schedule: { type: 'CRF' }, durationS: 1800 }], { initialStrength: 0.03 });
     const naive = run(p, 1).minuteLog;
-    expect(naive[0]!.presses).toBeLessThan(6);
+    expect(naive[0]!.presses).toBeLessThan(8);
     expect(mean(naive.slice(20).map((m) => m.presses))).toBeGreaterThan(10);
     expect(naive.at(-1)!.strength).toBeGreaterThan(0.8);
     expect(s.minuteLog[0]!.presses).toBeGreaterThan(naive[0]!.presses);

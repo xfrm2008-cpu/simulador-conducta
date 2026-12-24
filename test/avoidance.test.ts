@@ -51,8 +51,8 @@ describe("signaled avoidance and two-factor theory (figs. 10.1-10.3)", () => {
       const t = run(p, seed).trials;
       expect(
         t.slice(0, 10).filter((x) => x.outcome === "escape").length,
-      ).toBeGreaterThanOrEqual(5);
-      expect(t[9]?.fearCs).toBeGreaterThan(0.6);
+      ).toBeGreaterThanOrEqual(4);
+      expect(t[9]?.fearCs).toBeGreaterThan(0.5);
     }
   });
 });

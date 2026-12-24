@@ -32,6 +32,7 @@ import { PRESS_DISPLAY_S } from './ratBehavior';
 import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
 import { actionValueFactor } from './habit';
 import { Rng } from './rng';
+import { Pacer, Thresholds } from './steady';
 
 export type Side = 0 | 1;
 export const SIDE_LABEL = ['izquierda', 'derecha'] as const;
@@ -153,6 +154,10 @@ export class ChoiceSession implements Steppable {
   readonly protocol: ChoiceProtocol;
   readonly seed: number;
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
   private readonly p: OperantParams & ChoiceParams;
   private readonly phaseEnds: number[];
 
@@ -190,6 +195,8 @@ export class ChoiceSession implements Steppable {
     this.seed = seed;
     this.p = { ...DEFAULT_OPERANT_PARAMS, ...DEFAULT_CHOICE_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
+    this.thresholds = new Thresholds(this.rng);
     this.strength = this.p.initialStrength;
     this.punisher = protocol.phases.some((ph) => ph.punishment) ? new PunishmentLearner(2, new Rng(seed ^ 0x5bd1e995)) : null;
     let end = 0;
@@ -287,11 +294,11 @@ export class ChoiceSession implements Steppable {
     if (this.punisher) rate *= this.punisher.factor(this.side);
     // ...and so is working for a devalued outcome.
     rate *= this.valueFactor(this.side);
-    if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
+    if (!this.pacer.advance((rate / 60) * (TICK_MS / 1000))) return;
 
     // The rat works in bouts: most presses stay on the current lever; now and
     // then it chooses again, with the matching probability.
-    const side: Side = this.rng.chance(BOUT_STAY) ? this.side : this.rng.chance(this.pLeft()) ? 0 : 1;
+    const side: Side = this.rng.chance(BOUT_STAY) ? this.side : this.thresholds.passes(this.pLeft()) ? 0 : 1;
     if (side !== this.side) {
       this.side = side;
       this.codUntil = this.tick + secondsToTicks(this.phase.changeoverDelayS ?? 2);
@@ -302,6 +309,9 @@ export class ChoiceSession implements Steppable {
     this.punisher?.respond(this.tick, side, this.phase.punishment?.side ?? 0);
     this.pressShownUntil = this.tick + secondsToTicks(PRESS_DISPLAY_S);
     if (this.tick >= this.codUntil && this.isReinforced(side)) this.reinforce(side);
+    // Extinction on both levers: every unpaid press weakens responding (figs. 10.17 and 10.19).
+    else if (this.phase.schedules.every((s) => s.type === 'EXT'))
+      this.strength -= this.p.extinctionRate * (this.strength - this.p.operantLevel);
   }
 
   private isReinforced(side: Side): boolean {

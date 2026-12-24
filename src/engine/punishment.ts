@@ -6,7 +6,7 @@
  * (1980) showed (figs. 10.14-10.15):
  * - S-O (Pavlovian): the box itself becomes a signal for shock. Context fear
  *   F grows with each shock like a Rescorla-Wagner association,
- *   F += aF · (λ − F), and fades during shock-free time. Fear makes the rat
+ *   F += aF · (λ − F − P), and fades during shock-free time. Fear makes the rat
  *   freeze, which suppresses every response in the box. It is learned fast.
  * - R-O (instrumental): the punished response is associated with the shock.
  *   P grows with each shock, P += aP · d · (λ − P), more slowly and only for
@@ -40,6 +40,8 @@ export interface PunishmentDef {
 
 /** Context fear learning rate per shock (S-O, fast). */
 export const CONTEXT_FEAR_RATE = 0.05;
+/** How much the response, once it predicts the shock, takes over from the box as its signal. */
+export const RESPONSE_COMPETITION = 1;
 /** Time constant (s) of the extinction of context fear while no shock arrives. */
 export const CONTEXT_FEAR_DECAY_S = 600;
 /** Response-shock learning rate per shock (R-O, slower than S-O). */
@@ -47,7 +49,7 @@ export const PUNISH_RATE = 0.03;
 /** Weakening of R-O per unpunished response. */
 export const PUNISH_EXTINCTION = 0.004;
 /** Hyperbolic discount of a delayed shock per second (Church, 1969). */
-export const PUNISH_DELAY_DISCOUNT = 0.6;
+export const PUNISH_DELAY_DISCOUNT = 1;
 /** How strongly R-O suppresses the punished response: rate × exp(−gP · P). */
 export const PUNISH_GAIN = 3;
 /** Fraction of time spent freezing: 1 − exp(−gF · F). */
@@ -220,9 +222,12 @@ export class PunishmentLearner {
     this.shocks++;
     this.shockUntil = tick + secondsToTicks(SHOCK_S);
     this.freezeUntil = this.shockUntil;
-    this.fear += CONTEXT_FEAR_RATE * (intensity - this.fear);
     const d = 1 / (1 + PUNISH_DELAY_DISCOUNT * delayS);
     const p = this.ro[response] as number;
+    // The box competes with the response as a signal for the shock: once the
+    // response predicts it, fear of the box fades (Bolles et al., 1980).
+    const surprise = intensity - this.fear - RESPONSE_COMPETITION * d * p;
+    this.fear = Math.max(0, this.fear + CONTEXT_FEAR_RATE * surprise);
     this.ro[response] = p + PUNISH_RATE * d * (intensity - p);
   }
 

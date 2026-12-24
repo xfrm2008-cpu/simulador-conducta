@@ -65,8 +65,8 @@ describe("habituation session", () => {
     const a = trialsOf(p, 3);
     const b = trialsOf(p, 3);
     expect(a.map((t) => t.responded)).toEqual(b.map((t) => t.responded));
-    expect(a).toHaveLength(200);
-    expect(habituationTrialsTable(a).rows).toHaveLength(200);
+    expect(a).toHaveLength(1600);
+    expect(habituationTrialsTable(a).rows).toHaveLength(1600);
   });
 
   it("shows the stimulus in the box and the rat responding to it", () => {

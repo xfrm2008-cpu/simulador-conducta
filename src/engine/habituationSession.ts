@@ -27,6 +27,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import type { StimulusDef } from "./protocol";
 import { Rng } from "./rng";
+import { Reactivity, Thresholds } from "./steady";
 
 export interface HabituationStimulusDef {
   id: string;
@@ -64,13 +65,13 @@ export interface HabituationParams {
 }
 
 export const DEFAULT_HABITUATION_PARAMS: HabituationParams = {
-  baseResponse: 0.45,
+  baseResponse: 0.5,
   shortTermRate: 0.3,
   shortTermDecayS: 15,
-  longTermRate: 0.01,
+  longTermRate: 0.008,
   longTermForgetDays: 3,
   sensitizationRate: 0.25,
-  sensitizationDecayS: 60,
+  sensitizationDecayS: 120,
   sensitizationGain: 0.6,
 };
 
@@ -207,6 +208,10 @@ export class HabituationSession implements Steppable {
   readonly pressTicks: number[] = [];
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
+  /** Slow drift of its reactivity (see steady.ts). */
+  private readonly reactivity: Reactivity;
   private readonly k: HabituationParams;
   private readonly plan: Planned[] = [];
   private readonly records: HabituationTrial[] = [];
@@ -235,6 +240,8 @@ export class HabituationSession implements Steppable {
     this.seed = seed;
     this.k = { ...DEFAULT_HABITUATION_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.thresholds = new Thresholds(this.rng);
+    this.reactivity = new Reactivity(this.rng);
     const byId = new Map(protocol.stimuli.map((s) => [s.id, s]));
     protocol.phases.forEach((ph, phaseIndex) => {
       for (let i = 0; i < ph.count; i++) {
@@ -336,7 +343,7 @@ export class HabituationSession implements Steppable {
     this.decay();
     const s = t.stimulus;
     const p = this.probability(s);
-    const responded = this.rng.chance(p);
+    const responded = this.thresholds.passes(p * this.reactivity.next(), s.id);
     if (responded) this.responseUntil = this.tick + secondsToTicks(RESPONSE_S);
     const short = this.short.get(s.id) ?? 0;
     const long = this.long.get(s.id) ?? 0;
