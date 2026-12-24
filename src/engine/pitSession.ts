@@ -41,6 +41,11 @@ export interface PitPhaseDef {
   presentationsPerCue?: number;
   /** Instrumental: phase length (s). */
   durationS?: number;
+  /**
+   * Manual lab: 'pavlovian' and 'test' phases with a single presentation of
+   * this stimulus, at once, or (null) with none for `durationS`.
+   */
+  cue?: string | null;
   /** Hunger (1 = usual deprivation). Default 1. */
   drive?: number;
 }
@@ -163,7 +168,9 @@ export function validatePitProtocol(p: PitProtocol): void {
   for (const ph of p.phases) {
     if (!((ph.drive ?? 1) >= 0 && (ph.drive ?? 1) <= 2))
       fail(`el hambre en "${ph.name}" debe estar entre 0 y 2`);
-    if (ph.kind === "instrumental") {
+    if (ph.cue !== undefined && ph.cue !== null) {
+      if (!p.cues.some((c) => c.stimulus === ph.cue)) fail(`el estímulo "${ph.cue}" no está definido`);
+    } else if (ph.kind === "instrumental" || ph.cue === null) {
       if (!((ph.durationS ?? 0) > 0))
         fail(`la duración de "${ph.name}" debe ser mayor que 0`);
     } else if (ph.kind === "pavlovian" || ph.kind === "test") {
@@ -261,7 +268,12 @@ export class PitSession implements Steppable {
     });
     this.cue = null;
     this.outcomeTicks = [];
-    if (ph.kind === "instrumental") {
+    if (ph.cue !== undefined) {
+      this.queue = [];
+      this.phaseEnd = this.tick + secondsToTicks(ph.cue === null ? (ph.durationS as number) : this.p.csDurationS);
+      this.segmentEnd = this.phaseEnd;
+      if (ph.cue !== null) this.startCs(ph.cue);
+    } else if (ph.kind === "instrumental") {
       this.queue = [];
       this.phaseEnd = this.tick + secondsToTicks(ph.durationS as number);
       this.armed[0] =
@@ -291,7 +303,10 @@ export class PitSession implements Steppable {
     if (this.outcomeTicks[0] === this.tick) this.deliver(null);
     if (ph.kind !== "pavlovian" && this.tick >= this.eatUntil) this.press();
     let next = false;
-    if (ph.kind === "instrumental") next = this.tick >= this.phaseEnd;
+    if (ph.cue !== undefined) {
+      next = this.tick >= this.phaseEnd;
+      if (next && this.cue !== null) this.endCs();
+    } else if (ph.kind === "instrumental") next = this.tick >= this.phaseEnd;
     else if (this.tick >= this.segmentEnd) {
       if (this.cue === null) {
         const c = this.queue.shift();

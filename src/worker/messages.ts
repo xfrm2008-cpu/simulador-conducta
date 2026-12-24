@@ -4,7 +4,7 @@ import type { AnyProtocol, DrinkRecord, DrinkSnapshot, GeneralizationSnapshot, K
 export type Speed = 1 | 10 | 100;
 
 export type ToWorker =
-  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number; resume?: RunProgress; loadId?: number }
+  | { type: 'load'; runs: { name: string; protocol: AnyProtocol }[]; seed: number; resume?: RunProgress; loadId?: number; /** Phases will be added later (manual lab). */ growing?: boolean }
   | { type: 'play'; speed: Speed }
   | { type: 'pause' }
   | { type: 'runToEnd' }

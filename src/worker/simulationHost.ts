@@ -52,7 +52,8 @@ interface Run {
 
 export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession | CategorySession;
 
-export function createSession(protocol: AnyProtocol, seed: number): AnySession {
+/** `scheduleSeed`: see the sessions that take it (the manual lab adds phases as it goes). */
+export function createSession(protocol: AnyProtocol, seed: number, scheduleSeed?: number): AnySession {
   if (isOperant(protocol)) return new OperantSession(protocol, seed);
   if (isShaping(protocol)) return new ShapingSession(protocol, seed);
   if (isChoice(protocol)) return new ChoiceSession(protocol, seed);
@@ -60,13 +61,13 @@ export function createSession(protocol: AnyProtocol, seed: number): AnySession {
   if (isAversive(protocol)) return new AversiveSession(protocol, seed);
   if (isPeriodic(protocol)) return new PeriodicSession(protocol, seed);
   if (isHabituation(protocol)) return new HabituationSession(protocol, seed);
-  if (isTiming(protocol)) return new TimingSession(protocol, seed);
+  if (isTiming(protocol)) return new TimingSession(protocol, seed, scheduleSeed);
   if (isPit(protocol)) return new PitSession(protocol, seed);
   if (isEconomy(protocol)) return new EconomySession(protocol, seed);
   if (isDrink(protocol)) return new DrinkSession(protocol, seed);
-  if (isGeneralization(protocol)) return new GeneralizationSession(protocol, seed);
+  if (isGeneralization(protocol)) return new GeneralizationSession(protocol, seed, scheduleSeed);
   if (isDmts(protocol)) return new DmtsSession(protocol, seed);
-  if (isCategory(protocol)) return new CategorySession(protocol, seed);
+  if (isCategory(protocol)) return new CategorySession(protocol, seed, scheduleSeed);
   return new PavlovianSession(protocol, seed);
 }
 
@@ -124,7 +125,7 @@ export class SimulationHost {
         case 'load':
           this.loadId = msg.loadId ?? 0;
           this.runs = msg.runs.map((r, i) => {
-            const session = createSession(r.protocol, groupSeed(msg.seed, i));
+            const session = createSession(r.protocol, groupSeed(msg.seed, i), msg.growing ? groupSeed(msg.seed, i) ^ 0x1b56c4e9 : undefined);
             return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0, pellets: [] as number[], held: [] };
           });
           if (msg.resume) this.runs.forEach((r, i) => replay(r, msg.resume!.steps[i] ?? 0, msg.resume!.pellets[i] ?? []));

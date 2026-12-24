@@ -272,7 +272,8 @@ export function validateOperantProtocol(p: OperantProtocol): void {
         const what = type === 'MULT' ? 'El programa múltiple' : 'El programa encadenado';
         if (nested) fail(`un programa compuesto no puede contener otro en "${ph.name}"`);
         const comps = sch.components ?? [];
-        if (comps.length < 2) fail(`${what.toLowerCase()} de "${ph.name}" necesita al menos dos componentes`);
+        // In the manual lab the student switches the stimulus: one component at a time.
+        if (comps.length < (type === 'MULT' ? 1 : 2)) fail(`${what.toLowerCase()} de "${ph.name}" necesita al menos dos componentes`);
         if (type === 'MULT' && !((sch.componentS ?? 0) > 0)) fail(`la duración de los componentes en "${ph.name}" debe ser mayor que 0`);
         for (const c of comps) {
           if (c.stimulus !== null && !stimulusIds.has(c.stimulus)) fail(`estímulo desconocido "${c.stimulus}" en "${ph.name}"`);
@@ -306,6 +307,8 @@ export interface MinuteRecord {
   linkSeconds?: number[];
   /** Punishment: shocks received during the minute. */
   shocks?: number;
+  /** Only when a change of phase cut the minute short: how long it lasted (s). */
+  seconds?: number;
 }
 
 export interface OperantSnapshot {
@@ -360,6 +363,8 @@ const FI_TERMINAL_BOOST = 1.5;
  * that ends without food moves its stimulus toward 0.
  */
 const CONDITIONED_VALUE_RATE = 0.2;
+/** Manual lab: shorter visits to a stimulus do not count as time without food. */
+const MIN_HAND_VISIT_TICKS = secondsToTicks(5);
 /** Value lost per link of distance from food in a chain (Bouton, pp. 255-256). */
 const CHAIN_DISCOUNT = 0.7;
 /** Value of the feeder click, paired with food during magazine training (p. 255). */
@@ -421,6 +426,7 @@ export class OperantSession implements Steppable {
   private eatUntil = -1;
   private pressShownUntil = -1;
 
+  private minuteStart = 0;
   private minutePresses = 0;
   private minuteReinforcers = 0;
 
@@ -834,6 +840,7 @@ export class OperantSession implements Steppable {
   }
 
   private enterPhase(index: number): void {
+    this.endHandVisit();
     this.phaseIdx = index;
     const phase = this.protocol.phases[index] as OperantPhaseDef;
     this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: index, name: phase.name });
@@ -857,6 +864,13 @@ export class OperantSession implements Steppable {
     this.punisher?.setPhase(phase.punishment, this.tick);
     this.armSchedule(this.tick);
     this.pauseUntil = this.tick;
+  }
+
+  /** Manual lab: each single-component phase is a visit to its stimulus, as the components of a multiple schedule. */
+  private endHandVisit(): void {
+    const sch = this.protocol.phases[this.phaseIdx]?.schedule;
+    if (this.tick === 0 || sch?.type !== 'MULT' || sch.components?.length !== 1) return;
+    if (!this.foodThisVisit && this.tick - this.lastReinforcerTick >= MIN_HAND_VISIT_TICKS) this.cv[this.slot] = (this.cv[this.slot] as number) * (1 - CONDITIONED_VALUE_RATE);
   }
 
   private nextComponent(): void {
@@ -929,6 +943,9 @@ export class OperantSession implements Steppable {
       reinforcers: this.minuteReinforcers,
       strength: this.strength,
     };
+    const seconds = ((this.tick - this.minuteStart) * TICK_MS) / 1000;
+    if (seconds < 60) record.seconds = seconds;
+    this.minuteStart = this.tick;
     if (this.punisher) record.shocks = this.minuteShocks;
     if (phase.schedule.type === 'MULT') {
       record.component = this.comp;

@@ -454,7 +454,12 @@ export class GeneralizationSession {
   private versusStrength = 0;
   private chosen: KeyStimulusDef | null = null;
 
-  constructor(protocol: GeneralizationProtocol, seed: number) {
+  /**
+   * `scheduleSeed`: draw the order of the trials from its own stream, so that
+   * the manual lab can add phases to a running session (by replaying a longer
+   * protocol) without changing what has already happened.
+   */
+  constructor(protocol: GeneralizationProtocol, seed: number, scheduleSeed?: number) {
     validateGeneralizationProtocol(protocol);
     this.protocol = protocol;
     this.seed = seed;
@@ -464,6 +469,7 @@ export class GeneralizationSession {
     this.thresholds = new Thresholds(this.rng);
     this.model = new GradientModel(protocol, this.k);
     const byId = new Map(protocol.stimuli.map((s) => [s.id, s]));
+    const planRng = scheduleSeed === undefined ? this.rng : new Rng(scheduleSeed);
     protocol.phases.forEach((ph, phaseIndex) => {
       const list: Scheduled[] = [];
       for (const c of ph.components)
@@ -474,7 +480,7 @@ export class GeneralizationSession {
             reinforced: c.reinforced,
             ...(c.versus ? { versus: byId.get(c.versus) as KeyStimulusDef } : {}),
           });
-      this.rng.shuffle(list);
+      planRng.shuffle(list);
       this.schedule.push(...list);
     });
     this.ticksLeft = secondsToTicks(this.k.gapS);
