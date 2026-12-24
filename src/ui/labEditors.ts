@@ -23,6 +23,7 @@ import type {
   ScheduleDef,
   ScheduleType,
 } from "../engine";
+import { DEFAULT_ODOR_RELEVANCE, FLAVOR_MEMORY } from "../engine";
 import { button, check, el, num, select, text, type Change } from "./labFields";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -624,6 +625,7 @@ export function drinkEditor(
         "Tipo",
         [
           ["taste", "Sabor"],
+          ["odor", "Olor"],
           ["audiovisual", "Luz y sonido"],
         ],
         () => c.kind,
@@ -684,6 +686,49 @@ export function drinkEditor(
           step: 0.05,
           hint: "Preparación: un sabor se asocia mal con un choque y una luz con sonido se asocia mal con el malestar (1 = sin preparación).",
         },
+      ),
+    ),
+    row(
+      check(
+        "Memoria de corto plazo de los sabores (preparación e interferencia, figs. 6.2 y 6.3)",
+        () => p.memory !== undefined,
+        (v) => change(() => (p.memory = v ? { ...FLAVOR_MEMORY } : undefined), true),
+      ),
+      ...(p.memory
+        ? [
+            num(
+              "Horas en la memoria focal (vida media)",
+              () => p.memory!.focalHalfH,
+              (v) => change(() => (p.memory!.focalHalfH = v)),
+              { min: 0.1, step: 0.5, hint: "Cuánto tarda un sabor en salir de la memoria activa. El malestar condiciona lo que siga ahí cuando llega." },
+            ),
+            num(
+              "Horas como sabor ya visto (vida media)",
+              () => p.memory!.primedHalfH,
+              (v) => change(() => (p.memory!.primedHalfH = v)),
+              { min: 0.1, step: 0.5, hint: "Mientras dura, el sabor es menos sorpresivo si vuelve y se aprende menos sobre él." },
+            ),
+            num(
+              "Desplazamiento por un sabor nuevo (0-1)",
+              () => p.memory!.displacement,
+              (v) => change(() => (p.memory!.displacement = v)),
+              { min: 0, max: 1, step: 0.05, hint: "Cuánto saca de la memoria un sabor nuevo a los anteriores (interferencia de Revusky)." },
+            ),
+          ]
+        : []),
+    ),
+    row(
+      num(
+        "Asociación entre señales bebidas juntas (0-1)",
+        () => p.withinCompound ?? 0,
+        (v) => change(() => (p.withinCompound = v > 0 ? v : undefined)),
+        { min: 0, max: 1, step: 0.05, hint: "Con más de 0, un olor bebido con un sabor trae a la memoria la aversión del sabor (potenciación, fig. 6.5)." },
+      ),
+      num(
+        "Relevancia de un olor con el malestar",
+        () => p.params.odorIllnessRelevance ?? DEFAULT_ODOR_RELEVANCE,
+        (v) => change(() => (p.params.odorIllnessRelevance = v)),
+        { min: 0, max: 1, step: 0.05, hint: "Un olor solo se asocia poco con el malestar; un sabor vale 1." },
       ),
     ),
   );
@@ -763,6 +808,16 @@ export function drinkEditor(
             (v) => change(() => (d.durationS = v)),
             { min: 0.1, scale: 1 / 60 },
           ),
+          ...(di > 0
+            ? [
+                num(
+                  "Espera antes (min)",
+                  () => d.gapBeforeS ?? ph.gapS ?? 0,
+                  (v) => change(() => (d.gapBeforeS = v)),
+                  { min: 0, scale: 1 / 60, hint: "Tiempo en la jaula entre la bebida anterior y esta." },
+                ),
+              ]
+            : []),
         );
         if (ph.drinks.length > 1)
           r.append(

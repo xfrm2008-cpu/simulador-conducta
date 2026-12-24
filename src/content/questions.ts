@@ -153,6 +153,30 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Compara con el intervalo de huella del capítulo 2, que se mide en segundos.",
   },
+  "interferencia-sabor": {
+    predict:
+      "Si entre la sacarina y el malestar la rata bebe agua con vinagre, ¿la aversión a la sacarina será igual, mayor o menor?",
+    reflect:
+      "¿Por qué Revusky pensó que la falta de otros sabores en la demora explica que la aversión tolere horas de demora? ¿Pasaría lo mismo con un tono y comida?",
+    tryIt:
+      "En Laboratorio libre, cambia el vinagre por agua sola o por la luz y el clic: ¿cuál interfiere y cuál no?",
+  },
+  "seguridad-aprendida": {
+    predict:
+      "Si la rata prueba el vinagre 4 horas antes del emparejamiento con malestar, ¿la aversión será mayor o menor? ¿Y si después de esa preparación bebe vainilla?",
+    reflect:
+      "¿Por qué el resultado del grupo 3 va en contra de la idea de que la rata aprende que el vinagre es \"seguro\"? ¿Qué explica el modelo de memoria de corto plazo de Wagner?",
+    tryIt:
+      "En Laboratorio libre, deja 24 horas entre la preparación y el emparejamiento: ¿sigue debilitando la aversión?",
+  },
+  "potenciacion-olor": {
+    predict:
+      "Según Rescorla-Wagner, ¿el sabor debería ensombrecer al olor o reforzarlo? ¿Cuál grupo evitará más el olor?",
+    reflect:
+      "¿Por qué la potenciación es lo contrario del ensombrecimiento? ¿Qué papel tienen las asociaciones entre el olor y el sabor (dentro del compuesto)?",
+    tryIt:
+      "En Laboratorio libre, pon en 0 la asociación entre señales bebidas juntas y repite: ¿qué pasa con la potenciación?",
+  },
   "autopreparacion-ec": {
     predict:
       "Si la luz se presenta sola 60 s antes de cada ensayo luz-comida, ¿la rata aprenderá más rápido, igual o más lento que sin esa presentación?",

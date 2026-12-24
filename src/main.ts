@@ -447,12 +447,12 @@ function load(resume?: RunProgress): void {
                       ? new BisectionFigure(groupsBox, names, COLORS)
                       : t.figure === 'pit'
                         ? new PitFigure(groupsBox, names, renderPitBars)
-                        : t.figure === 'drink-bars' || t.figure === 'drink-lines'
+                        : t.figure === 'drink-bars' || t.figure === 'drink-lines' || t.figure === 'drink-test-lines'
                           ? new DrinkFigure(
                               groupsBox,
                               names,
                               COLORS,
-                              t.figure === 'drink-bars' ? 'bars' : 'lines',
+                              t.figure === 'drink-bars' ? 'bars' : t.figure === 'drink-test-lines' ? 'test-lines' : 'lines',
                               t.groups.map((g) => (isDrink(g.protocol) ? (g.protocol.phases.at(-1)?.name ?? '') : '')),
                               t.source.figures ?? '',
                             )

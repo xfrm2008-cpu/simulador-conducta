@@ -35,7 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
-import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkParams, type DrinkProtocol } from './drinkSession';
+import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkParams, type DrinkProtocol, type FlavorMemoryDef } from './drinkSession';
 import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
 import { DEFAULT_CATEGORY_PARAMS, validateCategoryProtocol, type CategoryProtocol } from './categorySession';
 import { DEFAULT_GENERALIZATION_PARAMS, validateGeneralizationProtocol, type DimensionDef, type GeneralizationParams, type GeneralizationProtocol, type KeyElementDef, type KeyPhaseDef, type KeyStimulusDef } from './generalizationSession';
@@ -158,7 +158,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2299,15 +2299,36 @@ const ECONOMY_TEMPLATES: ExperimentTemplate[] = [
 const SACCHARIN: DrinkCueDef = { id: 'S', label: 'Sabor (sacarina)', kind: 'taste', alpha: 0.95 };
 const BRIGHT_NOISY: DrinkCueDef = { id: 'AV', label: 'Luz y clic al lamer', kind: 'audiovisual', alpha: 0.9 };
 
-const drinkProtocol = (name: string, cues: DrinkCueDef[], phases: DrinkPhaseDef[], extinction?: 'retrieval', params: Partial<DrinkParams> = {}): DrinkProtocol => ({
+const drinkProtocol = (
+  name: string,
+  cues: DrinkCueDef[],
+  phases: DrinkPhaseDef[],
+  extinction?: 'retrieval',
+  params: Partial<DrinkParams> = {},
+  extra: Pick<DrinkProtocol, 'memory' | 'withinCompound'> = {},
+): DrinkProtocol => ({
   version: 1,
   kind: 'drink',
   name,
   cues,
   params: { ...DEFAULT_DRINK_PARAMS, ...params },
   ...(extinction ? { extinction } : {}),
+  ...extra,
   phases,
 });
+
+const VINEGAR: DrinkCueDef = { id: 'V', label: 'Sabor (vinagre)', kind: 'taste', alpha: 0.95 };
+const VANILLA: DrinkCueDef = { id: 'N', label: 'Sabor (vainilla)', kind: 'taste', alpha: 0.95 };
+const ALMOND: DrinkCueDef = { id: 'O', label: 'Olor (almendra)', kind: 'odor', alpha: 0.9 };
+/**
+ * Flavors in short-term memory (figs. 6.2-6.3): illustrative half-lives that
+ * keep a flavor in focal memory for about an hour and primed for several
+ * hours, and a new flavor that pushes most of the others out. See
+ * docs/parametros.md.
+ */
+export const FLAVOR_MEMORY: FlavorMemoryDef = { focalHalfH: 3, primedHalfH: 8, displacement: 0.65 };
+/** Within-compound learning in one drink of odor and taste (fig. 6.5). Illustrative. */
+export const WITHIN_COMPOUND = 0.7;
 
 /** Pigeons (phase 2): see docs/parametros.md. */
 export const SIGN_TRACKING: SignTrackingDef = { nearBase: 0.2, approachGain: 0.75, maxPecksPerMin: 60, peckThreshold: 0.45 };
@@ -2618,6 +2639,98 @@ const DRINK_TEMPLATES: ExperimentTemplate[] = [
           { name: 'Prueba', trials: 3, drinks: [{ cues: ['S'], durationS: 600 }], restDaysBefore: rest },
         ],
         'retrieval',
+      ),
+    })),
+  },
+  {
+    id: 'interferencia-sabor',
+    title: 'Interferencia de un segundo sabor en la demora (Revusky, 1971)',
+    summary:
+      'Las ratas beben un poco de agua con sacarina y unos 75 minutos después reciben una inyección de cloruro de litio. A los 15 minutos de la demora, un grupo bebe agua con vinagre y el otro agua sola. Después se prueba la sacarina tres días seguidos, sin malestar.',
+    expected:
+      'El grupo sin vinagre casi no bebe sacarina en la prueba: un solo emparejamiento con una hora de demora basta. El grupo que probó el vinagre en la demora bebe bastante más (fig. 6.2). El segundo sabor interfiere con el aprendizaje sobre la sacarina: la saca de la memoria de corto plazo antes de que llegue el malestar. Que en la vida de una rata casi no haya otros sabores en la demora explica en parte por qué la aversión tolera demoras tan largas.',
+    source: { chapter: 6, pages: '210-211', figures: '6.2' },
+    figure: 'drink-test-lines',
+    groups: ([false, true] as const).map((vinegar) => ({
+      name: vinegar ? 'Vinagre en la demora' : 'Sin vinagre',
+      protocol: drinkProtocol(
+        `Interferencia: ${vinegar ? 'vinagre' : 'agua'} en la demora`,
+        [SACCHARIN, VINEGAR],
+        [
+          {
+            name: `Condicionamiento: sacarina, ${vinegar ? 'vinagre' : 'agua'} a los 15 min y malestar a los 75 min`,
+            trials: 1,
+            drinks: [
+              { cues: ['S'], durationS: 120 },
+              { cues: vinegar ? ['V'] : [], durationS: 300, gapBeforeS: 13 * 60 },
+            ],
+            outcome: 'illness',
+            delayS: 55 * 60,
+          },
+          { name: 'Prueba: sacarina sola', trials: 3, drinks: [{ cues: ['S'], durationS: 600 }] },
+        ],
+        undefined,
+        // In Revusky's tests the rat chose between saccharin and water and drank little saccharin: slower extinction.
+        { betaNonreinforced: 0.2 },
+        { memory: FLAVOR_MEMORY },
+      ),
+    })),
+  },
+  {
+    id: 'seguridad-aprendida',
+    title: 'Seguridad aprendida y memoria de corto plazo (Best, Gemberling y Johnson, 1979)',
+    summary:
+      'Las ratas beben agua con vinagre a las 4:00 y enseguida reciben una inyección que les produce malestar. El grupo 1 no prueba nada antes. El grupo 2 bebe un poco de vinagre a las 12:00 (una "preparación"). El grupo 3 recibe la misma preparación y poco después bebe agua con vainilla, un sabor que distrae. Al día siguiente se mide cuánto vinagre beben.',
+    expected:
+      'El grupo 2 bebe más vinagre que el grupo 1: haberlo probado 4 horas antes debilitó la aversión, como en la "seguridad aprendida" de Kalat y Rozin. El grupo 3 bebe menos que el grupo 2: la vainilla sacó al vinagre de la memoria de corto plazo y lo volvió sorpresivo otra vez (fig. 6.3). No hace falta suponer que la rata aprende que el vinagre es seguro; basta con el modelo de memoria de corto plazo de Wagner (cap. 4).',
+    source: { chapter: 6, pages: '211-213', figures: '6.3' },
+    figure: 'drink-bars',
+    groups: ([1, 2, 3] as const).map((group) => ({
+      name: group === 1 ? 'Grupo 1: sin preparación' : group === 2 ? 'Grupo 2: preparación' : 'Grupo 3: preparación y vainilla',
+      protocol: drinkProtocol(
+        `Seguridad aprendida: grupo ${group}`,
+        [VINEGAR, VANILLA],
+        [
+          {
+            name: group === 1 ? 'Condicionamiento: vinagre a las 4:00 → malestar' : group === 2 ? 'Condicionamiento: vinagre a las 12:00, vinagre a las 4:00 → malestar' : 'Condicionamiento: vinagre a las 12:00, vainilla, vinagre a las 4:00 → malestar',
+            trials: 1,
+            drinks: [
+              ...(group > 1 ? [{ cues: ['V'], durationS: 300 }] : []),
+              ...(group === 3 ? [{ cues: ['N'], durationS: 300, gapBeforeS: 10 * 60 }] : []),
+              { cues: ['V'], durationS: 600, gapBeforeS: group === 1 ? 0 : group === 2 ? 4 * HOUR_S - 300 : 4 * HOUR_S - 15 * 60 - 300 },
+            ],
+            outcome: 'illness',
+            delayS: 30 * 60,
+          },
+          { name: 'Prueba: vinagre solo', trials: 1, drinks: [{ cues: ['V'], durationS: 600 }] },
+        ],
+        undefined,
+        {},
+        { memory: FLAVOR_MEMORY },
+      ),
+    })),
+  },
+  {
+    id: 'potenciacion-olor',
+    title: 'Potenciación del olor por el sabor (Palmerino, Rusiniak y Garcia, 1980)',
+    summary:
+      'Las ratas beben agua con olor a almendra (un olor que llega por la parte de atrás de la boca) y después reciben una inyección que les produce malestar. En un grupo el agua solo tiene el olor (O-O); en el otro, el olor va junto con sacarina (OT-O). Al día siguiente ambos grupos reciben el agua con el olor solo.',
+    expected:
+      'El olor solo condiciona poco: el grupo O-O casi bebe normal. El grupo que bebió olor y sabor juntos evita mucho más el olor (fig. 6.5), aunque el sabor es el mejor predictor del malestar. Es lo contrario del ensombrecimiento que predicen Rescorla-Wagner y casi todas las teorías: el sabor potencia el olor en vez de competir con él. En el modelo, el olor y el sabor se asocian entre sí al beberlos juntos, y en la prueba el olor trae a la memoria el sabor y su aversión.',
+    source: { chapter: 6, pages: '216-218', figures: '6.5' },
+    figure: 'drink-bars',
+    groups: ([false, true] as const).map((taste) => ({
+      name: taste ? 'OT-O: olor y sabor juntos' : 'O-O: olor solo',
+      protocol: drinkProtocol(
+        `Potenciación: ${taste ? 'olor y sabor' : 'olor solo'}`,
+        [ALMOND, SACCHARIN],
+        [
+          { name: `Condicionamiento: ${taste ? 'olor + sacarina' : 'olor'} → malestar`, trials: 1, drinks: [{ cues: taste ? ['O', 'S'] : ['O'], durationS: 600 }], outcome: 'illness', delayS: 30 * 60 },
+          { name: 'Prueba: olor solo', trials: 1, drinks: [{ cues: ['O'], durationS: 600 }] },
+        ],
+        undefined,
+        {},
+        { withinCompound: WITHIN_COMPOUND },
       ),
     })),
   },

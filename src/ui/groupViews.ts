@@ -2096,7 +2096,7 @@ class DrinkView extends AnimalView {
     const lights = protocol.cues.filter((c) => c.kind === 'audiovisual').map((c) => ({ id: c.id, label: c.label, kind: 'light' as const, alpha: c.alpha }));
     this.box = new SkinnerBoxView(bc, lights);
     this.box.drinkBox = true;
-    this.box.tasteCues = new Set(protocol.cues.filter((c) => c.kind === 'taste').map((c) => c.id));
+    this.box.tasteCues = new Set(protocol.cues.filter((c) => c.kind === 'taste' || c.kind === 'odor').map((c) => c.id));
   }
 
   table(): DataTable {

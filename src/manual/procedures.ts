@@ -35,6 +35,7 @@ import {
   type DelayChoiceProtocol,
   type DmtsPhaseDef,
   type DmtsProtocol,
+  type DrinkDef,
   type DrinkPhaseDef,
   type DrinkProtocol,
   type EconomyPhaseDef,
@@ -689,7 +690,48 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
 export interface DrinkDraft extends DrinkPhaseDef {
   cues: string[];
   minutes: number;
+  /** Optional bottles of the same day (figs. 6.2-6.3): a prime hours before, a distractor after the prime, a second bottle after the main one. */
+  prime: string[] | null;
+  primeH: number;
+  distractor: string[] | null;
+  distractorMin: number;
+  second: string[] | null;
+  secondMin: number;
 }
+
+/**
+ * The main bottle of a day: the one after a wait of an hour or more (after a
+ * prime), otherwise the first.
+ */
+export function mainDrinkIndex(ph: DrinkPhaseDef): number {
+  const i = ph.drinks.findIndex((d, k) => k > 0 && (d.gapBeforeS ?? 0) >= 3600);
+  return i < 0 ? 0 : i;
+}
+
+/** The bottles of one day, in order, from the bench's choices. */
+export function drinksOfDraft(d: DrinkDraft): DrinkDef[] {
+  const out: DrinkDef[] = [];
+  const main: DrinkDef = { cues: d.cues, durationS: d.minutes * 60 };
+  if (d.prime) {
+    out.push({ cues: d.prime, durationS: 300 });
+    let used = 300;
+    if (d.distractor) {
+      out.push({ cues: d.distractor, durationS: 300, gapBeforeS: d.distractorMin * 60 });
+      used += d.distractorMin * 60 + 300;
+    }
+    main.gapBeforeS = Math.max(0, d.primeH * 3600 - used);
+  }
+  out.push(main);
+  if (d.second) out.push({ cues: d.second, durationS: 300, gapBeforeS: d.secondMin * 60 });
+  return out;
+}
+
+const cueOptions = (p: DrinkProtocol, none: string): [string, string][] => {
+  const all: [string, string][] = [['-', none], ['', 'agua sola'], ...p.cues.map((c): [string, string] => [c.id, c.label])];
+  return all;
+};
+const optionalCues = (v: string): string[] | null => (v === '-' ? null : v === '' ? [] : v.split('+'));
+const optionalValue = (cues: string[] | null): string => (cues === null ? '-' : cues.join('+'));
 
 const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
   id: 'bebedero',
@@ -699,7 +741,24 @@ const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
   matches: isDrink,
   draft(ph) {
     const { outcome, ...rest } = ph;
-    return { ...rest, ...(outcome ? { outcome } : {}), cues: [...(ph.drinks[0]?.cues ?? [])], minutes: (ph.drinks[0]?.durationS ?? 600) / 60 };
+    const m = mainDrinkIndex(ph);
+    const main = ph.drinks[m];
+    const prime = m > 0 ? ph.drinks[0] : undefined;
+    const distractor = m > 1 ? ph.drinks[1] : undefined;
+    const second = ph.drinks[m + 1];
+    const startOf = (i: number) => ph.drinks.slice(0, i + 1).reduce((t, d, k) => t + (k > 0 ? (d.gapBeforeS ?? ph.gapS ?? 0) : 0) + (k < i ? d.durationS : 0), 0);
+    return {
+      ...rest,
+      ...(outcome ? { outcome } : {}),
+      cues: [...(main?.cues ?? [])],
+      minutes: (main?.durationS ?? 600) / 60,
+      prime: prime ? [...prime.cues] : null,
+      primeH: prime ? startOf(m) / 3600 : 4,
+      distractor: distractor ? [...distractor.cues] : null,
+      distractorMin: distractor ? (distractor.gapBeforeS ?? ph.gapS ?? 0) / 60 : 10,
+      second: second ? [...second.cues] : null,
+      secondMin: second ? (second.gapBeforeS ?? ph.gapS ?? 0) / 60 : 15,
+    };
   },
   controls: [
     {
@@ -726,6 +785,73 @@ const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
       step: 1,
       get: (d) => d.minutes,
       set: (d, v) => (d.minutes = v),
+    },
+    {
+      id: 'second',
+      type: 'select',
+      label: 'Segunda botella el mismo día',
+      hint: 'Un segundo sabor entre la primera botella y el malestar saca a la primera de la memoria y la aversión a ella es menor (interferencia, fig. 6.2). Con agua sola no interfiere.',
+      options: (p) => cueOptions(p, 'ninguna'),
+      get: (d) => optionalValue(d.second),
+      set: (d, v) => (d.second = optionalCues(v)),
+    },
+    {
+      id: 'secondMin',
+      type: 'number',
+      unit: 'min',
+      label: 'Minutos entre la primera botella y la segunda',
+      hint: 'La demora del malestar se cuenta desde el final de la última botella.',
+      show: (d) => d.second !== null,
+      min: 0,
+      max: 600,
+      step: 5,
+      get: (d) => d.secondMin,
+      set: (d, v) => (d.secondMin = v),
+    },
+    {
+      id: 'prime',
+      type: 'select',
+      label: 'Botella de preparación horas antes',
+      hint: 'Probar el mismo sabor unas horas antes lo deja en la memoria de corto plazo: ya no es sorpresivo y se aprende menos sobre él ("seguridad aprendida", fig. 6.3).',
+      options: (p) => cueOptions(p, 'ninguna'),
+      get: (d) => optionalValue(d.prime),
+      set: (d, v) => (d.prime = optionalCues(v)),
+    },
+    {
+      id: 'primeH',
+      type: 'number',
+      unit: 'h',
+      label: 'Horas entre la preparación y la botella principal',
+      hint: 'Best y sus colegas dejaron 4 horas. Con muchas horas la preparación ya se olvidó y no tiene efecto.',
+      show: (d) => d.prime !== null,
+      min: 0.5,
+      max: 24,
+      step: 0.5,
+      get: (d) => d.primeH,
+      set: (d, v) => (d.primeH = v),
+    },
+    {
+      id: 'distractor',
+      type: 'select',
+      label: 'Sabor distractor después de la preparación',
+      hint: 'Un sabor nuevo justo después de la preparación la saca de la memoria y el sabor vuelve a ser sorpresivo (grupo 3 de la fig. 6.3).',
+      show: (d) => d.prime !== null,
+      options: (p) => cueOptions(p, 'ninguno'),
+      get: (d) => optionalValue(d.distractor),
+      set: (d, v) => (d.distractor = optionalCues(v)),
+    },
+    {
+      id: 'distractorMin',
+      type: 'number',
+      unit: 'min',
+      label: 'Minutos entre la preparación y el distractor',
+      hint: 'Poco después de la preparación, como en el experimento.',
+      show: (d) => d.prime !== null && d.distractor !== null,
+      min: 0,
+      max: 120,
+      step: 5,
+      get: (d) => d.distractorMin,
+      set: (d, v) => (d.distractorMin = v),
     },
     {
       id: 'outcome',
@@ -775,8 +901,8 @@ const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
       label: 'Poner la botella',
       hint: 'La rata bebe durante el tiempo indicado y luego recibe la consecuencia elegida. Entre una botella y la siguiente pasa un día.',
       build: (d, n) => {
-        const { cues, minutes, restDaysBefore, ...ph } = d;
-        return [{ ...ph, trials: n, drinks: [{ cues, durationS: minutes * 60 }], ...(restDaysBefore ? { restDaysBefore } : {}) }];
+        const { cues: _c, minutes: _m, prime: _p, primeH: _ph, distractor: _d, distractorMin: _dm, second: _s, secondMin: _sm, restDaysBefore, gapS: _g, ...ph } = d;
+        return [{ ...ph, trials: n, drinks: drinksOfDraft(d), ...(restDaysBefore ? { restDaysBefore } : {}) }];
       },
     },
   ],
@@ -795,7 +921,8 @@ const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
   how(step, p) {
     const names = (cues: string[]) => (cues.length === 0 ? 'agua sola' : cues.map((id) => p.cues.find((c) => c.id === id)?.label ?? id).join(' + '));
     const after = step.outcome === 'shock' ? ', con choque' : step.outcome === 'illness' ? `, con malestar ${step.delayS ? `${mins(step.delayS)} después` : 'enseguida'}` : '';
-    return `${step.drinks.map((d) => `${step.trials} × ${names(d.cues)} (${mins(d.durationS)})`).join(' y ')}${after}.${step.restDaysBefore ? ` Antes, ${step.restDaysBefore} días de descanso.` : ''}`;
+    const wait = (d: DrinkDef, i: number) => (i > 0 && (d.gapBeforeS ?? 0) > 0 ? `${mins(d.gapBeforeS as number)} después, ` : '');
+    return `${step.drinks.map((d, i) => `${wait(d, i)}${step.trials} × ${names(d.cues)} (${mins(d.durationS)})`).join(' y ')}${after}.${step.restDaysBefore ? ` Antes, ${step.restDaysBefore} días de descanso.` : ''}`;
   },
 };
 

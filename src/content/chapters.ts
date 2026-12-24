@@ -430,13 +430,14 @@ export const CHAPTERS: BookChapter[] = [
         pages: '208-211',
         status: 'available',
         figures: '6.1-6.2',
-        templates: ['aversion-un-ensayo', 'aversion-demora'],
+        templates: ['aversion-un-ensayo', 'aversion-demora', 'interferencia-sabor'],
       },
       {
         title: 'Seguridad aprendida, potenciación por sabor',
         pages: '211-220',
-        status: 'reading',
+        status: 'available',
         figures: '6.3-6.5',
+        templates: ['seguridad-aprendida', 'potenciacion-olor'],
       },
       {
         title: 'Validez relativa en conejos, humanos y abejas',

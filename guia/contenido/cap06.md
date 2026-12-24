@@ -53,13 +53,27 @@ En la explicación de Revusky, otros estímulos relevantes que ocurren durante l
 muestra cómo un segundo sabor durante la demora interfiere con la aversión al primero.
 :::
 
+:::practica interferencia-sabor
+Reproduce a Revusky (1971). Compara las tres pruebas de sacarina de los dos grupos.
+> antes: Menor. El vinagre es un sabor, un estímulo relevante para el malestar, y compite con la sacarina durante la demora.
+> despues: Porque en la vida de la rata casi nunca hay otros sabores entre la comida y el malestar, así que nada interfiere. Con un tono y comida, en cambio, durante la demora ocurren muchos ruidos, imágenes y conductas que compiten con el tono, y el aprendizaje con demoras largas se hace difícil.
+> probar: El agua sola no interfiere y la luz con el clic casi tampoco, porque no es relevante para el malestar. Solo otro sabor saca a la sacarina de la memoria.
+:::
+
 :::revisita aversion-demora
 Con lo que sabe ahora, interprete la curva: la aversión baja con la demora como cualquier condicionamiento, pero lo hace en horas porque durante ese tiempo la rata no prueba otros sabores que compitan.
 :::
 
 ### Seguridad aprendida
 
-Kalat y Rozin (1973) propusieron que una rata que prueba un sabor nuevo sin enfermar aprende que es **seguro**, y por eso un sabor familiar se condiciona peor. Pero eso es inhibición latente, que existe en todos los sistemas. Best, Gemberling y Johnson (1979) lo confirmaron: un sabor presentado poco antes del condicionamiento también reducía la aversión, como la preparación del EC de Wagner, y un estímulo distractor entre ambos eliminaba el efecto.
+Kalat y Rozin (1973) propusieron que una rata que prueba un sabor nuevo sin enfermar aprende que es **seguro**, y por eso un sabor familiar se condiciona peor. Pero eso es inhibición latente, que existe en todos los sistemas. Best, Gemberling y Johnson (1979) lo vieron desde el modelo de memoria de corto plazo de Wagner: probar el sabor 4 horas antes del condicionamiento lo deja en la memoria, menos sorpresivo, y por eso se aprende menos sobre él (como la preparación del EC del capítulo 4). Un sabor distractor bebido poco después de esa preparación la saca de la memoria y la aversión vuelve a ser fuerte.
+
+:::practica seguridad-aprendida
+Reproduce a Best, Gemberling y Johnson (1979). Compara cuánto vinagre bebe cada grupo en la prueba.
+> antes: Menor con la preparación: el grupo 2 bebe más vinagre que el grupo 1. Con la vainilla después de la preparación, la aversión vuelve a ser fuerte y el grupo 3 bebe menos que el grupo 2.
+> despues: Si el grupo 2 hubiera aprendido que el vinagre es seguro, la vainilla no debería cambiar nada, porque esa seguridad ya estaba aprendida. En cambio, el modelo de Wagner dice que la preparación dejó al vinagre en la memoria de corto plazo, sin sorpresa; la vainilla lo sacó de ahí y el vinagre volvió a ser sorpresivo.
+> probar: Mucho menos: a las 24 horas casi toda la preparación ya salió de la memoria y la aversión se acerca a la del grupo 1. El efecto se pierde con el tiempo, como corresponde a una memoria de corto plazo.
+:::
 
 ### Cambio hedónico
 
@@ -79,14 +93,21 @@ muestran los resultados de la seguridad aprendida y de la prueba de reactividad 
 
 ### Potenciación por compuesto
 
-Según el ensombrecimiento, un estímulo condicionado junto a otro más saliente debería aprender menos. Pero Rusiniak y colaboradores (1979) encontraron que un olor débil, condicionado junto a un sabor, producía **más** aversión que condicionado solo: el sabor **potenciaba** al olor. Se propusieron varias explicaciones, como que el sabor «guía» al olor o que el olor se asocia con el sabor (asociación dentro del compuesto) y a través de él con el malestar. Hoy se sabe que la potenciación también ocurre en el miedo y que depende de condiciones particulares, como que el estímulo potenciado sea muy poco saliente. Otra vez, el hallazgo obligó a mejorar las leyes generales, que se habían centrado solo en la competencia entre estímulos.
+Según el ensombrecimiento, un estímulo condicionado junto a otro más saliente debería aprender menos. Pero Rusiniak y colaboradores (1979) y Palmerino, Rusiniak y Garcia (1980) encontraron que un olor débil, condicionado junto a un sabor, producía **más** aversión que condicionado solo: el sabor **potenciaba** al olor. Se propusieron varias explicaciones, como que el sabor «guía» al olor o que el olor se asocia con el sabor (asociación dentro del compuesto) y a través de él con el malestar. Hoy se sabe que la potenciación también ocurre en el miedo y que depende de condiciones particulares, como que el estímulo potenciado sea muy poco saliente. Otra vez, el hallazgo obligó a mejorar las leyes generales, que se habían centrado solo en la competencia entre estímulos.
 
 :::concepto Potenciación por compuesto (compound potentiation) | p. 217
 Un estímulo débil se condiciona más cuando se presenta junto a otro estímulo fuerte que cuando se presenta solo; lo contrario del ensombrecimiento.
 :::
 
-:::libro Fig. 6.5 (p. 216)
+:::libro Fig. 6.5 (p. 217)
 muestra la potenciación de la aversión a un olor por un sabor.
+:::
+
+:::practica potenciacion-olor
+Reproduce a Palmerino, Rusiniak y Garcia (1980). Compara los lametones al agua con olor en los dos grupos.
+> antes: Rescorla-Wagner predice ensombrecimiento: el sabor, más saliente, debería quitarle aprendizaje al olor y el grupo OT-O evitaría menos el olor. Ocurre lo contrario: el grupo OT-O evita mucho más el olor.
+> despues: En el ensombrecimiento los estímulos compiten por una misma cantidad de aprendizaje; en la potenciación uno ayuda al otro. Al beberlos juntos, el olor se asocia con el sabor, y en la prueba el olor trae a la memoria el sabor y su aversión.
+> probar: Sin asociación dentro del compuesto el sabor ensombrece al olor: el grupo OT-O bebe tanto o más que el grupo O-O, como predice Rescorla-Wagner.
 :::
 
 :::revisita garcia-koelling

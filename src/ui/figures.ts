@@ -660,7 +660,7 @@ export class DrinkFigure {
     parent: HTMLElement,
     private readonly names: string[],
     private readonly colors: string[],
-    private readonly mode: 'bars' | 'lines',
+    private readonly mode: 'bars' | 'lines' | 'test-lines',
     private readonly lastPhases: string[],
     figureLabel: string,
     private readonly baseLicks = 300,
@@ -677,13 +677,24 @@ export class DrinkFigure {
       const legend = el('div', 'status');
       legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
       this.canvas.setAttribute('role', 'img');
-      this.canvas.setAttribute('aria-label', 'Consumo en cada bebida como proporción de la primera, todos los grupos');
-      panel.append(el('h2', undefined, `Todos los grupos juntos: consumo en cada bebida como proporción de la primera (fig. ${figureLabel})`), this.canvas, legend);
+      const what = mode === 'lines' ? 'consumo en cada bebida como proporción de la primera' : 'consumo en cada bebida de la prueba como proporción de la primera bebida';
+      this.canvas.setAttribute('aria-label', `${what[0]?.toUpperCase()}${what.slice(1)}, todos los grupos`);
+      panel.append(el('h2', undefined, `Todos los grupos juntos: ${what} (fig. ${figureLabel})`), this.canvas, legend);
     }
     parent.append(panel);
   }
 
   render(tables: DataTable[]): void {
+    if (this.mode === 'test-lines') {
+      // As in fig. 6.2: only the test drinks, as a proportion of the first drink of the experiment (before any illness).
+      const series = tables.map((t, i) => {
+        const base = Number(t.rows[0]?.['lametones_por_min']) || 1;
+        const test = t.rows.filter((r) => r['fase'] === this.lastPhases[i]).map((r) => Number(r['lametones_por_min']) / base);
+        return { label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: test };
+      });
+      drawLines(this.canvas, series, 'Ensayo de prueba', 1, (v) => v.toFixed(1), { minPoints: Math.max(1, ...series.map((x) => x.values.length)) });
+      return;
+    }
     if (this.mode === 'lines') {
       const n = Math.max(1, ...tables.map((t) => t.rows.length));
       drawLines(
