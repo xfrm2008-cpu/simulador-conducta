@@ -845,6 +845,8 @@ export function drawScatter(
   curve: ((x: number) => number) | null,
   xLabel: string,
   yLabel: string,
+  /** Fixed axis maxima (e.g. 100 for percentages); otherwise they follow the data. */
+  bounds: { xMax?: number; yMax?: number } = {},
 ): void {
   const c = setupCanvas(canvas);
   if (!c) return;
@@ -855,10 +857,10 @@ export function drawScatter(
     const step = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
     return Math.ceil(v / step) * step;
   };
-  const xMax = niceMax(Math.max(10, ...points.map((p) => p.x)) * 1.05);
+  const xMax = bounds.xMax ?? niceMax(Math.max(10, ...points.map((p) => p.x)) * 1.05);
   const yRaw = Math.max(10, ...points.map((p) => p.y)) * 1.1;
   const yStep = 2 * 10 ** Math.floor(Math.log10(yRaw));
-  const yMax = Math.ceil(yRaw / yStep) * yStep; // four round ticks
+  const yMax = bounds.yMax ?? Math.ceil(yRaw / yStep) * yStep; // four round ticks
   const x = (v: number) => PAD.left + (plotW * v) / xMax;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
