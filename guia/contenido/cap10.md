@@ -273,6 +273,13 @@ Un estímulo también puede señalar que la relación R-C está vigente, más al
 muestran la lógica y una demostración del aprendizaje E-(R-C).
 :::
 
+:::practica senal-respuesta-resultado
+Reproduce a Colwill y Rescorla (1990b): con la luz, la palanca izquierda da bolitas y la derecha agua azucarada; con el ruido, al revés. Después se devalúa el agua azucarada. Compara las barras de cada palanca con la luz y con el ruido.
+> antes: Sí. Con la luz baja la palanca derecha, que con la luz daba el agua azucarada; con el ruido baja la izquierda, que con el ruido la daba. Ni la luz ni el ruido ni ninguna palanca están más asociados que otros con el agua azucarada.
+> despues: Tuvo que aprender relaciones jerárquicas: con la luz, R2 lleva al agua azucarada; con el ruido, es R1. Ni una asociación E-C (los dos estímulos anuncian las dos comidas) ni una R-C suelta (las dos palancas dieron las dos comidas) explican el resultado. El estímulo funciona como establecedor de la ocasión de una relación R-C concreta.
+> probar: Con las bolitas devaluadas se invierte todo: con la luz baja la izquierda y con el ruido baja la derecha.
+:::
+
 :::revisita discriminacion-luz
 Piensa en la luz como un establecedor de ocasión: no solo anuncia la comida, sino que indica cuándo presionar la produce.
 :::

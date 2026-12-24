@@ -712,6 +712,13 @@ export const CHAPTERS: BookChapter[] = [
         figures: '10.17, 10.19',
       },
       {
+        title: 'Establecimiento de ocasión E-(R-C): luz y ruido indican qué consecuencia da cada respuesta',
+        pages: '455-456',
+        status: 'available',
+        figures: '10.22',
+        templates: ['senal-respuesta-resultado'],
+      },
+      {
         title: 'Formación de hábitos con el sobreentrenamiento',
         pages: '456-461',
         status: 'available',

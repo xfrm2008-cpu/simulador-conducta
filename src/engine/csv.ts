@@ -169,7 +169,9 @@ export function shapingMinutesTable(minutes: readonly ShapingMinute[]): DataTabl
 export function choiceMinutesTable(minutes: readonly ChoiceMinute[]): DataTable {
   const columns = ['minuto', 'fase', 'presiones_izq', 'presiones_der', 'reforzadores_izq', 'reforzadores_der'];
   if (minutes.some((m) => m.shocks !== undefined)) columns.push('choques');
+  if (minutes.some((m) => m.stimulus !== undefined)) columns.push('estimulo');
   const rows = minutes.map((m) => ({
+    estimulo: m.stimulus,
     minuto: m.minute,
     fase: m.phaseName,
     presiones_izq: m.pressesBySide[0],

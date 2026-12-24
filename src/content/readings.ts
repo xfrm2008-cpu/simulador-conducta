@@ -459,6 +459,10 @@ export const READINGS: Record<string, ChartReading> = {
     read: TWO_LEVERS,
     book: 'Fig. 10.17: en la prueba la rata presiona menos la palanca de la comida devaluada (izquierda): la proporción de presiones queda por debajo del 50 %.',
   },
+  'senal-respuesta-resultado': {
+    read: 'En la comparación, cada barra son las presiones por minuto en la prueba en extinción: palanca izquierda (R1) y derecha (R2), con la luz y con el ruido. En las gráficas del grupo, la proporción de presiones en la izquierda y las presiones por minuto de cada palanca.',
+    book: 'Fig. 10.22B: con la luz, R2 (que con la luz daba la consecuencia devaluada) queda más baja que R1; con el ruido, R1 más baja que R2.',
+  },
   'sobreentrenamiento-habito': {
     read: 'Cada barra son las presiones por minuto en la prueba de extinción, por cantidad de entrenamiento y devaluación.',
     book: 'Fig. 10.23: con 2 y 5 sesiones la barra devaluada es mucho más corta; con 20 sesiones casi igual (hábito).',

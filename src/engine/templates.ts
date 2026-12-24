@@ -19,7 +19,7 @@ import {
   type ScheduleDef,
 } from './operantSession';
 import { DEFAULT_SHAPING_PARAMS, validateShapingProtocol, type ShapingProtocol } from './shapingSession';
-import { DEFAULT_CHOICE_PARAMS, validateChoiceProtocol, type ChoiceProtocol, type ChoicePhaseDef } from './choiceSession';
+import { DEFAULT_CHOICE_PARAMS, validateChoiceProtocol, type ChoiceProtocol, type ChoicePhaseDef, type ChoiceSignal } from './choiceSession';
 import {
   DEFAULT_DELAY_CHOICE_PARAMS,
   validateDelayChoiceProtocol,
@@ -165,7 +165,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1447,6 +1447,11 @@ const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
 
 /** Devalued reinforcer: after pairing with illness the rat rejects most of it (Colwill & Rescorla, 1985). */
 const DEVALUED = 0.1;
+/** Colwill and Rescorla (1990b): the light and the noise reverse which lever earns which outcome. */
+const SRO_SIGNALS: ChoiceSignal[] = [
+  { stimulus: 'L', outcomes: [0, 1] },
+  { stimulus: 'N', outcomes: [1, 0] },
+];
 const HOLLAND_SESSIONS = [2, 5, 20] as const;
 
 const HABIT_TEMPLATES: ExperimentTemplate[] = [
@@ -1474,6 +1479,42 @@ const HABIT_TEMPLATES: ExperimentTemplate[] = [
             outcomeValues: [DEVALUED, 1],
           },
         ]),
+      },
+    ],
+  },
+  {
+    id: 'senal-respuesta-resultado',
+    title: 'El estímulo discriminativo indica qué respuesta da qué consecuencia: E‑(R‑C) (Colwill y Rescorla, 1990b)',
+    summary:
+      'La rata tiene dos palancas, cada una con IV 60 s (en el original eran una palanca y una cadena). Una luz y un ruido se alternan cada 2 minutos. Con la luz, la palanca izquierda (R1) da bolitas y la derecha (R2), agua azucarada; con el ruido es al revés. Así, la luz y el ruido van igual de asociados con las dos respuestas y los dos resultados. Tras cuatro sesiones, fuera de la caja el agua azucarada se empareja con un malestar (cloruro de litio). Al final, una prueba en extinción con la luz y el ruido alternándose cada minuto.',
+    expected:
+      'Con la luz, la rata presiona menos la palanca derecha (R2), que con la luz daba el agua azucarada devaluada; con el ruido, presiona menos la izquierda (R1), que con el ruido la daba (fig. 10.22). Para hacerlo, tuvo que aprender que R2 lleva al agua azucarada con la luz y que R1 la da con el ruido: el estímulo discriminativo indica una relación respuesta-consecuencia concreta, E-(R-C), como un establecedor de la ocasión en el condicionamiento pavloviano (cap. 5). En el modelo, la rata conoce esas relaciones; lo que muestra la simulación es cómo se ve la prueba.',
+    source: { chapter: 10, pages: '455-456', figures: '10.22' },
+    figure: 'signal-outcome',
+    groups: [
+      {
+        name: 'Agua azucarada devaluada',
+        protocol: {
+          ...choice('E-(R-C): luz y ruido', [
+            ...[1, 2, 3, 4].map((n) => ({
+              name: `Entrenamiento ${n}: luz (R1 → bolitas, R2 → agua azucarada) y ruido (al revés)`,
+              schedules: [{ ...VI60 }, { ...VI60 }] as [ScheduleDef, ScheduleDef],
+              durationS: 1920,
+              signals: { componentS: 120, components: SRO_SIGNALS },
+            })),
+            {
+              name: 'Prueba en extinción con la luz y el ruido (agua azucarada devaluada)',
+              schedules: [{ type: 'EXT' }, { type: 'EXT' }],
+              durationS: 960,
+              outcomeValues: [1, DEVALUED],
+              signals: { componentS: 60, components: SRO_SIGNALS },
+            },
+          ]),
+          stimuli: [
+            { id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 },
+            { id: 'N', label: 'Ruido', kind: 'noise', alpha: 0.3 },
+          ],
+        },
       },
     ],
   },

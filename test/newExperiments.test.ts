@@ -309,3 +309,38 @@ describe('the avoidance bench gives the new trials by hand', () => {
     expect(s.trials.filter((t) => t.outcome === 'probe')).toHaveLength(1);
   });
 });
+
+import { ChoiceSession, choiceMinutesTable, type ChoiceProtocol } from '../src/engine';
+
+describe('S-(R-O): the light and the noise say which lever earns which outcome (Colwill & Rescorla, 1990b; fig. 10.22)', () => {
+  const p = TEMPLATES.find((t) => t.id === 'senal-respuesta-resultado')!.groups[0]!.protocol as ChoiceProtocol;
+  const test = (q: ChoiceProtocol, seed: number) => {
+    const s = new ChoiceSession(q, seed);
+    while (!s.done) {
+      s.step();
+      s.drainEvents();
+    }
+    const m = s.minuteLog.filter((x) => x.phaseIndex === q.phases.length - 1);
+    const rate = (cue: string, side: 0 | 1) => avg(m.filter((x) => x.stimulus === cue).map((x) => x.pressesBySide[side]));
+    return { L: [rate('L', 0), rate('L', 1)], N: [rate('N', 0), rate('N', 1)], log: s.minuteLog };
+  };
+  it('each signal lowers the lever that earned the devalued outcome under it', () => {
+    const runs = [1, 2, 3].map((seed) => test(p, seed));
+    const m = (f: (r: (typeof runs)[number]) => number) => avg(runs.map(f));
+    expect(m((r) => r.L[0]!)).toBeGreaterThan(1.5 * m((r) => r.L[1]!));
+    expect(m((r) => r.N[1]!)).toBeGreaterThan(1.5 * m((r) => r.N[0]!));
+  });
+  it('devaluing the pellets instead reverses both (the guide)', () => {
+    const q = structuredClone(p);
+    q.phases.at(-1)!.outcomeValues = [0.1, 1];
+    const runs = [1, 2, 3].map((seed) => test(q, seed));
+    expect(avg(runs.map((r) => r.L[1]!))).toBeGreaterThan(avg(runs.map((r) => r.L[0]!)));
+    expect(avg(runs.map((r) => r.N[0]!))).toBeGreaterThan(avg(runs.map((r) => r.N[1]!)));
+  });
+  it('the table says which signal was on in each minute', () => {
+    const t = choiceMinutesTable(test(p, 1).log);
+    expect(t.columns).toContain('estimulo');
+    expect(t.rows[0]!['estimulo']).toBe('L');
+    expect(t.rows[2]!['estimulo']).toBe('N');
+  });
+});

@@ -176,6 +176,7 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 | "Superstición" de Skinner y conductas terminales/interinas | 437-440, fig. 10.13 | Operante (tiempo fijo) + sistemas de conducta | ✅ rata (fig. 10.13B) · 🐦 paloma (fig. 10.13A) |
 | Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | ✅ E-C y R-C con dos palancas |
 | Devaluación del reforzador | 446-452, fig. 10.17, 10.19 | Operante con representación R-O | ✅ fig. 10.17 y fig. 10.19 (`ondansetron-devaluacion`) |
+| Establecimiento de ocasión E-(R-C) (Colwill y Rescorla, 1990b) | 455-456, fig. 10.22 | Dos palancas con luz y ruido que indican qué consecuencia da cada una | ✅ `senal-respuesta-resultado` |
 | Formación de hábitos con el sobreentrenamiento | 456-461, fig. 10.23 | Operante R-O vs. E-R | ✅ |
 
 ---

@@ -27,6 +27,7 @@
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { DEFAULT_OPERANT_PARAMS, scheduleLabel, type OperantParams, type ScheduleDef } from './operantSession';
+import type { StimulusDef } from './protocol';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { PunishmentLearner, punishmentError, type PunishmentDef } from './punishment';
@@ -51,6 +52,23 @@ export interface ChoicePhaseDef {
    * outcome; 1 = as in training, near 0 = devalued). Default [1, 1].
    */
   outcomeValues?: [number, number];
+  /**
+   * Discriminative stimuli that say which lever earns which outcome (S-(R-O);
+   * Colwill and Rescorla, 1990b; fig. 10.22). The components alternate, each
+   * `componentS` long (a multiple of 60 s, so that each minute has one).
+   * `outcomes[i]` is the outcome that lever i earns in that component; then
+   * `outcomeValues` is indexed by outcome, not by lever.
+   */
+  signals?: { componentS: number; components: ChoiceSignal[] };
+}
+
+export type ChoiceOutcome = 0 | 1;
+export const CHOICE_OUTCOME_LABEL = ['bolitas', 'agua azucarada'] as const;
+
+export interface ChoiceSignal {
+  /** Id of a stimulus of the protocol (`stimuli`). */
+  stimulus: string;
+  outcomes: [ChoiceOutcome, ChoiceOutcome];
 }
 
 export interface ChoiceParams {
@@ -67,6 +85,8 @@ export interface ChoiceProtocol {
   description?: string;
   params: OperantParams & ChoiceParams;
   phases: ChoicePhaseDef[];
+  /** Stimuli of the box, for the signals of the phases. */
+  stimuli?: StimulusDef[];
 }
 
 export const DEFAULT_CHOICE_PARAMS: ChoiceParams = {
@@ -83,6 +103,8 @@ export interface ChoiceMinute {
   reinforcersBySide: [number, number];
   /** Punishment: shocks received during the minute. */
   shocks?: number;
+  /** Signal on during the minute (S-(R-O)). */
+  stimulus?: string;
   /** Only when a change of phase cut the minute short: how long it lasted (s). */
   seconds?: number;
 }
@@ -149,6 +171,15 @@ export function validateChoiceProtocol(p: ChoiceProtocol): void {
       if (ph.punishment.side !== 0 && ph.punishment.side !== 1) fail(`palanca castigada desconocida en "${ph.name}"`);
     }
     if (ph.outcomeValues && !ph.outcomeValues.every((v) => v >= 0 && v <= 1)) fail(`el valor de los reforzadores en "${ph.name}" debe estar entre 0 y 1`);
+    if (ph.signals) {
+      const { componentS, components } = ph.signals;
+      if (!(componentS >= 60 && componentS % 60 === 0)) fail(`cada componente de "${ph.name}" debe durar un número entero de minutos`);
+      if (components.length === 0) fail(`"${ph.name}" debe tener al menos un componente`);
+      for (const c of components) {
+        if (!(p.stimuli ?? []).some((x) => x.id === c.stimulus)) fail(`el estímulo "${c.stimulus}" de "${ph.name}" no está definido`);
+        if (!c.outcomes.every((o) => o === 0 || o === 1)) fail(`resultado desconocido en "${ph.name}"`);
+      }
+    }
   }
 }
 
@@ -191,6 +222,8 @@ export class ChoiceSession implements Steppable {
   /** Punishment learning; null when no phase punishes (keeps the random sequence of other protocols). */
   private readonly punisher: PunishmentLearner | null;
   private minuteShocks = 0;
+  private phaseStartTick = 0;
+  private lastSignal: ChoiceSignal | null = null;
 
   constructor(protocol: ChoiceProtocol, seed: number) {
     validateChoiceProtocol(protocol);
@@ -263,7 +296,7 @@ export class ChoiceSession implements Steppable {
       phaseIndex: this.phaseIdx,
       phaseName: this.phase.name,
       schedules: [scheduleLabel(this.phase.schedules[0]), scheduleLabel(this.phase.schedules[1])],
-      activeCues: [],
+      activeCues: this.signal() ? [(this.signal() as ChoiceSignal).stimulus] : [],
       usOn: this.punisher?.shockOn(this.tick) ?? false,
       rat: { activity: this.activity(), presses: this.pressTicks.length, pellets: this.reinforcerTicks.length, fear: this.punisher?.fear ?? 0 },
       side: this.side,
@@ -301,7 +334,11 @@ export class ChoiceSession implements Steppable {
 
     // The rat works in bouts: most presses stay on the current lever; now and
     // then it chooses again, with the matching probability.
-    const side: Side = this.rng.chance(BOUT_STAY) ? this.side : this.thresholds.passes(this.pLeft()) ? 0 : 1;
+    // A new signal starts a new choice (S-(R-O)): the bout does not carry over.
+    const sig = this.signal();
+    const fresh = sig !== this.lastSignal;
+    this.lastSignal = sig;
+    const side: Side = !fresh && this.rng.chance(BOUT_STAY) ? this.side : this.thresholds.passes(this.pLeft()) ? 0 : 1;
     if (side !== this.side) {
       this.side = side;
       this.codUntil = this.tick + secondsToTicks(this.phase.changeoverDelayS ?? 2);
@@ -333,9 +370,21 @@ export class ChoiceSession implements Steppable {
     }
   }
 
-  /** Devaluation factor of a lever: its outcome's current value, weighed against its habit. */
+  /** Signal in force, if the phase has signals. */
+  private signal(): ChoiceSignal | null {
+    const sg = this.phase.signals;
+    if (!sg) return null;
+    const k = Math.floor((this.tick - this.phaseStartTick) / secondsToTicks(sg.componentS));
+    return sg.components[k % sg.components.length] as ChoiceSignal;
+  }
+
+  /**
+   * Devaluation factor of a lever: the current value of the outcome it earns
+   * (under the signal in force), weighed against its habit.
+   */
   private valueFactor(side: Side): number {
-    const v = this.phase.outcomeValues?.[side] ?? 1;
+    const sig = this.signal();
+    const v = this.phase.outcomeValues?.[sig ? sig.outcomes[side] : side] ?? 1;
     return v === 1 ? 1 : actionValueFactor(v, this.earned[side]);
   }
 
@@ -363,6 +412,7 @@ export class ChoiceSession implements Steppable {
 
   private enterPhase(index: number): void {
     this.phaseIdx = index;
+    this.phaseStartTick = this.tick;
     this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: index, name: this.phase.name });
     for (const side of [0, 1] as const) {
       this.count[side] = 0;
@@ -384,6 +434,12 @@ export class ChoiceSession implements Steppable {
     this.minuteStart = this.tick;
     if (this.punisher) record.shocks = this.minuteShocks;
     this.minuteShocks = 0;
+    if (this.phase.signals) {
+      // The signal of the minute that ends (the one in force a tick ago).
+      this.tick--;
+      record.stimulus = (this.signal() as ChoiceSignal).stimulus;
+      this.tick++;
+    }
     this.minutes.push(record);
     this.events.push({ type: 'minute', tick: this.tick, record });
     this.minutePresses = [0, 0];
