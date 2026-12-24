@@ -1155,6 +1155,11 @@ export class PavlovianTestFigure {
     private readonly colors: string[],
     private readonly testPhases: string[][],
     private readonly ratio: boolean,
+    /**
+     * Book figure that plots the percentage of trials with a conditioned response (figs. 3.17, 4.18B):
+     * the bars then show ΣV × 100, the share of the CS the rat spends responding.
+     */
+    private readonly percentFigure = '',
   ) {
     const panel = el('article', 'group figure');
     panel.append(
@@ -1164,7 +1169,9 @@ export class PavlovianTestFigure {
         undefined,
         ratio
           ? 'Razón de supresión media en la prueba (0.5 = sin supresión, 0 = supresión total; más corta = más miedo)'
-          : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
+          : percentFigure
+            ? `Respuesta condicionada en la prueba, en % (ΣV × 100), como el porcentaje de RC de la fig. ${percentFigure}`
+            : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
       ),
       this.bars,
     );
@@ -1193,7 +1200,8 @@ export class PavlovianTestFigure {
       this.bars.append(el('p', 'muted', 'Los resultados aparecen cuando los grupos llegan a la prueba.'));
       return;
     }
-    const max = this.ratio ? 0.6 : Math.max(1, ...items.map((x) => x.value ?? 0));
+    if (this.percentFigure) for (const it of items) it.value = it.value === null ? null : 100 * Math.min(1, Math.max(0, it.value));
+    const max = this.ratio ? 0.6 : this.percentFigure ? 100 : Math.max(1, ...items.map((x) => x.value ?? 0));
     for (const it of items) {
       const row = el('div', 'test-row wide');
       const track = el('span', 'test-track');
@@ -1201,7 +1209,7 @@ export class PavlovianTestFigure {
       bar.style.width = `${(100 * Math.max(0, it.value ?? 0)) / max}%`;
       bar.style.background = it.color;
       track.append(bar);
-      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : it.value.toFixed(2)));
+      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : this.percentFigure ? `${Math.round(it.value)} %` : it.value.toFixed(2)));
       this.bars.append(row);
     }
   }

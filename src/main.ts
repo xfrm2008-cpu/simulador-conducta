@@ -365,7 +365,9 @@ function pavlovianTestFigure(t: ExperimentTemplate, names: string[]): PavlovianT
     return new PavlovianCurveFigure(groupsBox, names, COLORS, last, cues, cueNames, ratio);
   }
   if (tests.some((x) => x.length === 0)) return null;
-  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio);
+  // Figures that plot the percentage of conditioned responses rather than a suppression ratio.
+  const percent: Record<string, string> = { 'validez-relativa': '3.17', 'agregar-quitar-estimulos': '4.18B' };
+  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio, percent[t.id] ?? '');
 }
 
 function setPlaying(value: boolean): void {
