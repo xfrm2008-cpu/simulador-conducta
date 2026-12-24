@@ -107,6 +107,7 @@ export class ManualLab {
   private crowdDebt = 0;
   private lastFollow = 0;
   private averages: Plot[] | null = null;
+  private averagesDrawn = false;
   private crowdStale = false;
   private lastCrowd = 0;
   private crowdCostMs = 0;
@@ -253,7 +254,8 @@ export class ManualLab {
       // Texts and cumulative record are those of the animal in the box; the rest, of the group.
       const own = record(() => (this.view ?? this.free)?.render());
       for (const p of own) if (p.kind === 'single') drawPlot(p);
-      for (const p of this.averages) if (p.kind !== 'single') drawPlot(p);
+      if (!this.averagesDrawn) for (const p of this.averages) if (p.kind !== 'single') drawPlot(p);
+      this.averagesDrawn = true;
     } else {
       this.view?.render();
       this.free?.render();
@@ -264,6 +266,7 @@ export class ManualLab {
   /** Zoom, size or what the charts show has changed. */
   redraw(): void {
     this.dirty = true;
+    this.averagesDrawn = false;
   }
 
   // --- Several subjects ------------------------------------------------------------
@@ -271,6 +274,7 @@ export class ManualLab {
   /** The charts of every animal, averaged (see crowd.ts). */
   private average(now: number): void {
     this.crowdStale = false;
+    this.averagesDrawn = false;
     const { view, free } = this;
     const start = performance.now();
     if (view && this.logs.length > 0 && this.logs.every((l) => l.snapshot)) {
@@ -417,6 +421,8 @@ export class ManualLab {
     this.count = 1;
     this.stage.replaceChildren();
     this.charts.replaceChildren();
+    // Its buttons belong to the session that ends, even if the new steps read the same.
+    this.plan.replaceChildren();
     this.records.replaceChildren();
     this.records.hidden = PROCEDURES.some((b) => b.id === this.benchId);
     this.send({ type: 'pause' });
@@ -523,9 +529,15 @@ export class ManualLab {
     if (old instanceof SkinnerBoxView && box instanceof SkinnerBoxView) box.continueFrom(old);
     else if (old instanceof PigeonBoxView && box instanceof PigeonBoxView) box.continueFrom(old);
     if (charts) {
+      const places = () => Array.from(this.charts.querySelectorAll<HTMLElement>('canvas, .test-results'));
+      const before = places();
       const chartCard = el('article', 'group');
       chartCard.append(charts);
       this.charts.replaceChildren(chartCard);
+      // The new view has the same charts: the averages of the group stay on them until the next ones are ready.
+      const after = places();
+      this.averages = this.averages && before.length === after.length ? this.averages.flatMap((p) => (before.includes(p.target) ? [{ ...p, target: after[before.indexOf(p.target)] as HTMLElement }] : [])) : null;
+      this.averagesDrawn = false;
     }
     this.stage.replaceChildren(...Array.from(card.children));
     return view;
