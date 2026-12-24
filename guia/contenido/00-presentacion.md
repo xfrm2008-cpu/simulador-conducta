@@ -52,7 +52,7 @@ Si cierras la página a medias, el experimento se guarda solo y lo retomas con �
 El **Laboratorio libre** (arriba del índice, con el icono 🧪) es el lugar para ver y cambiar los parámetros de un experimento, o para diseñar uno propio, con formularios y sin programar. Puedes llegar de dos maneras:
 
 - Desde la ficha de un experimento, con el botón **⚙ Ver parámetros en el laboratorio**: se abre el laboratorio con ese mismo diseño ya cargado. Las prácticas que lo permiten lo indican en su paso a paso.
-- Directamente, eligiendo en «Partir de» cualquier experimento del libro, o en «O empezar un diseño nuevo» un diseño en blanco (pavloviano, operante, elección entre dos palancas, autocontrol, evitación, bebedero o palomas).
+- Directamente, eligiendo en «Partir de» cualquier experimento del libro, o en «O empezar un diseño nuevo» un diseño en blanco (pavloviano, operante, elección entre dos palancas, autocontrol, evitación, bebedero, habituación y sensibilización, o palomas).
 
 En el formulario cambias los **grupos** (agrégalos o quítalos para tener controles), las **fases** (entrenamiento, extinción, prueba) con su número de ensayos o su duración, los **estímulos** (tono, luz) y los **parámetros**: la saliencia del EC (α), la magnitud del EI (λ), el intervalo entre ensayos, el programa de reforzamiento, la privación, entre otros. Muchos campos muestran una breve explicación al dejar el cursor encima. Luego pulsas **▶ Ejecutar experimento** y los resultados aparecen en las mismas pestañas que en el resto del simulador.
 
