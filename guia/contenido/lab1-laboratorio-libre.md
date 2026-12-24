@@ -87,7 +87,7 @@ El menú **Modelo de aprendizaje** decide qué teoría usa la rata para aprender
 | Modelo | Qué explica bien | Qué no explica |
 |---|---|---|
 | **Rescorla-Wagner (la extinción borra)** | Adquisición, bloqueo, desbloqueo, ensombrecimiento, sobreexpectativa, inhibición condicionada, contingencia, validez relativa. | La extinción borra lo aprendido: no hay renovación ni recuperación espontánea. No predice la inhibición latente. |
-| **Bouton: la extinción depende del contexto** | Renovación ABA, AAB y ABC, recuperación espontánea, restablecimiento, readquisición rápida (cap. 5). | En una sola caja da lo mismo que Rescorla-Wagner. |
+| **Bouton: la extinción depende del contexto** | Renovación ABA, AAB y ABC, recuperación espontánea, restablecimiento, readquisición rápida (cap. 5). | En una sola caja y sin días de descanso da lo mismo que Rescorla-Wagner; con días de descanso aparece la recuperación espontánea. |
 | **Pearce-Hall: atención variable** | Inhibición latente, transferencia negativa de Hall y Pearce: un estímulo que ya predice bien recibe menos atención. | |
 | **Mackintosh: atención variable** | Mackintosh y Turner: el estímulo que predice mejor gana atención; el redundante la pierde. | |
 | **SOP de Wagner: en tiempo real** | Lo que depende del tiempo: duración del EC, condicionamiento de huella, condicionamiento hacia atrás. | Con estos parámetros, el condicionamiento simultáneo sale más fuerte que el de demora. No incluye el contexto. |
@@ -140,11 +140,11 @@ Sin esta opción, la gráfica muestra la **fuerza asociativa V** (de 0 a 1; bajo
 | **Hay aprendizaje** | Desmárcalo para una **prueba**: la rata responde pero no aprende. | Las pruebas no cambian lo aprendido, así que puedes medir sin contaminar el resultado. |
 | **Caja (contexto)** | Caja A, B o C. | Cambiar de caja produce renovación (con el modelo de Bouton) y olvido por contexto (con olvido activado). Con el contexto activo, cada caja aprende por separado. |
 | **Días de descanso antes** | Días en la jaula hogar antes de la fase. | Más días: más recuperación espontánea (Bouton) y más olvido (si el olvido está activado). |
-| **Duración del EC (s)** | Cuánto dura el estímulo. | Con SOP, cambia el aprendizaje. Con Rescorla-Wagner no cambia V, pero sí la cantidad de presiones medidas. |
-| **Huella (s)** | Tiempo vacío entre el fin del EC y el EI. | 0 = condicionamiento de demora. Con SOP, cuanto más larga la huella, menos condicionamiento (fig. 2.16A). |
-| **EI antes del EC (hacia atrás)** y **Del fin del EI al EC (s)** | El EI llega primero. | Con SOP, un EC muy cerca del EI se vuelve excitador; algo más lejos, inhibidor (fig. 4.15). |
-| **Duración del EI (s)** | Duración del choque o de la entrega. | Con SOP, un EI más largo deja más tiempo para aprender. |
-| **Intervalo entre ensayos (s)** y **Variabilidad del intervalo** | Tiempo entre ensayos: fijo, uniforme ±50 % o exponencial. | Intervalos más largos y variables: ensayos espaciados, mejor aprendizaje por ensayo (fig. 3.10). |
+| **Duración del EC (s)** | Cuánto dura el estímulo. | Con SOP, un EC más largo condiciona menos (V de 0,79 con 2 s, 0,45 con 10 s y 0,30 con 40 s). Con Rescorla-Wagner no cambia V, pero sí la cantidad de presiones medidas. |
+| **Huella (s)** | Tiempo vacío entre el fin del EC y el EI. | 0 = condicionamiento de demora. Con SOP, cuanto más larga la huella, menos condicionamiento: V de 0,45, 0,39, 0,34 y 0,12 con 0, 5, 10 y 30 s (fig. 2.16A). |
+| **EI antes del EC (hacia atrás)** y **Del fin del EI al EC (s)** | El EI llega primero. | Con SOP, un EC justo después del EI se vuelve excitador; a unos 10 s, un inhibidor débil; a 5 minutos no se aprende nada (fig. 4.15). |
+| **Duración del EI (s)** | Duración del choque o de la entrega. | Con SOP, un EI más largo aumenta un poco el aprendizaje (V de 0,45 a 0,59 al pasar de 0,5 a 5 s). |
+| **Intervalo entre ensayos (s)** y **Variabilidad del intervalo** | Tiempo entre ensayos: fijo, uniforme ±50 % o exponencial. | Con Rescorla-Wagner no cambia nada, y con SOP un intervalo largo no mejora el aprendizaje (V de 0,58 con 20 s y 0,45 con 120 s). La ventaja de los ensayos espaciados (fig. 3.10) solo la reproduce la plantilla *Espaciamiento de los ensayos*, que tiene su propio mecanismo. |
 
 ### Tipos de ensayo
 
@@ -165,6 +165,7 @@ Dentro de cada fase escribes qué ensayos ocurren. Cada fila es un tipo de ensay
 - **Renovación ABA**: modelo de Bouton, adquisición en caja A, extinción en caja B, prueba en caja A.
 - **Recuperación espontánea**: modelo de Bouton, adquisición y extinción, luego una prueba con **Días de descanso antes**.
 - **Contingencia**: contexto activo, tono con choques y choques sueltos entre ensayos con la misma probabilidad. Sin el contexto activo, no verás el efecto.
+- **Validez relativa**: β sin EI menor que β con EI; en un grupo los compuestos AX y BX se refuerzan la mitad de las veces, y en el otro AX siempre y BX nunca. Luego se prueba X sola. Con un diseño en blanco la gráfica muestra la fuerza asociativa V del elemento común (unos 0,38 y 0,56), no el porcentaje de respuestas de la figura 3.17: la plantilla añade un umbral de respuesta que el laboratorio no muestra.
 
 ## Diseño operante
 
@@ -233,7 +234,7 @@ La rata elige en cada ensayo entre una recompensa pequeña y pronta y otra grand
 | **Aprendizaje del miedo** | La señal se vuelve temible más rápido (factor pavloviano de Mowrer). | |
 | **Extinción del miedo** | El miedo a la señal baja antes cuando la rata evita (fig. 10.3). | |
 
-Cada fase elige un procedimiento: evitación señalada (**Señal antes del choque (s)**, **La presión apaga la señal**), evitación de Sidman (**Choque-choque (s)**: cada cuánto llega un choque si la rata no presiona; **Respuesta-choque (s)**: cuánto aplaza cada presión el próximo choque), choques escapables, choques inescapables (**Duración media del choque (s)**) o tiempo sin choques. Para el **desamparo aprendido**, combina una fase de choques inescapables con una prueba de choques escapables, en otra caja, y compara con un grupo que tuvo choques escapables y otro sin choques.
+Cada fase elige un procedimiento: evitación señalada (**Señal antes del choque (s)**, **La presión apaga la señal**), evitación de Sidman (**Choque-choque (s)**: cada cuánto llega un choque si la rata no presiona; **Respuesta-choque (s)**: cuánto aplaza cada presión el próximo choque), choques escapables, choques inescapables (**Duración media del choque (s)**) o tiempo sin choques. Para el **desamparo aprendido**, conviene partir de la plantilla con **⚙ Ver parámetros en el laboratorio**: tiene tres grupos (choques escapables, inescapables y sin choques) y en la prueba, en otra caja, la rata debe aprender una respuesta nueva y el choque termina solo a los 8 s si no la da.
 
 Si la señal no se apaga al presionar, el refuerzo por reducción del miedo se demora y la evitación es peor (Mowrer y Lamoureaux).
 
@@ -253,7 +254,7 @@ La rata lame un bebedero cuya agua puede tener sabor, luz y sonido. La medida so
 
 | Parámetro | Si lo subes | Si lo bajas |
 |---|---|---|
-| **Intensidad** del estímulo (1 = moderada) | Por encima de 1 el estímulo también sensibiliza y se habitúa más despacio: con un ruido intenso la respuesta puede subir al principio (fig. 2.5B). | Estímulo suave: habituación rápida y sin sensibilización. |
+| **Intensidad** del estímulo (1 = moderada) | Por encima de 1 el estímulo también sensibiliza y se habitúa más despacio: con un ruido intenso la respuesta puede subir al principio (fig. 2.5B). | Estímulo suave: respuesta más baja, pero la habituación no se acelera. |
 | **Respuesta inicial (0-1)** | La rata responde más la primera vez. | |
 | **Habituación a corto plazo: tasa** | La respuesta cae más rápido con presentaciones seguidas. | |
 | **Corto plazo: se borra en (s)** | La habituación a corto plazo dura más: menos recuperación espontánea tras un descanso corto. | Con descansos más largos que este tiempo hay recuperación espontánea. |
