@@ -35,6 +35,7 @@ import {
   type DelayChoiceProtocol,
   type DmtsProtocol,
   type DrinkProtocol,
+  type HabituationProtocol,
   type ExperimentTemplate,
   type OperantPhaseDef,
   type OperantProtocol,
@@ -46,12 +47,12 @@ import {
 } from '../engine';
 import { LAB_ID } from './toc';
 import { button, check, el, num, select, text } from './labFields';
-import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor } from './labEditors';
+import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor, habituationEditor } from './labEditors';
 
 const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
-type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol;
+type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol | HabituationProtocol;
 type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced' | 'occasion';
 
 export interface LabDraft {
@@ -106,7 +107,7 @@ const OPERANT_STIMULI: StimulusDef[] = [
 
 /** Templates the lab can edit (shaping is interactive and has its own page). */
 export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
-  t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isHabituation(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol) && !isCategory(g.protocol)),
+  t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol) && !isCategory(g.protocol)),
 );
 
 /** Blank starting designs: the first group of a calibrated book template. */
@@ -117,6 +118,7 @@ export const BLANK_DESIGNS: { label: string; template: string; title: string }[]
   { label: 'Autocontrol: pequeña y pronta o grande y demorada', template: 'autocontrol', title: 'Mi experimento de autocontrol' },
   { label: 'Evitación y escape', template: 'evitacion-senalada', title: 'Mi experimento de evitación' },
   { label: 'Bebedero: aversión al sabor', template: 'garcia-koelling', title: 'Mi experimento de aversión al sabor' },
+  { label: 'Habituación y sensibilización', template: 'habituacion-sobresalto', title: 'Mi experimento de habituación' },
   { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas' },
   { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria' },
 ];
@@ -135,6 +137,7 @@ function kindLabel(p: EditableProtocol): string {
   if (isDelayChoice(p)) return 'autocontrol';
   if (isAversive(p)) return 'evitación y escape';
   if (isDrink(p)) return 'bebedero';
+  if (isHabituation(p)) return 'habituación y sensibilización';
   if (isDmts(p)) return 'paloma · igualación a la muestra';
   return (p as PavlovianProtocol).signTracking ? 'paloma · pavloviano' : 'pavloviano';
 }
@@ -199,7 +202,6 @@ export function parseLabFile(text: string): LabDraft {
     if (isPit(g.protocol)) throw new Error('Los experimentos de transferencia pavloviano-instrumental aún no se pueden editar en el laboratorio.');
     if (isTiming(g.protocol)) throw new Error('Los experimentos de estimación temporal aún no se pueden editar en el laboratorio.');
     if (isCategory(g.protocol)) throw new Error('Los experimentos de categorización aún no se pueden editar en el laboratorio.');
-    if (isHabituation(g.protocol)) throw new Error('Los experimentos de habituación aún no se pueden editar en el laboratorio.');
     validateAnyProtocol(g.protocol);
   }
   return { title: String(f.title ?? 'Experimento'), description: String(f.description ?? ''), groups: f.groups };
@@ -417,6 +419,7 @@ export class Lab {
     else if (isDelayChoice(p)) delayChoiceEditor(box, p, change);
     else if (isAversive(p)) aversiveEditor(box, p, change);
     else if (isDrink(p)) drinkEditor(box, p, change);
+    else if (isHabituation(p)) habituationEditor(box, p, change);
     else if (isDmts(p)) dmtsEditor(box, p, change);
     else this.pavlovianEditor(box, p);
     return box;

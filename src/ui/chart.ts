@@ -719,20 +719,35 @@ export function drawLines(
   xLabel: string,
   yMaxMin = 1,
   yFormat: (v: number) => string = (v) => String(Math.round(v)),
-  opts: { minPoints?: number; xTicks?: string[] } = {},
+  opts: {
+    minPoints?: number;
+    xTicks?: string[];
+    /**
+     * Phase (or session) of each point: draws a dashed line where it changes
+     * and names each phase above the plot. Pass it only for designs with a
+     * few phases of several points: with one point per phase (e.g. one per
+     * day) the x axis already says it.
+     */
+    phases?: readonly string[];
+  } = {},
 ): void {
   const c = setupCanvas(canvas);
   if (!c) return;
   const { ctx, w, h } = c;
-  const plotW = w - PAD.left - PAD.right;
-  const plotH = h - PAD.top - PAD.bottom;
+  const phaseItems = (opts.phases ?? []).map((name, i, all) => ({ name, phaseIndex: all.slice(0, i + 1).filter((x, k) => k === 0 || x !== all[k - 1]).length }));
+  const nPhases = phaseItems.at(-1)?.phaseIndex ?? 0;
+  const showPhases = nPhases > 1 && nPhases < phaseItems.length && nPhases <= 12;
+  // The strip for the names is kept from the first point, so the plot does not jump.
+  const P = opts.phases ? phasePad() : PAD;
+  const plotW = w - P.left - P.right;
+  const plotH = h - P.top - P.bottom;
   let yMax = yMaxMin;
   let n = opts.minPoints ?? 10;
   for (const s of series) {
     n = Math.max(n, s.values.length);
     for (const v of s.values) if (v !== null && v > yMax) yMax = v;
   }
-  const axis = xAxis(canvas, PAD.left, plotW, PAD.top, plotH, 0, n);
+  const axis = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
   // Negative values (e.g. an inhibitor's V) extend the axis below 0.
   let yMin = 0;
   for (const s of series) for (const v of s.values) if (v !== null && v < yMin) yMin = v;
@@ -741,7 +756,7 @@ export function drawLines(
   const below = yMin < 0 ? Math.ceil(-yMin / step - 1e-9) : 0;
   yMin = -below * step;
   const x = (i: number) => axis.x(i + 0.5);
-  const y = (v: number) => PAD.top + plotH * ((yMax - v) / (yMax - yMin));
+  const y = (v: number) => P.top + plotH * ((yMax - v) / (yMax - yMin));
   ctx.strokeStyle = '#ece4d4';
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
@@ -749,32 +764,51 @@ export function drawLines(
   for (let k = -below; k <= 4; k++) {
     const v = step * k;
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(v));
-    ctx.lineTo(w - PAD.right, y(v));
+    ctx.moveTo(P.left, y(v));
+    ctx.lineTo(w - P.right, y(v));
     ctx.stroke();
-    ctx.fillText(yFormat(v), PAD.left - 4, y(v));
+    ctx.fillText(yFormat(v), P.left - 4, y(v));
   }
   if (yMin < 0) {
     ctx.strokeStyle = '#9a9cb5';
     ctx.beginPath();
-    ctx.moveTo(PAD.left, y(0));
-    ctx.lineTo(w - PAD.right, y(0));
+    ctx.moveTo(P.left, y(0));
+    ctx.lineTo(w - P.right, y(0));
     ctx.stroke();
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText(xLabel, PAD.left + plotW / 2, h - 13);
+  ctx.fillText(xLabel, P.left + plotW / 2, h - 13);
   if (opts.xTicks) {
     // Named points (groups, conditions): label each visible one.
     opts.xTicks.forEach((label, i) => {
-      if (i + 0.5 >= axis.d0 && i + 0.5 <= axis.d1) ctx.fillText(label, x(i), h - PAD.bottom + 2);
+      if (i + 0.5 >= axis.d0 && i + 0.5 <= axis.d1) ctx.fillText(label, x(i), h - P.bottom + 2);
     });
   } else {
-    drawXTicks(ctx, axis.d0, axis.d1, (k) => x(k - 1), PAD.top + plotH, plotW, 1);
+    drawXTicks(ctx, axis.d0, axis.d1, (k) => x(k - 1), P.top + plotH, plotW, 1);
+  }
+  if (showPhases && chartOverlays.phases) {
+    // Boundaries fall between the last point of a phase and the first of the next.
+    const xb = (i: number) => axis.x(i);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(P.left, 0, plotW, h);
+    ctx.clip();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#b8ab94';
+    for (let i = 1; i < phaseItems.length; i++) {
+      if (phaseItems[i]!.phaseIndex === phaseItems[i - 1]!.phaseIndex) continue;
+      ctx.beginPath();
+      ctx.moveTo(xb(i), P.top);
+      ctx.lineTo(xb(i), P.top + plotH);
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawPhaseLabels(ctx, phaseSpans(phaseItems.map((it) => ({ phaseIndex: it.phaseIndex, phaseName: it.name })), xb), P.top, P.left, P.left + plotW);
   }
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD.left, 0, plotW, h);
+  ctx.rect(P.left, 0, plotW, h);
   ctx.clip();
   for (const s of series) {
     ctx.strokeStyle = s.color;

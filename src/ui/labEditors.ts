@@ -1,8 +1,8 @@
 /**
  * Free-lab editors for the session kinds beyond the basic Pavlovian and
  * operant designs: two levers (choice), self-control, avoidance and escape,
- * the water bottle (taste aversion) and the pigeon's delayed matching to
- * sample. Each edits the same protocol JSON that the book templates use.
+ * the water bottle (taste aversion), habituation and sensitization, and the
+ * pigeon's delayed matching to sample. Each edits the same protocol JSON that the book templates use.
  */
 import type {
   AversivePhaseDef,
@@ -17,6 +17,9 @@ import type {
   DrinkCueDef,
   DrinkPhaseDef,
   DrinkProtocol,
+  HabituationPhaseDef,
+  HabituationProtocol,
+  HabituationStimulusDef,
   ScheduleDef,
   ScheduleType,
 } from "../engine";
@@ -885,4 +888,198 @@ export function dmtsEditor(
       ),
     () => clone(p.phases.at(-1)!),
   );
+}
+
+// ----- Habituation and sensitization (dual-process theory) -----
+
+export function habituationEditor(
+  box: HTMLElement,
+  p: HabituationProtocol,
+  change: Change,
+): void {
+  box.append(el("h4", undefined, "Estímulos"));
+  p.stimuli.forEach((st: HabituationStimulusDef, si) => {
+    const r = row(
+      text(
+        "Letra",
+        () => st.id,
+        (v) => change(() => renameHabStimulus(p, st, v.trim().toUpperCase())),
+        3,
+      ),
+      text(
+        "Nombre",
+        () => st.label,
+        (v) => change(() => (st.label = v)),
+        12,
+      ),
+      select<HabituationStimulusDef["kind"]>(
+        "Tipo",
+        [
+          ["noise", "Ruido"],
+          ["tone", "Tono"],
+          ["light", "Luz"],
+        ],
+        () => st.kind,
+        (v) => change(() => (st.kind = v)),
+      ),
+      num(
+        "Intensidad (1 = moderada)",
+        () => st.intensity,
+        (v) => change(() => (st.intensity = v)),
+        {
+          min: 0.1,
+          max: 3,
+          step: 0.1,
+          hint: "Por encima de 1 el estímulo también sensibiliza (activa a la rata) y la habituación es más lenta.",
+        },
+      ),
+      select<HabituationStimulusDef["response"]>(
+        "Respuesta",
+        [
+          ["startle", "Sobresalto"],
+          ["orient", "Orientación"],
+        ],
+        () => st.response,
+        (v) => change(() => (st.response = v)),
+      ),
+    );
+    if (p.stimuli.length > 1)
+      r.append(
+        button(
+          "Quitar",
+          () =>
+            change(() => {
+              p.stimuli.splice(si, 1);
+              const first = p.stimuli[0]!.id;
+              for (const ph of p.phases) if (ph.stimulus === st.id) ph.stimulus = first;
+            }, true),
+          "danger small",
+        ),
+      );
+    box.append(r);
+  });
+  box.append(
+    button(
+      "+ Añadir estímulo",
+      () =>
+        change(() => {
+          const id =
+            ["N", "T", "L", "F", "A", "B"].find(
+              (x) => !p.stimuli.some((st) => st.id === x),
+            ) ?? `E${p.stimuli.length}`;
+          p.stimuli.push({ id, label: "Tono", kind: "tone", intensity: 1, response: "startle" });
+        }, true),
+      "small",
+    ),
+  );
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "La rata (teoría de los dos procesos)"),
+    row(
+      num(
+        "Respuesta inicial (0-1)",
+        () => k.baseResponse,
+        (v) => change(() => (k.baseResponse = v)),
+        { min: 0, max: 1, step: 0.05, hint: "Probabilidad de responder a un estímulo moderado la primera vez." },
+      ),
+      num(
+        "Habituación a corto plazo: tasa",
+        () => k.shortTermRate,
+        (v) => change(() => (k.shortTermRate = v)),
+        { min: 0, max: 1, step: 0.05, hint: "Cuánto baja la respuesta con cada presentación seguida." },
+      ),
+      num(
+        "Corto plazo: se borra en (s)",
+        () => k.shortTermDecayS,
+        (v) => change(() => (k.shortTermDecayS = v)),
+        { min: 1, step: 1, hint: "Tiempo que tarda en desvanecerse la habituación a corto plazo: con descansos más largos que esto hay recuperación espontánea." },
+      ),
+    ),
+    row(
+      num(
+        "Habituación a largo plazo: tasa",
+        () => k.longTermRate,
+        (v) => change(() => (k.longTermRate = v)),
+        { min: 0, max: 1, step: 0.005, hint: "Cuánto se acumula, en cada presentación, la habituación que dura de un día a otro." },
+      ),
+      num(
+        "Largo plazo: se olvida en (días)",
+        () => k.longTermForgetDays,
+        (v) => change(() => (k.longTermForgetDays = v)),
+        { min: 0.1, step: 0.5 },
+      ),
+    ),
+    row(
+      num(
+        "Sensibilización: tasa",
+        () => k.sensitizationRate,
+        (v) => change(() => (k.sensitizationRate = v)),
+        { min: 0, max: 1, step: 0.05, hint: "Cuánto activa a la rata un estímulo intenso." },
+      ),
+      num(
+        "Sensibilización: se apaga en (s)",
+        () => k.sensitizationDecayS,
+        (v) => change(() => (k.sensitizationDecayS = v)),
+        { min: 1, step: 5 },
+      ),
+      num(
+        "Sensibilización: peso en la respuesta",
+        () => k.sensitizationGain,
+        (v) => change(() => (k.sensitizationGain = v)),
+        { min: 0, max: 2, step: 0.05 },
+      ),
+      num(
+        "Presentaciones por bloque (gráfica)",
+        () => p.blockSize,
+        (v) => change(() => (p.blockSize = Math.max(1, Math.round(v)))),
+        { min: 1, step: 1 },
+      ),
+    ),
+  );
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: HabituationPhaseDef, pi) =>
+      row(
+        text(
+          "Fase",
+          () => ph.name,
+          (v) => change(() => (ph.name = v)),
+          14,
+        ),
+        select<string>(
+          "Estímulo",
+          p.stimuli.map((st) => [st.id, st.label] as [string, string]),
+          () => ph.stimulus,
+          (v) => change(() => (ph.stimulus = v)),
+        ),
+        num(
+          "Presentaciones",
+          () => ph.count,
+          (v) => change(() => (ph.count = Math.max(1, Math.round(v)))),
+          { min: 1, step: 1 },
+        ),
+        num(
+          "Intervalo entre presentaciones (s)",
+          () => ph.isiS,
+          (v) => change(() => (ph.isiS = v)),
+          { min: 1, step: 1, hint: "Con intervalos cortos domina la habituación a corto plazo; con intervalos largos, la de largo plazo." },
+        ),
+        num(
+          "Descanso antes (horas)",
+          () => ph.restBeforeS ?? 0,
+          (v) => change(() => (ph.restBeforeS = v > 0 ? v : undefined)),
+          { min: 0, step: 1, scale: 1 / 3600, hint: "Tiempo fuera de la caja antes de esta fase: 1 = una hora, 24 = un día." },
+        ),
+        ...phaseButtons(change, p.phases, pi),
+      ),
+    () => clone(p.phases.at(-1)!),
+  );
+}
+
+function renameHabStimulus(p: HabituationProtocol, st: HabituationStimulusDef, id: string): void {
+  if (!id || p.stimuli.some((x) => x !== st && x.id === id)) return;
+  for (const ph of p.phases) if (ph.stimulus === st.id) ph.stimulus = id;
+  st.id = id;
 }
