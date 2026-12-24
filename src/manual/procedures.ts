@@ -402,6 +402,7 @@ const choice: Procedure<ChoicePhaseDef, ChoicePhaseDef, ChoiceProtocol> = {
         type: 'number',
         label: `Valor de la comida ${side === 0 ? 'izquierda' : 'derecha'}`,
         hint: 'Cada palanca da una comida distinta. Bájalo hacia 0 para devaluar solo una, por ejemplo por malestar: la rata deja de trabajar en esa palanca y sigue en la otra, incluso en extinción.',
+        show: (d) => !d.signals,
         min: 0,
         max: 1,
         step: 0.1,
@@ -409,6 +410,48 @@ const choice: Procedure<ChoicePhaseDef, ChoicePhaseDef, ChoiceProtocol> = {
         set: (d, v) => {
           const [a, b] = d.outcomeValues ?? [1, 1];
           d.outcomeValues = side === 0 ? [v, b] : [a, v];
+        },
+      }),
+    ),
+    {
+      id: 'signals',
+      type: 'check',
+      label: 'La luz y el ruido se alternan e indican qué da cada palanca',
+      hint: 'Con la luz, la izquierda da bolitas y la derecha agua azucarada; con el ruido, al revés (Colwill y Rescorla, 1990b; fig. 10.22). Así la rata tiene que saber qué respuesta da qué consecuencia con cada estímulo: E-(R-C).',
+      show: (_d, p) => SRO_STIMULI.every((id) => (p.stimuli ?? []).some((x) => x.id === id)),
+      get: (d) => !!d.signals,
+      set: (d, v) => {
+        if (v) d.signals = { componentS: 120, components: [{ stimulus: 'L', outcomes: [0, 1] }, { stimulus: 'N', outcomes: [1, 0] }] };
+        else delete d.signals;
+      },
+    },
+    {
+      id: 'componentS',
+      type: 'number',
+      unit: 'min',
+      label: 'Cada estímulo dura',
+      hint: 'Tiempo de la luz y del ruido antes de pasar al otro.',
+      show: (d) => !!d.signals,
+      min: 1,
+      max: 10,
+      step: 1,
+      get: (d) => (d.signals?.componentS ?? 120) / 60,
+      set: (d, v) => d.signals && (d.signals = { ...d.signals, componentS: Math.max(1, Math.round(v)) * 60 }),
+    },
+    ...([0, 1] as const).map(
+      (outcome): Control<ChoicePhaseDef, ChoiceProtocol> => ({
+        id: `outcomeValue${outcome}`,
+        type: 'number',
+        label: `Valor ${outcome === 0 ? 'de las bolitas' : 'del agua azucarada'}`,
+        hint: 'Bájalo hacia 0 para devaluarlo, por ejemplo por malestar. Con la luz y el ruido, la rata deja de presionar la palanca que da ese resultado con el estímulo presente.',
+        show: (d) => !!d.signals,
+        min: 0,
+        max: 1,
+        step: 0.1,
+        get: (d) => d.outcomeValues?.[outcome] ?? 1,
+        set: (d, v) => {
+          const [a, b] = d.outcomeValues ?? [1, 1];
+          d.outcomeValues = outcome === 0 ? [v, b] : [a, v];
         },
       }),
     ),
@@ -447,8 +490,12 @@ const choice: Procedure<ChoicePhaseDef, ChoicePhaseDef, ChoiceProtocol> = {
     const durationS = timed(step.durationS, done);
     return durationS > 0 ? { ...step, durationS } : null;
   },
-  how: (step) => `Deja correr ${mins(step.durationS)} con ${scheduleLabel(step.schedules[0])} a la izquierda y ${scheduleLabel(step.schedules[1])} a la derecha.`,
+  how: (step) =>
+    `Deja correr ${mins(step.durationS)} con ${scheduleLabel(step.schedules[0])} a la izquierda y ${scheduleLabel(step.schedules[1])} a la derecha` +
+    (step.signals ? `, con la luz y el ruido alternándose cada ${mins(step.signals.componentS)}${step.outcomeValues?.some((v) => v < 1) ? ' y el agua azucarada devaluada' : ''}.` : '.'),
 };
+
+const SRO_STIMULI = ['L', 'N'];
 
 // --- Self-control -------------------------------------------------------------
 

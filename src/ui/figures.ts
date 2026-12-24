@@ -1572,3 +1572,39 @@ export class FreezingAvoidanceFigure {
     drawLines(this.canvas, series, 'Bloques de 5 minutos', 100, (v) => `${v.toFixed(0)} %`, { minPoints: 8 });
   }
 }
+
+/** Colwill and Rescorla (1990b), fig. 10.22B: presses per minute on each lever with the light and with the noise, in the test. */
+export class SignalOutcomeFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly testPhases: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Prueba en extinción: presiones por minuto en cada palanca con la luz y con el ruido (fig. 10.22B)'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = [];
+    tables.forEach((t, i) => {
+      const test = t.rows.filter((r) => r['fase'] === this.testPhases[i]);
+      const rate = (cue: string, col: string) => {
+        const m = test.filter((r) => r['estimulo'] === cue);
+        return m.length ? m.reduce((a, r) => a + Number(r[col]), 0) / m.length : null;
+      };
+      const prefix = this.names.length > 1 ? `${this.names[i]}: ` : '';
+      const color = this.colors[i % this.colors.length] as string;
+      rows.push(
+        { label: `${prefix}Luz · R1 (izquierda)`, value: rate('L', 'presiones_izq'), color },
+        { label: `${prefix}Luz · R2 (derecha)`, value: rate('L', 'presiones_der'), color, opacity: 0.55 },
+        { label: `${prefix}Ruido · R1 (izquierda)`, value: rate('N', 'presiones_izq'), color },
+        { label: `${prefix}Ruido · R2 (derecha)`, value: rate('N', 'presiones_der'), color, opacity: 0.55 },
+      );
+    });
+    drawBars(this.box, rows, { max: (r) => Math.max(5, ...r.map((x) => x.value ?? 0)) * 1.1, format: (v) => v.toFixed(1), empty: 'La prueba llega al final.' });
+  }
+}

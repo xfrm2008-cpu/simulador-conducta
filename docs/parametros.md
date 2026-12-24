@@ -310,6 +310,13 @@ Notas:
 - En la sesión de dos palancas, cada palanca da un resultado distinto con su propio valor (`outcomeValues`) y su propio hábito. Esa sesión no tiene extinción de la fuerza de respuesta, así que en la prueba la tasa total no baja con los minutos como en la fig. 10.17B; solo cambia el reparto entre palancas.
 - No se modela el aprendizaje de incentivo (Balleine; fig. 10.19): la rata conoce el nuevo valor sin volver a probar el reforzador.
 
+
+### Estímulos que indican qué consecuencia da cada respuesta: E-(R-C)
+
+En la sesión de dos palancas, una fase puede tener `signals`: una luz y un ruido que se alternan en componentes de minutos enteros, y cada uno dice qué consecuencia da cada palanca (Colwill y Rescorla, 1990b; fig. 10.22). Entonces `outcomeValues` se indexa por consecuencia (0 = bolitas, 1 = agua azucarada), no por palanca, y el factor de devaluación de cada palanca usa la consecuencia que da con el estímulo presente. Al cambiar el estímulo, la rata vuelve a elegir palanca (la racha no sigue de un componente al otro).
+
+El modelo supone que la rata ya aprendió esas relaciones jerárquicas; no simula cómo las aprende. Con 3 semillas, en la prueba: luz 10.6 (R1) y 2.7 (R2) presiones por minuto; ruido 2.2 (R1) y 11.3 (R2). El libro muestra el mismo patrón cruzado.
+
 ## Comida periódica y "superstición" (`src/engine/periodicSession.ts`, entrega 19)
 
 Las bolitas caen en tiempo fijo (TF) o variable (TV), haga lo que haga la rata. La caja tiene un comedero, un bebedero y una rueda. El modelo sigue la idea de sistemas de conducta (Timberlake; Bouton, pp. 437-440): cada actividad tiene un peso que depende de x = tiempo desde la comida / intervalo esperado. La rata elige una actividad en episodios de 1.5 s de media, con probabilidades proporcionales a los pesos.

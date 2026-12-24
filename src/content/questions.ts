@@ -738,6 +738,14 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
       "¿Qué indica el resultado sobre lo que la rata sabe de cada respuesta?",
     tryIt: "Sigue con la plantilla de sobreentrenamiento y hábito.",
   },
+  "senal-respuesta-resultado": {
+    predict:
+      "La luz y el ruido van igual de asociados con las dos palancas y las dos comidas. Tras devaluar el agua azucarada, ¿presionará la rata menos una palanca con la luz y otra con el ruido?",
+    reflect:
+      "¿Qué tuvo que aprender la rata para responder así? ¿Basta con asociaciones E-C o R-C sueltas?",
+    tryIt:
+      "En el laboratorio manual, devalúa las bolitas en lugar del agua azucarada y predice qué palanca bajará con cada estímulo.",
+  },
   "sobreentrenamiento-habito": {
     predict:
       "Tras mucho entrenamiento, ¿la devaluación seguirá reduciendo la respuesta?",

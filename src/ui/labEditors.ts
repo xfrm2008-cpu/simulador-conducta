@@ -270,6 +270,52 @@ export function choiceEditor(
           ),
         ),
       );
+      const sigRow = row(
+        check(
+          "La luz y el ruido indican qué resultado da cada palanca",
+          () => ph.signals !== undefined,
+          (v) =>
+            change(() => {
+              if (!v) {
+                delete ph.signals;
+                return;
+              }
+              ph.signals = { componentS: 120, components: [{ stimulus: "L", outcomes: [0, 1] }, { stimulus: "N", outcomes: [1, 0] }] };
+              p.stimuli ??= [];
+              for (const [id, label, kind] of [["L", "Luz", "light"], ["N", "Ruido", "noise"]] as const)
+                if (!p.stimuli.some((x) => x.id === id)) p.stimuli.push({ id, label, kind, alpha: 0.3 });
+            }, true),
+          ),
+      );
+      if (ph.signals) {
+        const sg = ph.signals;
+        sigRow.append(
+          num(
+            "Cada estímulo dura (min)",
+            () => sg.componentS,
+            (v) => change(() => (sg.componentS = Math.max(60, Math.round(v / 60) * 60))),
+            { min: 1, step: 1, scale: 1 / 60 },
+          ),
+          select<"0" | "1">(
+            "Con la luz, la izquierda da",
+            [
+              ["0", "bolitas (y la derecha, agua azucarada)"],
+              ["1", "agua azucarada (y la derecha, bolitas)"],
+            ],
+            () => String(sg.components[0]?.outcomes[0] ?? 0) as "0" | "1",
+            (v) =>
+              change(() => {
+                const o = Number(v) as 0 | 1;
+                sg.components = [
+                  { stimulus: "L", outcomes: [o, (1 - o) as 0 | 1] },
+                  { stimulus: "N", outcomes: [(1 - o) as 0 | 1, o] },
+                ];
+              }),
+          ),
+          el("span", "muted", "Con señales, «Valor del reforzador» de la izquierda es el de las bolitas y el de la derecha, el del agua azucarada."),
+        );
+      }
+      wrap.append(sigRow);
       const pun = ph.punishment;
       const punRow = row(
         check(

@@ -1056,15 +1056,15 @@ class ChoiceView extends AnimalView {
       if (punished?.punishment) this.punishedSide = punished.punishment.side;
       else if (devalued?.outcomeValues) {
         this.punishedSide = devalued.outcomeValues[0] < devalued.outcomeValues[1] ? 0 : 1;
-        this.markLabel = 'resultado devaluado';
-        this.otherLabel = 'resultado valorado';
+        this.markLabel = devalued.signals ? 'R2' : 'resultado devaluado';
+        this.otherLabel = devalued.signals ? 'R1' : 'resultado valorado';
       }
       this.punishChart = chartCanvas(`Presiones por minuto en cada palanca, en bloques de 5 minutos, ${name}`);
       this.punishLegend = el('div', 'status');
       const fig = punished ? 'fig. 10.14' : 'fig. 10.17';
       root.append(el('h3', undefined, `Presiones por minuto en cada palanca (bloques de 5 min, ${fig})`), this.punishChart, this.punishLegend);
     }
-    this.box = new SkinnerBoxView(bc, []);
+    this.box = new SkinnerBoxView(bc, protocol.stimuli ?? []);
     this.box.twoLevers = true;
   }
 
@@ -1082,7 +1082,8 @@ class ChoiceView extends AnimalView {
     const b = [total('pressesBySide', 0), total('pressesBySide', 1)] as const;
     const r = [total('reinforcersBySide', 0), total('reinforcersBySide', 1)] as const;
     if (s) {
-      this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]} · t = ${(s.timeS / 60).toFixed(1)} min`;
+      const cue = s.activeCues[0] === 'L' ? ' · luz encendida' : s.activeCues[0] === 'N' ? ' · suena el ruido' : '';
+      this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]}${cue} · t = ${(s.timeS / 60).toFixed(1)} min`;
       this.counters.textContent =
         `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}` +
         (s.punishment
