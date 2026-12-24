@@ -32,7 +32,7 @@ En la caja libre y en los experimentos pavlovianos puedes usar el teclado: **1, 
 
 Debajo de la caja quedan el registro de los últimos dos minutos (qué estímulo estaba encendido, cuándo hubo comida o choque, cuándo el animal se quedó inmóvil o fue al comedero), la **tabla de ensayos** (cuánto duró cada estímulo, cuándo llegó la consecuencia y qué hizo el animal antes y durante) y las gráficas. **⬇ Datos (CSV)** descarga todo. La sesión manual no se guarda al cerrar la página: descarga los datos antes de salir.
 
-:::figura captura:lab-manual-discriminacion.jpg | Control de estímulos en el montaje de palanca: la luz se enciende y se apaga con un botón y el registro acumulativo muestra cómo cambia la tasa.
+:::figura captura:lab-manual-discriminacion.jpg | Control de estímulos en el montaje de palanca: la luz se enciende y se apaga con un botón, y los controles cambian el programa de cada momento.
 :::
 
 ### En qué se diferencia de la versión programada
