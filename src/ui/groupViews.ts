@@ -1364,7 +1364,7 @@ class HabituationView implements GroupView {
   private readonly interludes: Set<number>;
 
   constructor(root: HTMLElement, name: string, protocol: HabituationProtocol) {
-    this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
+    this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.continues === undefined && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
     this.markPhases = protocol.phases.length > 1 && protocol.phases.length <= 12 && protocol.phases.some((ph) => ph.count > protocol.blockSize);
     const bc = boxCanvas(name);
     this.responseLabel = protocol.stimuli.every((s) => s.response === 'orient') ? 'orientación' : 'sobresalto';

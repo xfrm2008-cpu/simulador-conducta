@@ -1,0 +1,1415 @@
+/**
+ * What the student can do by hand in each procedure that is not Pavlovian
+ * (the free session of engine/manualSession.ts covers those).
+ *
+ * A procedure run by hand is a normal protocol whose phases are added as the
+ * student acts (see procedureRun.ts). Each entry says which settings of the
+ * coming phase can be changed, which trials can be given one by one, and how
+ * the phases of a book experiment are split into them. The labels and hints
+ * are the user documentation of every control, and are shown in the page.
+ */
+import {
+  CATEGORY_NAMES,
+  isAversive,
+  isCategory,
+  isChoice,
+  isDelayChoice,
+  isDmts,
+  isDrink,
+  isEconomy,
+  isGeneralization,
+  isHabituation,
+  isOperant,
+  isPeriodic,
+  isPit,
+  isTiming,
+  scheduleLabel,
+  type AnyProtocol,
+  type AversivePhaseDef,
+  type AversiveProtocol,
+  type CategoryPhaseDef,
+  type CategoryProtocol,
+  type ChoicePhaseDef,
+  type ChoiceProtocol,
+  type DelayChoicePhaseDef,
+  type DelayChoiceProtocol,
+  type DmtsPhaseDef,
+  type DmtsProtocol,
+  type DrinkPhaseDef,
+  type DrinkProtocol,
+  type EconomyPhaseDef,
+  type EconomyProtocol,
+  type GeneralizationProtocol,
+  type HabituationPhaseDef,
+  type HabituationProtocol,
+  type KeyPhaseDef,
+  type OperantPhaseDef,
+  type OperantProtocol,
+  type PeriodicPhaseDef,
+  type PeriodicProtocol,
+  type PitPhaseDef,
+  type PitProtocol,
+  type ScheduleDef,
+  type TimingPhaseDef,
+  type TimingProtocol,
+} from '../engine';
+
+/** Length given to the phase in course: it ends when the student changes something. */
+export const LIVE_PHASE_S = 86400;
+
+export interface AnyPhase {
+  name: string;
+}
+
+interface ControlBase<D, P> {
+  id: string;
+  label: string;
+  /** What raising, lowering or switching it does to the behaviour. */
+  hint: string;
+  show?(d: D, p: P): boolean;
+}
+export type Control<D, P> = ControlBase<D, P> &
+  (
+    | { type: 'number'; unit?: string; min: number; max: number; step: number; get(d: D): number; set(d: D, v: number, p: P): void }
+    | { type: 'select'; options(p: P): [string, string][]; get(d: D): string; set(d: D, v: string, p: P): void }
+    | { type: 'check'; get(d: D): boolean; set(d: D, v: boolean, p: P): void }
+    | { type: 'schedule'; get(d: D): ScheduleDef; set(d: D, v: ScheduleDef, p: P): void }
+    /** A light or tone the student switches: only one can be on. */
+    | { type: 'lamp'; options(p: P): [string, string][]; get(d: D): string | null; set(d: D, v: string | null): void }
+  );
+
+/** A trial the student gives with one click. */
+export interface TrialButton<D, Ph, P> {
+  id: string;
+  label: string;
+  hint: string;
+  /** Colour of the button's dot (key colours). */
+  swatch?: string;
+  show?(d: D, p: P): boolean;
+  /** `n` trials; `idleS`: time with nothing since the last one. */
+  build(d: D, n: number, idleS: number, p: P): Ph[];
+}
+
+export interface Procedure<D extends AnyPhase = AnyPhase, Ph extends AnyPhase = AnyPhase, P = AnyProtocol> {
+  id: string;
+  title: string;
+  /** What this bench is for, in one or two sentences. */
+  blurb: string;
+  /** Experiment whose animal and equipment the free bench uses. */
+  template: string;
+  /** Group of that experiment. */
+  group?: number;
+  matches(p: AnyProtocol): boolean;
+  /** Settings of the bench for a phase of the book, or to start with. */
+  draft(ph: Ph, p: P): D;
+  /** The phase in course while the student does nothing (procedures where time runs by itself). */
+  live?(d: D, p: P): Ph;
+  controls: Control<D, P>[];
+  trials(p: P): TrialButton<D, Ph, P>[];
+  /** Adds the new phase to the last one when they are the same block of trials. */
+  merge?(last: Ph, next: Ph): Ph | null;
+  /** Whether time with nothing between trials runs in the session itself: ticks (s) already elapsed. */
+  skipS?(idleS: number): number;
+  /** Seconds or trials that a phase contains, by kind of trial. */
+  count(ph: Ph, p: P): Map<string, number>;
+  /** What is left of a phase of the book after `done`, or null. */
+  remaining(step: Ph, done: Map<string, number>, p: P): Ph | null;
+  /** How to do a phase of the book by hand. */
+  how(step: Ph, p: P): string;
+}
+
+export const TIME = 'time';
+
+const mins = (s: number) => (s >= 5400 ? `${round(s / 3600)} h` : s >= 60 ? `${round(s / 60)} min` : `${round(s)} s`);
+const round = (x: number) => Math.round(x * 100) / 100;
+const left = (total: number, done: number) => Math.max(0, total - done);
+const one = (key: string, n: number) => new Map([[key, n]]);
+const timed = (d: number | undefined, done: Map<string, number>) => {
+  const s = left(d ?? 0, done.get(TIME) ?? 0);
+  return s > 0.5 ? s : 0;
+};
+
+// --- Lever and schedules ----------------------------------------------------
+
+export interface OperantDraft extends OperantPhaseDef {
+  /** Stimulus on now, and the schedule with and without a stimulus. */
+  stimulus: string | null;
+  onSchedule: ScheduleDef;
+  /** The composite schedule of the book, when the apparatus runs it by itself. */
+  auto: ScheduleDef | null;
+  automatic: boolean;
+}
+
+const plain = (s: ScheduleDef): boolean => s.type !== 'MULT' && s.type !== 'CHAIN';
+
+function operantLive(d: OperantDraft, p: OperantProtocol): OperantPhaseDef {
+  const { stimulus, onSchedule, auto, automatic, freePellets: _free, ...ph } = d;
+  const hand = stimulus === null ? d.schedule : onSchedule;
+  const schedule: ScheduleDef = auto && automatic ? auto : (p.stimuli ?? []).length > 0 ? { type: 'MULT', componentS: LIVE_PHASE_S, components: [{ stimulus, schedule: hand }] } : hand;
+  return { ...ph, schedule, durationS: LIVE_PHASE_S };
+}
+
+const operant: Procedure<OperantDraft, OperantPhaseDef, OperantProtocol> = {
+  id: 'palanca',
+  title: 'Palanca y programas de reforzamiento',
+  blurb: 'La rata trabaja con una palanca. Cambia el programa, enciende o apaga la luz, varía la comida, el hambre o el castigo mientras presiona, y mira cómo responde el registro acumulativo.',
+  template: 'discriminacion-luz',
+  matches: isOperant,
+  draft(ph) {
+    const comps = ph.schedule.components ?? [];
+    const on = comps.find((c) => c.stimulus !== null)?.schedule;
+    const off = comps.find((c) => c.stimulus === null)?.schedule;
+    const composite = !plain(ph.schedule);
+    return {
+      ...ph,
+      stimulus: null,
+      schedule: composite ? (off ?? comps[0]?.schedule ?? { type: 'EXT' }) : ph.schedule,
+      onSchedule: on ?? (plain(ph.schedule) ? ph.schedule : { type: 'EXT' }),
+      auto: composite ? ph.schedule : null,
+      automatic: ph.schedule.type === 'CHAIN',
+    };
+  },
+  live: operantLive,
+  controls: [
+    {
+      id: 'automatic',
+      type: 'check',
+      label: 'Que el aparato cambie los estímulos solo',
+      hint: 'Con la casilla marcada, el programa múltiple o encadenado del libro enciende y apaga la luz por su cuenta. Desmárcala para encenderla y apagarla tú. En una cadena conviene dejarla marcada, porque cada eslabón se enciende cuando la rata cumple el anterior.',
+      show: (d) => d.auto !== null,
+      get: (d) => d.automatic,
+      set: (d, v) => (d.automatic = v),
+    },
+    {
+      id: 'stimulus',
+      type: 'lamp',
+      label: 'Estímulo sobre la palanca',
+      hint: 'Enciéndelo y apágalo cuando quieras. Si con el estímulo encendido la palanca da comida y con él apagado no, se vuelve un estímulo discriminativo: poco a poco la rata presiona solo cuando está encendido. También adquiere valor propio y puede reforzar otras respuestas.',
+      show: (d, p) => (p.stimuli ?? []).length > 0 && !(d.auto && d.automatic),
+      options: (p) => (p.stimuli ?? []).map((s) => [s.id, s.label]),
+      get: (d) => d.stimulus,
+      set: (d, v) => (d.stimulus = v),
+    },
+    {
+      id: 'schedule',
+      type: 'schedule',
+      label: 'Programa (sin estímulo encendido)',
+      hint: 'Qué debe hacer la rata para ganar comida. RFC: cada presión. RF y RV: cada cierto número de presiones, fijo o en promedio; producen tasas altas, y el RF pausas tras cada comida. IF e IV: la primera presión después de un tiempo; el IF produce festón y el IV una tasa moderada y constante. Extinción: presionar no da nada, y la tasa sube un momento y luego cae. Cuanto mayor es el valor, menos comida por respuesta y más tarda en extinguirse después.',
+      show: (d) => !(d.auto && d.automatic),
+      get: (d) => d.schedule,
+      set: (d, v) => (d.schedule = v),
+    },
+    {
+      id: 'onSchedule',
+      type: 'schedule',
+      label: 'Programa con el estímulo encendido',
+      hint: 'Rige mientras el estímulo está encendido. Cuanto más se diferencia del programa sin estímulo, más clara es la discriminación. Si los dos son iguales, el estímulo no informa de nada y la rata lo ignora.',
+      show: (d, p) => (p.stimuli ?? []).length > 0 && !(d.auto && d.automatic),
+      get: (d) => d.onSchedule,
+      set: (d, v) => (d.onSchedule = v),
+    },
+    {
+      id: 'magnitude',
+      type: 'number',
+      label: 'Bolitas por reforzador',
+      hint: 'Más bolitas hacen que la rata presione más rápido. Lo que cuenta es la comparación con lo que esperaba: si bajas de 4 a 1 de golpe, responde por debajo de una rata que siempre recibió 1 (contraste negativo).',
+      min: 1,
+      max: 10,
+      step: 1,
+      get: (d) => d.magnitude ?? 1,
+      set: (d, v) => (d.magnitude = v),
+    },
+    {
+      id: 'delayS',
+      type: 'number',
+      unit: 's',
+      label: 'Demora de la comida',
+      hint: 'Tiempo entre la presión y la bolita. Cada segundo de más debilita el reforzador, así que la rata aprende más despacio y presiona menos. El clic del comedero compensa parte de la demora.',
+      min: 0,
+      max: 60,
+      step: 1,
+      get: (d) => d.delayS ?? 0,
+      set: (d, v) => (d.delayS = v),
+    },
+    {
+      id: 'delayCue',
+      type: 'check',
+      label: 'Clic del comedero al presionar',
+      hint: 'Con demora, el clic suena justo después de la presión y funciona como reforzador condicionado: salva casi toda la demora. Sin demora no cambia nada.',
+      show: (d) => (d.delayS ?? 0) > 0,
+      get: (d) => d.delayCue ?? false,
+      set: (d, v) => (d.delayCue = v),
+    },
+    {
+      id: 'drive',
+      type: 'number',
+      label: 'Hambre',
+      hint: '1 es la privación habitual (cerca del 85 % de su peso). Al bajarla, la rata presiona menos; al subirla, más, y resiste más tiempo en extinción. En los experimentos de aprendizaje de incentivo el cambio de hambre solo se nota si la rata ya comió esas bolitas con ese nivel de hambre.',
+      min: 0,
+      max: 2,
+      step: 0.1,
+      get: (d) => d.drive ?? 1,
+      set: (d, v) => (d.drive = v),
+    },
+    {
+      id: 'satiation',
+      type: 'number',
+      label: 'Bolitas que la sacian (0 = nunca)',
+      hint: 'Con un número, el hambre baja a medida que come: es una economía cerrada, la de las curvas de demanda. Cuanto menor es, antes deja de trabajar. Con 0 el hambre no cambia durante la sesión. La cuenta empieza de nuevo cada vez que cambias un control.',
+      min: 0,
+      max: 1000,
+      step: 10,
+      get: (d) => d.satiation ?? 0,
+      set: (d, v) => {
+        if (v > 0) d.satiation = v;
+        else delete d.satiation;
+      },
+    },
+    {
+      id: 'outcomeValue',
+      type: 'number',
+      label: 'Valor actual de la comida',
+      hint: '1 es el de siempre y 0 es comida devaluada, por ejemplo por malestar. Una acción dirigida a la meta cae enseguida al devaluar, incluso en extinción. Si la rata está muy entrenada, la respuesta es ya un hábito y casi no cambia.',
+      min: 0,
+      max: 1,
+      step: 0.1,
+      get: (d) => d.outcomeValue ?? 1,
+      set: (d, v) => (d.outcomeValue = v),
+    },
+    {
+      id: 'punish',
+      type: 'check',
+      label: 'Castigar la presión con choque',
+      hint: 'Algunas presiones reciben un choque. La respuesta baja tanto más cuanto más intenso, inmediato y frecuente es el choque; al quitarlo se recupera.',
+      get: (d) => !!d.punishment,
+      set: (d, v) => {
+        if (v) d.punishment = { schedule: { type: 'VR', value: 10 }, intensity: 0.8 };
+        else delete d.punishment;
+      },
+    },
+    {
+      id: 'punishEvery',
+      type: 'number',
+      label: 'Un choque cada … presiones, en promedio',
+      hint: 'Con 1 se castigan todas. Cuanto menor es el número, más baja la tasa.',
+      show: (d) => !!d.punishment,
+      min: 1,
+      max: 100,
+      step: 1,
+      get: (d) => d.punishment?.schedule.value ?? 1,
+      set: (d, v) => d.punishment && (d.punishment = { ...d.punishment, schedule: v <= 1 ? { type: 'CRF' } : { type: 'VR', value: Math.round(v) } }),
+    },
+    {
+      id: 'punishIntensity',
+      type: 'number',
+      label: 'Intensidad del choque',
+      hint: '1 es moderado. Un choque débil suprime poco y la rata se recupera; uno intenso suprime casi por completo y por más tiempo.',
+      show: (d) => !!d.punishment,
+      min: 0.02,
+      max: 4,
+      step: 0.1,
+      get: (d) => d.punishment?.intensity ?? 1,
+      set: (d, v) => d.punishment && (d.punishment = { ...d.punishment, intensity: v }),
+    },
+    {
+      id: 'punishDelay',
+      type: 'number',
+      unit: 's',
+      label: 'Demora del choque',
+      hint: 'Cuanto más tarda el choque, menos se asocia con la presión y menos la suprime; el miedo a la caja permanece.',
+      show: (d) => !!d.punishment,
+      min: 0,
+      max: 60,
+      step: 1,
+      get: (d) => d.punishment?.delayS ?? 0,
+      set: (d, v) => d.punishment && (d.punishment = { ...d.punishment, delayS: v }),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'free',
+      label: 'Retirar la palanca y dar 30 bolitas',
+      hint: 'La rata come 30 bolitas en 15 minutos, sin trabajar, con el hambre que marca el control. Así aprende cuánto valen con esa hambre (aprendizaje de incentivo).',
+      build: (d) => [{ name: d.name, schedule: { type: 'EXT' }, durationS: 900, drive: d.drive ?? 1, freePellets: 30 }],
+    },
+  ],
+  count: (ph) => one(TIME, ph.durationS),
+  remaining(step, done) {
+    const durationS = step.freePellets && done.has(TIME) ? 0 : timed(step.durationS, done);
+    return durationS > 0 ? { ...step, durationS } : null;
+  },
+  how(step, p) {
+    if (step.freePellets) return `Pulsa «Retirar la palanca y dar 30 bolitas» con el hambre en ${step.drive ?? 1}.`;
+    const time = mins(step.durationS);
+    if (step.schedule.type === 'CHAIN') return `Deja correr ${time}: la cadena avanza con las respuestas de la rata.`;
+    if (step.schedule.type === 'MULT') {
+      const names = new Map((p.stimuli ?? []).map((s) => [s.id, s.label.toLowerCase()]));
+      const parts = (step.schedule.components ?? []).map((c) => `${c.stimulus ? `${names.get(c.stimulus) ?? c.stimulus} encendida` : 'todo apagado'}: ${scheduleLabel(c.schedule)}`);
+      return `Alterna cada ${step.schedule.componentS ?? 60} s durante ${time} (${parts.join(' · ')}). El programa de cada momento ya está puesto: solo enciende y apaga.`;
+    }
+    return `Deja correr ${time} con ${scheduleLabel(step.schedule)}.`;
+  },
+};
+
+// --- Two levers ---------------------------------------------------------------
+
+const choice: Procedure<ChoicePhaseDef, ChoicePhaseDef, ChoiceProtocol> = {
+  id: 'dos-palancas',
+  title: 'Dos palancas: elección',
+  blurb: 'La rata reparte su conducta entre dos palancas. Cambia el programa, el valor de la comida o el castigo de cada una y mira cómo se mueve la preferencia.',
+  template: 'ley-de-igualacion',
+  matches: isChoice,
+  draft: (ph) => structuredClone(ph),
+  live: (d) => ({ ...d, durationS: LIVE_PHASE_S }),
+  controls: [
+    ...([0, 1] as const).map(
+      (side): Control<ChoicePhaseDef, ChoiceProtocol> => ({
+        id: `schedule${side}`,
+        type: 'schedule',
+        label: `Programa de la palanca ${side === 0 ? 'izquierda' : 'derecha'}`,
+        hint: 'La rata reparte sus respuestas casi en la misma proporción en que cada palanca le da comida (ley de igualación). Al hacer más pobre un lado, sus respuestas pasan al otro. Con dos programas de razón termina eligiendo casi solo el más barato.',
+        get: (d) => d.schedules[side],
+        set: (d, v) => (d.schedules = side === 0 ? [v, d.schedules[1]] : [d.schedules[0], v]),
+      }),
+    ),
+    {
+      id: 'cod',
+      type: 'number',
+      unit: 's',
+      label: 'Demora de cambio',
+      hint: 'Tiempo sin comida tras cambiar de palanca. Con 0 la rata salta de una a otra y la preferencia se aplana hacia la mitad; con unos segundos se acerca a la igualación.',
+      min: 0,
+      max: 20,
+      step: 0.5,
+      get: (d) => d.changeoverDelayS ?? 2,
+      set: (d, v) => (d.changeoverDelayS = v),
+    },
+    ...([0, 1] as const).map(
+      (side): Control<ChoicePhaseDef, ChoiceProtocol> => ({
+        id: `value${side}`,
+        type: 'number',
+        label: `Valor de la comida ${side === 0 ? 'izquierda' : 'derecha'}`,
+        hint: 'Cada palanca da una comida distinta. Bájalo hacia 0 para devaluar solo una, por ejemplo por malestar: la rata deja de trabajar en esa palanca y sigue en la otra, incluso en extinción.',
+        min: 0,
+        max: 1,
+        step: 0.1,
+        get: (d) => d.outcomeValues?.[side] ?? 1,
+        set: (d, v) => {
+          const [a, b] = d.outcomeValues ?? [1, 1];
+          d.outcomeValues = side === 0 ? [v, b] : [a, v];
+        },
+      }),
+    ),
+    {
+      id: 'punish',
+      type: 'select',
+      label: 'Castigar con choque',
+      hint: 'El choque sigue solo a las presiones de esa palanca. Al principio bajan las dos, por miedo a la caja; después la rata aprende cuál es la castigada y se pasa a la otra.',
+      options: () => [
+        ['', 'ninguna'],
+        ['0', 'la izquierda'],
+        ['1', 'la derecha'],
+      ],
+      get: (d) => (d.punishment ? String(d.punishment.side) : ''),
+      set: (d, v) => {
+        if (v === '') delete d.punishment;
+        else d.punishment = { schedule: { type: 'VR', value: 10 }, intensity: 1, ...d.punishment, side: v === '0' ? 0 : 1 };
+      },
+    },
+    {
+      id: 'punishIntensity',
+      type: 'number',
+      label: 'Intensidad del choque',
+      hint: 'Más intensidad suprime más y hace más rápido el paso a la otra palanca.',
+      show: (d) => !!d.punishment,
+      min: 0.02,
+      max: 4,
+      step: 0.1,
+      get: (d) => d.punishment?.intensity ?? 1,
+      set: (d, v) => d.punishment && (d.punishment = { ...d.punishment, intensity: v }),
+    },
+  ],
+  trials: () => [],
+  count: (ph) => one(TIME, ph.durationS),
+  remaining(step, done) {
+    const durationS = timed(step.durationS, done);
+    return durationS > 0 ? { ...step, durationS } : null;
+  },
+  how: (step) => `Deja correr ${mins(step.durationS)} con ${scheduleLabel(step.schedules[0])} a la izquierda y ${scheduleLabel(step.schedules[1])} a la derecha.`,
+};
+
+// --- Self-control -------------------------------------------------------------
+
+const HAND_ITI_S = 2;
+
+const delayChoice: Procedure<DelayChoicePhaseDef, DelayChoicePhaseDef, DelayChoiceProtocol> = {
+  id: 'autocontrol',
+  title: 'Autocontrol: poco ahora o mucho después',
+  blurb: 'En cada ensayo la rata elige entre una recompensa pequeña y cercana (izquierda) y otra grande y demorada (derecha). Mueve las cantidades y las demoras y busca el punto en que cambia de preferencia.',
+  template: 'autocontrol',
+  matches: isDelayChoice,
+  draft: (ph) => structuredClone(ph),
+  controls: ([0, 1] as const).flatMap((side): Control<DelayChoicePhaseDef, DelayChoiceProtocol>[] => {
+    const name = side === 0 ? 'izquierda' : 'derecha';
+    const change = (d: DelayChoicePhaseDef, patch: { magnitude?: number; delayS?: number }) => {
+      const next = { ...d.options[side], ...patch };
+      d.options = side === 0 ? [next, d.options[1]] : [d.options[0], next];
+    };
+    return [
+      {
+        id: `magnitude${side}`,
+        type: 'number',
+        label: `Bolitas de la palanca ${name}`,
+        hint: 'Más bolitas aumentan su valor, pero ese valor se divide por la demora: valor = bolitas / (1 + k · demora).',
+        min: 1,
+        max: 20,
+        step: 1,
+        get: (d) => d.options[side].magnitude,
+        set: (d, v) => change(d, { magnitude: v }),
+      },
+      {
+        id: `delay${side}`,
+        type: 'number',
+        unit: 's',
+        label: `Demora de la palanca ${name}`,
+        hint: 'Los primeros segundos de demora quitan mucho valor y los siguientes cada vez menos. Por eso, al sumar la misma demora a las dos opciones, la preferencia pasa de la pequeña a la grande.',
+        min: 0,
+        max: 120,
+        step: 1,
+        get: (d) => d.options[side].delayS,
+        set: (d, v) => change(d, { delayS: v }),
+      },
+    ];
+  }),
+  trials: () => [
+    {
+      id: 'forced',
+      label: 'Obligarla a probar las dos palancas',
+      hint: 'Dos ensayos con una sola palanca disponible, primero la izquierda y luego la derecha. Hazlo cada vez que cambies las cantidades o las demoras, para que conozca las opciones antes de elegir.',
+      build: (d, n) => [{ ...d, trials: 0, forcedTrials: 2 * n, itiS: HAND_ITI_S }],
+    },
+    {
+      id: 'free',
+      label: 'Ensayo de elección libre',
+      hint: 'Las dos palancas están disponibles y la rata elige. Repite varios: la preferencia es el porcentaje de elecciones de cada lado.',
+      build: (d, n) => [{ ...d, trials: n, forcedTrials: 0, itiS: HAND_ITI_S }],
+    },
+  ],
+  merge(last, next) {
+    if (JSON.stringify(last.options) !== JSON.stringify(next.options) || last.name !== next.name) return null;
+    // Forced trials always come first in a phase.
+    if (last.trials > 0 && (next.forcedTrials ?? 4) > 0) return null;
+    return { ...last, trials: last.trials + next.trials, forcedTrials: (last.forcedTrials ?? 4) + (next.forcedTrials ?? 4) };
+  },
+  count: (ph) =>
+    new Map([
+      ['forced', ph.forcedTrials ?? 4],
+      ['free', ph.trials],
+    ]),
+  remaining(step, done) {
+    const trials = left(step.trials, done.get('free') ?? 0);
+    const forcedTrials = left(step.forcedTrials ?? 4, done.get('forced') ?? 0);
+    return trials + forcedTrials > 0 ? { ...step, trials, forcedTrials } : null;
+  },
+  how: (step) => `${step.forcedTrials ?? 4} ensayos obligados (la mitad con cada palanca) y ${step.trials} de elección libre.`,
+};
+
+// --- Avoidance and escape -------------------------------------------------------
+
+export interface AversiveDraft extends AversivePhaseDef {
+  sidman: boolean;
+}
+
+const aversiveTrials = (d: AversiveDraft, n: number, procedure: AversivePhaseDef['procedure']): AversivePhaseDef[] => {
+  const { sidman: _s, durationS: _d, ...ph } = d;
+  return [{ ...ph, procedure, trials: n, itiMeanS: n > 1 ? (d.itiMeanS ?? 60) : 1 }];
+};
+
+const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
+  id: 'evitacion',
+  title: 'Evitación, escape y desamparo',
+  blurb: 'La palanca no da comida: apaga o evita choques. Da tú cada ensayo, con aviso o sin él, con escape posible o no, y mira cómo cambian la latencia y el miedo.',
+  template: 'evitacion-senalada',
+  matches: isAversive,
+  draft: (ph) => ({ ...structuredClone(ph), sidman: ph.procedure === 'sidman' }),
+  live: ({ sidman, trials: _t, ...d }) => ({ ...d, procedure: sidman ? 'sidman' : 'rest', durationS: LIVE_PHASE_S }),
+  controls: [
+    {
+      id: 'warningS',
+      type: 'number',
+      unit: 's',
+      label: 'Aviso antes del choque',
+      hint: 'Tiempo que la rata tiene para presionar y evitar el choque. Si es muy corto no le da tiempo y solo escapa; si es más largo, evita más.',
+      show: (d) => !d.sidman,
+      min: 1,
+      max: 60,
+      step: 1,
+      get: (d) => d.warningS ?? 10,
+      set: (d, v) => (d.warningS = v),
+    },
+    {
+      id: 'csTerminates',
+      type: 'check',
+      label: 'La presión apaga el aviso',
+      hint: 'Según la teoría de los dos factores, lo que refuerza la presión es que se apague la señal temida. Si el aviso sigue sonando después de presionar, la evitación se aprende bastante menos.',
+      show: (d) => !d.sidman,
+      get: (d) => d.csTerminates ?? true,
+      set: (d, v) => (d.csTerminates = v),
+    },
+    {
+      id: 'maxShockS',
+      type: 'number',
+      unit: 's',
+      label: 'El choque termina solo a los',
+      hint: 'En evitación y escape, el choque se corta cuando la rata presiona o al llegar a este tiempo. Un límite corto le quita ocasiones de escapar.',
+      show: (d) => !d.sidman,
+      min: 1,
+      max: 60,
+      step: 1,
+      get: (d) => d.maxShockS ?? 30,
+      set: (d, v) => (d.maxShockS = v),
+    },
+    {
+      id: 'shockS',
+      type: 'number',
+      unit: 's',
+      label: 'Duración del choque inescapable',
+      hint: 'Solo para los choques que la rata no puede controlar. Cuantos más reciba, más aprende que nada de lo que hace sirve y más le cuesta escapar después (desamparo aprendido).',
+      show: (d) => !d.sidman,
+      min: 1,
+      max: 60,
+      step: 1,
+      get: (d) => d.shockS ?? 5,
+      set: (d, v) => (d.shockS = v),
+    },
+    {
+      id: 'itiMeanS',
+      type: 'number',
+      unit: 's',
+      label: 'Intervalo entre ensayos, si das varios',
+      hint: 'Se usa al pedir más de un ensayo. Con intervalos cortos el miedo a la caja no baja entre un ensayo y otro.',
+      show: (d) => !d.sidman,
+      min: 5,
+      max: 300,
+      step: 5,
+      get: (d) => d.itiMeanS ?? 60,
+      set: (d, v) => (d.itiMeanS = v),
+    },
+    {
+      id: 'sidman',
+      type: 'check',
+      label: 'Evitación de Sidman en marcha (sin aviso)',
+      hint: 'Los choques llegan a intervalos regulares y cada presión los aplaza. La rata aprende a presionar sin señal alguna, guiada por el paso del tiempo.',
+      get: (d) => d.sidman,
+      set: (d, v) => (d.sidman = v),
+    },
+    {
+      id: 'rsS',
+      type: 'number',
+      unit: 's',
+      label: 'Cada presión aplaza el choque',
+      hint: 'Intervalo respuesta-choque. Cuanto más largo es, menos necesita presionar y menor es la tasa.',
+      show: (d) => d.sidman,
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.rsS ?? 20,
+      set: (d, v) => (d.rsS = v),
+    },
+    {
+      id: 'ssS',
+      type: 'number',
+      unit: 's',
+      label: 'Si no presiona, un choque cada',
+      hint: 'Intervalo choque-choque. Si es más corto que el que gana al presionar, vale la pena responder y aprende antes.',
+      show: (d) => d.sidman,
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.ssS ?? 5,
+      set: (d, v) => (d.ssS = v),
+    },
+    {
+      id: 'box',
+      type: 'select',
+      label: 'Caja',
+      hint: 'Una caja nueva no conserva el miedo de la anterior, pero sí lo que la rata aprendió sobre si puede controlar el choque.',
+      options: () => ['A', 'B', 'C'].map((b) => [b, b]),
+      get: (d) => d.box ?? 'A',
+      set: (d, v) => (d.box = v),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'signaled',
+      label: 'Ensayo con aviso (evitación)',
+      hint: 'Enciende el aviso y, si la rata no presiona a tiempo, llega el choque. Primero escapa y, tras varios ensayos, presiona durante el aviso.',
+      show: (d) => !d.sidman,
+      build: (d, n) => aversiveTrials(d, n, 'signaled'),
+    },
+    {
+      id: 'escape',
+      label: 'Choque con escape',
+      hint: 'El choque empieza sin aviso y termina cuando la rata presiona. Sirve para enseñar a escapar y como prueba después de choques inescapables.',
+      show: (d) => !d.sidman,
+      build: (d, n) => aversiveTrials(d, n, 'escape'),
+    },
+    {
+      id: 'inescapable',
+      label: 'Choque inescapable',
+      hint: 'Haga lo que haga, el choque dura lo mismo. Muchos seguidos producen desamparo: después casi no intenta escapar.',
+      show: (d) => !d.sidman,
+      build: (d, n) => aversiveTrials(d, n, 'inescapable'),
+    },
+  ],
+  count: (ph) => (ph.procedure === 'sidman' || ph.procedure === 'rest' ? one(ph.procedure, ph.durationS ?? 0) : one(ph.procedure, ph.trials ?? 0)),
+  remaining(step, done) {
+    const d = done.get(step.procedure) ?? 0;
+    if (step.procedure === 'sidman' || step.procedure === 'rest') {
+      const durationS = left(step.durationS ?? 0, d);
+      return durationS > 0.5 ? { ...step, durationS } : null;
+    }
+    const trials = left(step.trials ?? 0, d);
+    return trials > 0 ? { ...step, trials } : null;
+  },
+  how(step) {
+    const n = step.trials ?? 0;
+    const every = `uno cada ${step.itiMeanS ?? 60} s más o menos`;
+    if (step.procedure === 'signaled') return `${n} ensayos con aviso, ${every}.`;
+    if (step.procedure === 'escape') return `${n} choques con escape, ${every}.`;
+    if (step.procedure === 'inescapable') return `${n} choques inescapables, ${every}.`;
+    if (step.procedure === 'sidman') return `Deja correr ${mins(step.durationS ?? 0)} con la evitación de Sidman en marcha.`;
+    return `Deja a la rata en la caja ${mins(step.durationS ?? 0)}, sin choques.`;
+  },
+};
+
+// --- Water bottle -----------------------------------------------------------------
+
+export interface DrinkDraft extends DrinkPhaseDef {
+  cues: string[];
+  minutes: number;
+}
+
+const drink: Procedure<DrinkDraft, DrinkPhaseDef, DrinkProtocol> = {
+  id: 'bebedero',
+  title: 'Bebedero: aversión al sabor',
+  blurb: 'Cada día la rata bebe de una botella. Decide qué lleva el agua, y si después viene malestar o un choque y con cuánta demora.',
+  template: 'garcia-koelling',
+  matches: isDrink,
+  draft(ph) {
+    const { outcome, ...rest } = ph;
+    return { ...rest, ...(outcome ? { outcome } : {}), cues: [...(ph.drinks[0]?.cues ?? [])], minutes: (ph.drinks[0]?.durationS ?? 600) / 60 };
+  },
+  controls: [
+    {
+      id: 'cues',
+      type: 'select',
+      label: 'Qué lleva el agua',
+      hint: 'El sabor se asocia con el malestar, y la luz con el clic se asocian con el choque; las combinaciones cruzadas casi no se aprenden (preparación). El agua sola sirve de comparación.',
+      options: (p) => {
+        const all: [string, string][] = [['', 'agua sola'], ...p.cues.map((c): [string, string] => [c.id, c.label])];
+        if (p.cues.length > 1) all.push([p.cues.map((c) => c.id).join('+'), p.cues.map((c) => c.label).join(' + ')]);
+        return all;
+      },
+      get: (d) => d.cues.join('+'),
+      set: (d, v) => (d.cues = v === '' ? [] : v.split('+')),
+    },
+    {
+      id: 'minutes',
+      type: 'number',
+      unit: 'min',
+      label: 'Tiempo con la botella',
+      hint: 'Más tiempo da una medida más estable de cuánto bebe. No cambia cuánto aprende en ese ensayo.',
+      min: 1,
+      max: 30,
+      step: 1,
+      get: (d) => d.minutes,
+      set: (d, v) => (d.minutes = v),
+    },
+    {
+      id: 'outcome',
+      type: 'select',
+      label: 'Después de beber',
+      hint: 'Con malestar, la rata bebe menos de ese sabor desde el primer ensayo. Con choque, evita la luz y el clic. Sin nada, la aversión se va extinguiendo.',
+      options: () => [
+        ['', 'nada'],
+        ['illness', 'malestar'],
+        ['shock', 'choque'],
+      ],
+      get: (d) => d.outcome ?? '',
+      set: (d, v) => {
+        if (v === 'illness' || v === 'shock') d.outcome = v;
+        else delete d.outcome;
+      },
+    },
+    {
+      id: 'delay',
+      type: 'number',
+      unit: 'h',
+      label: 'Demora del malestar',
+      hint: 'La aversión al sabor tolera horas de demora: con una hora casi no se pierde nada y con 12 horas queda más o menos la mitad. Ningún otro condicionamiento soporta tanto.',
+      show: (d) => d.outcome === 'illness',
+      min: 0,
+      max: 48,
+      step: 0.5,
+      get: (d) => (d.delayS ?? 0) / 3600,
+      set: (d, v) => (d.delayS = v * 3600),
+    },
+    {
+      id: 'rest',
+      type: 'number',
+      unit: 'días',
+      label: 'Descanso antes de la próxima botella',
+      hint: 'Días de más en la jaula hogar, además del día que separa los ensayos. Tras una extinción, un descanso largo hace reaparecer parte de la aversión (recuperación espontánea). Vuelve a 0 después de usarlo.',
+      min: 0,
+      max: 60,
+      step: 1,
+      get: (d) => d.restDaysBefore ?? 0,
+      set: (d, v) => (d.restDaysBefore = v),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'drink',
+      label: 'Poner la botella',
+      hint: 'La rata bebe durante el tiempo indicado y luego recibe la consecuencia elegida. Entre una botella y la siguiente pasa un día.',
+      build: (d, n) => {
+        const { cues, minutes, restDaysBefore, ...ph } = d;
+        return [{ ...ph, trials: n, drinks: [{ cues, durationS: minutes * 60 }], ...(restDaysBefore ? { restDaysBefore } : {}) }];
+      },
+    },
+  ],
+  count: (ph) => {
+    const m = new Map<string, number>();
+    for (const d of ph.drinks) m.set(d.cues.join('+'), (m.get(d.cues.join('+')) ?? 0) + ph.trials);
+    return m;
+  },
+  remaining(step, done) {
+    const lefts = step.drinks.map((d) => left(step.trials, done.get(d.cues.join('+')) ?? 0));
+    const trials = Math.max(...lefts);
+    if (trials === 0) return null;
+    const { restDaysBefore, ...ph } = step;
+    return { ...ph, trials, drinks: step.drinks.filter((_, i) => lefts[i] === trials), ...(restDaysBefore && done.size === 0 ? { restDaysBefore } : {}) };
+  },
+  how(step, p) {
+    const names = (cues: string[]) => (cues.length === 0 ? 'agua sola' : cues.map((id) => p.cues.find((c) => c.id === id)?.label ?? id).join(' + '));
+    const after = step.outcome === 'shock' ? ', con choque' : step.outcome === 'illness' ? `, con malestar ${step.delayS ? `${mins(step.delayS)} después` : 'enseguida'}` : '';
+    return `${step.drinks.map((d) => `${step.trials} × ${names(d.cues)} (${mins(d.durationS)})`).join(' y ')}${after}.${step.restDaysBefore ? ` Antes, ${step.restDaysBefore} días de descanso.` : ''}`;
+  },
+};
+
+// --- Habituation ----------------------------------------------------------------
+
+export interface HabituationDraft extends HabituationPhaseDef {
+  restHours: number;
+}
+
+const habituation: Procedure<HabituationDraft, HabituationPhaseDef, HabituationProtocol> = {
+  id: 'habituacion',
+  title: 'Habituación y sensibilización',
+  blurb: 'Presenta tú mismo el estímulo, una y otra vez, y mira si la rata todavía se sobresalta. El reloj importa: el ritmo con que lo repites decide cuánto se habitúa y cuánto le dura.',
+  template: 'habituacion-especificidad',
+  matches: isHabituation,
+  draft: (ph) => ({ ...ph, restHours: 0 }),
+  controls: [
+    {
+      id: 'isiS',
+      type: 'number',
+      unit: 's',
+      label: 'Intervalo, si das varios',
+      hint: 'Tiempo entre un estímulo y el siguiente al pedir más de uno. Seguidos (pocos segundos) la respuesta cae más rápido, pero se recupera; espaciados cae menos y dura más (habituación a largo plazo).',
+      min: 1.5,
+      max: 600,
+      step: 0.5,
+      get: (d) => d.isiS,
+      set: (d, v) => (d.isiS = v),
+    },
+    {
+      id: 'rest',
+      type: 'number',
+      unit: 'h',
+      label: 'Descanso en la jaula hogar',
+      hint: 'Horas que pasan antes del próximo estímulo. La habituación a corto plazo desaparece en minutos y la respuesta reaparece (recuperación espontánea); la de largo plazo tarda días en perderse. Vuelve a 0 después de usarlo.',
+      min: 0,
+      max: 720,
+      step: 1,
+      get: (d) => d.restHours,
+      set: (d, v) => (d.restHours = v),
+    },
+  ],
+  trials: (p) =>
+    p.stimuli.map((s) => ({
+      id: s.id,
+      label: `Presentar ${s.label.toLowerCase()}`,
+      hint: `${s.intensity > 1 ? 'Es intenso: además de habituar, sensibiliza, y las primeras respuestas pueden aumentar.' : 'La respuesta baja con la repetición.'} La habituación es propia de cada estímulo: si cambias a otro, la respuesta vuelve.`,
+      build: (d, n, idleS) => {
+        const { restHours, ...ph } = d;
+        return [{ ...ph, stimulus: s.id, count: n, isiS: n > 1 ? d.isiS : 1.5, restBeforeS: idleS + restHours * 3600 }];
+      },
+    })),
+  count: (ph) => one(ph.stimulus, ph.count),
+  remaining(step, done) {
+    const count = left(step.count, done.get(step.stimulus) ?? 0);
+    const { restBeforeS, ...ph } = step;
+    return count > 0 ? { ...ph, count, ...(restBeforeS && done.size === 0 ? { restBeforeS } : {}) } : null;
+  },
+  how(step, p) {
+    const name = p.stimuli.find((s) => s.id === step.stimulus)?.label.toLowerCase() ?? step.stimulus;
+    return `${step.count} presentaciones de ${name}, una cada ${step.isiS} s.${step.restBeforeS ? ` Antes, ${step.restBeforeS >= 5400 ? `${round(step.restBeforeS / 3600)} h` : mins(step.restBeforeS)} de descanso.` : ''}`;
+  },
+};
+
+// --- Key colours --------------------------------------------------------------
+
+export interface KeyDraft extends KeyPhaseDef {
+  reinforced: boolean;
+  versus: string;
+}
+
+const keyId = (c: { stimulus: string; versus?: string }) => `${c.stimulus}${c.versus ? `|${c.versus}` : ''}`;
+
+const generalization: Procedure<KeyDraft, KeyPhaseDef, GeneralizationProtocol> = {
+  id: 'tecla',
+  title: 'Paloma y tecla: generalización y discriminación',
+  blurb: 'Ilumina la tecla con el estímulo que quieras, con comida o sin ella. Entrena con unos y prueba con los demás para dibujar el gradiente de generalización.',
+  template: 'generalizacion-color',
+  matches: isGeneralization,
+  draft: (ph) => ({ ...structuredClone(ph), reinforced: ph.components.some((c) => c.reinforced), versus: '' }),
+  controls: [
+    {
+      id: 'reinforced',
+      type: 'check',
+      label: 'Picar da comida',
+      hint: 'Marcada, el estímulo es S+: picotear da grano de vez en cuando y la paloma pica cada vez más. Sin marcar, es S−: pierde fuerza y, si se parece al S+, empuja el máximo del gradiente hacia el lado contrario.',
+      show: (d) => d.learning && d.versus === '',
+      get: (d) => d.reinforced,
+      set: (d, v) => (d.reinforced = v),
+    },
+    {
+      id: 'learning',
+      type: 'check',
+      label: 'La paloma aprende (entrenamiento)',
+      hint: 'Sin marcar es una prueba en extinción: se mide cuánto pica a cada estímulo sin que lo aprendido cambie. Úsala para el gradiente.',
+      get: (d) => d.learning,
+      set: (d, v) => {
+        d.learning = v;
+        if (!v) d.reinforced = false;
+      },
+    },
+    {
+      id: 'componentS',
+      type: 'number',
+      unit: 's',
+      label: 'Tiempo que la tecla sigue encendida',
+      hint: 'Más tiempo da una medida más estable de los picotazos. Cada encendido cuenta como un ensayo de aprendizaje, dure lo que dure.',
+      min: 5,
+      max: 120,
+      step: 5,
+      get: (d) => d.componentS,
+      set: (d, v) => (d.componentS = v),
+    },
+    {
+      id: 'versus',
+      type: 'select',
+      label: 'Segunda tecla, para que elija',
+      hint: 'Enciende dos teclas a la vez, sin comida, y la paloma pica la que tiene más valor neto. Con esto se prueba la transposición.',
+      show: (d) => !d.learning,
+      options: (p) => [['', 'ninguna'], ...p.stimuli.map((s): [string, string] => [s.id, s.label])],
+      get: (d) => d.versus,
+      set: (d, v) => (d.versus = v),
+    },
+  ],
+  trials: (p) =>
+    p.stimuli.map((s) => ({
+      id: s.id,
+      label: s.label,
+      hint: `Enciende «${s.label}» el tiempo indicado, con las opciones que hayas marcado.`,
+      show: (d) => d.versus !== s.id,
+      build: ({ reinforced, versus, ...d }, n) => [
+        { ...d, components: [versus && !d.learning ? { stimulus: s.id, versus, reinforced: false, count: n } : { stimulus: s.id, reinforced: reinforced && d.learning, count: n }] },
+      ],
+    })),
+  count(ph) {
+    const m = new Map<string, number>();
+    for (const c of ph.components) m.set(keyId(c), (m.get(keyId(c)) ?? 0) + c.count);
+    return m;
+  },
+  remaining(step, done) {
+    const components = step.components.map((c) => ({ ...c, count: left(c.count, done.get(keyId(c)) ?? 0) })).filter((c) => c.count > 0);
+    return components.length > 0 ? { ...step, components } : null;
+  },
+  how(step, p) {
+    const name = (id: string) => p.stimuli.find((s) => s.id === id)?.label ?? id;
+    return `${step.components.map((c) => `${c.count} × ${name(c.stimulus)}${c.versus ? ` frente a ${name(c.versus)}` : c.reinforced ? ' con comida' : ' sin comida'}`).join(', ')}. ${step.componentS} s cada vez, en orden mezclado.`;
+  },
+};
+
+// --- Matching to sample ----------------------------------------------------------
+
+const dmts: Procedure<DmtsPhaseDef, DmtsPhaseDef, DmtsProtocol> = {
+  id: 'memoria',
+  title: 'Paloma e igualación a la muestra',
+  blurb: 'La paloma ve un color, espera y debe elegir el mismo entre dos. Cambia la demora, el tiempo de estudio y el descanso entre ensayos, y mira cuánto recuerda.',
+  template: 'igualacion-demorada',
+  matches: isDmts,
+  draft: (ph) => ({ ...ph, delaysS: [ph.delaysS[0] ?? 0] }),
+  controls: [
+    {
+      id: 'delay',
+      type: 'number',
+      unit: 's',
+      label: 'Demora',
+      hint: 'Tiempo entre la muestra y la elección. La memoria se pierde en segundos: a más demora, más errores, hasta acertar por azar (50 %).',
+      min: 0,
+      max: 30,
+      step: 1,
+      get: (d) => d.delaysS[0] ?? 0,
+      set: (d, v) => (d.delaysS = [v]),
+    },
+    {
+      id: 'pecks',
+      type: 'number',
+      label: 'Picotazos a la muestra',
+      hint: 'Cuántas veces debe picar la muestra antes de que se apague. Más picotazos son más tiempo de estudio y mejor recuerdo.',
+      min: 1,
+      max: 40,
+      step: 1,
+      get: (d) => d.samplePecks,
+      set: (d, v) => (d.samplePecks = v),
+    },
+    {
+      id: 'sample',
+      type: 'select',
+      label: 'Color de la muestra',
+      hint: 'Si repites el color del ensayo anterior, el recuerdo de aquel ayuda; si lo cambias enseguida, interfiere (interferencia proactiva).',
+      options: () => [
+        ['', 'al azar'],
+        ['red', 'rojo'],
+        ['green', 'verde'],
+      ],
+      get: (d) => d.sample ?? '',
+      set: (d, v) => {
+        if (v === 'red' || v === 'green') d.sample = v;
+        else delete d.sample;
+      },
+    },
+    {
+      id: 'iti',
+      type: 'number',
+      unit: 's',
+      label: 'Intervalo, si das varios',
+      hint: 'Descanso entre ensayos al pedir más de uno. Si los das de uno en uno, cuenta el tiempo que tú dejes pasar. Con descansos cortos el ensayo anterior interfiere más.',
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.itiS,
+      set: (d, v) => (d.itiS = v),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'trial',
+      label: 'Encender la muestra',
+      hint: 'Empieza un ensayo: muestra, demora y elección entre los dos colores. Si acierta, come.',
+      build: (d, n, idleS) => [{ ...d, trialsPerDelay: 1, itiS: Math.max(1, idleS) }, ...(n > 1 ? [{ ...d, trialsPerDelay: n - 1 }] : [])],
+    },
+  ],
+  skipS: (idleS) => Math.max(0, idleS - 0.5),
+  count: (ph) => new Map(ph.delaysS.map((d) => [String(d), ph.trialsPerDelay])),
+  remaining(step, done) {
+    const n = Math.max(...step.delaysS.map((d) => left(step.trialsPerDelay, done.get(String(d)) ?? 0)));
+    const delaysS = step.delaysS.filter((d) => left(step.trialsPerDelay, done.get(String(d)) ?? 0) > 0);
+    return n > 0 ? { ...step, trialsPerDelay: n, delaysS } : null;
+  },
+  how: (step) => `${step.trialsPerDelay} ensayos con cada demora (${step.delaysS.join(', ')} s) mezcladas, ${step.samplePecks} picotazos a la muestra y ${step.itiS} s entre ensayos.`,
+};
+
+// --- Timing ------------------------------------------------------------------------
+
+export type TimingDraft = TimingPhaseDef & { testS?: number };
+
+const HAND_TIMING_ITI_S = 5;
+const byHand = (d: TimingDraft, n: number) => {
+  const { testS: _t, ...ph } = d;
+  return { ...ph, trials: n, itiMeanS: n > 1 ? d.itiMeanS : HAND_TIMING_ITI_S };
+};
+const isPeak = (p: AnyProtocol) => isTiming(p) && p.phases[0]?.task === 'peak';
+
+const timingCount = (ph: TimingPhaseDef) => one(ph.task === 'bisection' && ph.testDurationsS ? 'test' : ph.task === 'peak' && ph.probeFraction === 1 ? 'probe' : 'train', ph.trials);
+const timingRemaining = (step: TimingPhaseDef, done: Map<string, number>) => {
+  const trials = left(step.trials, [...done.values()].reduce((a, b) => a + b, 0));
+  return trials > 0 ? { ...step, trials } : null;
+};
+
+const peak: Procedure<TimingDraft, TimingPhaseDef, TimingProtocol> = {
+  id: 'pico',
+  title: 'Estimar el tiempo: procedimiento de pico',
+  blurb: 'La luz se enciende y la primera presión después de cierto tiempo da comida. En los ensayos vacíos la luz sigue y no hay comida: ahí se ve a qué hora la espera la rata.',
+  template: 'procedimiento-pico',
+  matches: isPeak,
+  draft: (ph) => ({ ...ph }),
+  controls: [
+    {
+      id: 'interval',
+      type: 'number',
+      unit: 's',
+      label: 'La comida llega a los',
+      hint: 'La rata aprende este tiempo y presiona más alrededor de él. Con un tiempo más largo el pico se corre a la derecha y se ensancha en la misma proporción (propiedad escalar).',
+      min: 5,
+      max: 120,
+      step: 5,
+      get: (d) => (d.task === 'peak' ? d.intervalS : 0),
+      set: (d, v) => d.task === 'peak' && (d.intervalS = v),
+    },
+    {
+      id: 'iti',
+      type: 'number',
+      unit: 's',
+      label: 'Intervalo, si das varios',
+      hint: 'Tiempo a oscuras entre ensayos. Separa un ensayo del siguiente; no cambia la hora que la rata aprende.',
+      min: 5,
+      max: 120,
+      step: 5,
+      get: (d) => d.itiMeanS,
+      set: (d, v) => (d.itiMeanS = v),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'food',
+      label: 'Encender la luz, con comida',
+      hint: 'Ensayo normal. Da muchos antes de probar: la rata necesita decenas para aprender la hora.',
+      build: (d, n) => [{ ...byHand(d, n), ...(d.task === 'peak' ? { probeFraction: 0 } : {}) } as TimingPhaseDef],
+    },
+    {
+      id: 'probe',
+      label: 'Encender la luz, ensayo vacío',
+      hint: 'La luz dura varias veces más y no hay comida. La curva de presiones sube hasta la hora aprendida y luego baja.',
+      build: (d, n) => [{ ...byHand(d, n), ...(d.task === 'peak' ? { probeFraction: 1 } : {}) } as TimingPhaseDef],
+    },
+  ],
+  count: timingCount,
+  remaining: timingRemaining,
+  how: (step) => (step.task === 'peak' ? `${step.trials} ensayos de ${step.intervalS} s; uno de cada ${Math.round(1 / Math.max(0.01, step.probeFraction))} vacío, sin comida.` : ''),
+};
+
+const bisection: Procedure<TimingDraft, TimingPhaseDef, TimingProtocol> = {
+  id: 'biseccion',
+  title: 'Estimar el tiempo: señal corta o larga',
+  blurb: 'La rata aprende a presionar una palanca tras una señal corta y la otra tras una larga. Luego prueba con duraciones intermedias y busca la que le parece justo en el medio.',
+  template: 'biseccion-temporal',
+  matches: (p) => isTiming(p) && !isPeak(p),
+  draft: (ph) => ({ ...ph, testS: ph.task === 'bisection' ? round(Math.sqrt(ph.shortS * ph.longS)) : 8 }),
+  controls: [
+    {
+      id: 'short',
+      type: 'number',
+      unit: 's',
+      label: 'Señal corta',
+      hint: 'Después de esta señal, la palanca izquierda da comida. Cuanto más cerca está de la larga, más se confunden.',
+      min: 1,
+      max: 60,
+      step: 1,
+      get: (d) => (d.task === 'bisection' ? d.shortS : 0),
+      set: (d, v) => d.task === 'bisection' && v < d.longS && (d.shortS = v),
+    },
+    {
+      id: 'long',
+      type: 'number',
+      unit: 's',
+      label: 'Señal larga',
+      hint: 'Después de esta, la derecha. El punto medio de la rata no es el promedio, sino la media geométrica: entre 4 y 16 s, 8 s.',
+      min: 2,
+      max: 120,
+      step: 1,
+      get: (d) => (d.task === 'bisection' ? d.longS : 0),
+      set: (d, v) => d.task === 'bisection' && v > d.shortS && (d.longS = v),
+    },
+    {
+      id: 'test',
+      type: 'number',
+      unit: 's',
+      label: 'Señal de prueba',
+      hint: 'Duración intermedia que se presenta sin comida. Mira qué palanca elige: cerca del punto medio reparte sus elecciones por igual.',
+      min: 1,
+      max: 120,
+      step: 0.5,
+      get: (d) => d.testS ?? 8,
+      set: (d, v) => (d.testS = v),
+    },
+  ],
+  trials: () => [
+    ...(['short', 'long'] as const).map((which) => ({
+      id: which,
+      label: which === 'short' ? 'Dar la señal corta' : 'Dar la señal larga',
+      hint: 'Ensayo de entrenamiento: si elige la palanca que corresponde, come. Mezcla cortas y largas.',
+      build: (d: TimingDraft, n: number): TimingPhaseDef[] => {
+        if (d.task !== 'bisection') return [];
+        const { testDurationsS: _a, testFraction: _b, ...ph } = byHand(d, n) as TimingPhaseDef & { task: 'bisection' };
+        return [{ ...ph, trainDurationS: which === 'short' ? d.shortS : d.longS }];
+      },
+    })),
+    {
+      id: 'test',
+      label: 'Dar la señal de prueba',
+      hint: 'Sin comida, haga lo que haga: solo mide la elección. Repite varias veces cada duración.',
+      build: (d, n) => (d.task === 'bisection' ? [{ ...(byHand(d, n) as TimingPhaseDef & { task: 'bisection' }), testDurationsS: [d.testS ?? 8], testFraction: 1 }] : []),
+    },
+  ],
+  count: timingCount,
+  remaining: timingRemaining,
+  how: (step) =>
+    step.task !== 'bisection'
+      ? ''
+      : step.testDurationsS
+        ? `${step.trials} ensayos: ${step.testFraction === undefined ? 'algunos' : `el ${Math.round(100 * step.testFraction)} %`} con señales de prueba de ${step.testDurationsS.join(', ')} s y el resto cortas o largas.`
+        : `${step.trials} ensayos, mitad con la señal de ${step.shortS} s y mitad con la de ${step.longS} s.`,
+};
+
+// --- Periodic food ----------------------------------------------------------------
+
+const periodic: Procedure<PeriodicPhaseDef, PeriodicPhaseDef, PeriodicProtocol> = {
+  id: 'comida-periodica',
+  title: 'Comida periódica: conducta supersticiosa',
+  blurb: 'La comida llega sola, haga lo que haga la rata. Mira cómo se organiza su conducta entre una bolita y otra: bebe, corre en la rueda y, al final, busca en el comedero.',
+  template: 'supersticion',
+  matches: isPeriodic,
+  draft: (ph) => ({ ...ph }),
+  live: (d) => ({ ...d, durationS: LIVE_PHASE_S }),
+  controls: [
+    {
+      id: 'schedule',
+      type: 'select',
+      label: 'La comida llega',
+      hint: 'A tiempo fijo la rata aprende cuándo toca y reparte sus actividades en el intervalo. A tiempo variable no puede anticiparla y busca en el comedero todo el tiempo por igual.',
+      options: () => [
+        ['FT', 'a tiempo fijo'],
+        ['VT', 'a tiempo variable'],
+      ],
+      get: (d) => d.schedule,
+      set: (d, v) => (d.schedule = v === 'VT' ? 'VT' : 'FT'),
+    },
+    {
+      id: 'interval',
+      type: 'number',
+      unit: 's',
+      label: 'Una bolita cada',
+      hint: 'Con intervalos más largos hay más tiempo para beber y correr entre comidas; con muy cortos la rata casi no se aparta del comedero.',
+      min: 5,
+      max: 180,
+      step: 1,
+      get: (d) => d.intervalS,
+      set: (d, v) => (d.intervalS = v),
+    },
+  ],
+  trials: () => [],
+  count: (ph) => one(TIME, ph.durationS),
+  remaining(step, done) {
+    const durationS = timed(step.durationS, done);
+    return durationS > 0 ? { ...step, durationS } : null;
+  },
+  how: (step) => `Deja correr ${mins(step.durationS)}, con una bolita cada ${step.intervalS} s${step.schedule === 'VT' ? ' en promedio' : ''}.`,
+};
+
+// --- Two commodities --------------------------------------------------------------
+
+const economy: Procedure<EconomyPhaseDef, EconomyPhaseDef, EconomyProtocol> = {
+  id: 'economia',
+  title: 'Economía: dos reforzadores con precio',
+  blurb: 'Cada palanca vende un producto y el precio son presiones. Cambia los precios de un día a otro y mira si la rata sustituye un producto por el otro o los pide juntos.',
+  template: 'sustitutos-complementos',
+  matches: isEconomy,
+  draft: (ph) => structuredClone(ph),
+  controls: ([0, 1] as const).map(
+    (side): Control<EconomyPhaseDef, EconomyProtocol> => ({
+      id: `price${side}`,
+      type: 'number',
+      label: `Precio ${side === 0 ? 'de la izquierda (A)' : 'de la derecha (B)'}, en presiones`,
+      hint: 'Al subir el precio de A se consume menos de A. Lo que pasa con B dice cómo se relacionan: si son sustitutos, B sube; si son complementos, B baja también; si son independientes, no cambia.',
+      min: 1,
+      max: 200,
+      step: 1,
+      get: (d) => d.prices[side],
+      set: (d, v) => (d.prices = side === 0 ? [Math.round(v), d.prices[1]] : [d.prices[0], Math.round(v)]),
+    }),
+  ),
+  trials: () => [
+    {
+      id: 'day',
+      label: 'Empezar un día (1 h)',
+      hint: 'La rata trabaja una hora con esos precios. Al terminar se anota cuánto consumió de cada producto; entonces cambia un precio y empieza otro día.',
+      build: (d, n) => Array.from({ length: n }, () => ({ ...d, durationS: 3600, name: `Día con A a RF ${d.prices[0]} y B a RF ${d.prices[1]}` })),
+    },
+  ],
+  count: () => one('day', 1),
+  remaining: (step, done) => (done.has('day') ? null : step),
+  how: (step) => `Un día con A a ${step.prices[0]} y B a ${step.prices[1]} presiones.`,
+};
+
+// --- Pavlovian-instrumental transfer ----------------------------------------------
+
+export interface PitDraft extends PitPhaseDef {
+  levers: 'none' | 'food' | 'test';
+  gapS: number;
+}
+
+const pitLive = (d: PitDraft, durationS: number): PitPhaseDef => {
+  const base = { name: d.name, durationS, drive: d.drive ?? 1 };
+  return d.levers === 'food' ? { ...base, kind: 'instrumental' } : { ...base, kind: d.levers === 'test' ? 'test' : 'pavlovian', cue: null };
+};
+
+const pit: Procedure<PitDraft, PitPhaseDef, PitProtocol> = {
+  id: 'transferencia',
+  title: 'Transferencia: señales que mueven la palanca',
+  blurb: 'Empareja señales con comidas, enseña a la rata a trabajar por ellas con dos palancas y, en extinción, enciende cada señal para ver qué palanca anima.',
+  template: 'pit-especifico-general',
+  matches: isPit,
+  draft: (ph) => ({ ...ph, levers: ph.kind === 'instrumental' ? 'food' : ph.kind === 'test' ? 'test' : 'none', gapS: 60 }),
+  live: (d) => pitLive(d, LIVE_PHASE_S),
+  controls: [
+    {
+      id: 'levers',
+      type: 'select',
+      label: 'Palancas',
+      hint: 'Retiradas: cada señal trae su comida y la rata las asocia. Con comida: cada palanca da su propio alimento. En extinción: es la prueba; nada da comida y se ve el efecto puro de las señales.',
+      options: () => [
+        ['none', 'retiradas (señal y comida)'],
+        ['food', 'con comida'],
+        ['test', 'en extinción (prueba)'],
+      ],
+      get: (d) => d.levers,
+      set: (d, v) => (d.levers = v as PitDraft['levers']),
+    },
+    {
+      id: 'drive',
+      type: 'number',
+      label: 'Hambre',
+      hint: 'Al saciar a la rata desaparece la transferencia general (la señal que anima cualquier palanca), pero la específica se mantiene: la señal sigue recordando su comida concreta.',
+      min: 0,
+      max: 2,
+      step: 0.1,
+      get: (d) => d.drive ?? 1,
+      set: (d, v) => (d.drive = v),
+    },
+    {
+      id: 'gap',
+      type: 'number',
+      unit: 's',
+      label: 'Intervalo, si das varias',
+      hint: 'Tiempo sin señal entre una y otra. En la prueba conviene que sea largo: las presiones de ese tiempo son la comparación.',
+      min: 30,
+      max: 300,
+      step: 10,
+      get: (d) => d.gapS,
+      set: (d, v) => (d.gapS = v),
+    },
+  ],
+  trials: (p) =>
+    p.cues.map((c) => {
+      const name = (p.stimuli.find((s) => s.id === c.stimulus)?.label ?? c.stimulus).toLowerCase();
+      const outcome = p.outcomes[c.outcome] ?? '';
+      return {
+        id: c.stimulus,
+        label: `Encender ${name} (${outcome})`,
+        hint: `Dura ${p.params.csDurationS} s. Con las palancas retiradas trae ${outcome}. En la prueba, ${c.outcome < 2 ? 'anima sobre todo la palanca que da esa misma comida (transferencia específica)' : 'anima las dos palancas (transferencia general)'}.`,
+        show: (d: PitDraft) => d.levers !== 'food',
+        build: (d: PitDraft, n: number) => {
+          const cue: PitPhaseDef = { name: d.name, kind: d.levers === 'test' ? 'test' : 'pavlovian', drive: d.drive ?? 1, cue: c.stimulus };
+          return Array.from({ length: n }, (_, i) => (i === 0 ? [cue] : [pitLive(d, d.gapS), cue])).flat();
+        },
+      };
+    }),
+  count(ph, p) {
+    if (ph.kind === 'instrumental') return one(TIME, ph.durationS ?? 0);
+    if (ph.cue !== undefined) return ph.cue === null ? new Map() : one(ph.cue, 1);
+    return new Map(p.cues.map((c) => [c.stimulus, ph.presentationsPerCue ?? 0]));
+  },
+  remaining(step, done, p) {
+    if (step.kind === 'instrumental') {
+      const durationS = timed(step.durationS, done);
+      return durationS > 0 ? { ...step, durationS } : null;
+    }
+    const n = Math.max(...p.cues.map((c) => left(step.presentationsPerCue ?? 0, done.get(c.stimulus) ?? 0)));
+    return n > 0 ? { ...step, presentationsPerCue: n } : null;
+  },
+  how: (step) => (step.kind === 'instrumental' ? `Deja correr ${mins(step.durationS ?? 0)} con las dos palancas dando comida.` : `Enciende cada señal ${step.presentationsPerCue} veces, mezcladas, con un minuto entre una y otra${step.kind === 'test' ? ', sin comida' : ''}.`),
+};
+
+// --- Categories -------------------------------------------------------------------
+
+export interface CategoryDraft extends CategoryPhaseDef {
+  fresh: boolean;
+  exam: boolean;
+}
+
+const NEW_PICTURES = 12;
+
+const category: Procedure<CategoryDraft, CategoryPhaseDef, CategoryProtocol> = {
+  id: 'categorias',
+  title: 'Paloma y categorías: autos, sillas, flores y gatos',
+  blurb: 'Muestra una imagen de la categoría que quieras y mira qué tecla elige la paloma. Después prueba con imágenes que nunca vio.',
+  template: 'categorizacion-palomas',
+  group: 2,
+  matches: isCategory,
+  draft: (ph) => ({ ...ph, exam: !!ph.test, fresh: !!ph.test }),
+  controls: [
+    {
+      id: 'exam',
+      type: 'check',
+      label: 'Es una prueba (sin comida ni aprendizaje)',
+      hint: 'Sin marcar, acertar da comida y la paloma aprende un poco en cada ensayo. Marcada, solo mides lo que ya sabe.',
+      get: (d) => d.exam,
+      set: (d, v) => {
+        d.exam = v;
+        if (!v) d.fresh = false;
+      },
+    },
+    {
+      id: 'fresh',
+      type: 'check',
+      label: 'Imágenes nuevas',
+      hint: 'Fotos que la paloma no vio nunca. Acertar con ellas muestra que aprendió la categoría y no solo las fotos; cuantas más fotos distintas viera en el entrenamiento, mejor le va.',
+      show: (d) => d.exam,
+      get: (d) => d.fresh,
+      set: (d, v) => (d.fresh = v),
+    },
+  ],
+  trials: () =>
+    CATEGORY_NAMES.map((name, i) => ({
+      id: String(i),
+      label: `Mostrar: ${name}`,
+      hint: 'La paloma pica la imagen y luego una de las cuatro teclas. Al principio elige al azar (25 % de aciertos); necesita cientos de ensayos, así que combina ensayos sueltos con bloques grandes.',
+      build: (d, n) => {
+        const { exam, fresh, test: _t, ...ph } = d;
+        // Each session shows every picture once: as many sessions as the trials need.
+        return [{ ...ph, sessions: Math.max(1, n), trialsPerPicture: 1, ...(exam ? { test: { newPictures: fresh ? NEW_PICTURES : 0 } } : {}), show: { category: i, trials: 1 } }];
+      },
+    })),
+  count(ph, p) {
+    const pics = p.picturesPerCategory + (ph.test?.newPictures ?? 0);
+    return one('trial', ph.show ? ph.sessions * ph.show.trials : ph.sessions * ph.trialsPerPicture * pics * CATEGORY_NAMES.length);
+  },
+  remaining(step, done, p) {
+    const perSession = step.trialsPerPicture * (p.picturesPerCategory + (step.test?.newPictures ?? 0)) * CATEGORY_NAMES.length;
+    const sessions = Math.ceil(left(step.sessions, (done.get('trial') ?? 0) / perSession));
+    return sessions > 0 ? { ...step, sessions } : null;
+  },
+  how(step, p) {
+    const n = step.sessions * step.trialsPerPicture * (p.picturesPerCategory + (step.test?.newPictures ?? 0)) * CATEGORY_NAMES.length;
+    return `${n} ensayos, mezclando las cuatro categorías${step.test ? ', con imágenes conocidas y nuevas, sin comida' : ''}. Son muchos: da algunos a mano y deja que el simulador complete el resto.`;
+  },
+};
+
+/** Every procedure bench, in the order of the menu. */
+export const PROCEDURES = [operant, choice, delayChoice, aversive, periodic, drink, habituation, economy, pit, generalization, dmts, peak, bisection, category] as unknown as readonly Procedure[];
+
+export function procedureFor(p: AnyProtocol): Procedure | null {
+  return PROCEDURES.find((b) => b.matches(p)) ?? null;
+}
+
+/** Equipment changes so that a trial given by hand starts at once. */
+export function readyForHand<P extends AnyProtocol>(p: P): P {
+  if (isGeneralization(p)) return { ...p, params: { ...p.params, gapS: 1 } };
+  if (isCategory(p)) return { ...p, params: { ...p.params, itiS: 1 } };
+  return p;
+}
