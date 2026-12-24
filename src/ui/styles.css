@@ -56,7 +56,7 @@ h3 { font-family: inherit; font-weight: 700; }
 
 /* Layout: chapters on the left, experiment on the right */
 .layout { display: grid; grid-template-columns: minmax(260px, 330px) 1fr; gap: 1.25rem; padding: 0.5rem 1.5rem 2rem; align-items: start; }
-main { display: grid; gap: 1rem; min-width: 0; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .site-footer { color: var(--muted); font-size: 0.78rem; text-align: center; padding: 0 1.5rem 1.5rem; }
 .card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 @media (max-width: 860px) {
@@ -164,6 +164,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .lab .field input[type='number'] { width: 6.5rem; }
 .lab .check { font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.2rem; align-self: center; }
 .lab-group { border: 1px solid var(--border); border-left: 5px solid var(--brand); border-radius: 12px; padding: 0.4rem 0.9rem 0.8rem; margin: 0.8rem 0; background: #fbfbfe; }
+.lab-group { min-width: 0; }
+.lab .field { min-width: 0; max-width: 100%; }
+.lab .field input, .lab .field select { max-width: 100%; }
 .lab-group legend { font-weight: 700; padding: 0 0.4rem; color: var(--brand); }
 .lab-phase { border-top: 1px dashed var(--border); padding: 0.4rem 0 0.3rem; }
 .lab-trials { padding-left: 0.8rem; border-left: 3px solid var(--brand-soft); margin: 0.3rem 0; }
@@ -172,6 +175,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 .lab button.danger { color: #9b2c1d; }
 .lab button.danger:hover { border-color: #c56b5b; background: #fdf1ee; }
 .lab-actions { margin-top: 0.9rem; }
+.lab-choose select { max-width: min(26rem, 78vw); }
+/* Stays in view along a long form, so it can be folded from anywhere in it. */
+.lab-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: -1rem -1.2rem 0; padding: 0.7rem 1.2rem; background: var(--paper); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.lab-bar h2 { margin: 0; font-size: 1rem; }
+.lab-bar button:last-of-type { margin-left: auto; }
+.lab-state { font-size: 0.78rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.lab-state.changed { background: #fff4e8; color: #8a4600; }
+.lab-notice { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; font-size: 0.86rem; background: #fff4e8; border-radius: 8px; padding: 0.4rem 0.7rem; }
+.lab .lab-notice button { margin: 0; }
+.info .book-note { font-size: 0.9rem; color: var(--muted); }
 
 /* Test trials (phases without learning) */
 .test-results { display: grid; gap: 0.3rem; margin: 0.2rem 0 0.6rem; font-size: 0.86rem; }
@@ -244,6 +257,8 @@ main.at-home > :not(#home) { display: none !important; }
 .home-steps li::before { content: counter(step); position: absolute; left: 0.9rem; top: 0.85rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 0.85rem; }
 .home-steps strong { color: var(--brand); }
 .home-note { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.home-note .plain-link { text-decoration: none; }
+.home-note .plain-link:hover { text-decoration: underline; }
 .home-note strong { white-space: nowrap; color: var(--brand); }
 .chart-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 

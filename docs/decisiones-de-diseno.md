@@ -277,3 +277,11 @@ Pedido del docente: poder correr cualquier experimento con muchos animales por g
 - **El trabajo largo va por partes.** «Hasta el final», «Siguiente fase» y «Continuar» avanzan en tramos de 100 ms con una barra de progreso, así que la página responde. El experimento más lento tardó 6 s con 30 animales por grupo en el equipo de prueba.
 - **Moldeamiento manual**: el estudiante moldea al animal 1. Una bolita tiene que seguir a lo que hace cada rata, de modo que los mismos clics no sirven para las demás; a esas las moldea el entrenador automático.
 - **CSV**: las filas de cada animal, con su número en la columna «animal», para que los estudiantes calculen medias y pruebas estadísticas por su cuenta.
+
+## 17. Laboratorio libre: ver no es cambiar
+
+- El borrador recuerda de qué experimento salió (`basedOn`, también en el archivo JSON). Mientras sus grupos sean iguales a los del libro, se ejecuta la propia plantilla, con su ficha, sus preguntas y su figura. La comparación ignora el orden de las claves, así que deshacer un cambio a mano devuelve el experimento del libro.
+- Con cambios, los textos del libro se conservan pero dicen que describen el experimento original. Quitarlos dejaba al estudiante sin con qué comparar; dejarlos sin aviso le haría esperar un resultado que su versión quizá no da.
+- La simulación se vuelve a cargar con cada cambio solo si no se ha iniciado. Si ya hay datos, decide el estudiante.
+- Elegir otro diseño es inmediato, sin confirmación, porque el que estaba se guarda en «Mis diseños» (los 8 últimos) si tenía cambios.
+- Las listas «Montaje» y «Experimento» son las del Laboratorio manual. Los capítulos salen de `source.chapter`, así que una plantilla nueva de un tipo editable aparece sola. La figura de comparación se conserva solo si los grupos y las fases son los del libro.

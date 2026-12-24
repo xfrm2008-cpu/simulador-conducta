@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findTemplate, isOperant, type PavlovianProtocol } from '../src/engine';
-import { BLANK_DESIGNS, blankDesign, draftToExperiment, EDITABLE_TEMPLATES, parseLabFile, serializeLabDraft, type LabDraft } from '../src/ui/lab';
+import { baseOf, benchOf, BLANK_DESIGNS, blankDesign, draftFromTemplate, draftToExperiment, EDITABLE_TEMPLATES, isModified, parseLabFile, serializeLabDraft, type LabDraft } from '../src/ui/lab';
 
 function draftOf(id: string): LabDraft {
   const t = findTemplate(id)!;
@@ -78,6 +78,47 @@ describe('laboratorio libre', () => {
       const exp = draftToExperiment(blankDesign(i));
       expect(exp.title, b.label).toBe(b.title);
       expect(exp.groups).toHaveLength(1);
+    });
+  });
+
+  it('runs a book experiment as the book has it until something changes', () => {
+    for (const t of EDITABLE_TEMPLATES) {
+      const d = parseLabFile(serializeLabDraft(draftFromTemplate(t)));
+      expect(isModified(d), t.id).toBe(false);
+      expect(draftToExperiment(d), t.id).toEqual(t);
+    }
+  });
+
+  it('knows when the student changed a book experiment, and when they undid it', () => {
+    const d = draftFromTemplate(findTemplate('bloqueo-kamin')!);
+    const p = d.groups[0]!.protocol as PavlovianProtocol;
+    const alpha = p.stimuli[0]!.alpha;
+    p.stimuli[0]!.alpha = 0.9;
+    expect(isModified(d)).toBe(true);
+    expect(baseOf(d)?.id).toBe('bloqueo-kamin');
+    expect(draftToExperiment(d).id).toBe('laboratorio');
+    p.stimuli[0]!.alpha = alpha;
+    // Deleting and adding a key again only changes the order of the keys.
+    const { rw } = p;
+    delete (p as Partial<PavlovianProtocol>).rw;
+    p.rw = rw;
+    expect(isModified(d)).toBe(false);
+  });
+
+  it('keeps the comparison figure only while the groups and phases are those of the book', () => {
+    const t = findTemplate('garcia-koelling')!;
+    const d = draftFromTemplate(t);
+    d.groups[0]!.name = 'Otro nombre';
+    expect(draftToExperiment(d).figure).toBe(t.figure);
+    d.groups.pop();
+    expect(draftToExperiment(d).figure).toBeUndefined();
+  });
+
+  it('every blank design belongs to its own apparatus and starts unmodified', () => {
+    BLANK_DESIGNS.forEach((b, i) => {
+      const d = blankDesign(i);
+      expect(benchOf(d.groups[0]!.protocol), b.label).toBe(i);
+      expect(isModified(d), b.label).toBe(false);
     });
   });
 });
