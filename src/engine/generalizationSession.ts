@@ -95,6 +95,11 @@ export interface GeneralizationParams {
    * Spence's rule that the stimulus with more net excitation wins. Default 0.15.
    */
   choiceTemperature?: number;
+  /**
+   * Pecking grows with V to this power: a peck rate falls faster than the
+   * similarity between two stimuli (figs. 8.8 and 8.12). Default 1.
+   */
+  responseExponent?: number;
 }
 
 export const DEFAULT_GENERALIZATION_PARAMS: GeneralizationParams = {
@@ -198,6 +203,8 @@ export function validateGeneralizationProtocol(
     fail("α del contexto y β deben estar entre 0 y 1");
   if (!(k.viS > 0 && k.maxPecksPerMin > 0 && k.halfV > 0 && k.gapS >= 0))
     fail("el programa y la tasa de picoteo deben ser positivos");
+  if (!((k.responseExponent ?? 1) > 0))
+    fail("el exponente de la respuesta debe ser mayor que 0");
   if (!((k.choiceTemperature ?? 0.15) > 0))
     fail("la temperatura de la elección debe ser mayor que 0");
   const elements = new Set(p.elements.map((e) => e.id));
@@ -413,7 +420,7 @@ export class GradientModel {
 }
 
 export function peckRate(k: GeneralizationParams, v: number): number {
-  const x = Math.max(0, v);
+  const x = Math.max(0, v) ** (k.responseExponent ?? 1);
   return (k.maxPecksPerMin * x * (1 + k.halfV)) / (x + k.halfV);
 }
 

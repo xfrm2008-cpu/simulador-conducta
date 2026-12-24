@@ -208,6 +208,8 @@ function protocol(
 function relativeValidity(name: string, trials: TrialTypeDef[]): PavlovianProtocol {
   const p = protocol(name, RV_STIMULI, [phase('Entrenamiento', trials), test(['X'])]);
   p.rw = { betaReinforced: 0.5, betaNonreinforced: 0.1 };
+  // Fits the 22 % and 81 % of trials with a CR of fig. 3.17B.
+  p.crThreshold = { at: 0.46, sd: 0.11 };
   return p;
 }
 
@@ -1213,9 +1215,10 @@ const HELPLESSNESS_TEST: AversivePhaseDef = {
   procedure: 'signaled',
   trials: 10,
   warningS: 10,
-  maxShockS: 30,
+  maxShockS: 8,
   itiMeanS: 60,
   box: 'B',
+  newResponse: true,
 };
 const HELPLESSNESS_SHOCKS = 64;
 
@@ -1265,9 +1268,9 @@ const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
     id: 'desamparo-aprendido',
     title: 'Desamparo aprendido: diseño triádico (Seligman y Maier)',
     summary:
-      'Fase 1, en la caja A: un grupo recibe 64 choques que puede apagar presionando la palanca (escapables). Otro recibe 64 choques que no puede controlar, de duración parecida a la de los escapes del primer grupo (inescapables). En el original cada animal de este grupo estaba acoplado a uno del primero; aquí se iguala la duración media de los choques. El tercer grupo pasa el mismo tiempo sin choques. Un cuarto grupo recibe primero choques escapables y después los inescapables (inmunización). Fase 2, en la caja B: todos pueden escapar del choque, o evitarlo presionando durante un aviso de 10 s.',
+      'Fase 1, en la caja A: un grupo recibe 64 choques que puede apagar presionando la palanca (escapables). Otro recibe 64 choques que no puede controlar, de duración parecida a la de los escapes del primer grupo (inescapables). En el original cada animal de este grupo estaba acoplado a uno del primero; aquí se iguala la duración media de los choques. El tercer grupo pasa el mismo tiempo sin choques. Un cuarto grupo recibe primero choques escapables y después los inescapables (inmunización). Fase 2, en la caja B: la respuesta que funciona es otra, así que todos empiezan de cero. Pueden evitar el choque respondiendo durante un aviso de 10 s, o escapar de él; si no lo hacen, termina solo a los 8 s.',
     expected:
-      'En la prueba, los grupos con choques escapables o sin choques escapan de casi todos los choques. El grupo con choques inescapables escapa de muchos menos y a menudo ni siquiera responde (fig. 10.11): aprendió que sus acciones no cambian nada, y esa expectativa le quita motivación y le cuesta aprender. Haber tenido antes control sobre los choques protege de ese efecto (inmunización, p. 432).',
+      'En la prueba, los grupos con choques escapables o sin choques evitan o cortan unas tres cuartas partes de los choques. El grupo con choques inescapables, cerca de una cuarta parte y a menudo ni siquiera responde (fig. 10.11): aprendió que sus acciones no cambian nada, y esa expectativa le quita motivación y le cuesta aprender. Haber tenido antes control sobre los choques protege de ese efecto (inmunización, p. 432).',
     source: { chapter: 10, pages: '431-436', figures: '10.11' },
     figure: 'escape-test',
     groups: [
@@ -1814,7 +1817,8 @@ const CONFIGURAL_TEMPLATES: ExperimentTemplate[] = [
       ([['A'], ['A', 'B', 'C']] as const).map((trained) => ({
         name: `${COMPOUND_MODEL_NAME[model]}: condicionado con ${trained.join('')}`,
         protocol: compoundProtocol(`Agregar o quitar: ${model}, ${trained.join('')}`, model, [
-          phase('Condicionamiento', [plus([...trained], 30)], { itiMeanS: 60 }),
+          // λ below 1: about 85 % of the trials with a CR to the trained stimulus (fig. 4.18B).
+          phase('Condicionamiento', [{ ...plus([...trained], 30), usMagnitude: 0.85 }], { itiMeanS: 60 }),
           probes(['A'], ['A', 'B'], ['A', 'B', 'C']),
         ]),
       })),
@@ -2253,7 +2257,9 @@ const keyTrain = (name: string, plusId: string, minusId: string | null, count: n
   components: [{ stimulus: plusId, reinforced: true, count }, ...(minusId ? [{ stimulus: minusId, reinforced: false, count }] : [])],
 });
 /** Wavelength dimension for pigeons (see docs/parametros.md). */
-export const WAVELENGTH: DimensionDef = { label: 'Longitud de onda', unit: 'nm', scale: 'linear', min: 460, max: 660, units: 81, sigma: 12, alpha: 0.5 };
+export const WAVELENGTH: DimensionDef = { label: 'Longitud de onda', unit: 'nm', scale: 'linear', min: 460, max: 660, units: 81, sigma: 20, alpha: 0.5 };
+/** Pecking on colored keys: broad similarity, steep responding (figs. 8.8 and 8.12). */
+const COLOR_KEY: Partial<GeneralizationParams> = { contextAlpha: 0.2, responseExponent: 4 };
 const generalization = (name: string, dimension: DimensionDef, elements: KeyElementDef[], stimuli: KeyStimulusDef[], phases: KeyPhaseDef[], params: Partial<GeneralizationParams> = {}): GeneralizationProtocol => ({
   version: 1,
   kind: 'generalization',
@@ -2366,7 +2372,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
     groups: [
       {
         name: 'S+ = 580 nm',
-        protocol: generalization('Guttman y Kalish: 580 nm', WAVELENGTH, [], nmStimuli(GK_TESTS), [keyTrain('Entrenamiento: 580 nm reforzado (IV 30 s)', 'n580', null, 120), keyTest(GK_TESTS.map((v) => `n${v}`), 6)]),
+        protocol: generalization('Guttman y Kalish: 580 nm', WAVELENGTH, [], nmStimuli(GK_TESTS), [keyTrain('Entrenamiento: 580 nm reforzado (IV 30 s)', 'n580', null, 120), keyTest(GK_TESTS.map((v) => `n${v}`), 6)], COLOR_KEY),
       },
     ],
   },
@@ -2415,7 +2421,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Tres grupos de palomas reciben comida por picotear una tecla de 550 nm. Un grupo no recibe comida con 555 nm, otro no la recibe con 590 nm y el control no tiene ensayos sin comida. Después se prueban colores de 480 a 620 nm en extinción.',
     expected:
-      'El control responde más a 550 nm. En el grupo con S− = 555 nm el máximo se desplaza lejos del S−: responde más a 540 nm, un color que nunca se reforzó (fig. 8.12). Con S− = 590 nm, más lejano, el gradiente se recorta del lado del S−, pero en el simulador el máximo apenas se mueve; en el libro también se desplaza, aunque menos. Es lo que predice Spence: la inhibición alrededor del S− se resta de la excitación alrededor del S+ (fig. 8.11).',
+      'El control responde más a 550 nm. En el grupo con S− = 555 nm el máximo se desplaza lejos del S−: responde más a 530 y 540 nm, colores que nunca se reforzaron, y poco a 550 nm (fig. 8.12). Con S− = 590 nm, más lejano, el máximo también se desplaza a 540 nm, aunque la paloma sigue respondiendo mucho a 550 nm. Es lo que predice Spence: la inhibición alrededor del S− se resta de la excitación alrededor del S+ (fig. 8.11).',
     source: { chapter: 8, pages: '309-311', figures: '8.11-8.12' },
     figure: 'generalization',
     groups: (
@@ -2426,7 +2432,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, minus]) => ({
       name,
-      protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 6)]),
+      protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, minus === 555 ? 75 : 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 12)], COLOR_KEY),
     })),
   },
   {
@@ -2779,7 +2785,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
     title: 'Validez relativa (Wagner y colaboradores)',
     summary:
       'Ambos grupos reciben el estímulo X (un tono) emparejado con el EI en la mitad de los ensayos. En el grupo correlacionado, la luz (A) acompaña a X cuando hay EI y el ruido (B) cuando no lo hay: A es mejor predictor que X. En el grupo no correlacionado, A y B no predicen mejor que X.',
-    expected: 'Con los mismos emparejamientos X-EI, V(X) queda baja en el grupo correlacionado (A se lleva la fuerza) y más alta en el no correlacionado.',
+    expected: 'Con los mismos emparejamientos X-EI, V(X) queda baja en el grupo correlacionado (A se lleva la fuerza) y más alta en el no correlacionado. En la prueba, X provoca la respuesta cerca del 20 % del tiempo en el primero y del 80 % en el segundo (fig. 3.17).',
     source: { chapter: 3, pages: '106-108 (modelo: 119)', figures: '3.17' },
     groups: [
       {

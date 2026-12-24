@@ -77,6 +77,12 @@ export interface AversivePhaseDef {
   rsS?: number;
   /** Box where the phase runs ("A", "B"...). A new box starts without context fear. Default "A". */
   box?: string;
+  /**
+   * The response that works in this phase is another one (nose panel in phase
+   * 1, jumping the barrier in phase 2; Seligman & Maier, 1967): it starts at
+   * its initial strength. What was learned about control is kept.
+   */
+  newResponse?: boolean;
 }
 
 export interface AversiveParams {
@@ -186,6 +192,8 @@ const UNREINFORCED_DECAY = 0.003;
 const CONTROL_PRIOR = 2;
 /** Sidman: fear of the clock falls off with the time left to the next shock (s). */
 const SIDMAN_FEAR_TAU_S = 5;
+/** Lowest share of its activity a rat keeps when it has learned it has no control (fig. 10.11). */
+const HELPLESSNESS_FLOOR = 0.3;
 /** Mean freezing bout (s). */
 const FREEZE_BOUT_S = 2;
 const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
@@ -345,9 +353,9 @@ export class AversiveSession implements Steppable {
     return this.controlled / (this.controlled + this.uncontrolled);
   }
 
-  /** Helplessness factor: 1 with average or good control, down to 0.1 with none. */
+  /** Helplessness factor: 1 with average or good control, down to HELPLESSNESS_FLOOR with none. */
   private get helplessness(): number {
-    return Math.max(0.1, Math.min(1, 2 * this.control));
+    return Math.max(HELPLESSNESS_FLOOR, Math.min(1, 2 * this.control));
   }
 
   private get shockOn(): boolean {
@@ -450,6 +458,7 @@ export class AversiveSession implements Steppable {
     const box = ph.box ?? "A";
     if (box !== this.box) this.fearCtx = 0;
     this.box = box;
+    if (ph.newResponse) this.strength = this.p.initialStrength;
     this.csOffTick = -1;
     this.state = "iti";
     if (ph.procedure === "sidman" || ph.procedure === "rest") {

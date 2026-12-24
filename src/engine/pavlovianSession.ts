@@ -11,6 +11,7 @@
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { normalCdf } from './dmtsSession';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
 import type { CueId } from './rescorlaWagner';
@@ -491,7 +492,10 @@ export class PavlovianSession implements Steppable {
       this.entryRatePerTick = (perMin / 60) * (TICK_MS / 1000);
       if (seg.kind === 'us') this.eatUntil = this.tick + secondsToTicks(goal.eatDurationS);
     } else {
-      this.fear = fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
+      const cr = this.protocol.crThreshold;
+      this.fear = cr
+        ? normalCdf((value - cr.at) / cr.sd)
+        : fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
     }
     this.lateStartTick = Number.POSITIVE_INFINITY;
     if (this.pigeonRng) {
