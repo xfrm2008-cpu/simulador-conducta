@@ -4,8 +4,8 @@
  * event strip and the trial table. The experiments of the book use the views
  * of groupViews.ts.
  */
-import { TICK_MS, type DataTable, type StimulusDef } from '../engine';
-import type { Animal, ManualEvent, ManualSnapshot, ManualTrial, UsKind } from '../engine/manualSession';
+import { mergeGroupTables, summarize, TICK_MS, type DataTable, type StimulusDef } from '../engine';
+import type { Animal, ManualEvent, ManualMeasures, ManualSnapshot, ManualTrial, UsKind } from '../engine/manualSession';
 import { drawCumulativeRecord, drawLines } from './chart';
 import { canvasSize } from './canvasSize';
 import { COLORS } from './groupViews';
@@ -43,7 +43,7 @@ export class FreeBoxView {
   private readonly responses: number[] = [];
   private readonly food: number[] = [];
   private readonly marks: number[] = [];
-  private readonly trials: ManualTrial[] = [];
+  private trials: ManualTrial[] = [];
   private snapshot?: ManualSnapshot;
   private readonly word: string;
 
@@ -92,9 +92,17 @@ export class FreeBoxView {
       else if (e.type === 'food') this.food.push(e.tick);
       else if (e.type === 'contingency' || e.type === 'box' || e.type === 'rest') this.marks.push(e.tick);
     }
-    this.trials.push(...trials);
+    for (const t of trials) this.trials.push(t);
     if (this.box instanceof PigeonBoxView) this.box.update({ activeCues: s.activeCues, hopperUp: s.hopperUp, activity: s.pigeon.activity, pecks: s.pigeon.pecks });
     else this.box.update({ activeCues: s.activeCues, usOn: s.shockOn, rat: s.rat, box: s.box });
+  }
+
+  /** Runs `fn` with the trials of another animal of the group (see crowd.ts). */
+  withTrials(trials: ManualTrial[], fn: () => void): void {
+    const own = this.trials;
+    this.trials = trials;
+    fn();
+    this.trials = own;
   }
 
   render(): void {
@@ -223,6 +231,8 @@ export class TrialTable {
   constructor(
     private readonly stimuli: readonly StimulusDef[],
     private readonly animal: Animal,
+    /** Trials of the other animals of the group, one list each; the table then shows the mean of all. */
+    private readonly others: readonly ManualTrial[][] = [],
   ) {
     const table = el('table');
     const head = el('tr');
@@ -253,11 +263,16 @@ export class TrialTable {
 
   add(trials: readonly ManualTrial[]): void {
     for (const t of trials) {
-      this.all.push(t);
-      const pct = (v: number) => `${Math.round(v)} %`;
+      const i = this.all.push(t) - 1;
+      const same = [t, ...this.others.flatMap((o) => (o[i] ? [o[i] as ManualTrial] : []))];
+      const mean = (pick: (m: ManualMeasures) => number, unit = '') => {
+        const of = (when: 'before' | 'during') => summarize(same.map((x) => pick(x[when])))?.mean ?? 0;
+        const text = (v: number) => `${same.length > 1 && !unit ? v.toFixed(1) : Math.round(v)}${unit}`;
+        return `${text(of('before'))} → ${text(of('during'))}`;
+      };
       const cells = [String(t.record.trial), this.cues(t), `${t.durationS.toFixed(1)} s`, this.outcome(t)];
-      if (this.animal === 'rat') cells.push(`${pct(t.before.freezingPct)} → ${pct(t.during.freezingPct)}`, `${t.before.entries} → ${t.during.entries}`, `${t.before.responses} → ${t.during.responses}`);
-      else cells.push(`${pct(t.before.nearKeyPct)} → ${pct(t.during.nearKeyPct)}`, `${t.before.responses} → ${t.during.responses}`);
+      if (this.animal === 'rat') cells.push(mean((m) => m.freezingPct, ' %'), mean((m) => m.entries), mean((m) => m.responses));
+      else cells.push(mean((m) => m.nearKeyPct, ' %'), mean((m) => m.responses));
       const row = el('tr');
       for (const c of cells) row.append(el('td', undefined, c));
       this.body.prepend(row);
@@ -267,7 +282,12 @@ export class TrialTable {
   }
 
   data(): DataTable {
-    const rows = this.all.map((t) => ({
+    if (this.others.length === 0) return this.tableOf(this.all);
+    return mergeGroupTables([this.all, ...this.others].map((trials, k) => ({ name: 'Manual', animal: k + 1, table: this.tableOf(trials) })));
+  }
+
+  private tableOf(trials: readonly ManualTrial[]): DataTable {
+    const rows = trials.map((t) => ({
       ensayo: t.record.trial,
       fase: t.record.phaseName,
       dia: t.day,

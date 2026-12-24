@@ -48,6 +48,7 @@
             Semilla
             <input id="seed" type="number" value="1" step="1" />
           </label>
+          <div class="field-group"><span class="field-name">Sujetos en cada grupo</span><span id="subjects"></span></div>
           <div class="buttons">
             <button id="play" type="button" class="primary">▶ Iniciar</button>
             <span class="speed" role="group" aria-label="Velocidad">
@@ -61,7 +62,8 @@
             <button id="reset" type="button">↺ Reiniciar</button>
             <button id="csv" type="button" title="Descarga los datos de todos los grupos para abrirlos en Excel, LibreOffice o Google Sheets">⬇ Datos (CSV)</button>
           </div>
-          <p class="hint">La semilla fija el azar: con la misma semilla, el experimento da siempre el mismo resultado.</p>
+          <p class="hint">La semilla fija el azar: con la misma semilla, el experimento da siempre el mismo resultado. Con 30 sujetos por grupo, cada animal es un poco distinto y las gráficas muestran la media del grupo.</p>
+          <div id="busy" class="busy" role="status" hidden><progress max="1" value="0"></progress><span></span></div>
         </section>
         <p id="error" class="error" role="alert" hidden></p>
         <div id="view-tabs" class="view-tabs" role="tablist" aria-label="Qué mostrar" hidden>
@@ -74,6 +76,7 @@
           <button type="button" data-overlay="phases" aria-pressed="true"><span class="sw sw-phase"></span>Cambios de fase</button>
           <button type="button" data-overlay="cues" aria-pressed="true"><span class="sw sw-cue"></span>Estímulos (EC)</button>
           <button type="button" data-overlay="us" aria-pressed="true"><span class="sw sw-us"></span>Choque o comida (EI)</button>
+          <button type="button" data-overlay="animals" aria-pressed="false" hidden><span class="sw sw-animals"></span>Cada animal</button>
           <span class="chart-tools-hint">🔍 Arrastra sobre una gráfica para ampliar un tramo; doble clic para ver todo.</span>
         </div>
         <section id="groups" class="groups" data-tab="caja"></section>

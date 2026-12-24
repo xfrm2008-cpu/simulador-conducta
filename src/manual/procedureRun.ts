@@ -87,6 +87,11 @@ export class ProcedureRun {
     return (this.phaseTicks * TICK_MS) / 1000;
   }
 
+  /** Where the animal in the box is, for the rest of its group to follow it. */
+  get position(): { phase: number; ticks: number } {
+    return { phase: this.phaseIndex, ticks: this.phaseTicks };
+  }
+
   get started(): boolean {
     return this.past.length > 0 || this.steps > 0;
   }

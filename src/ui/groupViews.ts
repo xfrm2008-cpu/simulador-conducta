@@ -102,7 +102,10 @@ import {
   type TrialRecord,
 } from '../engine';
 import type { RunUpdate } from '../worker/messages';
+import { drawBars } from './bars';
 import { esc } from './html';
+import type { BarRow } from './plots';
+import { RunLog } from './runLog';
 import {
   drawCumulativeRecord,
   drawDistributionChart,
@@ -129,11 +132,37 @@ const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
 
 export interface GroupView {
   readonly box: { draw(dt: number): void };
+  /** The data the view shows: those of the animal in the box. */
+  readonly log: RunLog;
+  /** Show another animal of the group (render() and table() use it from now on). */
+  use(log: RunLog): void;
+  /** Adds news to the current data and moves the animal in the box. */
   update(run: RunUpdate): void;
+  /** Puts the box in the state of the current data. */
+  animate(): void;
   /** Redraw text and charts (called only when new data arrived). */
   render(): void;
   /** Results so far, for the CSV export. */
   table(): DataTable;
+}
+
+/** The part every view shares: it draws whatever animal's data it is given. */
+abstract class AnimalView implements GroupView {
+  abstract readonly box: GroupView['box'];
+  log = new RunLog();
+
+  use(log: RunLog): void {
+    this.log = log;
+  }
+
+  update(run: RunUpdate): void {
+    this.log.add(run);
+    this.animate();
+  }
+
+  abstract animate(): void;
+  abstract render(): void;
+  abstract table(): DataTable;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -188,13 +217,17 @@ export function createGroupView(
   return new PavlovianView(article, group.name, p);
 }
 
-class PavlovianView implements GroupView {
+class PavlovianView extends AnimalView {
   readonly box: SkinnerBoxView | PigeonBoxView;
   private readonly showBoxName: boolean;
   private readonly pecks?: HTMLCanvasElement;
   private readonly near?: HTMLCanvasElement;
-  private readonly records: TrialRecord[] = [];
-  private snapshot?: SessionSnapshot;
+  private get records(): TrialRecord[] {
+    return this.log.trials;
+  }
+  private get snapshot(): SessionSnapshot | undefined {
+    return this.log.snapshot as SessionSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly canvas: HTMLCanvasElement;
@@ -213,6 +246,7 @@ class PavlovianView implements GroupView {
   private readonly form?: HTMLElement;
 
   constructor(root: HTMLElement, name: string, protocol: PavlovianProtocol) {
+    super();
     this.testPhases = new Set(protocol.phases.flatMap((ph, i) => (ph.learning === false && !ph.reminder ? [i] : [])));
     const lampsRow = el('div', 'lamps');
     const cues = protocol.stimuli.map((s) => ({ id: s.id, label: s.label }));
@@ -267,12 +301,15 @@ class PavlovianView implements GroupView {
       this.byType = chartCanvas(`Respuesta en cada tipo de ensayo del entrenamiento, ${name}`);
       this.byTypeLegend = el('div', 'status');
       this.form = el('div', 'test-results');
+      const formLegend = el('div', 'status');
+      formLegend.innerHTML = `<span style="color:${COLORS[2]}">━ por el estímulo objetivo (sacudir la cabeza ante el tono), en %</span> &nbsp; <span style="color:${COLORS[1]}">━ el resto, por la asociación directa del rasgo (erguirse ante la luz)</span>`;
       root.append(
         el('h3', undefined, 'Respuesta en cada tipo de ensayo durante el entrenamiento (fig. 5.10)'),
         this.byType,
         this.byTypeLegend,
         el('h3', undefined, 'De dónde viene la respuesta en la prueba (fig. 5.12)'),
         this.form,
+        formLegend,
       );
     }
     if (protocol.goalTracking) {
@@ -324,10 +361,9 @@ class PavlovianView implements GroupView {
     renderTestBars(box, this.records.filter((r) => this.testPhases.has(r.phaseIndex)));
   }
 
-  update(run: RunUpdate): void {
-    this.records.push(...run.newTrials);
-    const s = run.snapshot as SessionSnapshot;
-    this.snapshot = s;
+  animate(): void {
+    const s = this.snapshot;
+    if (!s) return;
     if (this.box instanceof PigeonBoxView) {
       this.box.update({ activeCues: s.activeCues, hopperUp: s.segment === 'us', activity: s.pigeon?.activity ?? 'away', pecks: s.pigeon?.pecks ?? 0, phase: s.phaseName, done: s.done });
     } else {
@@ -449,37 +485,17 @@ class PavlovianView implements GroupView {
  */
 function renderResponseForm(box: HTMLElement, tests: readonly TrialRecord[]): void {
   const rows = tests.filter((r) => r.viaFeature !== undefined && (r.cues.length > 1 || (r.then?.length ?? 0) > 0));
-  if (rows.length === 0) {
-    box.textContent = 'La prueba llega al final de la sesión.';
-    return;
-  }
-  box.innerHTML = '';
-  for (const r of rows) {
+  const bars = rows.map((r): BarRow => {
     const t = Math.max(0, r.viaTarget ?? 0);
     const f = Math.max(0, r.viaFeature ?? 0);
-    const total = t + f || 1;
-    const row = el('div', 'test-row wide');
-    const track = el('span', 'test-track');
-    const barT = el('span', 'test-bar');
-    barT.style.width = `${(100 * t) / total}%`;
-    barT.style.background = COLORS[2] as string;
-    barT.style.borderRadius = '0';
-    const barF = el('span', 'test-bar');
-    barF.style.width = `${(100 * f) / total}%`;
-    barF.style.background = COLORS[1] as string;
-    barF.style.borderRadius = '0';
-    track.style.display = 'flex';
-    track.append(barT, barF);
-    row.append(
-      el('span', 'test-label', r.label.replace(/[−+]$/, '')),
-      track,
-      el('span', 'test-value', `${Math.round((100 * t) / total)} % / ${Math.round((100 * f) / total)} %`),
-    );
-    box.append(row);
-  }
-  const legend = el('div', 'status');
-  legend.innerHTML = `<span style="color:${COLORS[2]}">━ por el estímulo objetivo (sacudir la cabeza ante el tono)</span> &nbsp; <span style="color:${COLORS[1]}">━ por la asociación directa del rasgo (erguirse ante la luz)</span>`;
-  box.append(legend);
+    return { label: r.label.replace(/[−+]$/, ''), value: (100 * t) / (t + f || 1), color: COLORS[2] as string };
+  });
+  drawBars(box, bars, {
+    max: () => 100,
+    format: (v) => `${Math.round(v)} %`,
+    empty: 'La prueba llega al final de la sesión.',
+    restColor: COLORS[1] as string,
+  });
 }
 
 /** Trials per block in the food-cup entry chart. */
@@ -544,26 +560,16 @@ export function searchBlocks(records: readonly TrialRecord[]): { focal: number; 
 
 /** One bar per test trial: ΣV of what was presented (context included), on a 0-1+ scale. */
 function renderTestBars(box: HTMLElement, tests: readonly TrialRecord[]): void {
-  if (tests.length === 0) {
-    box.textContent = 'La prueba llega al final de la sesión.';
-    return;
-  }
   // One bar per kind of test trial (its mean, in case it was repeated).
   const byLabel = new Map<string, number[]>();
   for (const r of tests) byLabel.set(r.label, [...(byLabel.get(r.label) ?? []), r.prediction]);
-  const rows = [...byLabel].map(([label, vs]) => ({ label, prediction: vs.reduce((a, b) => a + b, 0) / vs.length }));
-  const max = Math.max(1, ...rows.map((r) => r.prediction));
-  box.innerHTML = '';
-  for (const r of rows) {
-    const row = el('div', 'test-row');
-    const bar = el('span', 'test-bar');
-    const v = r.prediction;
-    bar.style.width = `${(Math.max(0, v) / max) * 100}%`;
-    const track = el('span', 'test-track');
-    track.append(bar);
-    row.append(el('span', 'test-label', r.label.replace(/[−+]$/, '')), track, el('span', 'test-value', v.toFixed(2)));
-    box.append(row);
-  }
+  const rows = [...byLabel].map(([label, vs]): BarRow => ({ label: label.replace(/[−+]$/, ''), value: vs.reduce((a, b) => a + b, 0) / vs.length }));
+  drawBars(box, rows, {
+    max: (rs) => Math.max(1, ...rs.map((r) => r.value ?? 0)),
+    format: (v) => v.toFixed(2),
+    empty: 'La prueba llega al final de la sesión.',
+    narrow: true,
+  });
 }
 
 const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
@@ -597,12 +603,20 @@ function ratePieces(minutes: readonly MinuteRecord[]): (MinuteRecord & { start: 
   return out;
 }
 
-class OperantView implements GroupView {
+class OperantView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly presses: number[] = [];
-  private readonly reinforcers: number[] = [];
-  private readonly minutes: MinuteRecord[] = [];
-  private snapshot?: OperantSnapshot;
+  private get presses(): number[] {
+    return this.log.presses;
+  }
+  private get reinforcers(): number[] {
+    return this.log.reinforcers;
+  }
+  private get minutes(): MinuteRecord[] {
+    return this.log.minutes;
+  }
+  private get snapshot(): OperantSnapshot | undefined {
+    return this.log.snapshot as OperantSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly record: HTMLCanvasElement;
@@ -630,6 +644,7 @@ class OperantView implements GroupView {
   }
 
   constructor(root: HTMLElement, name: string, protocol: OperantProtocol, colorIndex: number) {
+    super();
     this.hasPunishment = protocol.phases.some((ph) => !!ph.punishment);
     this.color = COLORS[colorIndex % COLORS.length] as string;
     let t = 0;
@@ -721,12 +736,8 @@ class OperantView implements GroupView {
     return operantMinutesTable(this.minutes);
   }
 
-  update(run: RunUpdate): void {
-    this.presses.push(...run.newPresses);
-    this.reinforcers.push(...run.newReinforcers);
-    this.minutes.push(...run.newMinutes);
-    this.snapshot = run.snapshot as OperantSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -799,13 +810,17 @@ class OperantView implements GroupView {
         }
         return { label, color: LINK_COLORS[link % LINK_COLORS.length] as string, values };
       });
-      drawLines(this.chain, series, 'Bloques de 5 minutos', 20);
-      this.chainLegend.innerHTML = series
-        .map((sr) => {
-          const last = sr.values.filter((v): v is number => v !== null).at(-1);
-          return `<span style="color:${esc(sr.color)}">━ ${esc(sr.label)}${last === undefined ? '' : `: ${last.toFixed(0)}`}</span>`;
-        })
-        .join(' &nbsp; ');
+      const legend = this.chainLegend;
+      drawLines(this.chain, series, 'Bloques de 5 minutos', 20, undefined, {
+        onDraw: (drawn) => {
+          legend.innerHTML = drawn
+            .map((sr) => {
+              const last = sr.values.filter((v): v is number => v !== null).at(-1);
+              return `<span style="color:${esc(sr.color)}">━ ${esc(sr.label)}${last === undefined ? '' : `: ${last.toFixed(0)}`}</span>`;
+            })
+            .join(' &nbsp; ');
+        },
+      });
     }
     if (this.discrimination && this.legend) {
       // Pair each "light on" minute with the following "light off" minute.
@@ -815,11 +830,7 @@ class OperantView implements GroupView {
         if (m.component === undefined) continue;
         (m.stimulus ? on : off).push(m.presses);
       }
-      const pairs = Math.min(on.length, off.length);
-      const index = on.slice(0, pairs).map((v, i) => {
-        const tot = v + (off[i] as number);
-        return tot === 0 ? null : v / tot;
-      });
+      const legend = this.legend;
       drawLines(
         this.discrimination,
         [
@@ -828,12 +839,19 @@ class OperantView implements GroupView {
         ],
         'Períodos de discriminación (1 min cada uno)',
         20,
+        undefined,
+        {
+          onDraw: ([lit, dark]) => {
+            const pairs = Math.min(lit?.values.length ?? 0, dark?.values.length ?? 0);
+            const index = Array.from({ length: pairs }, (_, i) => share(lit?.values[i] ?? 0, dark?.values[i] ?? 0));
+            const last = index.slice(-3).filter((v): v is number => v !== null);
+            const di = last.length ? last.reduce((a, b) => a + b, 0) / last.length : null;
+            legend.innerHTML =
+              '<span style="color:#c4921f">━ luz encendida</span> &nbsp; <span style="color:#5b5d78">━ luz apagada</span>' +
+              (di === null ? '' : ` &nbsp; · índice de discriminación (últimos 3 pares): <strong>${di.toFixed(2)}</strong> (0.5 = sin discriminación, 1 = perfecta)`);
+          },
+        },
       );
-      const last = index.slice(-3).filter((v): v is number => v !== null);
-      const di = last.length ? last.reduce((a, b) => a + b, 0) / last.length : null;
-      this.legend.innerHTML =
-        '<span style="color:#c4921f">━ luz encendida</span> &nbsp; <span style="color:#5b5d78">━ luz apagada</span>' +
-        (di === null ? '' : ` &nbsp; · índice de discriminación (últimos 3 pares): <strong>${di.toFixed(2)}</strong> (0.5 = sin discriminación, 1 = perfecta)`);
     }
   }
 }
@@ -843,12 +861,20 @@ class OperantView implements GroupView {
  * rat is doing now, the distribution of behaviour over the approximations
  * (fig. 2.7), presses per minute and the cumulative record.
  */
-class ShapingView implements GroupView {
+class ShapingView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly presses: number[] = [];
-  private readonly reinforcers: number[] = [];
-  private readonly minutes: ShapingMinute[] = [];
-  private snapshot?: ShapingSnapshot;
+  private get presses(): number[] {
+    return this.log.presses;
+  }
+  private get reinforcers(): number[] {
+    return this.log.reinforcers;
+  }
+  private get minutes(): ShapingMinute[] {
+    return this.log.shapingMinutes;
+  }
+  private get snapshot(): ShapingSnapshot | undefined {
+    return this.log.snapshot as ShapingSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status now');
   private readonly dist: HTMLCanvasElement;
@@ -860,6 +886,7 @@ class ShapingView implements GroupView {
   private readonly button?: HTMLButtonElement;
 
   constructor(root: HTMLElement, name: string, protocol: ShapingProtocol, colorIndex: number, actions: GroupActions) {
+    super();
     this.color = COLORS[colorIndex % COLORS.length] as string;
     this.totalTicks = secondsToTicks(protocol.durationS);
     const w0 = protocol.params.initialWeights;
@@ -904,12 +931,8 @@ class ShapingView implements GroupView {
     return shapingMinutesTable(this.minutes);
   }
 
-  update(run: RunUpdate): void {
-    this.presses.push(...run.newPresses);
-    this.reinforcers.push(...run.newReinforcers);
-    this.minutes.push(...run.newShapingMinutes);
-    this.snapshot = run.snapshot as ShapingSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -957,10 +980,14 @@ const pct = (x: number | null) => (x === null ? '—' : `${Math.round(100 * x)} 
 const CHOICE_WINDOW_MIN = 10;
 
 /** Two levers on concurrent schedules: where the rat presses versus where the food came from. */
-class ChoiceView implements GroupView {
+class ChoiceView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly minutes: ChoiceMinute[] = [];
-  private snapshot?: ChoiceSnapshot;
+  private get minutes(): ChoiceMinute[] {
+    return this.log.choiceMinutes;
+  }
+  private get snapshot(): ChoiceSnapshot | undefined {
+    return this.log.snapshot as ChoiceSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly bars = el('div', 'test-results');
@@ -974,6 +1001,7 @@ class ChoiceView implements GroupView {
   private otherLabel = 'sin castigo';
 
   constructor(root: HTMLElement, name: string, protocol: ChoiceProtocol) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Proporción de presiones y de reforzadores en la palanca izquierda, ${name}`);
     const legend = el('div', 'status');
@@ -1010,10 +1038,8 @@ class ChoiceView implements GroupView {
     return choiceMinutesTable(this.minutes);
   }
 
-  update(run: RunUpdate): void {
-    this.minutes.push(...run.newChoiceMinutes);
-    this.snapshot = run.snapshot as ChoiceSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1029,20 +1055,14 @@ class ChoiceView implements GroupView {
           ? ` · choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${s.punishment.fear.toFixed(2)} · presión-choque (R-C) izq./der. ${s.punishment.ro[0].toFixed(2)} / ${s.punishment.ro[1].toFixed(2)}`
           : '');
     }
-    this.bars.innerHTML = '';
-    for (const [label, value] of [
-      ['Presiones', share(b[0], b[1])],
-      ['Reforzadores', share(r[0], r[1])],
-    ] as const) {
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${100 * (value ?? 0)}%`;
-      if (label === 'Presiones') bar.style.background = COLORS[0] as string;
-      track.append(bar);
-      row.append(el('span', 'test-label', label), track, el('span', 'test-value', pct(value)));
-      this.bars.append(row);
-    }
+    drawBars(
+      this.bars,
+      [
+        { label: 'Presiones', value: share(b[0], b[1]), color: COLORS[0] as string },
+        { label: 'Reforzadores', value: share(r[0], r[1]) },
+      ],
+      { max: () => 1, format: pct },
+    );
     const running = (key: 'pressesBySide' | 'reinforcersBySide') =>
       this.minutes.map((_, i) => {
         const w = this.minutes.slice(Math.max(0, i + 1 - CHOICE_WINDOW_MIN), i + 1);
@@ -1096,10 +1116,14 @@ const optionLabel = (o: { magnitude: number; delayS: number }) =>
  * the share of free choices of the large, later reward in each block and the
  * value the rat has learned for each lever.
  */
-class DelayChoiceView implements GroupView {
+class DelayChoiceView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly trials: DelayChoiceTrial[] = [];
-  private snapshot?: DelayChoiceSnapshot;
+  private get trials(): DelayChoiceTrial[] {
+    return this.log.delayChoices;
+  }
+  private get snapshot(): DelayChoiceSnapshot | undefined {
+    return this.log.snapshot as DelayChoiceSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly bars = el('div', 'test-results');
@@ -1110,6 +1134,7 @@ class DelayChoiceView implements GroupView {
     name: string,
     private readonly protocol: DelayChoiceProtocol,
   ) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Valor aprendido de cada palanca, ${name}`);
     const legend = el('div', 'status');
@@ -1132,10 +1157,8 @@ class DelayChoiceView implements GroupView {
     return delayChoiceTrialsTable(this.trials);
   }
 
-  update(run: RunUpdate): void {
-    this.trials.push(...run.newDelayChoices);
-    this.snapshot = run.snapshot as DelayChoiceSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1145,20 +1168,16 @@ class DelayChoiceView implements GroupView {
       const free = this.trials.filter((t) => !t.forced);
       this.counters.textContent = `Rata: ${STATE_LABEL[s.state]}${s.state === 'delay' || s.state === 'eat' ? ` (eligió la ${s.side === 0 ? 'izquierda' : 'derecha'})` : ''} · ensayos ${this.trials.length} (${free.length} libres) · bolitas ${s.rat.pellets}`;
     }
-    this.bars.innerHTML = '';
-    this.protocol.phases.forEach((ph, i) => {
+    const rows = this.protocol.phases.map((ph, i): BarRow => {
       const free = this.trials.filter((t) => t.phaseIndex === i && !t.forced);
-      const value = free.length ? free.filter((t) => t.choice === 1).length / free.length : null;
-      const row = el('div', 'test-row wide');
-      const track = el('span', 'test-track');
-      const bar = el('span', 'test-bar');
-      bar.style.width = `${100 * (value ?? 0)}%`;
-      bar.style.background = COLORS[0] as string;
-      track.append(bar);
-      row.title = ph.name;
-      row.append(el('span', 'test-label', `${ph.options[1].delayS} s antes`), track, el('span', 'test-value', pct(value)));
-      this.bars.append(row);
+      return {
+        label: `${ph.options[1].delayS} s antes`,
+        value: free.length ? free.filter((t) => t.choice === 1).length / free.length : null,
+        color: COLORS[0] as string,
+        title: ph.name,
+      };
     });
+    drawBars(this.bars, rows, { max: () => 1, format: pct });
     drawLines(
       this.chart,
       [
@@ -1184,11 +1203,17 @@ const SIDMAN_BLOCK_MIN = 5;
  * block, the learned fear of the warning signal and control over shock, and,
  * for Sidman avoidance, presses and shocks per minute.
  */
-class AversiveView implements GroupView {
+class AversiveView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly trials: AversiveTrial[] = [];
-  private readonly minutes: AversiveMinute[] = [];
-  private snapshot?: AversiveSnapshot;
+  private get trials(): AversiveTrial[] {
+    return this.log.aversiveTrials;
+  }
+  private get minutes(): AversiveMinute[] {
+    return this.log.aversiveMinutes;
+  }
+  private get snapshot(): AversiveSnapshot | undefined {
+    return this.log.snapshot as AversiveSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly hasTrials: boolean;
@@ -1199,6 +1224,7 @@ class AversiveView implements GroupView {
   private readonly protocol: AversiveProtocol;
 
   constructor(root: HTMLElement, name: string, protocol: AversiveProtocol) {
+    super();
     this.protocol = protocol;
     const bc = boxCanvas(name);
     root.append(this.status, bc, this.counters);
@@ -1233,11 +1259,8 @@ class AversiveView implements GroupView {
     return this.hasTrials ? aversiveTrialsTable(this.trials) : aversiveMinutesTable(this.minutes);
   }
 
-  update(run: RunUpdate): void {
-    this.trials.push(...run.newAversiveTrials);
-    this.minutes.push(...run.newAversiveMinutes);
-    this.snapshot = run.snapshot as AversiveSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1311,16 +1334,21 @@ const PERIODIC_COLORS = ['#5b6ee8', '#b23a7a', '#f07800', '#a39a8a'];
  * and wheel, and the share of time in each activity according to the time
  * since the last pellet, in the current session.
  */
-class PeriodicView implements GroupView {
+class PeriodicView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly minutes: PeriodicMinute[] = [];
-  private snapshot?: PeriodicSnapshot;
+  private get minutes(): PeriodicMinute[] {
+    return this.log.periodicMinutes;
+  }
+  private get snapshot(): PeriodicSnapshot | undefined {
+    return this.log.snapshot as PeriodicSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly profile: HTMLCanvasElement;
   private readonly bins: number;
 
   constructor(root: HTMLElement, name: string, protocol: PeriodicProtocol) {
+    super();
     const bc = boxCanvas(name);
     this.profile = chartCanvas(`Proporción de tiempo en cada actividad según el tiempo desde la comida, ${name}`);
     const legend = el('div', 'status');
@@ -1343,10 +1371,8 @@ class PeriodicView implements GroupView {
     return periodicMinutesTable(this.minutes);
   }
 
-  update(run: RunUpdate): void {
-    this.minutes.push(...run.newPeriodicMinutes);
-    this.snapshot = run.snapshot as PeriodicSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1370,10 +1396,14 @@ class PeriodicView implements GroupView {
  * startle or orienting response, the responses per block, and the three
  * processes of the dual-process model.
  */
-class HabituationView implements GroupView {
+class HabituationView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly trials: HabituationTrial[] = [];
-  private snapshot?: HabituationSnapshot;
+  private get trials(): HabituationTrial[] {
+    return this.log.habituationTrials;
+  }
+  private get snapshot(): HabituationSnapshot | undefined {
+    return this.log.snapshot as HabituationSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly curve: HTMLCanvasElement;
@@ -1390,6 +1420,7 @@ class HabituationView implements GroupView {
   private readonly interludes: Set<number>;
 
   constructor(root: HTMLElement, name: string, protocol: HabituationProtocol) {
+    super();
     this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.continues === undefined && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
     this.markPhases = protocol.phases.length > 1 && protocol.phases.length <= 12 && protocol.phases.some((ph) => ph.count > protocol.blockSize);
     const bc = boxCanvas(name);
@@ -1424,10 +1455,8 @@ class HabituationView implements GroupView {
     return habituationTrialsTable(this.trials);
   }
 
-  update(run: RunUpdate): void {
-    this.trials.push(...run.newHabituationTrials);
-    this.snapshot = run.snapshot as HabituationSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1472,10 +1501,14 @@ class HabituationView implements GroupView {
  * the response rate along the empty trials (peak procedure, fig. 8.28) or the
  * share of "long" choices for each duration (bisection).
  */
-class TimingView implements GroupView {
+class TimingView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly trials: TimingTrial[] = [];
-  private snapshot?: TimingSnapshot;
+  private get trials(): TimingTrial[] {
+    return this.log.timingTrials;
+  }
+  private get snapshot(): TimingSnapshot | undefined {
+    return this.log.snapshot as TimingSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly chart: HTMLCanvasElement;
@@ -1483,6 +1516,7 @@ class TimingView implements GroupView {
   private readonly bisection: boolean;
 
   constructor(root: HTMLElement, name: string, protocol: TimingProtocol) {
+    super();
     const bc = boxCanvas(name);
     this.bisection = protocol.phases.some((ph) => ph.task === 'bisection');
     this.chart = chartCanvas(this.bisection ? `Proporción de elecciones de larga según la duración, ${name}` : `Tasa de presiones en los ensayos vacíos, ${name}`);
@@ -1502,10 +1536,8 @@ class TimingView implements GroupView {
     return timingTrialsTable(this.trials);
   }
 
-  update(run: RunUpdate): void {
-    this.trials.push(...run.newTimingTrials);
-    this.snapshot = run.snapshot as TimingSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1545,21 +1577,11 @@ export const PIT_BARS = [
 ] as const;
 
 export function renderPitBars(box: HTMLElement, summary: ReturnType<typeof pitSummary>, max = 0): void {
-  box.innerHTML = '';
-  if (!summary) {
-    box.textContent = 'La prueba llega al final de la sesión.';
-    return;
-  }
-  const top = Math.max(max, ...PIT_BARS.map(([k]) => summary[k]), 1);
-  PIT_BARS.forEach(([key, label], i) => {
-    const row = el('div', 'test-row wide');
-    const track = el('span', 'test-track');
-    const bar = el('span', 'test-bar');
-    bar.style.width = `${(100 * summary[key]) / top}%`;
-    bar.style.background = (i === 0 ? '#a39a8a' : COLORS[i]) as string;
-    track.append(bar);
-    row.append(el('span', 'test-label', label), track, el('span', 'test-value', summary[key].toFixed(1)));
-    box.append(row);
+  const rows = summary ? PIT_BARS.map(([key, label], i): BarRow => ({ label, value: summary[key], color: (i === 0 ? '#a39a8a' : COLORS[i]) as string })) : [];
+  drawBars(box, rows, {
+    max: (rs) => Math.max(max, 1, ...rs.map((r) => r.value ?? 0)),
+    format: (v) => v.toFixed(1),
+    empty: 'La prueba llega al final de la sesión.',
   });
 }
 
@@ -1568,10 +1590,14 @@ export function renderPitBars(box: HTMLElement, summary: ReturnType<typeof pitSu
  * cues and the two levers, what each cue predicts, and the presses per
  * minute on each lever during each kind of cue in the test.
  */
-class PitView implements GroupView {
+class PitView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly trials: PitTrial[] = [];
-  private snapshot?: PitSnapshot;
+  private get trials(): PitTrial[] {
+    return this.log.pitTrials;
+  }
+  private get snapshot(): PitSnapshot | undefined {
+    return this.log.snapshot as PitSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly bars = el('div', 'test-results');
@@ -1581,6 +1607,7 @@ class PitView implements GroupView {
     name: string,
     private readonly protocol: PitProtocol,
   ) {
+    super();
     const bc = boxCanvas(name);
     root.append(
       this.status,
@@ -1597,10 +1624,8 @@ class PitView implements GroupView {
     return pitTrialsTable(this.trials);
   }
 
-  update(run: RunUpdate): void {
-    this.trials.push(...run.newPitTrials);
-    this.snapshot = run.snapshot as PitSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1619,10 +1644,14 @@ class PitView implements GroupView {
  * Two-commodity economy panel (fig. 7.16): the box with two levers, and the
  * daily consumption of A and B as the price of A rises.
  */
-class EconomyView implements GroupView {
+class EconomyView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly days: EconomyDay[] = [];
-  private snapshot?: EconomySnapshot;
+  private get days(): EconomyDay[] {
+    return this.log.economyDays;
+  }
+  private get snapshot(): EconomySnapshot | undefined {
+    return this.log.snapshot as EconomySnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly chart: HTMLCanvasElement;
@@ -1632,6 +1661,7 @@ class EconomyView implements GroupView {
     name: string,
     private readonly protocol: EconomyProtocol,
   ) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Consumo diario de A y de B según el precio de A, ${name}`);
     const legend = el('div', 'status');
@@ -1645,10 +1675,8 @@ class EconomyView implements GroupView {
     return economyDaysTable(this.days);
   }
 
-  update(run: RunUpdate): void {
-    this.days.push(...run.newEconomyDays);
-    this.snapshot = run.snapshot as EconomySnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -1710,26 +1738,30 @@ export function dmtsAccuracy(records: readonly DmtsTrial[]): { delayS: number; p
 }
 
 /** Delayed matching-to-sample (figs. 8.16 and 8.21). */
-class DmtsView implements GroupView {
+class DmtsView extends AnimalView {
   readonly box: PigeonBoxView;
-  private readonly records: DmtsTrial[] = [];
-  private snapshot?: DmtsSnapshot;
+  private get records(): DmtsTrial[] {
+    return this.log.dmtsTrials;
+  }
+  private get snapshot(): DmtsSnapshot | undefined {
+    return this.log.snapshot as DmtsSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly chart: HTMLCanvasElement;
   private readonly legend = el('div', 'status');
 
   constructor(root: HTMLElement, name: string, _protocol: DmtsProtocol) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Porcentaje de aciertos según la demora, ${name}`);
     root.append(this.status, bc, this.counters, el('h3', undefined, 'Porcentaje de aciertos según la demora (50 % = azar)'), this.chart, this.legend);
     this.box = new PigeonBoxView(bc, []);
   }
 
-  update(run: RunUpdate): void {
-    this.records.push(...run.newDmtsTrials);
-    const s = run.snapshot as DmtsSnapshot;
-    this.snapshot = s;
+  animate(): void {
+    const s = this.snapshot;
+    if (!s) return;
     const other = s.topComparison === 'red' ? 'green' : 'red';
     const comparisons = s.stage === 'choice';
     this.box.update({
@@ -1805,16 +1837,21 @@ export function categoryTransfer(records: readonly CategoryTrial[]): { old: numb
 }
 
 /** Pigeons sorting pictures into four categories (figs. 8.3-8.5). */
-class CategoryView implements GroupView {
+class CategoryView extends AnimalView {
   readonly box: PigeonBoxView;
-  private readonly records: CategoryTrial[] = [];
-  private snapshot?: CategorySnapshot;
+  private get records(): CategoryTrial[] {
+    return this.log.categoryTrials;
+  }
+  private get snapshot(): CategorySnapshot | undefined {
+    return this.log.snapshot as CategorySnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly chart: HTMLCanvasElement;
   private readonly transfer = el('div', 'test-results');
 
   constructor(root: HTMLElement, name: string, private readonly protocol: CategoryProtocol) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Porcentaje de aciertos en el entrenamiento, ${name}`);
     root.append(
@@ -1829,10 +1866,9 @@ class CategoryView implements GroupView {
     this.box = new PigeonBoxView(bc, []);
   }
 
-  update(run: RunUpdate): void {
-    this.records.push(...run.newCategoryTrials);
-    const s = run.snapshot as CategorySnapshot;
-    this.snapshot = s;
+  animate(): void {
+    const s = this.snapshot;
+    if (!s) return;
     const picture = s.category === null ? null : (CATEGORY_ICONS[s.category] ?? null);
     this.box.update({
       activeCues: [],
@@ -1894,10 +1930,14 @@ export function choicePairs(records: readonly KeyComponentRecord[]): { label: st
 }
 
 /** Pigeons pecking keys that vary along a dimension (figs. 8.8-8.12). */
-class GeneralizationView implements GroupView {
+class GeneralizationView extends AnimalView {
   readonly box: PigeonBoxView;
-  private readonly records: KeyComponentRecord[] = [];
-  private snapshot?: GeneralizationSnapshot;
+  private get records(): KeyComponentRecord[] {
+    return this.log.keyComponents;
+  }
+  private get snapshot(): GeneralizationSnapshot | undefined {
+    return this.log.snapshot as GeneralizationSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly training: HTMLCanvasElement;
@@ -1910,6 +1950,7 @@ class GeneralizationView implements GroupView {
     name: string,
     private readonly protocol: GeneralizationProtocol,
   ) {
+    super();
     const bc = boxCanvas(name);
     this.training = chartCanvas(`Picotazos por minuto en el entrenamiento, ${name}`);
     this.gradient = chartCanvas(`Gradiente de generalización, ${name}`);
@@ -1945,10 +1986,9 @@ class GeneralizationView implements GroupView {
     return { color: '#fbfaf5', tone: st.value !== null };
   }
 
-  update(run: RunUpdate): void {
-    this.records.push(...run.newKeyComponents);
-    const s = run.snapshot as GeneralizationSnapshot;
-    this.snapshot = s;
+  animate(): void {
+    const s = this.snapshot;
+    if (!s) return;
     this.box.update({
       activeCues: [],
       phase: s.phaseName,
@@ -1998,10 +2038,14 @@ class GeneralizationView implements GroupView {
   }
 }
 
-class DrinkView implements GroupView {
+class DrinkView extends AnimalView {
   readonly box: SkinnerBoxView;
-  private readonly records: DrinkRecord[] = [];
-  private snapshot?: DrinkSnapshot;
+  private get records(): DrinkRecord[] {
+    return this.log.drinks;
+  }
+  private get snapshot(): DrinkSnapshot | undefined {
+    return this.log.snapshot as DrinkSnapshot | undefined;
+  }
   private readonly status = el('div', 'status');
   private readonly counters = el('div', 'status');
   private readonly chart: HTMLCanvasElement;
@@ -2012,6 +2056,7 @@ class DrinkView implements GroupView {
     name: string,
     private readonly protocol: DrinkProtocol,
   ) {
+    super();
     const bc = boxCanvas(name);
     this.chart = chartCanvas(`Lametones por minuto en cada bebida, ${name}`);
     root.append(
@@ -2033,10 +2078,8 @@ class DrinkView implements GroupView {
     return drinkRecordsTable(this.records, (id) => this.protocol.cues.find((c) => c.id === id)?.label ?? id);
   }
 
-  update(run: RunUpdate): void {
-    this.records.push(...run.newDrinks);
-    this.snapshot = run.snapshot as DrinkSnapshot;
-    this.box.update(this.snapshot);
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
   }
 
   render(): void {
@@ -2065,30 +2108,16 @@ class DrinkView implements GroupView {
 
 /** Mean licks per minute in the last phase, one bar per kind of water. */
 export function renderDrinkBars(box: HTMLElement, protocol: DrinkProtocol, records: readonly DrinkRecord[], max: number, color?: string): void {
-  box.innerHTML = '';
-  const lastPhase = records.at(-1)?.phaseIndex;
-  if (lastPhase === undefined || lastPhase !== protocol.phases.length - 1) {
-    box.textContent = 'La prueba llega al final.';
-    return;
-  }
+  const lastPhase = protocol.phases.length - 1;
+  const reached = records.at(-1)?.phaseIndex === lastPhase;
   const by = new Map<string, { sum: number; n: number }>();
-  for (const r of records.filter((x) => x.phaseIndex === lastPhase)) {
+  for (const r of reached ? records.filter((x) => x.phaseIndex === lastPhase) : []) {
     const k = waterLabel(protocol, r.cues);
     const cur = by.get(k) ?? { sum: 0, n: 0 };
     cur.sum += r.licksPerMin;
     cur.n++;
     by.set(k, cur);
   }
-  const top = Math.max(max, protocol.params.baseLicksPerMin);
-  [...by].forEach(([label, v], i) => {
-    const value = v.sum / v.n;
-    const row = el('div', 'test-row wide');
-    const track = el('span', 'test-track');
-    const bar = el('span', 'test-bar');
-    bar.style.width = `${(100 * value) / top}%`;
-    bar.style.background = (color ?? COLORS[(i + 1) % COLORS.length]) as string;
-    track.append(bar);
-    row.append(el('span', 'test-label', label), track, el('span', 'test-value', value.toFixed(0)));
-    box.append(row);
-  });
+  const rows = [...by].map(([label, v], i): BarRow => ({ label, value: v.sum / v.n, color: (color ?? COLORS[(i + 1) % COLORS.length]) as string }));
+  drawBars(box, rows, { max: () => Math.max(max, protocol.params.baseLicksPerMin), format: (v) => v.toFixed(0), empty: 'La prueba llega al final.' });
 }

@@ -10,20 +10,24 @@
  */
 import { CHAPTERS } from '../content/chapters';
 import { READINGS } from '../content/readings';
-import { isPavlovian, isShaping, scheduleLabel, TEMPLATES, toCsv, type AnyProtocol, type DataTable, type ExperimentTemplate, type PavlovianProtocol, type ScheduleDef, type StimulusDef } from '../engine';
-import { MANUAL_STIMULI, type Animal, type Contingency, type Experience, type ManualAction, type ManualSnapshot, type UsKind } from '../engine/manualSession';
+import { isPavlovian, isShaping, mergeGroupTables, scheduleLabel, TEMPLATES, toCsv, type AnyProtocol, type DataTable, type ExperimentTemplate, type PavlovianProtocol, type ScheduleDef, type StimulusDef } from '../engine';
+import { MANUAL_STIMULI, type Animal, type Contingency, type Experience, type ManualAction, type ManualSnapshot, type ManualTrial, type UsKind } from '../engine/manualSession';
 import { goals, phaseActions, programTrial, remainingProgram, usKindOf } from '../manual/pavlovianPlan';
 import { procedureFor, PROCEDURES, type Control } from '../manual/procedures';
 import { ProcedureRun, type Reload } from '../manual/procedureRun';
 import { SESSION_HELP, type HelpEntry } from '../manual/sessionHelp';
 import type { FromManual, ManualUpdate, ToManual } from '../worker/manualHost';
 import type { FromWorker, RunUpdate, Speed, ToWorker } from '../worker/messages';
+import { averagePlots, drawPlot } from './crowd';
 import { createGroupView, type GroupView } from './groupViews';
 import { button, el } from './labFields';
 import { clock, EventStrip, FreeBoxView, TrialTable, US_NAME } from './manualView';
 import { PigeonBoxView } from './pigeonBox';
+import { record, type Plot } from './plots';
+import { RunLog } from './runLog';
 import { SkinnerBoxView } from './skinnerBox';
 import { soundFx } from './sound';
+import { onSubjectsChange, subjects, subjectsSwitch } from './subjectsMode';
 import { splitGroupCard } from './viewTabs';
 
 type AnyControl = Control<unknown, AnyProtocol>;
@@ -43,6 +47,9 @@ const SHAPING_STEPS = [
   'Cuando presione por su cuenta, elige «comida siempre (RFC)» en la palanca y deja que ella misma se la gane.',
   'Si se estanca, vuelve un paso atrás. Para el grupo de control, no le des nada.',
 ];
+
+/** Time between two averages of the group, and between two moments in which the group catches up with the animal in the box (ms). */
+const CROWD_EVERY_MS = 700;
 
 /** A stopwatch button for a stimulus of the live session. */
 interface CueButton {
@@ -88,6 +95,22 @@ export class ManualLab {
   private count = 1;
   private runs: RunUpdate | null = null;
 
+  // Several subjects: the animal in the box is the first; the others get the same acts.
+  private subjects = 1;
+  /** Data of the others for the views of groupViews.ts, and their trials for the free box and the table. */
+  private logs: RunLog[] = [];
+  private otherTrials: ManualTrial[][] = [];
+  /** Procedures: worker that carries the others, and what it has sent for a protocol not finished yet. */
+  private crowd: Worker | null = null;
+  private crowdNews: RunLog[] = [];
+  /** Answers the crowd worker still owes. */
+  private crowdDebt = 0;
+  private lastFollow = 0;
+  private averages: Plot[] | null = null;
+  private crowdStale = false;
+  private lastCrowd = 0;
+  private crowdCostMs = 0;
+
   // Shared.
   private view: GroupView | null = null;
   private pendingView: { id: number; protocol: AnyProtocol } | null = null;
@@ -108,6 +131,7 @@ export class ManualLab {
   private readonly soundButton: HTMLButtonElement;
   private readonly speedButtons: HTMLButtonElement[];
   private readonly records = el('section', 'manual-records card');
+  private readonly crowdNote = el('p', 'chart-note manual-crowd');
   private readonly blurb = el('div', 'manual-blurb');
   private readonly benchSelect = el('select');
   private readonly experimentSelect = el('select');
@@ -137,6 +161,9 @@ export class ManualLab {
       field('Reproducir un experimento del libro', this.experimentSelect, 'Prepara el montaje, el animal y los pasos de ese experimento para que lo hagas a mano.'),
       this.groupField,
     );
+    const several = el('div', 'field-group');
+    several.append(el('span', 'field-name', 'Sujetos'), subjectsSwitch());
+    choose.append(several);
     header.append(choose, this.blurb);
 
     this.error.setAttribute('role', 'alert');
@@ -180,7 +207,7 @@ export class ManualLab {
     column.append(left, this.plan);
     const grid = el('div', 'manual-grid');
     grid.append(column, right);
-    root.append(header, this.error, grid, this.records, this.charts, this.help);
+    root.append(header, this.error, grid, this.crowdNote, this.records, this.charts, this.help);
     this.plan.classList.add('card');
 
     this.benchSelect.addEventListener('change', () => this.openBench(this.benchSelect.value));
@@ -189,6 +216,7 @@ export class ManualLab {
     this.manual.onmessage = (e: MessageEvent<FromManual>) => this.fromManual(e.data);
     this.simulation.onmessage = (e: MessageEvent<FromWorker>) => this.fromSimulation(e.data);
     document.addEventListener('keydown', (e) => this.key(e));
+    onSubjectsChange(() => this.active && this.load());
     this.openBench('rata');
   }
 
@@ -196,6 +224,7 @@ export class ManualLab {
 
   show(): void {
     this.active = true;
+    if (this.subjects !== subjects()) this.load();
     this.dirty = true;
     this.showTransport();
   }
@@ -214,13 +243,103 @@ export class ManualLab {
     }
     this.view?.box.draw(dt);
     this.free?.box.draw(dt);
-    if (!this.dirty || (this.playing && now - this.lastRender < 100)) return;
-    this.dirty = false;
+    if ((!this.dirty && !this.crowdStale) || (this.playing && now - this.lastRender < 100)) return;
     this.lastRender = now;
+    if (this.crowdStale && now - this.lastCrowd >= Math.max(CROWD_EVERY_MS, 8 * this.crowdCostMs)) this.average(now);
+    else if (!this.dirty) return;
+    this.dirty = false;
     this.showClock();
-    this.view?.render();
-    this.free?.render();
+    if (this.averages) {
+      // Texts and cumulative record are those of the animal in the box; the rest, of the group.
+      const own = record(() => (this.view ?? this.free)?.render());
+      for (const p of own) if (p.kind === 'single') drawPlot(p);
+      for (const p of this.averages) if (p.kind !== 'single') drawPlot(p);
+    } else {
+      this.view?.render();
+      this.free?.render();
+    }
     this.strip?.draw(this.snapshot?.tick ?? 0);
+  }
+
+  /** Zoom, size or what the charts show has changed. */
+  redraw(): void {
+    this.dirty = true;
+  }
+
+  // --- Several subjects ------------------------------------------------------------
+
+  /** The charts of every animal, averaged (see crowd.ts). */
+  private average(now: number): void {
+    this.crowdStale = false;
+    const { view, free } = this;
+    const start = performance.now();
+    if (view && this.logs.length > 0 && this.logs.every((l) => l.snapshot)) {
+      const own = view.log;
+      const rest = this.logs.map((log) => {
+        view.use(log);
+        return record(() => view.render());
+      });
+      view.use(own);
+      this.averages = averagePlots([record(() => view.render()), ...rest], 0);
+    } else if (free) {
+      const rest = this.otherTrials.map((trials) => {
+        let plots: Plot[] = [];
+        free.withTrials(trials, () => (plots = record(() => free.render())));
+        return plots;
+      });
+      this.averages = averagePlots([record(() => free.render()), ...rest], 0);
+    }
+    this.crowdCostMs = performance.now() - start;
+    this.lastCrowd = now;
+  }
+
+  /** Procedures: the other animals get the longer protocol and go where the one in the box is. */
+  private crowdLoad(protocol: AnyProtocol, skipToPhase?: number): void {
+    if (this.subjects === 1) return;
+    if (!this.crowd) {
+      this.crowd = new Worker(new URL('../worker/simulation.worker.ts', import.meta.url), { type: 'module' });
+      this.crowd.onmessage = (e: MessageEvent<FromWorker>) => this.fromCrowd(e.data);
+    }
+    this.crowdNews = Array.from({ length: this.subjects - 1 }, () => new RunLog());
+    this.crowd.postMessage({ type: 'load', runs: [{ name: '', protocol }], seed: this.seed, subjects: this.subjects, growing: true, loadId: this.loadId } satisfies ToWorker);
+    this.crowdDebt = 1;
+    this.follow(skipToPhase);
+  }
+
+  private follow(skipToPhase?: number): void {
+    const run = this.run;
+    if (!run || !this.crowd) return;
+    this.lastFollow = performance.now();
+    this.crowdDebt++;
+    this.crowd.postMessage((!run.live ? { type: 'runToEnd' } : skipToPhase !== undefined ? { type: 'skipTo', phase: skipToPhase } : { type: 'skipTo', ...run.position }) satisfies ToWorker);
+  }
+
+  private fromCrowd(m: FromWorker): void {
+    if (m.type === 'error') return this.fail(m.message);
+    if (m.loadId !== this.loadId) return;
+    if (m.type === 'busy') return this.showCrowdNote(m.share);
+    for (const o of m.others) this.crowdNews[o.subject - 1]?.add(o.update);
+    this.crowdDebt--;
+    if (this.crowdDebt > 0) return;
+    this.showCrowdNote();
+    this.crowdReady();
+  }
+
+  /** News of the group are shown when the animal in the box has finished its trial too. */
+  private crowdReady(): void {
+    if (this.crowdDebt > 0 || !this.run || !(this.run.live || this.run.idle) || this.pendingView) return;
+    this.logs = this.crowdNews;
+    this.crowdStale = true;
+  }
+
+  private showCrowdNote(share?: number): void {
+    this.crowdNote.hidden = this.subjects === 1;
+    const n = this.subjects;
+    const shaping = !this.run && this.animal === 'rat' && !this.protocol && this.experience === 'naive';
+    this.crowdNote.textContent =
+      share !== undefined
+        ? `Calculando los ${n} animales… ${Math.round(100 * share)} %`
+        : `Trabajas con ${n} animales distintos a la vez: todo lo que haces les llega a todos en el mismo instante. En la caja y en el registro acumulativo ves al animal 1; las gráficas muestran la media del grupo, con una banda o una raya de ± 1 error estándar.${shaping ? ' Para moldear conviene un solo sujeto: la comida cae para todos a la vez, y cada uno está haciendo algo distinto.' : ''}`;
   }
 
   // --- Choosing what to do --------------------------------------------------------
@@ -272,6 +391,13 @@ export class ManualLab {
   /** A new animal on the bench chosen. */
   private load(): void {
     this.loadId++;
+    this.subjects = subjects();
+    this.logs = Array.from({ length: this.subjects - 1 }, () => new RunLog());
+    this.otherTrials = Array.from({ length: this.subjects - 1 }, () => []);
+    this.crowdNews = [];
+    this.crowdDebt = 0;
+    this.averages = null;
+    this.crowdStale = false;
     this.setPlaying(false);
     this.setSpeed(1);
     soundFx.reset();
@@ -326,6 +452,7 @@ export class ManualLab {
       this.stimuli = this.protocol?.stimuli ?? MANUAL_STIMULI[this.animal];
       this.loadSession();
     }
+    this.showCrowdNote();
     this.renderPanel();
     this.renderPlan();
     this.renderHelp();
@@ -344,20 +471,32 @@ export class ManualLab {
       if (this.experience === 'trained') this.contingency = 'vi30';
     }
     this.strip = new EventStrip(this.stimuli, this.animal);
-    this.trials = new TrialTable(this.stimuli, this.animal);
-    this.records.append(el('h3', undefined, 'Los últimos dos minutos'), this.strip.canvas, el('h3', undefined, 'Registro de ensayos'), this.trials.root);
-    this.send({ type: 'load', loadId: this.loadId, seed: this.seed, config: { animal: this.animal, experience: p ? 'naive' : this.experience, ...(p ? { protocol: p } : {}), alpha: this.alpha } });
+    this.trials = new TrialTable(this.stimuli, this.animal, this.otherTrials);
+    this.records.append(el('h3', undefined, 'Los últimos dos minutos'), this.strip.canvas, el('h3', undefined, this.subjects > 1 ? `Registro de ensayos (conducta: media de los ${this.subjects})` : 'Registro de ensayos'), this.trials.root);
+    this.send({ type: 'load', loadId: this.loadId, seed: this.seed, subjects: this.subjects, config: { animal: this.animal, experience: p ? 'naive' : this.experience, ...(p ? { protocol: p } : {}), alpha: this.alpha } });
     if (p) for (const a of phaseActions(p, 0)) if (a.type === 'rest') this.send({ type: 'act', action: a });
   }
 
   private download(): void {
-    const table: DataTable | undefined = this.trials?.data() ?? this.view?.table();
+    const table: DataTable | undefined = this.trials?.data() ?? this.viewTable();
     if (!table) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' }));
     a.download = `laboratorio-manual-${this.template?.id ?? this.benchId}-semilla-${this.seed}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  private viewTable(): DataTable | undefined {
+    const { view } = this;
+    if (!view || this.subjects === 1) return view?.table();
+    const own = view.log;
+    const tables = [own, ...this.logs].map((log, k) => {
+      view.use(log);
+      return { name: this.template?.groups[this.groupIndex]?.name ?? 'Manual', animal: k + 1, table: view.table() };
+    });
+    view.use(own);
+    return mergeGroupTables(tables);
   }
 
   /** The animal waits for its first trial. */
@@ -415,7 +554,12 @@ export class ManualLab {
     this.snapshot = m.snapshot;
     if (this.playing && !m.playing && m.snapshot.done) this.setPlaying(false);
     this.free?.update(m.snapshot, m.events, m.trials);
-    this.view?.update(this.asRunUpdate(m));
+    this.view?.update(this.asRunUpdate(m, m.trials));
+    if (m.others.some((o) => o.length > 0) || m.trials.length > 0) this.crowdStale = this.subjects > 1;
+    m.others.forEach((trials, k) => {
+      for (const t of trials) this.otherTrials[k]?.push(t);
+      if (this.view) this.logs[k]?.add(this.asRunUpdate(m, trials));
+    });
     this.strip?.add(m.events, m.snapshot.tick);
     this.trials?.add(m.trials);
     for (const t of m.trials) {
@@ -431,10 +575,31 @@ export class ManualLab {
   }
 
   /** The live session in the format the views of the programmed experiments read. */
-  private asRunUpdate(m: ManualUpdate): RunUpdate {
+  private asRunUpdate(m: ManualUpdate, trials: readonly ManualTrial[]): RunUpdate {
     const presses = m.events.filter((e) => e.type === 'response').map((e) => e.tick);
     const planned = this.protocol?.phases.reduce((n, ph) => n + ph.trials.reduce((k, t) => k + t.count, 0), 0) ?? 0;
-    return { name: '', snapshot: { ...m.session, totalTrials: Math.max(planned, m.session.trial) }, newTrials: m.trials.map((t) => t.record), newPresses: presses, newReinforcers: [] } as unknown as RunUpdate;
+    return {
+      name: '',
+      snapshot: { ...m.session, totalTrials: Math.max(planned, m.session.trial) },
+      newTrials: trials.map((t) => t.record),
+      newMinutes: [],
+      newShapingMinutes: [],
+      newChoiceMinutes: [],
+      newDelayChoices: [],
+      newAversiveTrials: [],
+      newAversiveMinutes: [],
+      newPeriodicMinutes: [],
+      newHabituationTrials: [],
+      newTimingTrials: [],
+      newPitTrials: [],
+      newEconomyDays: [],
+      newDrinks: [],
+      newKeyComponents: [],
+      newDmtsTrials: [],
+      newCategoryTrials: [],
+      newPresses: presses,
+      newReinforcers: [],
+    };
   }
 
   private reload(r: Reload | null): void {
@@ -444,10 +609,12 @@ export class ManualLab {
     this.sendSim({ type: 'load', runs: [{ name: '', protocol: r.protocol }], seed: this.seed, growing: true, loadId: this.loadId, resume: { steps: [r.steps], pellets: [[]] } });
     if (r.skipToPhase !== undefined) this.sendSim({ type: 'skipTo', phase: r.skipToPhase });
     if (this.playing) this.sendSim({ type: 'play', speed: this.speed });
+    this.crowdLoad(r.protocol, r.skipToPhase);
   }
 
   private fromSimulation(m: FromWorker): void {
     if (m.type === 'error') return this.fail(m.message);
+    if (m.type === 'busy') return;
     const run = this.run;
     const update = m.runs[0];
     if (!run || !update) return;
@@ -469,11 +636,24 @@ export class ManualLab {
     // Between trials the session is not over: it waits for the student.
     this.view?.update({ ...update, snapshot: { ...update.snapshot, done: false } } as RunUpdate);
     this.runs = update;
+    if (this.subjects > 1) {
+      if (run.live && this.crowdDebt === 0 && (this.playing ? performance.now() - this.lastFollow > CROWD_EVERY_MS : !m.playing && this.crowdBehind())) this.follow();
+      if (was[0] !== run.idle) this.crowdReady();
+    }
     if (was[0] !== run.idle || was[1] !== run.inTrial) this.renderPanel();
     if (was[0] !== run.idle || performance.now() - this.lastPlan > 500) this.renderPlan();
     this.dirty = true;
   }
   private lastPlan = 0;
+
+  /** After a pause the group still has to reach the animal in the box. */
+  private followed = '';
+  private crowdBehind(): boolean {
+    const at = `${this.loadId}:${JSON.stringify(this.run?.position)}`;
+    if (at === this.followed) return false;
+    this.followed = at;
+    return true;
+  }
 
   // --- Clock ------------------------------------------------------------------------
 

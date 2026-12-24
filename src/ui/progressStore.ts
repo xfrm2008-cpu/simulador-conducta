@@ -16,6 +16,8 @@ export interface SavedRun {
   key: string;
   title: string;
   seed: number;
+  /** Animals per group; absent in runs saved with one animal per group. */
+  subjects?: number;
   progress: RunProgress;
   /** Simulated seconds reached by the furthest group, to show the student. */
   simSeconds: number;

@@ -100,9 +100,11 @@ En la caja libre y en los experimentos pavlovianos puedes usar el teclado: **1, 
 
 Debajo quedan el registro de los últimos dos minutos, la tabla de ensayos (cuánto duró cada estímulo, cuándo llegó la consecuencia, qué hizo el animal antes y durante) y las gráficas. **⬇ Datos (CSV)** descarga todo.
 
+**Un solo sujeto o 30.** El interruptor **Sujetos** es el mismo de los experimentos y del Laboratorio libre. Con **30 por grupo**, cada cosa que haces les llega en el mismo instante a 30 animales distintos, y las gráficas y la tabla muestran la media, con el error estándar en las gráficas. En la caja y en el registro acumulativo ves al animal 1, que es el mismo del modo de un solo sujeto. El CSV trae a los 30, con una columna "animal". Cambiar el interruptor empieza una sesión nueva.
+
 **Los 97 experimentos se pueden hacer a mano.** Hay tres diferencias con la versión programada:
 
-- El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar.
+- El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar. Hazlo con un solo sujeto: con 30, la comida cae para todos a la vez aunque cada uno esté haciendo algo distinto.
 - Se lleva **un grupo a la vez**. La gráfica que compara los grupos está en la versión programada.
 - En los procedimientos por ensayos (autocontrol, evitación con aviso, igualación a la muestra, tiempo) tú das cada ensayo, pero el aparato lleva los segundos de cada parte, como en un laboratorio real.
 

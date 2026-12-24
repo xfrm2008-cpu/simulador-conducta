@@ -55,6 +55,8 @@ export interface ManualConfig {
   protocol?: PavlovianProtocol;
   /** Salience of some stimuli, instead of their default. */
   alpha?: Record<string, number>;
+  /** Free box: how active this animal is (population.ts); 1 if absent. */
+  activity?: number;
 }
 
 /** A trial for the session to carry out by itself. */
@@ -370,8 +372,9 @@ export class ManualSession implements Steppable {
     this.stimuli = (p?.stimuli ?? MANUAL_STIMULI[config.animal]).map((st) => ({ ...st, alpha: config.alpha?.[st.id] ?? st.alpha }));
     for (const st of this.stimuli) this.alpha[st.id] = st.alpha;
     this.baseline = p?.baseline ?? null;
-    this.goal = p?.goalTracking ?? GOAL;
-    this.sign = p?.signTracking ?? SIGN;
+    const active = config.activity ?? 1;
+    this.goal = p?.goalTracking ?? { ...GOAL, baseEntriesPerMin: GOAL.baseEntriesPerMin * active, gainEntriesPerMin: GOAL.gainEntriesPerMin * active };
+    this.sign = p?.signTracking ?? { ...SIGN, maxPecksPerMin: SIGN.maxPecksPerMin * active };
     this.fearGain = p ? (p.baseline ?? NO_BASELINE).fearGain : FREE_FEAR_GAIN;
     this.mainUs = p ? (p.goalTracking || p.signTracking ? 'food' : 'shock') : config.animal === 'pigeon' ? 'food' : 'shock';
     const phases = p?.phases ?? [];
