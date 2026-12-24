@@ -310,12 +310,14 @@ function buildHtml(tutor, pageMap) {
       const n = Number(fm.capitulo);
       const ch = CHAPTERS.find((c) => c.number === n);
       const ctx = { chapter: n, practiceNo: 0, used: new Set() };
+      // The chapter's own entry goes into the table of contents before its sections.
+      const chapterMarker = marker(1, `Capítulo ${n}. ${ch.title}`);
       const body = renderTokens(tokens, ctx, tutor);
       const all = TEMPLATES.filter((t) => placement.get(t.id)?.chapter.number === n).map((t) => t.id);
       const left = all.filter((id) => !ctx.used.has(id));
       if (left.length) missing.push(`cap. ${n}: ${left.join(', ')}`);
       parts.push(`<article class="chapter" id="cap-${n}">
-  <header class="chapter-open">${marker(1, `Capítulo ${n}. ${ch.title}`)}
+  <header class="chapter-open">${chapterMarker}
     <div class="chapter-kicker">Capítulo ${n} · pp. ${esc(ch.pages)}</div>
     <h1>${esc(ch.title)}</h1>
     <div class="chapter-en">${esc(fm.titulo_en ?? '')}</div>

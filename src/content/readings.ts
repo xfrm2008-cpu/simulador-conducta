@@ -114,6 +114,10 @@ export const READINGS: Record<string, ChartReading> = {
     read: DRINK,
     book: 'Fig. 2.16C: el libro dibuja la aversión según la demora del malestar. Ordena las barras de 1 a 24 h: el consumo casi no cambia hasta 6 h y vuelve al nivel del control hacia 24 h.',
   },
+  'tolerancia-morfina': {
+    read: 'Arriba, eje horizontal: inyecciones, una por día; eje vertical: segundos que tarda la rata en lamerse una pata sobre la placa caliente. Una latencia larga significa que la morfina le quita el dolor. Abajo, la latencia media de cada grupo en las dos pruebas en el cuarto A.',
+    book: 'Fig. 2.12: a la izquierda, la latencia baja con las inyecciones (tolerancia); a la derecha, en la prueba el grupo del mismo cuarto tiene una latencia corta y el del cuarto distinto, una larga. La prueba con salina no está en la figura: el texto da 4.4 s en el cuarto de la droga y 9.1 s en el otro.',
+  },
   automoldeamiento: {
     read: 'Eje horizontal: bloques de 20 ensayos; eje vertical: picotazos por segundo a la tecla iluminada, como la fig. 3.7B.',
     book: 'Fig. 3.7B: la curva del grupo emparejado sube después de unos 40 ensayos hasta cerca de 1 picotazo por segundo; el control aleatorio se queda abajo.',

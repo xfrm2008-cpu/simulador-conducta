@@ -165,6 +165,8 @@ export class EventStrip {
   constructor(
     private readonly stimuli: readonly StimulusDef[],
     private readonly animal: Animal,
+    /** Drug tolerance: the "shock" is a morphine injection. */
+    private readonly drug = false,
   ) {}
 
   add(events: readonly ManualEvent[], now: number): void {
@@ -192,7 +194,7 @@ export class EventStrip {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const rows: [string, string, string][] = this.stimuli.map((s, i) => [s.id, s.label, s.color ?? (COLORS[i % COLORS.length] as string)]);
     rows.push(['food', 'Comida', '#1f9e8a']);
-    if (this.animal === 'rat') rows.push(['shock', 'Choque', '#f07800'], ['__freeze__', 'Inmóvil', '#8a8ca8'], ['entry', 'Comedero', '#5b5d78']);
+    if (this.animal === 'rat') rows.push(['shock', this.drug ? 'Morfina' : 'Choque', '#f07800'], ['__freeze__', 'Inmóvil', '#8a8ca8'], ['entry', 'Comedero', '#5b5d78']);
     rows.push(['response', this.animal === 'rat' ? 'Palanca' : 'Picotazos', '#251777']);
     const left = 84;
     const top = 4;
@@ -233,6 +235,7 @@ export class TrialTable {
     private readonly animal: Animal,
     /** Trials of the other animals of the group, one list each; the table then shows the mean of all. */
     private readonly others: readonly ManualTrial[][] = [],
+    private readonly drug = false,
   ) {
     const table = el('table');
     const head = el('tr');
@@ -256,7 +259,7 @@ export class TrialTable {
 
   private outcome(t: ManualTrial): string {
     if (t.us.length === 0) return 'nada';
-    const what = [...new Set(t.us)].map((k) => US_NAME[k]).join(' y ');
+    const what = [...new Set(t.us)].map((k) => (this.drug && k === 'shock' ? 'morfina' : US_NAME[k])).join(' y ');
     if (t.record.cues.length === 0) return what;
     return `${what}, ${t.traceS === null ? `a los ${(t.usDelayS ?? 0).toFixed(1)} s` : `${t.traceS.toFixed(1)} s después de apagarse`}`;
   }
@@ -295,7 +298,7 @@ export class TrialTable {
       inicio_s: t.startS,
       estimulo: this.cues(t),
       duracion_s: t.durationS,
-      consecuencia: t.us.map((k) => US_NAME[k]).join('+') || 'nada',
+      consecuencia: t.us.map((k) => (this.drug && k === 'shock' ? 'morfina' : US_NAME[k])).join('+') || 'nada',
       demora_consecuencia_s: t.usDelayS ?? '',
       huella_s: t.traceS ?? '',
       medido_s: t.measuredS,

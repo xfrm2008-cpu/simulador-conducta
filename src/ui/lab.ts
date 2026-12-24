@@ -13,6 +13,7 @@
 import {
   BOXES,
   CER_BASELINE,
+  DEFAULT_DRUG,
   RETENTION,
   DEFAULT_ATTENTION_RATE,
   DEFAULT_RETRIEVAL_PARAMS,
@@ -761,12 +762,39 @@ export class Lab {
     model.append(
       check('La rata presiona la palanca por comida (mide la razón de supresión)', () => !!p.baseline, (v) =>
         this.change(() => {
-          if (v) p.baseline = { ...CER_BASELINE };
-          else delete p.baseline;
+          if (v) {
+            p.baseline = { ...CER_BASELINE };
+            delete p.drug;
+          } else delete p.baseline;
         }, true),
       ),
     );
+    if (p.context.enabled && !p.timing && !p.compound && !p.occasionSetting) {
+      model.append(
+        check('El EI es una droga (morfina) y se mide la tolerancia en la placa caliente (cap. 2)', () => !!p.drug, (v) =>
+          this.change(() => {
+            if (v) {
+              p.drug = { ...DEFAULT_DRUG };
+              delete p.baseline;
+              delete p.goalTracking;
+              delete p.crThreshold;
+            } else delete p.drug;
+          }, true),
+        ),
+      );
+    }
     box.append(model);
+    if (p.drug) {
+      const d = p.drug;
+      const row = el('div', 'lab-row');
+      row.append(
+        num('Latencia sin droga (s)', () => d.baseLatencyS, (v) => this.change(() => (d.baseLatencyS = v)), { min: 1, max: 60, hint: 'Lo que tarda la rata en lamerse una pata sobre la placa caliente sin droga y sin respuesta compensatoria.' }),
+        num('Efecto de la droga', () => d.analgesia, (v) => this.change(() => (d.analgesia = v)), { min: 0, max: 3, step: 0.1, hint: 'Cuánto alarga la latencia la morfina: 1.1 (plantilla) la triplica, de 9 a unos 27 s.' }),
+        num('Respuesta compensatoria', () => d.compensation, (v) => this.change(() => (d.compensation = v)), { min: 0, max: 3, step: 0.1, hint: 'Cuánto la acorta el cuarto cuando predice la droga del todo (V = 1). Con 0 no hay tolerancia; si es mayor que el efecto de la droga, la rata acaba con más dolor que sin droga.' }),
+        num('Variabilidad', () => d.cv, (v) => this.change(() => (d.cv = v)), { min: 0, max: 1, step: 0.02 }),
+      );
+      box.append(row);
+    }
     if (p.baseline) {
       const b = p.baseline;
       const row = el('div', 'lab-row');

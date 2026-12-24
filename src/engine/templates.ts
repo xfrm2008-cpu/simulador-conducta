@@ -44,7 +44,7 @@ import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pit
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
 import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
-import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type SignTrackingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
+import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type DrugDef, type SignTrackingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
@@ -158,7 +158,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2491,6 +2491,17 @@ export const PIGEON_TEMPLATES: ExperimentTemplate[] = [
 
 const HOUR_S = 3600;
 
+/**
+ * Siegel (1975), fig. 2.12: a first injection gives a paw-lick latency of
+ * about 27 s (exp(1.1) · 9 s); with V(room) near 1 the compensatory response
+ * brings it back to about 11 s, and saline in the drug room gives about 4 s
+ * (Siegel measured 4.4 s, against 9.1 s without the drug expected). See
+ * docs/parametros.md.
+ */
+export const DEFAULT_DRUG: DrugDef = { baseLatencyS: 9, analgesia: 1.1, compensation: 0.9, cv: 0.12 };
+/** One injection a day: 30 s in the room before it, the hot-plate test while it acts, then the home cage. */
+const TOLERANCE_TIMING: Partial<PhaseDef> = { csDurationS: 30, usDurationS: 20, itiMeanS: 60, itiDistribution: 'fixed', order: 'sequential' };
+
 const DRINK_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'garcia-koelling',
@@ -2553,6 +2564,37 @@ const DRINK_TEMPLATES: ExperimentTemplate[] = [
         { name: hours === null ? 'Sacarina sin malestar' : `Sacarina → malestar ${hours} h después`, trials: 1, drinks: [{ cues: ['S'], durationS: 600 }], ...(hours === null ? {} : { outcome: 'illness' as const, delayS: hours * HOUR_S }) },
         { name: 'Prueba', trials: 1, drinks: [{ cues: ['S'], durationS: 600 }] },
       ]),
+    })),
+  },
+  {
+    id: 'tolerancia-morfina',
+    title: 'Tolerancia a la morfina según el cuarto (Siegel, 1975)',
+    summary:
+      'Cada día, la rata recibe una inyección de morfina en un cuarto y después se la pone sobre una placa caliente: se mide cuánto tarda en levantar y lamerse una pata (latencia). Un grupo recibe la morfina siempre en el cuarto A y otro en el cuarto B. Al final, los dos grupos reciben la morfina en el cuarto A, y luego una inyección de solución salina, sin droga, también en A. El cuarto actúa como EC y la droga como EI: el cuarto llega a provocar una respuesta compensatoria, opuesta al efecto de la droga. Cada ensayo representa un día.',
+    expected:
+      'La primera inyección produce mucha analgesia (latencia larga, unos 27 s) y la latencia baja en los días siguientes: es la tolerancia. En la prueba con morfina en A, el grupo del mismo cuarto sigue tolerante (latencia corta), pero el del cuarto distinto responde como si recibiera la droga por primera vez (fig. 2.12). Con solución salina, el grupo que recibió la droga en A es más sensible al dolor que el otro (Siegel midió 4.4 s frente a 9.1 s): esa es la respuesta compensatoria, sin la droga que la tape.',
+    source: { chapter: 2, pages: '60-63', figures: '2.12' },
+    figure: 'tolerance',
+    groups: (
+      [
+        ['Mismo cuarto (A)', 'A'],
+        ['Cuarto distinto (B)', 'B'],
+      ] as const
+    ).map(([name, room]) => ({
+      name,
+      protocol: {
+        ...protocol(
+          `Tolerancia: morfina en ${room}`,
+          [],
+          [
+            inBox(room, `Morfina en el cuarto ${room}`, [{ cues: [], us: true, count: 8 }], TOLERANCE_TIMING),
+            inBox('A', 'Prueba: morfina en A', [{ cues: [], us: true, count: 2 }], { ...TOLERANCE_TIMING, learning: false }),
+            inBox('A', 'Prueba: salina en A', [{ cues: [], us: false, count: 2 }], { ...TOLERANCE_TIMING, learning: false }),
+          ],
+          { enabled: true, alpha: 0.6 },
+        ),
+        drug: DEFAULT_DRUG,
+      },
     })),
   },
 ];

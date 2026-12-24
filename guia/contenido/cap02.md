@@ -252,7 +252,14 @@ muestran que la tolerancia a la morfina se mantiene en el contexto habitual y se
 :::
 
 :::ejemplo Por qué importa fuera del laboratorio
-La tolerancia es en parte aprendida y está ligada al lugar. Una persona que consume siempre en el mismo sitio puede sufrir una sobredosis con su dosis habitual si la consume en un lugar nuevo, porque allí faltan las señales que preparaban su cuerpo. El simulador no incluye este experimento; es solo de lectura.
+La tolerancia es en parte aprendida y está ligada al lugar. Una persona que consume siempre en el mismo sitio puede sufrir una sobredosis con su dosis habitual si la consume en un lugar nuevo, porque allí faltan las señales que preparaban su cuerpo.
+:::
+
+:::practica tolerancia-morfina
+Cada inyección va seguida de una prueba en la placa caliente: la medida es cuánto tarda la rata en lamerse una pata. Una latencia larga significa que la morfina le quita el dolor. En el simulador, el cuarto es la caja (A o B) y cada ensayo representa un día.
+> antes: Responderá como si recibiera la morfina por primera vez, con una latencia larga. Su tolerancia está ligada al cuarto B, y el cuarto A no le provoca la respuesta compensatoria.
+> despues: El cuarto donde se inyecta la droga adquiere fuerza asociativa (V) y provoca una respuesta opuesta a la morfina, que se resta a su efecto. En el cuarto A, el grupo del mismo cuarto tiene esa respuesta y sigue tolerante; el del cuarto distinto no la tiene y siente todo el efecto. Con solución salina, la respuesta compensatoria queda sola y el grupo del mismo cuarto se vuelve más sensible al dolor (latencia más corta que el otro grupo).
+> probar: Abre los parámetros y pon la respuesta compensatoria en 0: desaparece la tolerancia. Si la subes por encima del efecto de la droga, la rata tolerante tiene más dolor con morfina que sin ella. También puedes añadir una fase de extinción (el cuarto sin droga) antes de la prueba, como hizo Siegel: la tolerancia se reduce.
 :::
 
 ### Seguimiento de señales
