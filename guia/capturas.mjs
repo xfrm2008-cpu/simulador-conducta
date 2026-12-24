@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const OUT = join(ROOT, 'guia', '.capturas');
+const OUT = process.env.CAPTURAS_OUT ?? join(ROOT, 'guia', '.capturas');
 mkdirSync(OUT, { recursive: true });
 if (!existsSync(join(DIST, 'index.html'))) throw new Error('Falta dist/: ejecute npm run build');
 
@@ -49,12 +49,27 @@ if (!process.argv.slice(2).length) {
   await page.evaluate(() => { location.hash = 'supresion-condicionada'; });
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(OUT, 'tour-indice.jpg'), type: 'jpeg', quality: 80 });
-  await page.locator('[data-speed="10"]').click();
+  await page.locator('[data-speed="10"]:visible').click();
   await page.locator('#play').click();
   await page.waitForTimeout(9000);
   await page.locator('#play').click();
   await page.locator('#groups').screenshot({ path: join(OUT, 'tour-caja.jpg'), type: 'jpeg', quality: 80 });
   await page.locator('#reset').click();
+
+  // The Manual Lab, for its guide chapter: complete the first phase with the steps'
+  // button, then keep the header, the clock, the box, the controls and the steps.
+  for (const [id, until] of [['bloqueo-kamin', '.manual-grid'], ['discriminacion-luz', '.manual-grid']]) {
+    await page.evaluate((x) => { location.hash = `laboratorio-manual/${x}`; }, id);
+    await page.waitForTimeout(800);
+    await page.locator('#manual button', { hasText: 'Completar la fase por mí' }).first().click();
+    await page.waitForTimeout(2500);
+    const clip = await page.evaluate((sel) => {
+      const top = document.querySelector('#manual .manual-header').getBoundingClientRect();
+      const bottom = document.querySelector(`#manual ${sel}`).getBoundingClientRect();
+      return { x: top.left + scrollX, y: top.top + scrollY, width: top.width, height: bottom.bottom - top.top };
+    }, until);
+    await page.screenshot({ path: join(OUT, `lab-manual-${id === 'bloqueo-kamin' ? 'bloqueo' : 'discriminacion'}.jpg`), type: 'jpeg', quality: 80, fullPage: true, clip });
+  }
 }
 
 /** Box of the group cards in page coordinates (boundingBox() is relative to the scrolled viewport). */
@@ -71,7 +86,7 @@ for (const id of ids) {
   const comparison = page.locator('[role=tab][data-tab="comparacion"]');
   if (id === 'moldeamiento') {
     await page.locator('[role=tab][data-tab="caja"]').click();
-    await page.locator('[data-speed="10"]').click();
+    await page.locator('[data-speed="10"]:visible').click();
     await page.locator('#play').click();
     const give = page.getByRole('button', { name: /Dar bolita/ });
     for (let i = 0; i < 16; i++) { await page.waitForTimeout(500); await give.click(); }
