@@ -578,8 +578,24 @@ const CHAIN_BLOCK_MIN = 5;
 /** A phase this long has no planned end (manual lab, LIVE_PHASE_S). */
 const OPEN_END_TICKS = secondsToTicks(86400);
 
-/** Presses per minute, also in minutes that a change of phase cut short. */
-const perMinute = (m: MinuteRecord): number => (m.seconds ? (m.presses * 60) / m.seconds : m.presses);
+/** Shorter pieces of a minute than this say little about the rate: they are added to the minute before (s). */
+const SHORT_PIECE_S = 20;
+
+/** Presses per minute and place in the session (min) of each minute, also those that a change of phase cut short. */
+function ratePieces(minutes: readonly MinuteRecord[]): (MinuteRecord & { start: number; length: number })[] {
+  const out: (MinuteRecord & { start: number; length: number })[] = [];
+  let start = 0;
+  for (const m of minutes) {
+    const length = (m.seconds ?? 60) / 60;
+    const prev = out.at(-1);
+    if (prev && length * 60 < SHORT_PIECE_S && prev.phaseIndex === m.phaseIndex && prev.component === m.component) {
+      prev.presses = (prev.presses * prev.length + m.presses) / (prev.length + length);
+      prev.length += length;
+    } else out.push({ ...m, presses: m.presses / length, start, length });
+    start += length;
+  }
+  return out;
+}
 
 class OperantView implements GroupView {
   readonly box: SkinnerBoxView;
@@ -747,13 +763,13 @@ class OperantView implements GroupView {
     drawCumulativeRecord(this.record, this.presses, this.reinforcers, view, this.phaseStarts, TICKS_PER_MIN, this.color, resetAt, this.phaseNames);
     if (this.multiple) {
       // Colour each minute by stimulus: light = sun yellow, no stimulus = earth.
-      const coloured = this.minutes.map((m) => ({
-        presses: perMinute(m),
+      const coloured = ratePieces(this.minutes).map((m) => ({
+        ...m,
         phaseIndex: m.component === undefined ? 0 : m.stimulus ? 1 : 2,
       }));
       drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#5b5d78']);
     } else {
-      drawRateChart(this.rate, this.minutes.map((m) => ({ ...m, presses: perMinute(m) })), this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
+      drawRateChart(this.rate, ratePieces(this.minutes), this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
     }
     if (this.suppression) {
       const values = phaseSuppression(operantMinutesTable(this.minutes));
@@ -795,9 +811,9 @@ class OperantView implements GroupView {
       // Pair each "light on" minute with the following "light off" minute.
       const on: number[] = [];
       const off: number[] = [];
-      for (const m of this.minutes) {
+      for (const m of ratePieces(this.minutes)) {
         if (m.component === undefined) continue;
-        (m.stimulus ? on : off).push(perMinute(m));
+        (m.stimulus ? on : off).push(m.presses);
       }
       const pairs = Math.min(on.length, off.length);
       const index = on.slice(0, pairs).map((v, i) => {

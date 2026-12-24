@@ -518,6 +518,11 @@ export class ManualSession implements Steppable {
   step(): void {
     if (this.done) return;
     this.tick++;
+    // A trial can close during this step, before the behaviour of the tick is known: start from the last count.
+    const now = this.tick % HISTORY_TICKS;
+    const last = (this.tick - 1) % HISTORY_TICKS;
+    this.freezeCum[now] = this.freezeCum[last] as number;
+    this.nearCum[now] = this.nearCum[last] as number;
     while (this.queue[0] && this.queue[0].tick <= this.tick) {
       const q = this.queue.shift() as { action: ManualAction; last: boolean };
       this.perform(q.action);
@@ -530,8 +535,6 @@ export class ManualSession implements Steppable {
     const freezing = this.config.animal === 'rat' && this.activity === 'freeze';
     if (freezing !== this.wasFreezing) this.log(freezing ? 'freezeOn' : 'freezeOff');
     this.wasFreezing = freezing;
-    const now = this.tick % HISTORY_TICKS;
-    const last = (this.tick - 1) % HISTORY_TICKS;
     this.freezeCum[now] = (this.freezeCum[last] as number) + (freezing ? 1 : 0);
     const near = this.config.animal === 'pigeon' && (this.bird === 'near' || this.bird === 'peck');
     this.nearCum[now] = (this.nearCum[last] as number) + (near ? 1 : 0);

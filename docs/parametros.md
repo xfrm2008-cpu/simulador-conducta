@@ -656,3 +656,26 @@ Notas:
 | Duración del EI | 0.5 s | Choque breve típico en condicionamiento de miedo. |
 | Intervalo entre ensayos | 120 s de media, uniforme ±50 % (60 s en contingencia) | Intervalos de minutos son habituales con ratas; la variabilidad evita que el momento del ensayo sea predecible (Bouton, pp. 92-93). |
 | Paso de simulación | 50 ms | Ver `docs/decisiones-de-diseno.md`. |
+
+## Laboratorio manual (`src/engine/manualSession.ts`)
+
+Cuando se reproduce un experimento del libro, los parámetros de aprendizaje y de conducta son los de su protocolo. Los de esta tabla rigen la caja libre y la manera de leer lo que el estudiante hizo a mano. "Diseño" indica un valor elegido para el simulador, no medido.
+
+| Parámetro | Valor | Fuente o motivo |
+|---|---|---|
+| α de tono, luz y ruido | 0,4 | El de los experimentos de supresión condicionada (`templates.ts`); editable. |
+| α de las teclas | 0,3 | El del automoldeamiento; editable. |
+| β con EI / sin EI | 0,5 / 0,3 | Extinguir es más lento que adquirir, como en las plantillas de supresión condicionada. |
+| α del contexto | 0,1 | Contexto poco saliente (Bouton, 2016, cap. 3-4). |
+| Decaimiento de la huella | 0,1 por segundo | El mismo de A1 en el modelo SOP del simulador. |
+| Procesamiento inicial del EC | 1 s | Un EI que llega junto con el EC enseña poco (condicionamiento simultáneo, cap. 3). Diseño. |
+| Crédito mínimo de una huella | 0,05 | Por debajo se considera que el EC ya no está activo. Diseño. |
+| Ventana tras apagar el EC | 10 s, o más si el montaje usa huellas más largas | Un EI posterior ya no pertenece a ese ensayo. Diseño. |
+| Unión de estímulos sucesivos | 3 s | Dos estímulos separados por menos forman un solo ensayo. Diseño. |
+| EC encendido sin EI | un ensayo de extinción cada 30 s | Dejarlo encendido también extingue. Diseño. |
+| Caja vacía | un ensayo no reforzado del contexto cada 10 s | Extinción del contexto entre ensayos (cap. 3, espaciamiento). Diseño. |
+| Duración del choque | 0,5 s | Valor habitual en supresión condicionada. |
+| Grano de la paloma | 4 s por unidad | El del automoldeamiento. |
+| Asociabilidad en la caja libre | regla de Pearce-Hall, tasa 0,1 | Permite ver la inhibición latente (cap. 4). |
+| Ganancia de miedo en la caja libre | 2 × ΣV | La de los experimentos de supresión condicionada. |
+| Duración máxima | 24 h simuladas | Memoria acotada: la conducta se guarda en un búfer circular de unas 1,8 h. |

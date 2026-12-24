@@ -135,6 +135,12 @@ describe('manual session: every Pavlovian experiment of the book', () => {
       out.length = 0;
       host.handle({ type: 'finishProgram' });
       const labels = new Map<string, number>();
+      for (const m of out.flatMap((u) => u.trials).flatMap((t) => [t.before, t.during])) {
+        for (const pct of [m.freezingPct, m.nearKeyPct]) {
+          expect(pct).toBeGreaterThanOrEqual(0);
+          expect(pct).toBeLessThanOrEqual(100);
+        }
+      }
       for (const t of out.flatMap((u) => u.trials)) if (t.record.phaseIndex === i) labels.set(t.record.label, (labels.get(t.record.label) ?? 0) + 1);
       for (const g of goals(p, i, labels)) expect(g.done, `${p.phases[i]!.name}: ${g.how}`).toBe(g.trial.count);
     });
