@@ -10,6 +10,8 @@ export type ToWorker =
   | { type: 'runToEnd' }
   /** Fast-forward every group to the start of its next phase. */
   | { type: 'nextPhase' }
+  /** Manual lab: fast-forward to the start of phase `phase` (or to the end). */
+  | { type: 'skipTo'; phase: number }
   /** Shaping: the student delivers a pellet to the rat of run `run`. */
   | { type: 'reinforce'; run: number };
 
@@ -21,6 +23,8 @@ export type ToWorker =
 export interface RunProgress {
   steps: number[];
   pellets: number[][];
+  /** Tick at which the current phase of each group began. */
+  phaseTick?: number[];
 }
 
 export interface RunUpdate {

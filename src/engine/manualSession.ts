@@ -112,7 +112,9 @@ export const MANUAL_STIMULI: Record<Animal, readonly StimulusDef[]> = {
   ],
 };
 
+/** As in the conditioned suppression experiments (see CER_BASELINE in templates.ts). */
 const BETA = 0.5;
+const BETA_NONREINFORCED = 0.3;
 export const CONTEXT_ALPHA = 0.1;
 /** Decay of a stimulus trace per second after it goes off (same as A1 of a CS in sopModel.ts). */
 export const TRACE_DECAY = 0.1;
@@ -405,7 +407,7 @@ export class ManualSession implements Steppable {
     const setup: ModelSetup = {
       alpha: this.alpha,
       betaReinforced: p?.rw.betaReinforced ?? BETA,
-      betaNonreinforced: p?.rw.betaNonreinforced ?? BETA,
+      betaNonreinforced: p?.rw.betaNonreinforced ?? BETA_NONREINFORCED,
       contextAlpha: !p ? CONTEXT_ALPHA : p.context.enabled ? p.context.alpha : null,
     };
     if (!p) return new RetrievalModel(setup, DEFAULT_RETRIEVAL_PARAMS);

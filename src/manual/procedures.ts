@@ -255,7 +255,7 @@ const operant: Procedure<OperantDraft, OperantPhaseDef, OperantProtocol> = {
       id: 'satiation',
       type: 'number',
       label: 'Bolitas que la sacian (0 = nunca)',
-      hint: 'Con un número, el hambre baja a medida que come: es una economía cerrada, la de las curvas de demanda. Cuanto menor es, antes deja de trabajar. Con 0 el hambre no cambia durante la sesión. La cuenta empieza de nuevo cada vez que cambias un control.',
+      hint: 'Con un número, el hambre baja a medida que come: es una economía cerrada, la de las curvas de demanda. Cuanto menor es, antes deja de trabajar. Con 0 el hambre no cambia durante la sesión. La cuenta empieza de nuevo cuando cambias de programa.',
       min: 0,
       max: 1000,
       step: 10,
@@ -333,9 +333,10 @@ const operant: Procedure<OperantDraft, OperantPhaseDef, OperantProtocol> = {
       build: (d) => [{ name: d.name, schedule: { type: 'EXT' }, durationS: 900, drive: d.drive ?? 1, freePellets: 30 }],
     },
   ],
-  count: (ph) => one(TIME, ph.durationS),
+  count: (ph) => (ph.freePellets ? one('free', ph.freePellets) : one(TIME, ph.durationS)),
   remaining(step, done) {
-    const durationS = step.freePellets && done.has(TIME) ? 0 : timed(step.durationS, done);
+    if (step.freePellets) return done.has('free') ? null : step;
+    const durationS = timed(step.durationS, done);
     return durationS > 0 ? { ...step, durationS } : null;
   },
   how(step, p) {

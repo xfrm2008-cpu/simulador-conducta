@@ -840,18 +840,18 @@ export class OperantSession implements Steppable {
   }
 
   private enterPhase(index: number): void {
-    this.endHandVisit();
+    const switched = this.endHandVisit(index);
     this.phaseIdx = index;
     const phase = this.protocol.phases[index] as OperantPhaseDef;
     this.events.push({ type: 'phase_start', tick: this.tick, phaseIndex: index, name: phase.name });
     this.responsesSinceReinforcer = 0;
     // Timers of interval schedules start with the phase.
     this.lastReinforcerTick = this.tick;
-    this.dry.fill(0);
+    if (!switched) this.dry.fill(0);
     this.comp = 0;
     this.compEndTick = phase.schedule.type === 'MULT' ? this.tick + secondsToTicks(phase.schedule.componentS ?? 60) : Infinity;
     this.foodThisVisit = false;
-    this.phasePellets = 0;
+    if (!switched) this.phasePellets = 0;
     const links = phase.schedule.type === 'CHAIN' ? (phase.schedule.components ?? []).length : 0;
     this.linkPresses = new Array<number>(links).fill(0);
     this.linkTicks = new Array<number>(links).fill(0);
@@ -866,11 +866,17 @@ export class OperantSession implements Steppable {
     this.pauseUntil = this.tick;
   }
 
-  /** Manual lab: each single-component phase is a visit to its stimulus, as the components of a multiple schedule. */
-  private endHandVisit(): void {
-    const sch = this.protocol.phases[this.phaseIdx]?.schedule;
-    if (this.tick === 0 || sch?.type !== 'MULT' || sch.components?.length !== 1) return;
+  /** Manual lab: each single-component phase is a visit to its stimulus, as the components of a multiple schedule. Returns whether only the visit changes. */
+  private endHandVisit(next: number): boolean {
+    const stimulus = (i: number) => {
+      const sch = this.protocol.phases[i]?.schedule;
+      return sch?.type === 'MULT' && sch.components?.length === 1 ? sch.components[0]?.stimulus : undefined;
+    };
+    const now = stimulus(this.phaseIdx);
+    const then = stimulus(next);
+    if (this.tick === 0 || now === undefined || then === undefined || now === then) return false;
     if (!this.foodThisVisit && this.tick - this.lastReinforcerTick >= MIN_HAND_VISIT_TICKS) this.cv[this.slot] = (this.cv[this.slot] as number) * (1 - CONDITIONED_VALUE_RATE);
+    return true;
   }
 
   private nextComponent(): void {
