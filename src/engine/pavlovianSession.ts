@@ -627,6 +627,12 @@ export class PavlovianSession implements Steppable {
     if (this.delayRng && trial.us && trial.cues.length > 0 && phase.learning !== false) this.reinforcedTrials++;
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
+    // Last trial of a phase followed by anisomycin: the memories retrieved in it are not stored again.
+    const next = this.schedule[this.trialIdx + 1];
+    if (phase.reconsolidationBlock && (!next || next.phaseIndex !== trial.phaseIndex)) {
+      const retrieved = new Set(this.schedule.filter((x) => x.phaseIndex === trial.phaseIndex).flatMap((x) => [...x.cues, ...x.then]));
+      this.model.scale?.([...retrieved], 1 - phase.reconsolidationBlock);
+    }
   }
 
   /**

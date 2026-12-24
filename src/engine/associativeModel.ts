@@ -67,6 +67,8 @@ export interface AssociativeModel {
   excitation(): Record<CueId, number> | undefined;
   /** Attention models: current α of each stimulus. */
   attention?(): Record<CueId, number>;
+  /** Multiply the strength of these stimuli by `factor` (reconsolidation blocked; plain RW only). */
+  scale?(cues: readonly CueId[], factor: number): void;
 }
 
 const contextCueOf = (box: BoxId) => (box === DEFAULT_BOX ? CONTEXT_CUE : `${CONTEXT_CUE}:${box}`);
@@ -100,6 +102,10 @@ export class RWModel implements AssociativeModel {
 
   rest(): void {
     // RW has no notion of time between sessions.
+  }
+
+  scale(cues: readonly CueId[], factor: number): void {
+    for (const c of new Set(cues)) this.rw.setStrength(c, this.rw.strength(c) * factor);
   }
 
   snapshot(box: BoxId): Record<CueId, number> {

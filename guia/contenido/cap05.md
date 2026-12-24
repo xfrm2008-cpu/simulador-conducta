@@ -169,8 +169,11 @@ Consolidación: estabilización de un recuerdo nuevo en la memoria a largo plazo
 muestran los experimentos de Nader y colaboradores (2000) y de Kindt y colaboradores (2009).
 :::
 
-:::ejemplo Solo lectura
-El simulador no incluye la reconsolidación, que depende de fármacos y de procesos cerebrales que el modelo no representa.
+:::practica reconsolidacion
+El modelo de aprendizaje no explica la reconsolidación: el simulador le añade una regla. El tono presentado el día 2 queda frágil y, si la anisomicina impide guardarlo de nuevo, pierde la mayor parte de su fuerza. La medida es el congelamiento ante el tono en la prueba del día 3.
+> antes: Sí, pero solo si el recuerdo se reactiva antes. Un recuerdo consolidado es estable; al recuperarlo vuelve a ser frágil durante unas horas.
+> despues: La anisomicina impide la síntesis de proteínas que hace falta para volver a guardar el recuerdo reactivado. Sin reactivación, el recuerdo sigue estable y la droga no lo toca. Por eso la reconsolidación permitiría, en principio, modificar un recuerdo viejo después de recuperarlo.
+> probar: Respuesta abierta. El libro señala límites: funciona sobre todo con recuerdos débiles o viejos, necesita una reactivación que sorprenda, puede volverse extinción si el EC se repite y a veces el miedo vuelve; los ensayos con pacientes aún no han tenido mucho éxito.
 :::
 
 ## La modulación de la conducta {pp. 177-187}

@@ -1104,7 +1104,9 @@ export class PavlovianTestFigure {
         ratio
           ? 'Razón de supresión media en la prueba (0.5 = sin supresión, 0 = supresión total; más corta = más miedo)'
           : percentFigure
-            ? `Respuesta condicionada en la prueba, en % del tiempo del EC, como el porcentaje de RC de la fig. ${percentFigure}`
+            ? percentFigure === '5.8'
+              ? 'Congelamiento ante el tono en la prueba, en % del tiempo del EC (fig. 5.8)'
+              : `Respuesta condicionada en la prueba, en % del tiempo del EC, como el porcentaje de RC de la fig. ${percentFigure}`
             : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
       ),
       this.bars,

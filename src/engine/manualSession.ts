@@ -339,6 +339,8 @@ export class ManualSession implements Steppable {
   private readonly usValue: Record<UsKind, number> = { food: 1, shock: 1 };
   private learning = true;
   private phaseIndex = 0;
+  /** Stimuli presented in the current phase (memories retrieved in it). */
+  private readonly phaseCues = new Set<string>();
   private phaseName = 'Sesión';
   private trialInPhase = 0;
   /** The trials of this phase remind the animal of its training. */
@@ -466,8 +468,10 @@ export class ManualSession implements Steppable {
     switch (a.type) {
       case 'cue':
         if (!this.stimuli.some((s) => s.id === a.id) || this.active.has(a.id) === a.on) return;
-        if (a.on) this.cueOn(a.id);
-        else this.cueOff(a.id);
+        if (a.on) {
+          this.cueOn(a.id);
+          this.phaseCues.add(a.id);
+        } else this.cueOff(a.id);
         if (a.on && a.forS) this.autoOff.set(a.id, this.tick + Math.max(1, secondsToTicks(a.forS)));
         else this.autoOff.delete(a.id);
         break;
@@ -483,8 +487,12 @@ export class ManualSession implements Steppable {
       case 'foodValue':
         this.usValue.food = Math.min(1, Math.max(0, a.value));
         break;
-      case 'phase':
+      case 'phase': {
         this.closeEpisode();
+        // Anisomycin at the end of the phase: the memories retrieved in it are not stored again (fig. 5.8).
+        const block = this.setup?.phases[this.phaseIndex]?.reconsolidationBlock;
+        if (block) for (const k of KINDS) this.models[k].scale?.([...this.phaseCues], 1 - block);
+        this.phaseCues.clear();
         this.phaseIndex = a.index ?? this.phaseIndex + 1;
         this.trialInPhase = 0;
         this.phaseName = a.name;
@@ -493,6 +501,7 @@ export class ManualSession implements Steppable {
         this.contextSince = this.tick;
         this.log('phase', a.name);
         break;
+      }
       case 'repeat':
         this.repeat(a.trials, a.times);
         break;

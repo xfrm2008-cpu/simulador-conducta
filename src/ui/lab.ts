@@ -857,6 +857,18 @@ export class Lab {
         ),
       );
     }
+    if (!p.timing && !p.extinction && !p.attention && !p.compound && !p.occasionSetting) {
+      head.append(
+        check('Anisomicina al terminar la fase (bloquea la reconsolidación)', () => ph.reconsolidationBlock !== undefined, (v) =>
+          this.change(() => {
+            if (v) ph.reconsolidationBlock = 0.75;
+            else delete ph.reconsolidationBlock;
+          }, true),
+        ),
+      );
+      if (ph.reconsolidationBlock !== undefined)
+        head.append(num('Fuerza que pierde el EC reactivado (0-1)', () => ph.reconsolidationBlock ?? 0, (v) => this.change(() => (ph.reconsolidationBlock = Math.min(1, Math.max(0, v)))), { min: 0, max: 1, step: 0.05, hint: 'Solo pierden fuerza los EC presentados en esta fase (recuerdos reactivados). Regla añadida al modelo (cap. 5, fig. 5.8).' }));
+    }
     if (pi > 0) head.append(button('↑', () => this.change(() => p.phases.splice(pi - 1, 2, ph, p.phases[pi - 1] as PhaseDef), true), 'small'));
     if (p.phases.length > 1) head.append(button('Quitar fase', () => this.change(() => p.phases.splice(pi, 1), true), 'danger small'));
     box.append(head);

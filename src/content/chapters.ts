@@ -399,8 +399,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Reconsolidación',
         pages: '173-176',
-        status: 'reading',
+        status: 'available',
         figures: '5.8-5.9',
+        templates: ['reconsolidacion'],
       },
       {
         title: 'Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo',

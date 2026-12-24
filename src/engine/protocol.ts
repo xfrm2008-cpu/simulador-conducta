@@ -82,6 +82,15 @@ export interface PhaseDef {
    * (needs `retention`).
    */
   reminder?: boolean;
+  /**
+   * Reconsolidation (Bouton, 2016, pp. 173-176, fig. 5.8; Nader, Schafe &
+   * LeDoux, 2000): right after this phase a protein-synthesis inhibitor
+   * (anisomycin) is given. A memory retrieved in the phase (a CS presented
+   * in it) is labile and has to be stored again; the drug prevents it, and
+   * that CS loses this fraction (0..1) of its strength. A memory that was
+   * not retrieved is not touched. Plain Rescorla-Wagner only.
+   */
+  reconsolidationBlock?: number;
 }
 
 /** Boxes available for phases; each one looks different in the UI. */
@@ -383,6 +392,10 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(d.baseLatencyS > 0 && d.baseLatencyS <= 60)) fail('la latencia base en la placa caliente debe estar entre 0 y 60 s');
     if (!(d.analgesia >= 0 && d.analgesia <= 3 && d.compensation >= 0 && d.compensation <= 3)) fail('el efecto de la droga y el de la respuesta compensatoria deben estar entre 0 y 3');
     if (!(d.cv >= 0 && d.cv <= 1)) fail('la variabilidad de la latencia debe estar entre 0 y 1');
+  }
+  if (p.phases.some((ph) => ph.reconsolidationBlock !== undefined)) {
+    if (p.phases.some((ph) => !((ph.reconsolidationBlock ?? 0) >= 0 && (ph.reconsolidationBlock ?? 0) <= 1))) fail('el efecto de la anisomicina debe estar entre 0 y 1');
+    if (p.timing || p.extinction || p.attention || p.compound || p.occasionSetting) fail('el bloqueo de la reconsolidación solo se combina con Rescorla-Wagner');
   }
   if (p.phases.some((ph) => ph.reminder) && !p.retention) fail('las fases de recordatorio necesitan el modelo de recuperación de la memoria');
   if (p.phases.some((ph) => ph.reminder && ph.learning !== false)) fail('en una fase de recordatorio no hay aprendizaje');

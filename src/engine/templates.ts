@@ -405,6 +405,13 @@ const RETENTION_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/**
+ * Reconsolidation (Nader et al., 2000): share of the strength of a
+ * reactivated memory that anisomycin removes. Fig. 5.8: about 70 % freezing
+ * after vehicle and 20 % after anisomycin. Illustrative; see docs/parametros.md.
+ */
+const RECONSOLIDATION_BLOCK = 0.75;
+
 const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'renovacion-aba',
@@ -564,6 +571,38 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
         ),
       },
     ],
+  },
+  {
+    id: 'reconsolidacion',
+    title: 'Reconsolidación de la memoria (Nader, Schafe y LeDoux, 2000)',
+    summary:
+      'El día 1, las ratas reciben un solo emparejamiento tono-choque en la caja A. El día 2, en otra caja (B), se reactiva el recuerdo con una presentación del tono, sin choque, e inmediatamente después reciben anisomicina, que impide fabricar proteínas en la amígdala, o solo el líquido en que se disuelve (vehículo). Un tercer grupo recibe la anisomicina sin la reactivación. El día 3 se mide el congelamiento ante el tono. El modelo es Rescorla-Wagner con una regla añadida, que no viene de un modelo del libro: un recuerdo reactivado queda frágil y tiene que volver a guardarse (reconsolidación); si la anisomicina lo impide, ese recuerdo pierde la mayor parte de su fuerza.',
+    expected:
+      'En la prueba, las ratas con anisomicina después de la reactivación se congelan mucho menos que las del vehículo (fig. 5.8): es como si el recuerdo se hubiera borrado. Sin reactivación, la anisomicina no hace nada, porque el recuerdo no estaba frágil. La regla de la simulación da el resultado por construcción: la práctica sirve para ver el diseño y sus controles, no para poner a prueba una teoría.',
+    source: { chapter: 5, pages: '173-176', figures: '5.8' },
+    groups: (
+      [
+        ['Reactivación + vehículo', true, 0],
+        ['Reactivación + anisomicina', true, RECONSOLIDATION_BLOCK],
+        ['Anisomicina sin reactivación', false, RECONSOLIDATION_BLOCK],
+      ] as const
+    ).map(([name, reactivate, block]) => ({
+      name,
+      protocol: {
+        ...protocol(`Reconsolidación: ${name}`, [TONE], [
+          inBox('A', 'Día 1: tono-choque', [plus(['T'], 1)], { csDurationS: 30, usDurationS: 1, itiMeanS: 120 }),
+          inBox('B', reactivate ? 'Día 2: reactivación (tono solo)' : 'Día 2: sin reactivación', reactivate ? [minus(['T'], 1)] : [{ cues: [], us: false, count: 1 }], {
+            csDurationS: 30,
+            itiMeanS: 120,
+            restDaysBefore: 1,
+            ...(block ? { reconsolidationBlock: block } : {}),
+          }),
+          inBox('B', 'Día 3: prueba', [minus(['T'], 3)], { csDurationS: 30, itiMeanS: 120, restDaysBefore: 1, learning: false, order: 'sequential' }),
+        ], { enabled: true, alpha: 0.05 }),
+        stimuli: [{ ...TONE, alpha: 0.8 }],
+        rw: { betaReinforced: 1, betaNonreinforced: 0.1 },
+      },
+    })),
   },
 ];
 

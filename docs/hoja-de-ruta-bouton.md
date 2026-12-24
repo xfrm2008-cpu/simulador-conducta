@@ -102,7 +102,7 @@ Memoria, extinción y modulación. Son los fenómenos de extinción que el proye
 | **Renovación ABA** (Bouton y King, 1983) | 166-168, fig. 5.5 | Recuperación (contexto A/B) | ✅ ABA, AAB, ABC |
 | **Recuperación espontánea** | 169-171, fig. 5.7 | Recuperación (el tiempo como contexto) | ✅ |
 | Restablecimiento (reinstatement) y readquisición rápida | 171-172 | Recuperación + RW+ctx | ✅ |
-| Reconsolidación | 173-176, fig. 5.8-5.9 | — | ⛔ |
+| Reconsolidación | 173-176, fig. 5.8-5.9 | RW con una regla añadida: el recuerdo reactivado queda frágil y la anisomicina le quita fuerza | ✅ `reconsolidacion` (fig. 5.8) |
 | Establecimiento de la ocasión: rasgo positivo y negativo, serial vs. simultáneo | 178-186, fig. 5.10-5.13 | Modulación de la inhibición del objetivo (Bouton y Nelson) | ✅ |
 | Sistemas de conducta: forma de la RC según la duración del EC | 193-197, fig. 5.17-5.19 | Sistemas de conducta (búsqueda focal y general) | ✅ rata |
 

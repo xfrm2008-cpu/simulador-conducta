@@ -543,6 +543,16 @@ Notas:
 - La fuerza asociativa no depende de la duración del EC (Rescorla-Wagner); lo que cambia es la forma de la respuesta. El libro subraya que medir solo el acercamiento haría creer que el EC largo condiciona menos.
 - En los ensayos sin EI se supone que la rata espera la comida al final del EC, como en el entrenamiento.
 
+## Reconsolidación (`reconsolidationBlock` en `src/engine/pavlovianSession.ts`)
+
+Bouton (2016, pp. 173-176, fig. 5.8); Nader, Schafe y LeDoux (2000). No hay un modelo del libro que dé este resultado, así que es una regla añadida a Rescorla-Wagner: al terminar una fase marcada con anisomicina, cada EC presentado en esa fase (recuerdo reactivado, frágil) multiplica su V por 1 − `reconsolidationBlock`. Los EC que no se presentaron no cambian. El resultado sale por construcción; la plantilla muestra el diseño y sus controles.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `reconsolidationBlock` | 0.75 | el tono reactivado pierde el 75 % de su fuerza | Fig. 5.8: cerca del 70 % de congelamiento con vehículo y del 20 % con anisomicina. |
+| α del tono, β+ y β− | 0.8, 1 y 0.1 | un solo emparejamiento deja V ≈ 0.8; la reactivación (un tono sin choque) apenas extingue | Nader et al. dieron un solo ensayo de condicionamiento. Ilustrativo. |
+| Cajas | condicionamiento en A; reactivación y prueba en B | | Como en el experimento original. |
+
 ## Olvido y claves recordatorias (`retention` en `src/engine/pavlovianSession.ts`, entrega 26)
 
 Basado en Bouton (2016, pp. 160-165). El recuerdo del condicionamiento no se borra: se vuelve más difícil de recuperar con el tiempo y fuera de la caja del entrenamiento, y un recordatorio lo reactiva durante un tiempo. La respuesta del modelo de Rescorla-Wagner se multiplica por la recuperación:
