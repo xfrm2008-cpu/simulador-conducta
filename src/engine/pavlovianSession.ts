@@ -10,7 +10,7 @@
  * yields the same sequence of events and the same associative strengths.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
-import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
+import { spacingFactor, trialLabel, validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type DrugDef, type SignTrackingDef, type GoalTrackingDef, type PavlovianProtocol, type PhaseDef } from './protocol';
 import { normalCdf } from './dmtsSession';
 import { fearFromStrength, NO_BASELINE, RatBehavior, suppressionRatio, type BehaviorSnapshot } from './ratBehavior';
 import { AttentionModel, DEFAULT_BOX, RetrievalModel, RWModel, type AssociativeModel } from './associativeModel';
@@ -33,6 +33,8 @@ const CROSS_SEED_SALT = 0x68e31da4;
 const DELAY_SEED_SALT = 0x3c6ef372;
 /** Separate stream for the pigeon (sign tracking). */
 const PIGEON_SEED_SALT = 0x1b873593;
+/** Salt for the hot-plate noise of drug tolerance. */
+const DRUG_SEED_SALT = 0x7f4a7c15;
 /** The pigeon decides where to stand once a second. */
 const PIGEON_MOVE_S = 1;
 /** Chance per decision that the pigeon reconsiders where to stand. */
@@ -125,6 +127,8 @@ export interface TrialRecord {
   csPecks?: number;
   preCsNearKeyPct?: number;
   csNearKeyPct?: number;
+  /** Drug tolerance: paw-lick latency (s) on the hot plate after the injection. */
+  pawLickLatencyS?: number;
   /** Inhibition of delay: suppression ratio in each fifth of the CS. */
   csPartRatios?: (number | null)[];
   /** Occasion setting: the part of the response that comes through the target(s), e.g. head jerk. */
@@ -170,7 +174,7 @@ export interface SessionSnapshot {
   /** Current value of the US (1 unless it was habituated). */
   usValue: number;
   /** What the US is: a shock on the grid or a food pellet (goal tracking). */
-  usKind: 'shock' | 'food';
+  usKind: 'shock' | 'food' | 'drug';
   /** Goal tracking: cumulative food-cup entries. */
   entries?: number;
   /** Pigeons: what the bird is doing and its cumulative key pecks. */
@@ -237,6 +241,7 @@ export class PavlovianSession implements Steppable {
   private lateStartTick = Number.POSITIVE_INFINITY;
   /** Pigeon: stream, pecks, where it stands, and seconds near the key (cumulative, one entry per second). */
   private readonly pigeonRng: Rng | null;
+  private readonly drugRng: Rng | null;
   private readonly peckTicks: number[] = [];
   private nearKey = false;
   private readonly nearCum: number[] = [0];
@@ -281,6 +286,7 @@ export class PavlovianSession implements Steppable {
     this.crossRng = protocol.behaviorSystem ? new Rng(seed ^ CROSS_SEED_SALT) : null;
     this.delayRng = protocol.delayTiming ? new Rng(seed ^ DELAY_SEED_SALT) : null;
     this.pigeonRng = protocol.signTracking ? new Rng(seed ^ PIGEON_SEED_SALT) : null;
+    this.drugRng = protocol.drug ? new Rng(seed ^ DRUG_SEED_SALT) : null;
     this.entryPacer = this.goalRng && new Pacer(this.goalRng);
     this.crossPacer = this.crossRng && new Pacer(this.crossRng);
     this.peckPacer = this.pigeonRng && new Pacer(this.pigeonRng);
@@ -321,7 +327,7 @@ export class PavlovianSession implements Steppable {
       this.fear = this.lateFear;
       this.rat.cuesChanged(this.fear);
     }
-    this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng });
+    this.rat.step(this.tick, { fear: this.fear, shock: kind === 'us' && !this.goalRng && !this.protocol.drug });
     if (this.crossRng) this.behaviorSystemStep(kind);
     if (this.pigeonRng) this.pigeonStep(kind);
     if (this.entryPacer && this.tick >= this.eatUntil && this.entryPacer.advance(this.entryRatePerTick)) {
@@ -362,11 +368,11 @@ export class PavlovianSession implements Steppable {
         trial && (segment === 'cs' || (segment === 'us' && trial.csOverlapsUs))
           ? [...(trial.segments[this.segmentIdx]?.cues ?? trial.cues)]
           : [],
-      usOn: segment === 'us' && !this.goalRng && !this.pigeonRng,
+      usOn: segment === 'us' && !this.goalRng && !this.pigeonRng && !this.protocol.drug,
       strengths: this.model.snapshot(this.box),
       box: this.box,
       usValue: this.usValue,
-      usKind: this.goalRng || this.pigeonRng ? 'food' : 'shock',
+      usKind: this.goalRng || this.pigeonRng ? 'food' : this.protocol.drug ? 'drug' : 'shock',
       ...(this.goalRng ? { entries: this.entryTicks.length } : {}),
       ...(this.pigeonRng ? { pigeon: { activity: this.pigeonActivity(segment), pecks: this.peckTicks.length } } : {}),
       rat: this.ratSnapshot(),
@@ -498,6 +504,8 @@ export class PavlovianSession implements Steppable {
         : fearFromStrength(value, (this.protocol.baseline ?? NO_BASELINE).fearGain);
     }
     this.lateStartTick = Number.POSITIVE_INFINITY;
+    // Drug tolerance: the room does not frighten the rat; its response is measured on the hot plate.
+    if (this.protocol.drug) this.fear = 0;
     if (this.pigeonRng) {
       this.fear = 0;
       const strengths = this.model.snapshot(this.box);
@@ -615,9 +623,24 @@ export class PavlovianSession implements Steppable {
       record.viaFeature = parts.viaFeature;
     }
     if (this.usValue !== 1) record.usValue = this.usValue;
+    if (this.drugRng) record.pawLickLatencyS = this.pawLickLatency(trial.us, raw);
     if (this.delayRng && trial.us && trial.cues.length > 0 && phase.learning !== false) this.reinforcedTrials++;
     this.records.push(record);
     this.events.push({ type: 'trial_end', tick: this.tick, record });
+  }
+
+  /**
+   * Hot-plate test of a drug-tolerance trial (Siegel, 1975): the drug
+   * lengthens the paw-lick latency and the compensatory response that the
+   * room evokes (its V before the trial) shortens it, on a log scale.
+   */
+  private pawLickLatency(drug: boolean, roomStrength: number): number {
+    const d = this.protocol.drug as DrugDef;
+    const mean = d.baseLatencyS * Math.exp(d.analgesia * (drug ? 1 : 0) - d.compensation * Math.max(0, roomStrength));
+    const rng = this.drugRng as Rng;
+    const z = Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * Math.PI * rng.next());
+    const noisy = mean * (1 + d.cv * z);
+    return Math.max(1, noisy);
   }
 
   /** Learning on a serial X → Y trial; returns the prediction for X before learning. */

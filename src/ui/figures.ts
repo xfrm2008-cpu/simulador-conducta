@@ -1260,3 +1260,56 @@ export class PavlovianCurveFigure {
     this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
   }
 }
+
+/** Mean paw-lick latency (s) of the rows of a trial table in one phase. */
+export function phaseLatency(table: DataTable, phase: string): number | null {
+  return meanOf(table.rows.filter((r) => String(r['fase']) === phase), 'latencia_lamer_s');
+}
+
+/**
+ * Drug tolerance (fig. 2.12): the paw-lick latency of every group over the
+ * injections, as in the left panel, and the mean of each test, as in the
+ * right panel (plus the saline test that Siegel reports in the text).
+ */
+export class ToleranceFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+  private readonly bars = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly testPhases: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Latencia para lamerse la pata de cada grupo en cada inyección');
+    panel.append(
+      el('h2', undefined, 'Todos los grupos juntos'),
+      el('h3', undefined, 'Latencia para lamerse la pata en cada inyección de morfina, en segundos (fig. 2.12, izquierda)'),
+      this.canvas,
+      this.legend,
+      el('h3', undefined, 'Latencia media en cada prueba, en el cuarto A (fig. 2.12, derecha; la salina, en el texto)'),
+      this.bars,
+    );
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => ({
+      label: this.names[i] ?? '',
+      color: this.colors[i % this.colors.length] as string,
+      values: t.rows.filter((r) => !this.testPhases.includes(String(r['fase']))).map((r) => {
+        const v = r['latencia_lamer_s'];
+        return v === undefined || v === null || v === '' ? null : Number(v);
+      }),
+    }));
+    drawLines(this.canvas, series, 'Inyecciones (una por día)', 32, (v) => `${v.toFixed(0)} s`, { minPoints: Math.max(1, ...series.map((x) => x.values.length)) });
+    this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
+    const items: BarRow[] = [];
+    for (const ph of this.testPhases)
+      tables.forEach((t, i) => items.push({ label: `${this.names[i] ?? ''} · ${ph.replace(/^Prueba: /, '')}`, value: phaseLatency(t, ph), color: this.colors[i % this.colors.length] as string }));
+    drawBars(this.bars, items, { max: (rs) => Math.max(30, ...rs.map((r) => r.value ?? 0)), format: (v) => `${v.toFixed(1)} s`, empty: 'Los resultados aparecen cuando los grupos llegan a la prueba.' });
+  }
+}

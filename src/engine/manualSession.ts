@@ -34,7 +34,7 @@ import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import { OccasionSettingModel, SERIAL_FEATURE_WEIGHT } from './occasionSetting';
 import { DEFAULT_OPERANT_PARAMS } from './operantSession';
 import { CROSSING_S, CS_PARTS, SECOND_ORDER_GAIN, SS_LINK_RATE, US_VALUE_FLOOR, type PigeonActivity, type SessionSnapshot, type TrialRecord } from './pavlovianSession';
-import { BOXES, CONTEXT_CUE, TRIAL_SPACING_K, trialLabel, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type SignTrackingDef, type StimulusDef } from './protocol';
+import { BOXES, CONTEXT_CUE, TRIAL_SPACING_K, trialLabel, type DrugDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type SignTrackingDef, type StimulusDef } from './protocol';
 import { fearFromStrength, NO_BASELINE, PRESS_DISPLAY_S, RatBehavior, suppressionRatio, type RatActivity } from './ratBehavior';
 import { Rng } from './rng';
 import { DEFAULT_SHAPING_PARAMS } from './shapingSession';
@@ -281,6 +281,9 @@ export class ManualSession implements Steppable {
   readonly shockS: number;
   /** US whose learning the records show. */
   readonly mainUs: UsKind;
+  /** Drug tolerance (Siegel): the "shock" button gives a morphine injection, measured on a hot plate. */
+  readonly drug: DrugDef | null;
+  private readonly drugRng: Rng;
   private readonly maxTicks = secondsToTicks(MANUAL_MAX_S);
 
   private tick = 0;
@@ -386,6 +389,8 @@ export class ManualSession implements Steppable {
     this.shockS = p && this.mainUs === 'shock' ? Math.min(4, phases[0]?.usDurationS ?? MANUAL_SHOCK_S) : MANUAL_SHOCK_S;
     this.models = { food: this.createModel(), shock: this.createModel() };
     this.rng = new Rng(seed);
+    this.drug = p?.drug ?? null;
+    this.drugRng = new Rng(seed ^ 0x7f4a7c15);
     this.entryPacer = new Pacer(new Rng(seed ^ 0x2545f491));
     this.crossPacer = new Pacer(new Rng(seed ^ 0x68e31da4));
     this.peckPacer = new Pacer(new Rng(seed ^ 0x1b873593));
@@ -589,7 +594,7 @@ export class ManualSession implements Steppable {
       strengths: s.strengths[this.mainUs],
       box: s.box,
       usValue: this.usValue[this.mainUs],
-      usKind: this.mainUs,
+      usKind: this.drug ? 'drug' : this.mainUs,
       entries: this.entryTicks.length,
       ...(this.config.animal === 'pigeon' ? { pigeon: s.pigeon } : {}),
       rat: s.rat,
@@ -839,6 +844,7 @@ export class ManualSession implements Steppable {
     const ep = this.episode;
     // A second click while the first consequence lasts is part of the same event.
     const fresh = sec(this.tick - this.lastUs[kind]) >= minGapS;
+    const roomBefore = this.drug && !ep ? this.response(kind, []) : 0;
     if (fresh && !(this.timed && ep)) {
       if (this.timed) this.timedTrial(kind, null, lambda);
       else this.reinforcedTrial(kind, lambda);
@@ -850,7 +856,7 @@ export class ManualSession implements Steppable {
     this.lastUs[kind] = this.tick;
     this.contextSince = this.tick;
     if (!ep) {
-      if (fresh) this.aloneRecord(kind);
+      if (fresh) this.aloneRecord(kind, roomBefore);
       return;
     }
     ep.us.push(kind);
@@ -877,7 +883,8 @@ export class ManualSession implements Steppable {
   }
 
   private shock(magnitude: number): void {
-    this.shockUntil = this.tick + secondsToTicks(this.shockS);
+    // An injection: no shock on the grid, no reaction to it.
+    if (!this.drug) this.shockUntil = this.tick + secondsToTicks(this.shockS);
     this.log('shock');
     this.us('shock', 1, magnitude);
   }
@@ -923,8 +930,9 @@ export class ManualSession implements Steppable {
     }
     if (!this.timed && this.active.size === 0 && sec(this.tick - this.contextSince) >= this.contextSliceS) {
       if (!this.setup || this.boxAlone) {
+        const roomBefore = this.drug ? this.response('shock', []) : 0;
         for (const k of KINDS) this.nonreinforcedTrial(k, [], this.contextSliceS);
-        this.aloneRecord(null);
+        this.aloneRecord(null, roomBefore);
       }
       this.contextSince = this.tick;
       this.predict();
@@ -1002,12 +1010,14 @@ export class ManualSession implements Steppable {
   }
 
   /** A US on its own (or, with null, the empty box) is a trial too, but only the experiments of the book chart it. */
-  private aloneRecord(kind: UsKind | null): void {
+  private aloneRecord(kind: UsKind | null, roomBefore = 0): void {
     if (!this.setup || (kind !== null && kind !== this.mainUs)) return;
     const none: ManualMeasures = { freezingPct: 0, responses: 0, entries: 0, nearKeyPct: 0 };
     this.lastTrialEnd = this.tick + (kind === null ? 0 : secondsToTicks(this.shockS));
+    const record = this.recordBase([], [], kind !== null, this.drug ? roomBefore : 0);
+    if (this.drug) record.pawLickLatencyS = this.pawLickLatency(kind !== null, roomBefore);
     this.trials.push({
-      record: this.recordBase([], [], kind !== null, 0),
+      record,
       day: this.day,
       startS: sec(this.tick),
       durationS: 0,
@@ -1109,6 +1119,14 @@ export class ManualSession implements Steppable {
     return v * this.usValue[kind];
   }
 
+  /** Hot-plate test after an injection (drug) or saline: the same rule as pavlovianSession.ts. */
+  private pawLickLatency(drug: boolean, room: number): number {
+    const d = this.drug as DrugDef;
+    const mean = d.baseLatencyS * Math.exp(d.analgesia * (drug ? 1 : 0) - d.compensation * Math.max(0, room));
+    const z = Math.sqrt(-2 * Math.log(1 - this.drugRng.next())) * Math.cos(2 * Math.PI * this.drugRng.next());
+    return Math.max(1, mean * (1 + d.cv * z));
+  }
+
   /** What the stimuli present now make the animal expect. */
   private predict(): void {
     const cues = [...this.active];
@@ -1116,7 +1134,7 @@ export class ManualSession implements Steppable {
     const context = food[CONTEXT_CUE] ?? 0;
     this.keyValue = cues.length === 0 ? 0 : this.response('food', cues) - (this.config.animal === 'pigeon' ? context : 0);
     this.foodValue = Math.min(1, Math.max(0, cues.length === 0 ? CONTEXT_ENTRY_WEIGHT * context : this.keyValue - (1 - CONTEXT_ENTRY_WEIGHT) * context));
-    let fear = fearFromStrength(this.response('shock', cues), this.fearGain);
+    let fear = this.drug ? 0 : fearFromStrength(this.response('shock', cues), this.fearGain);
     const d = this.setup?.delayTiming;
     if (d && this.tick < this.lateStart) fear *= (1 - d.learningRate) ** this.timedTrials;
     if (Math.abs(fear - this.fear) > 1e-9) this.rat.cuesChanged(fear);

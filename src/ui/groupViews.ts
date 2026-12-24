@@ -244,6 +244,7 @@ class PavlovianView extends AnimalView {
   private readonly testPhases: Set<number>;
   private readonly testBox?: HTMLElement;
   private readonly attention?: HTMLCanvasElement;
+  private readonly latency?: HTMLCanvasElement;
   private readonly goal?: HTMLCanvasElement;
   private readonly search?: HTMLCanvasElement;
   private readonly parts?: HTMLCanvasElement;
@@ -266,7 +267,7 @@ class PavlovianView extends AnimalView {
       lampsRow.append(lamp);
       this.lamps.set(c.id, lamp);
     });
-    const usLamp = el('span', 'lamp us', protocol.signTracking ? 'EI (grano)' : protocol.goalTracking ? 'EI (comida)' : 'EI (choque)');
+    const usLamp = el('span', 'lamp us', protocol.signTracking ? 'EI (grano)' : protocol.goalTracking ? 'EI (comida)' : protocol.drug ? 'EI (morfina)' : 'EI (choque)');
     lampsRow.append(usLamp);
     this.lamps.set('__US__', usLamp);
     const legend = el('div', 'status');
@@ -285,7 +286,11 @@ class PavlovianView extends AnimalView {
       this.suppression = chartCanvas(`Razón de supresión por ensayo, ${name}`);
       root.append(el('h3', undefined, 'Razón de supresión (0.5 = sin supresión, 0 = supresión total)'), this.suppression);
     }
-    root.append(el('h3', undefined, protocol.baseline ? 'Fuerza asociativa (V): lo que la rata aprendió' : 'Fuerza asociativa (V)'), this.canvas, legend);
+    if (protocol.drug) {
+      this.latency = chartCanvas(`Latencia para lamerse la pata en la placa caliente, ${name}`);
+      root.append(el('h3', undefined, 'Latencia para lamerse la pata en la placa caliente, en segundos (más larga = menos dolor)'), this.latency);
+    }
+    root.append(el('h3', undefined, protocol.baseline || protocol.drug ? 'Fuerza asociativa (V): lo que la rata aprendió' : 'Fuerza asociativa (V)'), this.canvas, legend);
     if (protocol.attention) {
       const modelName = protocol.attention.model === 'pearce-hall' ? 'Pearce-Hall' : 'Mackintosh';
       this.attention = chartCanvas(`Atención a cada estímulo por ensayo, ${name}`);
@@ -391,6 +396,10 @@ class PavlovianView extends AnimalView {
       if (s.pigeon) {
         // No food-cup entries or fear for the pigeon.
       } else if (s.usKind === 'food') parts.push(`entradas al comedero ${s.entries ?? 0}`);
+      else if (s.usKind === 'drug') {
+        const r = this.records.at(-1);
+        if (r?.pawLickLatencyS !== undefined) parts.push(`última latencia en la placa caliente ${r.pawLickLatencyS.toFixed(1)} s (${r.us ? 'con morfina' : 'con salina'})`);
+      }
       else parts.push(`miedo ${s.rat.fear.toFixed(2)}`);
       if (this.suppression) {
         parts.push(`presiones ${s.rat.presses}`, `bolitas de comida ${s.rat.pellets}`);
@@ -402,6 +411,16 @@ class PavlovianView extends AnimalView {
       this.counters.textContent = parts.join(' · ');
     }
     drawStrengthChart(this.canvas, this.records, this.series);
+    if (this.latency) {
+      drawLines(
+        this.latency,
+        [{ label: 'Latencia', color: COLORS[0] as string, values: this.records.map((r) => r.pawLickLatencyS ?? null) }],
+        'Ensayos (un día cada uno)',
+        32,
+        (v) => `${v.toFixed(0)} s`,
+        { phases: this.records.map((r) => r.phaseName) },
+      );
+    }
     if (this.testBox) this.renderTests(this.testBox);
     if (this.attention) {
       drawLines(

@@ -59,7 +59,7 @@ export function goals(p: PavlovianProtocol, index: number, labels: ReadonlyMap<s
 
 export function describeTrial(p: PavlovianProtocol, ph: PhaseDef, t: TrialTypeDef): string {
   const name = (id: string) => p.stimuli.find((s) => s.id === id)?.label ?? id;
-  const us = usKindOf(p) === 'food' ? 'comida' : 'choque';
+  const us = usKindOf(p) === 'food' ? 'comida' : p.drug ? 'inyección de morfina' : 'choque';
   const size = t.usMagnitude && t.usMagnitude !== 1 ? ` (intensidad ${t.usMagnitude})` : '';
   const s = `${ph.csDurationS} s`;
   if (t.cues.length === 0) return t.us ? `${us}${size} sin ningún estímulo` : `la caja sola, ${ph.csDurationS + ph.itiMeanS} s`;

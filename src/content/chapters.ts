@@ -118,8 +118,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Respuesta compensatoria condicionada y tolerancia a drogas',
         pages: '60-63',
-        status: 'reading',
-        figures: '2.11',
+        status: 'available',
+        figures: '2.11-2.12',
+        templates: ['tolerancia-morfina'],
       },
       {
         title: 'Seguimiento de señales (sign tracking)',

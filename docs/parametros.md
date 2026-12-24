@@ -463,6 +463,19 @@ Bouton (2016, pp. 305-313); Spence (1937); Guttman y Kalish (1956); Jenkins y Ha
 | IV, picoteo máximo | 30 s, 60 picotazos por minuto | | Ilustrativo. |
 | Entrenamiento y prueba | 100-200 componentes de cada tipo; 6 componentes de 30 s por estímulo de prueba, en extinción y sin aprendizaje | | Ilustrativo. |
 
+## Tolerancia a la droga (`drug` en `src/engine/pavlovianSession.ts`)
+
+Bouton (2016, pp. 60-63, figs. 2.11-2.12); Siegel (1975). El cuarto (la caja) es el EC y la inyección de morfina el EI. El cuarto aprende a predecir la droga con Rescorla-Wagner y su V provoca una respuesta compensatoria, opuesta a la droga. Tras cada inyección (o salina) la rata se prueba en la placa caliente: latencia = `baseLatencyS` · exp(`analgesia` · droga − `compensation` · V(cuarto)), con ruido normal de coeficiente de variación `cv`. La escala logarítmica hace que la respuesta compensatoria cancele casi toda la analgesia con droga, pero que con salina solo acorte la latencia a la mitad, como en los datos de Siegel. El Laboratorio manual usa la misma regla.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `baseLatencyS` | 9 s | latencia sin droga ni respuesta compensatoria | Siegel (1975): 9.1 s con salina en el cuarto donde no se esperaba la droga (p. 62). |
+| `analgesia` | 1.1 | la primera inyección triplica la latencia (unos 27 s) | Fig. 2.12, primer ensayo, cerca del tope del eje (30 s). |
+| `compensation` | 0.9 | con V ≈ 0.94 la latencia con morfina baja a unos 12 s, y con salina a unos 4 s | Siegel (1975): 4.4 s con salina en el cuarto de la droga (p. 62); fig. 2.12, grupo del mismo cuarto. |
+| `cv` | 0.12 | variación de un día a otro | Ilustrativo. |
+| α del contexto, β | 0.6, 0.5 | V del cuarto ≈ 0.94 tras 8 inyecciones | La tolerancia aparece "en pocos ensayos" (fig. 2.12). Ilustrativo. |
+| Tiempos | 30 s en el cuarto antes de la inyección, 20 s de prueba, 60 s entre ensayos | cada ensayo representa un día | Los días se comprimen para que la sesión dure poco; el modelo no depende del intervalo. |
+
 ## Palomas: automoldeamiento y seguimiento de señales (`signTracking` en `src/engine/pavlovianSession.ts`, entrega 33)
 
 Bouton (2016, pp. 63-64 y 87-89); Brown y Jenkins (1968); Hearst y Franklin (1977). Cada segundo, con probabilidad 0.5, la paloma vuelve a decidir si está junto a la tecla: P(junto) = `nearBase` + `approachGain` · V (V de la tecla si está encendida; 0 si está apagada), limitada a [0, 1]. Junto a la tecla encendida picotea a `maxPecksPerMin` · (V − umbral) / (1 − umbral) si V supera el umbral.

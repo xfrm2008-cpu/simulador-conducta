@@ -477,8 +477,8 @@ export class ManualLab {
       if (this.subjects > 1) this.free.box.label(0);
       if (this.experience === 'trained') this.contingency = 'vi30';
     }
-    this.strip = new EventStrip(this.stimuli, this.animal);
-    this.trials = new TrialTable(this.stimuli, this.animal, this.otherTrials);
+    this.strip = new EventStrip(this.stimuli, this.animal, !!this.protocol?.drug);
+    this.trials = new TrialTable(this.stimuli, this.animal, this.otherTrials, !!this.protocol?.drug);
     this.records.append(el('h3', undefined, 'Los últimos dos minutos'), this.strip.canvas, el('h3', undefined, this.subjects > 1 ? `Registro de ensayos (conducta: media de los ${this.subjects})` : 'Registro de ensayos'), this.trials.root);
     this.send({ type: 'load', loadId: this.loadId, seed: this.seed, subjects: this.subjects, config: { animal: this.animal, experience: p ? 'naive' : this.experience, ...(p ? { protocol: p } : {}), alpha: this.alpha } });
     if (p) for (const a of phaseActions(p, 0)) if (a.type === 'rest') this.send({ type: 'act', action: a });
@@ -863,9 +863,11 @@ export class ManualLab {
       us.append(b, this.numberField('Cantidad', this.foodSize, (v) => (this.foodSize = v), { min: 0.1, max: 4, step: 0.5, hint: H.foodSize.hint }));
     }
     if (this.hasUs('shock')) {
-      const b = button('⚡ Dar choque', () => this.giveUs('shock'), 'manual-shock');
-      b.title = `${H.shock.hint} (tecla X)`;
-      us.append(b, this.numberField('Intensidad', this.shockSize, (v) => (this.shockSize = v), { min: 0.05, max: 4, step: 0.1, hint: H.shockSize.hint }));
+      const drug = !!this.protocol?.drug;
+      const b = button(drug ? '💉 Inyectar morfina' : '⚡ Dar choque', () => this.giveUs('shock'), 'manual-shock');
+      b.title = drug ? 'Inyecta la morfina; después la rata pasa a la placa caliente y se mide cuánto tarda en lamerse una pata (tecla X)' : `${H.shock.hint} (tecla X)`;
+      us.append(b);
+      if (!drug) us.append(this.numberField('Intensidad', this.shockSize, (v) => (this.shockSize = v), { min: 0.05, max: 4, step: 0.1, hint: H.shockSize.hint }));
     }
     out.push(us);
 

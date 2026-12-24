@@ -152,6 +152,27 @@ export interface SignTrackingDef {
   peckThreshold: number;
 }
 
+/**
+ * Drug tolerance as a conditioned compensatory response (Bouton, 2016,
+ * pp. 60-63, fig. 2.12; Siegel, 1975). The US is a morphine injection and
+ * the room (box) is the CS: the box learns to predict the drug as in
+ * Rescorla-Wagner, and its V produces a response opposite to the drug.
+ * On every trial the rat is tested on a hot plate: the paw-lick latency is
+ * base · exp(analgesia · drug − compensation · V(box)), so the drug
+ * lengthens it, the compensatory response shortens it, and with saline in
+ * the drug room the rat is more sensitive to pain than at baseline.
+ */
+export interface DrugDef {
+  /** Paw-lick latency (s) without the drug and without a compensatory response. */
+  baseLatencyS: number;
+  /** Log-effect of the drug on the latency. */
+  analgesia: number;
+  /** Log-effect of the compensatory response at V = 1. */
+  compensation: number;
+  /** Trial-to-trial noise, as a coefficient of variation of the latency. */
+  cv: number;
+}
+
 export interface PavlovianProtocol {
   /** Format version, bumped on breaking changes to this schema. */
   version: 1;
@@ -226,6 +247,8 @@ export interface PavlovianProtocol {
    * box; a reminder reactivates it for a while. Only with plain RW.
    */
   retention?: RetentionDef;
+  /** The US is a drug and the response a compensatory one, measured on a hot plate (needs the context as a cue). */
+  drug?: DrugDef;
 }
 
 export interface RetentionDef {
@@ -343,6 +366,15 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(r.forgettingDays > 0 && r.reminderDays > 0)) fail('los tiempos de olvido y del recordatorio deben ser mayores que 0');
     if (!(r.floor >= 0 && r.floor <= 1 && r.contextSimilarity >= 0 && r.contextSimilarity <= 1)) fail('el piso de recuperación y la similitud entre cajas deben estar entre 0 y 1');
     if (p.timing || p.extinction || p.attention || p.compound || p.occasionSetting) fail('la recuperación de la memoria solo se combina con Rescorla-Wagner');
+  }
+  if (p.drug) {
+    const d = p.drug;
+    if (!p.context.enabled) fail('la tolerancia a la droga necesita el contexto como estímulo: el cuarto es el que anuncia la droga');
+    if (p.baseline || p.goalTracking || p.signTracking || p.crThreshold) fail('la tolerancia a la droga no se combina con la palanca, el comedero, la tecla ni el umbral de respuesta');
+    if (p.timing || p.compound || p.occasionSetting) fail('la tolerancia a la droga se usa con Rescorla-Wagner o con el modelo de extinción de Bouton');
+    if (!(d.baseLatencyS > 0 && d.baseLatencyS <= 60)) fail('la latencia base en la placa caliente debe estar entre 0 y 60 s');
+    if (!(d.analgesia >= 0 && d.analgesia <= 3 && d.compensation >= 0 && d.compensation <= 3)) fail('el efecto de la droga y el de la respuesta compensatoria deben estar entre 0 y 3');
+    if (!(d.cv >= 0 && d.cv <= 1)) fail('la variabilidad de la latencia debe estar entre 0 y 1');
   }
   if (p.phases.some((ph) => ph.reminder) && !p.retention) fail('las fases de recordatorio necesitan el modelo de recuperación de la memoria');
   if (p.phases.some((ph) => ph.reminder && ph.learning !== false)) fail('en una fase de recordatorio no hay aprendizaje');

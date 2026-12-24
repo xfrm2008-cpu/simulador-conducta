@@ -153,6 +153,14 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Compara con el intervalo de huella del capítulo 2, que se mide en segundos.",
   },
+  "tolerancia-morfina": {
+    predict:
+      "Los dos grupos recibieron la misma droga el mismo número de veces. ¿Por qué podría importar en qué cuarto la recibieron?",
+    reflect:
+      "¿Por qué la rata del cuarto distinto vuelve a sentir todo el efecto de la morfina? ¿Qué pasa en el cuarto de la droga cuando se inyecta solución salina?",
+    tryIt:
+      "Relaciona el resultado con las sobredosis en lugares nuevos que describe el libro (pp. 62-63).",
+  },
   automoldeamiento: {
     predict:
       "¿Cuántos emparejamientos crees que hacen falta para que la paloma empiece a picotear la tecla?",

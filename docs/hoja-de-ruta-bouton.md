@@ -43,7 +43,7 @@ Presenta en paralelo el condicionamiento instrumental y el clásico. Muy adecuad
 | Intervalo EC-EI (contigüidad temporal) | 68, fig. 2.16 | Temporal | ✅ (SOP) |
 | Magnitud del EI / reforzador (λ) | 69-70, fig. 2.17-2.18 | RW (λ) / Operante | ✅ pavloviano, operante e intensidad del castigo (fig. 2.17B) |
 | Preparación (Garcia y Koelling: sabor vs. luz-ruido con malestar o choque) | 70-73, fig. 2.19 | RW con α dependiente del par EC-EI | ✅ entrega 31 (`garcia-koelling`) |
-| Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11 | Temporal / sistemas de conducta | ⛔ por ahora |
+| Respuesta compensatoria condicionada y tolerancia a drogas | 60-63, fig. 2.11-2.12 | RW con el cuarto como EC y una respuesta compensatoria medida en la placa caliente | ✅ `tolerancia-morfina` (fig. 2.12) |
 | Seguimiento de señales (sign tracking) | 63-64, fig. 2.13 | RW + acercamiento a la tecla | ✅ entrega 33 (`seguimiento-senales`) |
 
 ## Capítulo 3. The Nuts and Bolts of Classical Conditioning (pp. 79-111)
