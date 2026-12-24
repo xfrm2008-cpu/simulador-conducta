@@ -46,6 +46,8 @@ interface Run {
   sentReinforcers: number;
   /** Ticks at which the student gave a pellet (shaping), for saving. */
   pellets: number[];
+  /** Events drained while skipping to the next phase, not yet sent to the UI. */
+  held: { type: string }[];
 }
 
 export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession | CategorySession;
@@ -93,6 +95,20 @@ function replay(run: Run, steps: number, pellets: readonly number[]): void {
   give();
 }
 
+/**
+ * Fast-forward a group until its next phase begins (or the session ends). The simulation is not
+ * shortened: every tick still runs, so the data are the same as watching the whole phase.
+ */
+export function skipToNextPhase(run: Run, maxTicks = 50_000_000): void {
+  for (let i = 0; i < maxTicks && !run.session.done; i++) {
+    run.runner.stepOnce();
+    const events: { type: string; phaseIndex?: number }[] = run.session.drainEvents();
+    if (events.length === 0) continue;
+    run.held.push(...events);
+    if (events.some((e) => e.type === 'phase_start' && (e.phaseIndex ?? 0) > 0)) return;
+  }
+}
+
 export class SimulationHost {
   private runs: Run[] = [];
   private speed: Speed = 1;
@@ -109,7 +125,7 @@ export class SimulationHost {
           this.loadId = msg.loadId ?? 0;
           this.runs = msg.runs.map((r, i) => {
             const session = createSession(r.protocol, groupSeed(msg.seed, i));
-            return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0, pellets: [] as number[] };
+            return { name: r.name, session, runner: new FixedStepRunner(session), sentPresses: 0, sentReinforcers: 0, pellets: [] as number[], held: [] };
           });
           if (msg.resume) this.runs.forEach((r, i) => replay(r, msg.resume!.steps[i] ?? 0, msg.resume!.pellets[i] ?? []));
           this.playing = false;
@@ -139,6 +155,11 @@ export class SimulationHost {
         case 'runToEnd':
           for (const r of this.runs) r.runner.runToEnd();
           this.playing = false;
+          this.flush();
+          break;
+        case 'nextPhase':
+          for (const r of this.runs) skipToNextPhase(r);
+          if (this.runs.every((r) => r.session.done)) this.playing = false;
           this.flush();
           break;
       }
@@ -181,7 +202,9 @@ export class SimulationHost {
         newReinforcers: [],
       };
       r.sentPresses += update.newPresses.length;
-      for (const e of r.session.drainEvents()) {
+      const events = [...(r.held as ReturnType<typeof r.session.drainEvents>), ...r.session.drainEvents()];
+      r.held = [];
+      for (const e of events) {
         if (e.type === 'trial_end') update.newTrials.push(e.record);
         else if (e.type === 'choice_trial') update.newDelayChoices.push(e.record);
         else if (e.type === 'aversive_trial') update.newAversiveTrials.push(e.record);

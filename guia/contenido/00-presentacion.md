@@ -36,6 +36,7 @@ Al elegir un experimento aparece su **ficha**: la fuente en el libro, el procedi
 | Semilla | Fija el azar. Con la misma semilla, el experimento da siempre el mismo resultado; con otra, cada rata se comporta un poco distinto, como los animales reales. |
 | ▶ Iniciar / Pausa | Corre o detiene la simulación. |
 | x1, x10, x100 | Velocidad: tiempo real, 10 veces o 100 veces más rápido. |
+| Siguiente fase | Avanza rápido hasta que empieza la fase siguiente; los datos de la fase actual quedan completos. |
 | Hasta el final | Calcula el experimento completo en un instante. |
 | ↺ Reiniciar | Vuelve al principio. |
 | ⬇ Datos (CSV) | Descarga una tabla con los datos de todos los grupos para Excel, LibreOffice u hojas de cálculo de Google. |

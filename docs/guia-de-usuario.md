@@ -31,6 +31,7 @@ Arriba aparece la ficha del experimento:
 | **▶ Iniciar / ⏸ Pausa** | Empieza o detiene la simulación. |
 | **x1, x10, x100** | Velocidad: tiempo real, 10 o 100 veces más rápido. |
 | **🔊 Sonido** | Activa o silencia los sonidos de la caja. Suenan mientras corre el experimento, a cualquier velocidad. |
+| **⏩ Siguiente fase** | Avanza rápido hasta el comienzo de la fase siguiente, sin perder datos. Solo en experimentos con varias fases. |
 | **⏭ Hasta el final** | Calcula todo de una vez y muestra los resultados. |
 | **↺ Reiniciar** | Vuelve a empezar desde cero. |
 | **Semilla** | Fija el azar. Con la misma semilla el resultado se repite; con otra, es como probar con otro animal. |

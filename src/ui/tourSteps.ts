@@ -43,6 +43,11 @@ export const TOUR_STEPS: TourStep[] = [
     text: "x1 es tiempo real. Con x10 y x100 el experimento avanza más rápido; las sesiones largas conviene verlas así.",
   },
   {
+    target: "#next-phase",
+    title: "Siguiente fase",
+    text: "Avanza rápido hasta que empieza la fase siguiente (por ejemplo, de la adquisición a la extinción). No se salta nada: los datos de la fase actual quedan completos. Solo aparece en experimentos con varias fases.",
+  },
+  {
     target: "#end",
     title: "Hasta el final",
     text: "Calcula todo el experimento de una vez y muestra los resultados finales. Útil cuando solo quieres ver las gráficas.",
