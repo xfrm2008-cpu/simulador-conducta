@@ -48,6 +48,9 @@ class Bench {
 const isProcedure = (p: AnyProtocol) => !isPavlovian(p) && !isShaping(p);
 const templates = TEMPLATES.filter((t) => t.groups.every((g) => isProcedure(g.protocol)));
 
+/** The longest experiment simulates its 21 sessions again at every step: over 4 s on the CI machine, too close to the default limit of 5 s. */
+const LONG_MS = 30_000;
+
 describe('procedures by hand', () => {
   it('there is a bench for every procedure, with a template of its own', () => {
     for (const t of templates) for (const g of t.groups) expect(procedureFor(g.protocol), t.id).not.toBeNull();
@@ -72,7 +75,7 @@ describe('procedures by hand', () => {
         expect(step.done).toBeGreaterThanOrEqual(step.total - 1);
       }
     }
-  });
+  }, LONG_MS);
 
   it('switching the light by hand gives stimulus control of the lever', () => {
     const t = TEMPLATES.find((x) => x.id === 'discriminacion-luz')!;
