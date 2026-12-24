@@ -701,6 +701,30 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
       '¿Qué estímulo podría funcionar como "señal" en la evitación de Sidman?',
     tryIt: "Cambia el intervalo respuesta-choque y mira el efecto en la tasa.",
   },
+  "evitacion-transferencia": {
+    predict:
+      "El tono y la luz nunca aparecieron mientras la rata evitaba. ¿Cambiarán algo cuando se presenten durante la evitación?",
+    reflect:
+      "¿Qué dice el resultado sobre lo que motiva la evitación según la teoría de los dos factores?",
+    tryIt:
+      "En el laboratorio libre, quita los ensayos de tono y luz sin choque y deja solo tono y choque. ¿Qué pasa con la luz en la prueba?",
+  },
+  "evitacion-respuesta-bolles": {
+    predict:
+      "Si lo que refuerza la evitación es apagar el aviso, ¿debería importar que la respuesta sea cruzar o girar la rueda?",
+    reflect:
+      "¿Por qué en la rueda casi da igual que el aviso se apague, y en la caja no?",
+    tryIt:
+      "En el laboratorio manual, cambia la respuesta y la casilla «La respuesta evita el choque» y compara cuántos ensayos evita la rata.",
+  },
+  "congelamiento-evitacion": {
+    predict:
+      "Si castigas el congelamiento con choques, ¿dejará la rata de congelarse?",
+    reflect:
+      "¿Por qué el congelamiento castigado no baja de un 60 %? ¿Qué lo provoca, sus consecuencias o los choques?",
+    tryIt:
+      "En el laboratorio manual, pasa de «Congelarse evita el choque» a «Congelarse se castiga» y mira el porcentaje del tiempo congelada.",
+  },
   "desamparo-aprendido": {
     predict:
       "¿Aprenderá a escapar la rata que antes recibió choques incontrolables?",

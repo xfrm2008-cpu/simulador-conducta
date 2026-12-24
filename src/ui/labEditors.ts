@@ -5,6 +5,8 @@
  * pigeon's delayed matching to sample. Each edits the same protocol JSON that the book templates use.
  */
 import type {
+  AversiveCue,
+  AvoidanceResponse,
   RegulationActivity,
   RegulationContingency,
   RegulationPhaseDef,
@@ -27,7 +29,7 @@ import type {
   ScheduleDef,
   ScheduleType,
 } from "../engine";
-import { DEFAULT_ODOR_RELEVANCE, FLAVOR_MEMORY, REGULATION_ACTIVITIES, REGULATION_LABEL, REGULATION_UNIT_NAME } from "../engine";
+import { AVOIDANCE_RESPONSE_LABEL, AVOIDANCE_RESPONSE_PARAMS, DEFAULT_AVERSIVE_PARAMS, DEFAULT_ODOR_RELEVANCE, FLAVOR_MEMORY, REGULATION_ACTIVITIES, REGULATION_LABEL, REGULATION_UNIT_NAME } from "../engine";
 import { button, check, el, num, select, text, type Change } from "./labFields";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -427,7 +429,18 @@ const PROCEDURES: [AversiveProcedure, string][] = [
   ["escape", "Escape (la presión apaga el choque)"],
   ["inescapable", "Choques inescapables"],
   ["rest", "Descanso"],
+  ["pavlovian", "Condicionamiento pavloviano sin palanca (tono y luz)"],
+  ["transfer", "Prueba de transferencia: tono y luz durante la evitación de Sidman"],
+  ["freeze-avoid", "Congelarse evita el choque"],
+  ["freeze-punish", "Congelarse se castiga"],
 ];
+
+const CUE_SETS: [string, string][] = [
+  ["T", "Tono"],
+  ["L", "Luz"],
+  ["T+L", "Tono + luz"],
+];
+const cuesOf = (v: string) => v.split("+") as AversiveCue[];
 
 export function aversiveEditor(
   box: HTMLElement,
@@ -437,6 +450,35 @@ export function aversiveEditor(
   const k = p.params;
   box.append(
     el("h4", undefined, "La rata"),
+    row(
+      select<AvoidanceResponse>(
+        "Respuesta de evitación",
+        (Object.keys(AVOIDANCE_RESPONSE_LABEL) as AvoidanceResponse[]).map((r) => [r, AVOIDANCE_RESPONSE_LABEL[r]]),
+        () => k.response ?? "lever",
+        (v) =>
+          change(() => {
+            // Each response brings its own parameters (Bolles, 1972a; see docs/parametros.md).
+            Object.assign(k, DEFAULT_AVERSIVE_PARAMS, AVOIDANCE_RESPONSE_PARAMS[v], { response: v });
+            if (v === "lever") {
+              delete k.response;
+              delete k.omissionRate;
+              delete k.unavoidablePunishRate;
+            }
+          }, true),
+      ),
+      num(
+        "Congelamiento por el miedo",
+        () => k.freezeGain,
+        (v) => change(() => (k.freezeGain = v)),
+        { min: 0, step: 0.1, hint: "Cuánto se congela la rata con miedo, lo que compite con la respuesta. Bajo en la rueda, alto con la palanca." },
+      ),
+      num(
+        "Reforzamiento por evitar el choque",
+        () => k.omissionRate ?? 0,
+        (v) => change(() => (k.omissionRate = v)),
+        { min: 0, max: 1, step: 0.01, hint: "Cuánto fortalece la respuesta que el choque no llegue, aparte de apagar el aviso. Alto en la rueda (fig. 10.5)." },
+      ),
+    ),
     row(
       num(
         "Fuerza inicial de la respuesta (0-1)",
@@ -506,7 +548,7 @@ export function aversiveEditor(
         ...phaseButtons(change, p.phases, pi),
       );
       const r = row();
-      const timed = ph.procedure === "sidman" || ph.procedure === "rest";
+      const timed = ph.procedure === "sidman" || ph.procedure === "rest" || ph.procedure === "transfer" || ph.procedure === "freeze-avoid" || ph.procedure === "freeze-punish";
       if (timed)
         r.append(
           num(
@@ -516,7 +558,12 @@ export function aversiveEditor(
             { min: 0.5, scale: 1 / 60 },
           ),
         );
-      else {
+      else if (ph.procedure === "pavlovian") {
+        r.append(
+          num("Duración de cada estímulo (s)", () => ph.csS ?? 10, (v) => change(() => (ph.csS = v)), { min: 1 }),
+          num("Intervalo entre ensayos (s)", () => ph.itiMeanS ?? 60, (v) => change(() => (ph.itiMeanS = v)), { min: 1 }),
+        );
+      } else {
         r.append(
           num(
             "Ensayos",
@@ -541,11 +588,50 @@ export function aversiveEditor(
             { min: 0.5 },
           ),
           check(
-            "La presión apaga la señal",
+            "La respuesta apaga la señal",
             () => ph.csTerminates ?? true,
             (v) => change(() => (ph.csTerminates = v)),
           ),
+          check(
+            "La respuesta evita el choque",
+            () => ph.avoidable ?? true,
+            (v) => change(() => (ph.avoidable = v ? undefined : false)),
+          ),
         );
+      }
+      if (ph.procedure === "freeze-avoid" || ph.procedure === "freeze-punish") {
+        r.append(
+          num("Choque-choque (s)", () => ph.ssS ?? 5, (v) => change(() => (ph.ssS = v)), { min: 0.5, hint: ph.procedure === "freeze-avoid" ? "Cada cuánto llega un choque si la rata se mueve." : "Cada cuánto llega un choque mientras siga congelada." }),
+          num(ph.procedure === "freeze-avoid" ? "Congelada-choque (s)" : "Congelada antes del choque (s)", () => ph.rsS ?? 15, (v) => change(() => (ph.rsS = v)), { min: 0.5, hint: ph.procedure === "freeze-avoid" ? "Cuánto aplaza el choque estar congelada." : "Cuánto tiempo congelada hasta el primer choque." }),
+        );
+      }
+      if (ph.procedure === "pavlovian") {
+        (ph.pavlovianTrials ?? []).forEach((t, ti) => {
+          const tr = row(
+            select<string>("Estímulos", CUE_SETS, () => t.cues.join("+"), (v) => change(() => (t.cues = cuesOf(v)))),
+            check("Con choque", () => t.shock, (v) => change(() => (t.shock = v))),
+            num("Ensayos", () => t.count, (v) => change(() => (t.count = Math.max(1, Math.round(v)))), { min: 1, step: 1 }),
+          );
+          if ((ph.pavlovianTrials ?? []).length > 1) tr.append(button("Quitar", () => change(() => ph.pavlovianTrials!.splice(ti, 1), true), "danger small"));
+          wrap.append(tr);
+        });
+        wrap.append(button("+ Añadir tipo de ensayo", () => change(() => (ph.pavlovianTrials ??= []).push({ cues: ["L"], shock: false, count: 10 }), true), "small"));
+      }
+      if (ph.procedure === "transfer") {
+        r.append(
+          num("Choque-choque (s)", () => ph.ssS ?? 5, (v) => change(() => (ph.ssS = v)), { min: 0.5 }),
+          num("Respuesta-choque (s)", () => ph.rsS ?? 20, (v) => change(() => (ph.rsS = v)), { min: 0.5 }),
+          num("Duración de cada estímulo (s)", () => ph.csS ?? 30, (v) => change(() => (ph.csS = v)), { min: 1 }),
+        );
+        (ph.probes ?? []).forEach((t, ti) => {
+          const tr = row(
+            select<string>("Estímulo de prueba", CUE_SETS, () => t.cues.join("+"), (v) => change(() => (t.cues = cuesOf(v)))),
+            num("Veces", () => t.count, (v) => change(() => (t.count = Math.max(1, Math.round(v)))), { min: 1, step: 1 }),
+          );
+          if ((ph.probes ?? []).length > 1) tr.append(button("Quitar", () => change(() => ph.probes!.splice(ti, 1), true), "danger small"));
+          wrap.append(tr);
+        });
+        wrap.append(button("+ Añadir estímulo de prueba", () => change(() => (ph.probes ??= []).push({ cues: ["T"], count: 4 }), true), "small"));
       }
       if (ph.procedure === "sidman") {
         r.append(
@@ -575,7 +661,7 @@ export function aversiveEditor(
             { min: 0.5 },
           ),
         );
-      wrap.append(head, r);
+      wrap.prepend(head, r);
       return wrap;
     },
     () => aversivePhase("signaled", `Fase ${p.phases.length + 1}`),
@@ -589,6 +675,11 @@ function aversivePhase(
   if (procedure === "sidman")
     return { name, procedure, durationS: 1800, ssS: 5, rsS: 20 };
   if (procedure === "rest") return { name, procedure, durationS: 600 };
+  if (procedure === "pavlovian")
+    return { name, procedure, csS: 10, itiMeanS: 60, pavlovianTrials: [{ cues: ["T"], shock: true, count: 20 }, { cues: ["T", "L"], shock: false, count: 20 }] };
+  if (procedure === "transfer")
+    return { name, procedure, durationS: 3600, ssS: 5, rsS: 20, csS: 30, probes: [{ cues: ["T"], count: 8 }, { cues: ["L"], count: 8 }] };
+  if (procedure === "freeze-avoid" || procedure === "freeze-punish") return { name, procedure, durationS: 1800, ssS: 5, rsS: 15 };
   if (procedure === "inescapable")
     return { name, procedure, trials: 64, itiMeanS: 60, shockS: 5 };
   if (procedure === "escape")

@@ -71,7 +71,7 @@ Bolles notó que no todas las respuestas de evitación se aprenden igual. Las ra
 
 Bolles (1970) propuso que los animales tienen **respuestas de defensa propias de la especie** (RDPE, *SSDR*): huir, congelarse o pelear. Un animal en la naturaleza no tiene tiempo de aprender por ensayo y error a evitar a un depredador; debe usar respuestas que ya trae. Una respuesta de evitación se aprende rápido si se parece a una RDPE. Si no, depende de la retroalimentación. Correr en la rueda es casi una huida; presionar la palanca compite con el congelamiento, la RDPE más común de la rata. Hirsch y Bolles (1980) mostraron que ratones de subespecies que conviven con ciertos depredadores reconocen y evitan esos depredadores sin haberlos visto nunca (fig. 10.7).
 
-Bolles y Riley (1973) intentaron castigar con choque el congelamiento de las ratas: el castigo **aumentaba** el congelamiento, porque el choque hacía la caja más peligrosa y el congelamiento es una respuesta provocada por las señales de peligro, no una operante controlada por sus consecuencias. Las RDPE son, en buena parte, **respuestas pavlovianas**.
+Bolles y Riley (1973) usaron el congelamiento como respuesta de evitación de Sidman: las ratas aprendieron a congelarse de inmediato. Después castigaron el congelamiento con choques: bajó enseguida a un 60 % del tiempo, pero nunca bajó más (fig. 10.8). Cada choque provoca unos segundos de actividad y luego congelamiento durante mucho tiempo, haya castigo o no: el congelamiento lo controlan sus antecedentes (el choque y la caja asociada con él), no sus consecuencias. Es una respuesta respondiente, no operante, y las RDPE son, en buena parte, **respuestas pavlovianas**.
 
 Fanselow mostró además que los EC de choque provocan **analgesia** (menos dolor). Bolles y Fanselow (1980) propusieron el **modelo perceptivo-defensivo-recuperativo**: el miedo activa las RDPE e inhibe el dolor y las conductas de recuperación (lamerse una herida), para que el animal pueda defenderse; cuando el peligro pasa, el dolor reaparece y activa las conductas de recuperación (fig. 10.9). Fanselow y Lester (1988) añadieron la idea de la **inminencia del depredador**: la defensa cambia según lo cerca que esté el peligro (precaución, congelamiento, ataque o huida).
 
@@ -85,6 +85,20 @@ Conductas provocadas por el daño de los tejidos, como lamerse una herida, que f
 
 :::libro Fig. 10.5 a 10.9 (pp. 419-425)
 muestran que apagar el aviso importa según la respuesta, que no todas las respuestas de evitación se aprenden igual, el experimento de Hirsch y Bolles con ratones y el modelo perceptivo-defensivo-recuperativo.
+:::
+
+:::practica evitacion-respuesta-bolles
+Reproduce el diseño de Bolles, Stokes y Younger (1966): dos aparatos y, en cada uno, cuatro grupos según si la respuesta apaga el aviso y si evita el choque. Compara los dos paneles.
+> antes: Según la teoría de los dos factores, no: apagar el aviso debería reforzar cualquier respuesta por igual. Pero en la simulación, como en el libro, pesa mucho en la caja de dos compartimentos y poco en la rueda.
+> despues: Correr en la rueda se parece a huir, una respuesta de defensa propia de la rata; se aprende casi solo con evitar el choque, y apagar el aviso añade poco. Cruzar en la caja se aprende peor y depende más de que la respuesta apague el aviso. El papel del aviso depende de la respuesta.
+> probar: En la caja, quitar «La respuesta evita el choque» baja la evitación pero no la anula si el aviso se apaga; en la rueda, quitarla la baja mucho aunque el aviso se apague.
+:::
+
+:::practica congelamiento-evitacion
+Reproduce a Bolles y Riley (1973). Compara el porcentaje del tiempo congelada cuando congelarse evita el choque y cuando se castiga.
+> antes: No. Baja enseguida, pero se queda cerca del 60 % del tiempo: cada choque del castigo provoca unos segundos de actividad y luego más congelamiento.
+> despues: Lo provocan los choques y la caja asociada con ellos, no sus consecuencias. Tras cada choque viene una ráfaga de actividad y después congelamiento; el castigo solo reinicia ese ciclo cada vez que la rata lleva 15 s quieta. Es una respuesta respondiente, no operante.
+> probar: Al pasar a «Congelarse se castiga», el porcentaje baja en pocos minutos y deja de bajar; al volver a «Congelarse evita el choque», sube casi al 100 %.
 :::
 
 ### Factores cognitivos en la evitación

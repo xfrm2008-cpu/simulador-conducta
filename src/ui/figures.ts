@@ -1469,3 +1469,106 @@ export class RegulationSchedulesFigure {
     );
   }
 }
+
+/** Rescorla and LoLordo (1965), fig. 9.15: responses per minute before the cues, during the CS+ and during the CS−. */
+export class AvoidanceTransferFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Respuestas de evitación por minuto en la línea base, con el EC+ y con el EC− (fig. 9.15)'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = [];
+    tables.forEach((t, i) => {
+      const probes = t.rows.filter((r) => r['resultado'] === 'prueba del estímulo');
+      const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+      const during = (cue: string) => mean(probes.filter((r) => r['estimulos'] === cue).map((r) => Number(r['presiones_min_ec'])));
+      const prefix = this.names.length > 1 ? `${this.names[i]}: ` : '';
+      const color = this.colors[i % this.colors.length] as string;
+      rows.push(
+        { label: `${prefix}Línea base`, value: mean(probes.map((r) => Number(r['presiones_min_antes']))), color, opacity: 0.45 },
+        { label: `${prefix}EC+ (tono)`, value: during('tono'), color },
+        { label: `${prefix}EC− (luz)`, value: during('luz'), color, opacity: 0.7 },
+      );
+    });
+    drawBars(this.box, rows, { max: (r) => Math.max(10, ...r.map((x) => x.value ?? 0)) * 1.1, format: (v) => v.toFixed(1), empty: 'La prueba llega al final.' });
+  }
+}
+
+/** Share of trials with a response during the warning signal. */
+export function warningResponseShare(table: DataTable): number | null {
+  const trials = table.rows.filter((r) => r['resultado'] !== undefined && r['resultado'] !== 'ensayo pavloviano' && r['resultado'] !== 'prueba del estímulo');
+  if (trials.length === 0) return null;
+  const responded = trials.filter((r) => r['resultado'] === 'evita' || String(r['resultado']).startsWith('responde durante el aviso')).length;
+  return (100 * responded) / trials.length;
+}
+
+/** Bolles, Stokes and Younger (1966), fig. 10.5: % of trials with a response in the warning, by apparatus and contingencies. */
+export class AvoidanceFactorialFigure {
+  private readonly boxes: HTMLElement[] = [];
+  private readonly places: string[];
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: % de ensayos en que la rata responde durante el aviso (fig. 10.5)'));
+    this.places = [...new Set(names.map((n) => n.split(':')[0] ?? n))];
+    for (const place of this.places) {
+      const box = el('div', 'test-results');
+      panel.append(el('h3', undefined, place === 'Caja' ? 'Caja de dos compartimentos' : place === 'Rueda' ? 'Rueda de actividad' : place), box);
+      this.boxes.push(box);
+    }
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    this.places.forEach((place, k) => {
+      const rows: BarRow[] = [];
+      tables.forEach((t, i) => {
+        const [p, rest] = (this.names[i] ?? '').split(': ');
+        if (p !== place) return;
+        rows.push({ label: rest ? rest[0]!.toUpperCase() + rest.slice(1) : '', value: warningResponseShare(t), color: this.colors[i % this.colors.length] as string });
+      });
+      drawBars(this.boxes[k] as HTMLElement, rows, { max: () => 100, format: (v) => `${v.toFixed(0)} %`, empty: 'Los ensayos llegan al final.' });
+    });
+  }
+}
+
+/** Bolles and Riley (1973), fig. 10.8A: % of time frozen in 5-min blocks of the whole session, every group. */
+export class FreezingAvoidanceFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length] as string)}">━ ${esc(n)}</span>`).join(' &nbsp; ');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Porcentaje del tiempo congelada por bloques de 5 minutos, todos los grupos');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: % del tiempo congelada en bloques de 5 minutos (fig. 10.8A)'), this.canvas, legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => {
+      const rows = t.rows;
+      const values: number[] = [];
+      for (let k = 0; k + 5 <= rows.length; k += 5) values.push(rows.slice(k, k + 5).reduce((a, r) => a + Number(r['congelada_s']), 0) / 3);
+      return { label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values };
+    });
+    drawLines(this.canvas, series, 'Bloques de 5 minutos', 100, (v) => `${v.toFixed(0)} %`, { minPoints: 8 });
+  }
+}

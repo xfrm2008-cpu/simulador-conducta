@@ -150,6 +150,13 @@ Compara la extinción tras reforzamiento continuo y tras RV 5.
 
 En los años sesenta se buscó relacionar la fuerza de la conducta instrumental con respuestas pavlovianas medibles (salivación, ritmo cardíaco), sin éxito. Rescorla y Solomon (1967) propusieron la **teoría de los dos procesos**: lo que motiva no son esas respuestas periféricas, sino un **estado emocional central** (una expectativa) que el EC activa. Si es así, un EC presentado mientras el animal realiza una conducta instrumental debería cambiar su vigor: es la **transferencia pavloviano-instrumental** (TPI; en inglés PIT). Rescorla y LoLordo (1965) lo mostraron: un EC de miedo aumentaba la evitación de perros y un inhibidor de miedo la reducía. En personas, señales asociadas con chocolate, alcohol o cigarrillos aumentan el esfuerzo por obtenerlos.
 
+:::practica evitacion-transferencia
+Reproduce la lógica de Rescorla y LoLordo (1965) con una rata en una caja de dos compartimentos (en el original eran perros). Mira las barras de la prueba: línea base, tono (EC+) y luz (EC−).
+> antes: Sí. El tono, que anunciaba choques, hace que la rata cruce más que en la línea base; la luz, que anunciaba que no habría choque, hace que cruce menos. Nunca se presentaron junto con la respuesta, pero cambian el miedo que la motiva.
+> despues: Que la evitación está motivada por un estado central de miedo condicionado pavlovianamente, como dice el primer factor de la teoría. Un EC que excita el miedo aumenta la motivación de la respuesta, y uno que lo inhibe la reduce, aunque ninguno de los dos se haya emparejado con ella.
+> probar: Sin los ensayos de tono y luz sin choque, la luz nunca se vuelve un inhibidor: en la prueba la rata cruza durante la luz más o menos como en la línea base. El tono sigue aumentando los cruces.
+:::
+
 ### Expectativas generales y específicas
 
 Corbit, Janak y Balleine (2007) entrenaron ratas con dos palancas que daban dos comidas distintas, y con EC asociados a cada comida o a una tercera. Un EC aumentaba sobre todo las presiones de la palanca que daba **su misma** comida: es la **TPI específica**. Un EC de una comida que ninguna palanca daba aumentaba ambas: es la **TPI general**. Si las ratas no tenían hambre, desaparecía la general pero quedaba la específica. La general refleja un estado motivacional; la específica, una representación concreta de la consecuencia que activa la respuesta asociada. Las señales nos mueven a buscar comida o drogas incluso sin hambre ni necesidad: es la base de la publicidad. Robinson y Berridge distinguen el **querer** (la atracción motivacional que las señales provocan) del **gustar** (el placer), y proponen que las drogas sensibilizan el querer; las ratas que siguen señales (*sign trackers*) parecen más vulnerables.

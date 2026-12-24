@@ -112,6 +112,9 @@ export class SkinnerBoxView {
   drinkBox = false;
   /** Behavioral regulation: lever, feeder, water bottle and wheel; the bottle or wheel can be locked, and the wheel can turn by itself. */
   regulationBox = false;
+  /** Avoidance: the response is a lever press, crossing a two-way shuttle box, turning a wheel, or there is none (freezing). */
+  avoidanceResponse: 'lever' | 'shuttle' | 'wheel' | 'none' = 'lever';
+  private shuttleSide: 0 | 1 = 0;
   bottleLocked = false;
   wheelLocked = false;
   wheelMotor = false;
@@ -222,6 +225,8 @@ export class SkinnerBoxView {
       if (a.lastPresses !== undefined) {
         a.leverDown = 0.25;
         this.pressedSide = s.side ?? 0;
+        // Shuttle box: every response is a crossing to the other side.
+        if (this.avoidanceResponse === 'shuttle' && (s.rat.presses - a.lastPresses) % 2 === 1) this.shuttleSide = this.shuttleSide === 0 ? 1 : 0;
       }
       a.lastPresses = s.rat.presses;
     }
@@ -232,7 +237,18 @@ export class SkinnerBoxView {
     }
     a.jump = activity === 'shock' || activity === 'startle' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
 
-    if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
+    const half = (W + WALL_X) / 2;
+    if (this.avoidanceResponse === 'shuttle' && (activity === 'press' || activity === 'explore')) {
+      // The rat stays in its compartment; a response takes it over the hurdle.
+      const [lo, hi] = this.shuttleSide === 0 ? [RAT_X.min - 30, half - 40] : [half + 40, RAT_X.max];
+      if (activity === 'press' || a.targetX < lo || a.targetX > hi) a.targetX = lo + Math.random() * (hi - lo);
+      a.wanderTimer -= dt;
+      if (a.wanderTimer <= 0) {
+        a.targetX = lo + Math.random() * (hi - lo);
+        a.wanderTimer = 1 + Math.random() * 2.5;
+      }
+    } else if (activity === 'press' && this.avoidanceResponse === 'wheel') a.targetX = APPROX_X.wheel as number;
+    else if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
     else if (activity === 'eat') a.targetX = RAT_X.cup;
     else if (APPROX_X[activity] !== undefined) a.targetX = APPROX_X[activity] as number;
     else if (activity === 'pace') {
@@ -365,9 +381,17 @@ export class SkinnerBoxView {
     }
 
     if (this.periodicBox || this.drinkBox || this.regulationBox) this.drawBottleAndWheel(ctx);
+    if (this.avoidanceResponse === 'wheel') this.drawWheel(ctx, s?.rat.activity === 'press', 'Rueda (girarla evita el choque)');
+    if (this.avoidanceResponse === 'shuttle') {
+      // Two compartments with a low hurdle in the middle.
+      const hx = (W + WALL_X) / 2;
+      ctx.fillStyle = '#a07a52';
+      ctx.fillRect(hx - 3, FLOOR_Y - 26, 6, 26);
+      this.tag(ctx, 'Valla: cruzar evita el choque', hx - 70, FLOOR_Y - 32);
+    }
     // Lever(s).
     const tiltOf = (side: 0 | 1) => (this.anim.leverDown > 0 && this.pressedSide === side ? 6 : 0);
-    if (!this.periodicBox && !this.drinkBox) {
+    if (!this.periodicBox && !this.drinkBox && this.avoidanceResponse === 'lever') {
       ctx.fillStyle = '#8c7a62';
       ctx.beginPath();
       ctx.moveTo(WALL_X, LEVER_Y - 3);
@@ -463,11 +487,16 @@ export class SkinnerBoxView {
       ctx.fillRect(bx - 14, FLOOR_Y - 39, 4, 9);
     }
     if (!this.periodicBox && !this.regulationBox) return;
-    // Running wheel.
+    const wheel = this.wheelMotor ? 'Rueda (motor encendido)' : this.wheelLocked ? 'Rueda (trabada)' : 'Rueda';
+    this.drawWheel(ctx, activity === 'wheel', wheel);
+  }
+
+  /** Running wheel in the middle of the box. */
+  private drawWheel(ctx: CanvasRenderingContext2D, spinning: boolean, label: string): void {
     const cx = 250;
     const cy = FLOOR_Y - 36;
     const r = 34;
-    if (activity === 'wheel') this.wheelAngle += 0.12;
+    if (spinning) this.wheelAngle += 0.12;
     ctx.strokeStyle = '#a07a52';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -491,8 +520,7 @@ export class SkinnerBoxView {
       ctx.lineTo(cx + r, cy - r);
       ctx.stroke();
     }
-    const wheel = this.wheelMotor ? 'Rueda (motor encendido)' : this.wheelLocked ? 'Rueda (trabada)' : 'Rueda';
-    this.tag(ctx, wheel, cx - wheel.length * 2.8, cy - r - 4);
+    this.tag(ctx, label, cx - label.length * 2.8, cy - r - 4);
   }
 
   private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {

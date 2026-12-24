@@ -14,6 +14,10 @@
  *   `shockS` on average (the mean escape latency of a trained escapable rat,
  *   see docs/parametros.md for this simplification of yoking).
  * - 'rest': time in the box without shocks.
+ * - 'pavlovian': the lever is out and the rat is confined; a tone and a
+ *   light are paired with shock or not (Rescorla & LoLordo, 1965; fig. 9.15).
+ * - 'transfer': Sidman avoidance as in 'sidman', with the tone and the light
+ *   presented now and then (the Pavlovian-instrumental transfer test).
  *
  * Model (Mowrer's two-factor theory, pp. 412-418, plus controllability,
  * pp. 431-436):
@@ -36,6 +40,11 @@
  *   earlier escapable shocks protect against later inescapable ones (the
  *   immunization effect).
  *
+ * - Transfer: in the 'pavlovian' phases each cue learns fear by
+ *   Rescorla-Wagner (a light presented with the tone and no shock becomes a
+ *   fear inhibitor). In the test the cue adds its fear (or takes it away) to
+ *   the fear of the clock, and fear is what motivates the avoidance response.
+ *
  * Determinism: all randomness uses the seeded Rng.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
@@ -49,7 +58,31 @@ export type AversiveProcedure =
   | "sidman"
   | "escape"
   | "inescapable"
-  | "rest";
+  | "rest"
+  | "pavlovian"
+  | "transfer"
+  | "freeze-avoid"
+  | "freeze-punish";
+
+/** The avoidance response: pressing a lever, crossing a two-way shuttle box or turning a running wheel (Bolles, 1972a). */
+export type AvoidanceResponse = "lever" | "shuttle" | "wheel";
+export const AVOIDANCE_RESPONSE_LABEL: Record<AvoidanceResponse, string> = {
+  lever: "Presionar la palanca",
+  shuttle: "Cruzar al otro lado (caja de dos compartimentos)",
+  wheel: "Girar la rueda (un cuarto de vuelta)",
+};
+
+/** Cues of the transfer procedures: the tone (also the warning signal) and a light. */
+export type AversiveCue = "T" | "L";
+export const AVERSIVE_CUE_LABEL: Record<AversiveCue, string> = { T: "Tono", L: "Luz" };
+
+export interface AversivePavlovianTrial {
+  cues: AversiveCue[];
+  shock: boolean;
+  count: number;
+  /** Fear the shock supports (λ of Rescorla-Wagner, 0..1): a mild shock conditions less fear. Default 1. */
+  intensity?: number;
+}
 
 export interface AversivePhaseDef {
   /** Spanish name shown in the UI. */
@@ -83,6 +116,16 @@ export interface AversivePhaseDef {
    * its initial strength. What was learned about control is kept.
    */
   newResponse?: boolean;
+  /** 'pavlovian': the trials, in random order. */
+  pavlovianTrials?: AversivePavlovianTrial[];
+  /** 'transfer': cues presented during the avoidance session, each `count` times, in random order. */
+  probes?: { cues: AversiveCue[]; count: number }[];
+  /** Transfer test given by hand: the first stimulus starts at once. */
+  probeNow?: boolean;
+  /** 'pavlovian' and 'transfer': duration of each cue (s). Default 10 ('pavlovian') or 30 ('transfer'). */
+  csS?: number;
+  /** 'signaled': the response prevents the shock. Default true (Bolles, Stokes & Younger, 1966: false in half the groups). */
+  avoidable?: boolean;
 }
 
 export interface AversiveParams {
@@ -102,7 +145,28 @@ export interface AversiveParams {
   fearExtinctionRate: number;
   /** Freezing: fraction of time frozen = 1 − exp(−gain · fear). */
   freezeGain: number;
+  /** Strengthening of the response, per unit of fear of the signal, when it prevents the shock (independent of turning the signal off). Default 0. */
+  omissionRate?: number;
+  /** Weakening of the response, per unit of fear of the signal, when a shock it could not prevent follows it. Default: `omissionRate`. */
+  unavoidablePunishRate?: number;
+  /** The avoidance response (for the box drawn and its labels). Default "lever". */
+  response?: AvoidanceResponse;
 }
+
+/**
+ * Parameters of each avoidance response (Bolles, 1970, 1972a; figs. 10.5-10.6):
+ * running in a wheel is close to flight, a species-specific defence reaction,
+ * so it is likely from the start, freezing hardly competes with it and the
+ * mere omission of the shock strengthens it. Crossing a two-way shuttle box
+ * means going back where the rat was shocked: less likely, more held back by
+ * freezing and more dependent on turning the signal off. Lever pressing is
+ * the hardest. See docs/parametros.md.
+ */
+export const AVOIDANCE_RESPONSE_PARAMS: Record<AvoidanceResponse, Partial<AversiveParams>> = {
+  lever: {},
+  shuttle: { initialStrength: 0.05, pressRatePerMin: 20, freezeGain: 0.8, avoidanceLearningRate: 0.12, omissionRate: 0.03, unavoidablePunishRate: 0.3 },
+  wheel: { initialStrength: 0.25, pressRatePerMin: 20, freezeGain: 0.4, avoidanceLearningRate: 0.04, omissionRate: 0.3, unavoidablePunishRate: 0.3 },
+};
 
 export const DEFAULT_AVERSIVE_PARAMS: AversiveParams = {
   initialStrength: 0.02,
@@ -124,7 +188,7 @@ export interface AversiveProtocol {
   phases: AversivePhaseDef[];
 }
 
-export type AversiveOutcome = "avoid" | "escape" | "fail" | "inescapable";
+export type AversiveOutcome = "avoid" | "warned" | "escape" | "fail" | "inescapable" | "pavlovian" | "probe";
 
 /** One record per shock trial ('signaled', 'escape', 'inescapable'). */
 export interface AversiveTrial {
@@ -140,6 +204,11 @@ export interface AversiveTrial {
   control: number;
   /** Strength of the avoidance response after the trial. */
   strength: number;
+  /** 'pavlovian' and 'probe': the cues of the trial. */
+  cues?: AversiveCue[];
+  /** 'probe': presses per minute during the cue and in the same time just before it. */
+  rateCs?: number;
+  ratePre?: number;
 }
 
 /** One record per minute (all procedures). */
@@ -149,6 +218,8 @@ export interface AversiveMinute {
   phaseName: string;
   presses: number;
   shocks: number;
+  /** Seconds frozen in the minute. */
+  freezeS: number;
 }
 
 export interface AversiveSnapshot {
@@ -196,6 +267,9 @@ const SIDMAN_FEAR_TAU_S = 5;
 const HELPLESSNESS_FLOOR = 0.3;
 /** Mean freezing bout (s). */
 const FREEZE_BOUT_S = 2;
+/** Bolles & Riley (1973), fig. 10.8B: activity burst after a shock and freezing after it, means (s). */
+const FREEZE_BURST_S = 10;
+const FREEZE_ELICITED_S = 15 * 60;
 const TICKS_PER_MIN = (60 * 1000) / TICK_MS;
 
 export function validateAversiveProtocol(p: AversiveProtocol): void {
@@ -223,6 +297,8 @@ export function validateAversiveProtocol(p: AversiveProtocol): void {
     fail("las tasas de aprendizaje deben estar entre 0 y 1");
   if (!(k.freezeGain >= 0))
     fail("la ganancia del congelamiento no puede ser negativa");
+  if (!unit(k.omissionRate ?? 0) || !unit(k.unavoidablePunishRate ?? 0))
+    fail("el reforzamiento por evitar el choque debe estar entre 0 y 1");
   if (p.phases.length === 0) fail("debe tener al menos una fase");
   for (const ph of p.phases) {
     const pos = (x: number | undefined, what: string) => {
@@ -230,12 +306,26 @@ export function validateAversiveProtocol(p: AversiveProtocol): void {
         fail(`${what} en "${ph.name}" debe ser mayor que 0`);
     };
     if (
-      !["signaled", "sidman", "escape", "inescapable", "rest"].includes(
+      !["signaled", "sidman", "escape", "inescapable", "rest", "pavlovian", "transfer", "freeze-avoid", "freeze-punish"].includes(
         ph.procedure,
       )
     )
       fail(`procedimiento desconocido en "${ph.name}"`);
-    if (ph.procedure === "sidman" || ph.procedure === "rest") {
+    if (ph.procedure === "pavlovian") {
+      const ts = ph.pavlovianTrials ?? [];
+      if (ts.length === 0 || !ts.every((t) => Number.isInteger(t.count) && t.count >= 1 && t.cues.length > 0 && t.cues.every((c) => c === "T" || c === "L") && (t.intensity ?? 1) > 0 && (t.intensity ?? 1) <= 1))
+        fail(`los ensayos de "${ph.name}" deben tener al menos un estímulo y un número entero de ensayos`);
+    } else if (ph.procedure === "transfer") {
+      if (!((ph.durationS ?? 0) > 0))
+        fail(`la duración de "${ph.name}" debe ser mayor que 0`);
+      const ps = ph.probes ?? [];
+      if (ps.length === 0 || !ps.every((t) => Number.isInteger(t.count) && t.count >= 1 && t.cues.length > 0 && t.cues.every((c) => c === "T" || c === "L")))
+        fail(`las presentaciones de "${ph.name}" deben tener al menos un estímulo`);
+      const total = ps.reduce((a, t) => a + t.count, 0);
+      const cs = ph.csS ?? 30;
+      if (total * (2 * cs + 10) > (ph.durationS ?? 0))
+        fail(`en "${ph.name}" no caben tantas presentaciones del estímulo`);
+    } else if (ph.procedure === "sidman" || ph.procedure === "rest" || ph.procedure === "freeze-avoid" || ph.procedure === "freeze-punish") {
       if (!((ph.durationS ?? 0) > 0))
         fail(`la duración de "${ph.name}" debe ser mayor que 0`);
     } else if (!(Number.isInteger(ph.trials) && (ph.trials as number) >= 1)) {
@@ -247,6 +337,7 @@ export function validateAversiveProtocol(p: AversiveProtocol): void {
     pos(ph.shockS, "la duración del choque");
     pos(ph.ssS, "el intervalo choque-choque");
     pos(ph.rsS, "el intervalo respuesta-choque");
+    pos(ph.csS, "la duración del estímulo");
     if (ph.csAfterResponseS !== undefined && !(ph.csAfterResponseS >= 0))
       fail(`el aviso tras la respuesta en "${ph.name}" no puede ser negativo`);
   }
@@ -265,6 +356,14 @@ export function procedureLabel(ph: AversivePhaseDef): string {
       return "choques inescapables";
     case "rest":
       return "sin choques";
+    case "pavlovian":
+      return "condicionamiento pavloviano (sin palanca)";
+    case "freeze-avoid":
+      return `congelarse evita el choque (C-C ${ph.ssS ?? 5} s, congelado-choque ${ph.rsS ?? 15} s)`;
+    case "freeze-punish":
+      return `congelarse se castiga (choque tras ${ph.rsS ?? 15} s congelada y cada ${ph.ssS ?? 5} s mientras siga)`;
+    case "transfer":
+      return `prueba de transferencia durante la evitación de Sidman (C-C ${ph.ssS ?? 5} s, R-C ${ph.rsS ?? 20} s)`;
   }
 }
 
@@ -316,7 +415,27 @@ export class AversiveSession implements Steppable {
   private shocks = 0;
   private minutePresses = 0;
   private minuteShocks = 0;
+  private minuteFreezeTicks = 0;
+  /** 'signaled' with an unavoidable shock: the rat responded during this trial's warning. */
+  private trialWarned = false;
+  /** ...and its response turned the signal off before the shock. */
+  private warningCut = false;
+  /** Freezing procedures: activity burst after a shock, then freezing (Bolles & Riley, 1973; fig. 10.8B). */
+  private burstUntil = -1;
+  private frozenSince = -1;
   private minuteNumber = 0;
+
+  /** Fear (Rescorla-Wagner) of the tone and the light, for 'pavlovian' and 'transfer'. */
+  private readonly cueV: Record<AversiveCue, number> = { T: 0, L: 0 };
+  /** Cues on now, until `cueEnd`; the queue of trials or probes still to come. */
+  private cuesOn: AversiveCue[] = [];
+  private cueEnd = -1;
+  private nextCueTick = Infinity;
+  private pavQueue: AversivePavlovianTrial[] = [];
+  private probeQueue: AversiveCue[][] = [];
+  private probeStart = 0;
+  private pavShock = false;
+  private pavIntensity = 1;
 
   constructor(protocol: AversiveProtocol, seed: number) {
     validateAversiveProtocol(protocol);
@@ -362,9 +481,19 @@ export class AversiveSession implements Steppable {
     return this.tick < this.shockUntil;
   }
 
+  /** Fear (or relief, if negative) carried by the cues on now. */
+  get cueFear(): number {
+    return this.cuesOn.reduce((a, c) => a + this.cueV[c], 0);
+  }
+
+  /** Fear of the tone and the light (Rescorla-Wagner). */
+  get cueStrengths(): Readonly<Record<AversiveCue, number>> {
+    return this.cueV;
+  }
+
   private get warningOn(): boolean {
     return (
-      this.state === "warning" ||
+      (this.state === "warning" && !this.warningCut) ||
       (this.csOffTick > this.tick && this.phase.procedure === "signaled")
     );
   }
@@ -373,9 +502,11 @@ export class AversiveSession implements Steppable {
   fearNow(): number {
     let f = this.fearCtx;
     if (this.warningOn) f += this.fearCs;
-    if (this.phase.procedure === "sidman")
+    const proc = this.phase.procedure;
+    if (proc === "sidman" || proc === "transfer")
       f += this.clockFear(this.secondsToShock());
-    return Math.min(1.5, f);
+    if (this.cuesOn.length > 0) f += this.cueFear;
+    return Math.max(0, Math.min(1.5, f));
   }
 
   step(): void {
@@ -384,6 +515,7 @@ export class AversiveSession implements Steppable {
     this.fearCtx *= Math.exp(-TICK_MS / 1000 / CONTEXT_FEAR_DECAY_S);
     this.advanceProcedure();
     this.behave();
+    if (this.activity() === "freeze") this.minuteFreezeTicks++;
     if (this.tick % TICKS_PER_MIN === 0) this.closeMinute();
     if (this.phaseDone()) {
       if (this.tick % TICKS_PER_MIN !== 0) this.closeMinute();
@@ -407,12 +539,12 @@ export class AversiveSession implements Steppable {
       phaseName: this.phase.name,
       procedure: proc,
       state:
-        proc === "sidman" || proc === "rest"
+        proc === "sidman" || proc === "rest" || proc === "transfer" || proc === "pavlovian" || proc === "freeze-avoid" || proc === "freeze-punish"
           ? this.shockOn
             ? "shock"
             : "free"
           : this.state,
-      activeCues: this.warningOn ? [WARNING_CUE] : [],
+      activeCues: this.cuesOn.length > 0 ? [...this.cuesOn] : this.warningOn ? [WARNING_CUE] : [],
       usOn: this.shockOn,
       rat: {
         activity: this.activity(),
@@ -430,6 +562,9 @@ export class AversiveSession implements Steppable {
 
   private activity(): RatActivity {
     if (this.shockOn) return "shock";
+    const proc = this.phase.procedure;
+    if (proc === "freeze-avoid" || proc === "freeze-punish")
+      return this.tick < this.burstUntil ? "explore" : this.tick < this.freezeUntil ? "freeze" : "explore";
     if (this.tick < this.pressShownUntil) return "press";
     if (this.tick < this.freezeUntil) return "freeze";
     return "explore";
@@ -437,8 +572,10 @@ export class AversiveSession implements Steppable {
 
   private phaseDone(): boolean {
     const proc = this.phase.procedure;
-    if (proc === "sidman" || proc === "rest")
+    if (proc === "sidman" || proc === "rest" || proc === "transfer" || proc === "freeze-avoid" || proc === "freeze-punish")
       return this.tick >= this.phaseEndTick;
+    if (proc === "pavlovian")
+      return this.pavQueue.length === 0 && this.cuesOn.length === 0 && this.tick >= this.nextCueTick;
     return (
       this.trialsLeft === 0 &&
       this.state === "iti" &&
@@ -461,7 +598,26 @@ export class AversiveSession implements Steppable {
     if (ph.newResponse) this.strength = this.p.initialStrength;
     this.csOffTick = -1;
     this.state = "iti";
-    if (ph.procedure === "sidman" || ph.procedure === "rest") {
+    this.cuesOn = [];
+    this.cueEnd = -1;
+    this.nextCueTick = Infinity;
+    if (ph.procedure === "pavlovian") {
+      this.phaseEndTick = Infinity;
+      this.trialsLeft = 0;
+      this.pavQueue = this.shuffle((ph.pavlovianTrials ?? []).flatMap((t) => Array.from({ length: t.count }, () => t)));
+      this.nextCueTick = this.tick + this.itiTicks();
+    } else if (ph.procedure === "transfer") {
+      this.phaseEndTick = this.tick + secondsToTicks(ph.durationS ?? 600);
+      this.trialsLeft = 0;
+      this.startClock(ph.ssS ?? 5);
+      this.probeQueue = this.shuffle((ph.probes ?? []).flatMap((t) => Array.from({ length: t.count }, () => t.cues)));
+      // The probes are spread over the session, after a warm-up as long as one gap.
+      this.nextCueTick = this.tick + (ph.probeNow ? 1 : this.probeGapTicks());
+    } else if (ph.procedure === "freeze-avoid" || ph.procedure === "freeze-punish") {
+      this.phaseEndTick = this.tick + secondsToTicks(ph.durationS ?? 600);
+      this.trialsLeft = 0;
+      this.nextShockTick = ph.procedure === "freeze-avoid" ? this.tick + secondsToTicks(ph.ssS ?? 5) : Infinity;
+    } else if (ph.procedure === "sidman" || ph.procedure === "rest") {
       this.phaseEndTick = this.tick + secondsToTicks(ph.durationS ?? 600);
       this.trialsLeft = 0;
       if (ph.procedure === "sidman") this.startClock(ph.ssS ?? 5);
@@ -470,6 +626,79 @@ export class AversiveSession implements Steppable {
       this.trialsLeft = ph.trials ?? 0;
       this.stateEnd = this.tick + this.itiTicks();
     }
+  }
+
+  /** Fisher-Yates with the session's Rng. */
+  private shuffle<T>(xs: T[]): T[] {
+    for (let i = xs.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng.next() * (i + 1));
+      [xs[i], xs[j]] = [xs[j] as T, xs[i] as T];
+    }
+    return xs;
+  }
+
+  /** 'transfer': time from the end of a probe to the start of the next, uniform ±25 % around an even spread. */
+  private probeGapTicks(): number {
+    const ph = this.phase;
+    const total = (ph.probes ?? []).reduce((a, t) => a + t.count, 0);
+    const cs = ph.csS ?? 30;
+    const gap = Math.max(2 * cs, (ph.durationS ?? 600) / (total + 1) - cs);
+    return Math.max(1, secondsToTicks(this.rng.uniform(0.75 * gap, 1.25 * gap)));
+  }
+
+  /** 'pavlovian' and 'transfer': start, end and learning of the cues. */
+  private advanceCues(ph: AversivePhaseDef): void {
+    if (this.cuesOn.length > 0) {
+      if (this.tick < this.cueEnd) return;
+      if (ph.procedure === "pavlovian") {
+        // Rescorla-Wagner: the cues share the error of the trial.
+        const error = (this.pavShock ? this.pavIntensity : 0) - this.cueFear;
+        for (const c of this.cuesOn) this.cueV[c] += this.p.fearLearningRate * error;
+        if (this.pavShock) this.shock(SIDMAN_SHOCK_S);
+        this.endCueTrial("pavlovian", null);
+        this.nextCueTick = this.pavQueue.length > 0 ? this.tick + this.itiTicks() : this.tick;
+      } else {
+        const csTicks = this.cueEnd - this.probeStart;
+        const inWindow = (from: number, to: number) => this.pressTicks.filter((t) => t >= from && t < to).length;
+        const perMin = (n: number) => (n * TICKS_PER_MIN) / Math.max(1, csTicks);
+        this.endCueTrial("probe", null, perMin(inWindow(this.probeStart, this.cueEnd)), perMin(inWindow(this.probeStart - csTicks, this.probeStart)));
+        this.nextCueTick = this.probeQueue.length > 0 ? this.tick + (ph.probeNow ? secondsToTicks(2 * (ph.csS ?? 30)) : this.probeGapTicks()) : Infinity;
+      }
+      this.cuesOn = [];
+      return;
+    }
+    if (this.tick < this.nextCueTick) return;
+    if (ph.procedure === "pavlovian") {
+      const t = this.pavQueue.shift();
+      if (!t) return;
+      this.cuesOn = [...t.cues];
+      this.pavShock = t.shock;
+      this.pavIntensity = t.intensity ?? 1;
+      this.cueEnd = this.tick + secondsToTicks(ph.csS ?? 10);
+    } else {
+      const cues = this.probeQueue.shift();
+      if (!cues) return;
+      this.cuesOn = [...cues];
+      this.probeStart = this.tick;
+      this.cueEnd = this.tick + secondsToTicks(ph.csS ?? 30);
+    }
+  }
+
+  private endCueTrial(outcome: "pavlovian" | "probe", latency: number | null, rateCs?: number, ratePre?: number): void {
+    const record: AversiveTrial = {
+      trial: this.trials.length + 1,
+      phaseIndex: this.phaseIdx,
+      phaseName: this.phase.name,
+      outcome,
+      latencyS: latency,
+      fearCs: this.cueFear,
+      control: this.control,
+      strength: this.strength,
+      cues: [...this.cuesOn],
+      ...(rateCs !== undefined ? { rateCs, ratePre } : {}),
+    };
+    this.trials.push(record);
+    this.events.push({ type: "aversive_trial", tick: this.tick, record });
   }
 
   private itiTicks(): number {
@@ -497,6 +726,13 @@ export class AversiveSession implements Steppable {
     this.minuteShocks++;
     this.shockUntil = this.tick + Math.max(1, secondsToTicks(seconds));
     this.freezeUntil = -1;
+    const proc = this.phase.procedure;
+    if (proc === "freeze-avoid" || proc === "freeze-punish") {
+      // Each shock elicits a burst of activity, then long freezing (fig. 10.8B).
+      this.burstUntil = this.shockUntil + Math.max(1, secondsToTicks(this.rng.exponential(FREEZE_BURST_S)));
+      this.freezeUntil = this.burstUntil + Math.max(1, secondsToTicks(this.rng.uniform(0.6 * FREEZE_ELICITED_S, 1.4 * FREEZE_ELICITED_S)));
+      this.frozenSince = -1;
+    }
     this.fearCtx += CONTEXT_FEAR_RATE * (1 - this.fearCtx);
   }
 
@@ -505,7 +741,17 @@ export class AversiveSession implements Steppable {
     switch (ph.procedure) {
       case "rest":
         return;
+      case "pavlovian":
+        this.advanceCues(ph);
+        return;
+      case "freeze-avoid":
+      case "freeze-punish":
+        this.advanceFreezing(ph);
+        return;
+      case "transfer":
       case "sidman":
+        // In the transfer test the avoidance schedule runs as in 'sidman', with the probes on top.
+        if (ph.procedure === "transfer") this.advanceCues(ph);
         if (this.tick >= this.nextShockTick) {
           this.shock(SIDMAN_SHOCK_S);
           // The clock predicted this shock: its fear grows.
@@ -526,6 +772,8 @@ export class AversiveSession implements Steppable {
       this.trialStart = this.tick;
       this.trialLatency = null;
       this.trialAvoided = false;
+      this.trialWarned = false;
+      this.warningCut = false;
       if (ph.procedure === "signaled") {
         this.state = "warning";
         this.stateEnd = this.tick + secondsToTicks(ph.warningS ?? 10);
@@ -533,13 +781,45 @@ export class AversiveSession implements Steppable {
         this.startShockState(ph);
       }
     } else if (this.state === "warning") {
-      // No press during the warning: the signal is paired with shock.
+      // The response did not prevent the shock: the response loses what preventing it would have given it.
+      if (this.trialWarned) this.strength -= Math.min(1, (this.p.unavoidablePunishRate ?? this.p.omissionRate ?? 0) * this.fearCs) * this.strength;
+      // No press during the warning (or an unavoidable shock): the signal is paired with shock.
       this.fearCs += this.p.fearLearningRate * (1 - this.fearCs);
       this.startShockState(ph);
     } else if (this.state === "shock") {
       // The shock ended by itself: not by the rat's response.
       this.uncontrolled++;
       this.endTrial(ph.procedure === "inescapable" ? "inescapable" : "fail");
+    }
+  }
+
+  /**
+   * Bolles and Riley (1973): freezing is the response. Avoid: shocks every S-S
+   * seconds while the rat moves; freezing postpones the next one (R-S after
+   * the last moment it was moving). Punish: once the rat has been frozen for
+   * R-S seconds, a shock, and another every S-S seconds while it stays frozen.
+   */
+  private advanceFreezing(ph: AversivePhaseDef): void {
+    const frozen = this.tick < this.freezeUntil && this.tick >= this.burstUntil;
+    if (ph.procedure === "freeze-avoid") {
+      if (frozen) this.nextShockTick = Math.max(this.nextShockTick, this.tick + secondsToTicks(ph.rsS ?? 15));
+      if (this.tick >= this.nextShockTick) {
+        this.shock(SIDMAN_SHOCK_S);
+        this.nextShockTick = this.tick + secondsToTicks(ph.ssS ?? 5);
+      }
+      return;
+    }
+    if (!frozen) {
+      this.frozenSince = -1;
+      return;
+    }
+    if (this.frozenSince < 0) {
+      this.frozenSince = this.tick;
+      this.nextShockTick = this.tick + secondsToTicks(ph.rsS ?? 15);
+    }
+    if (this.tick >= this.nextShockTick) {
+      this.shock(SIDMAN_SHOCK_S);
+      this.nextShockTick = this.tick + secondsToTicks(ph.ssS ?? 5);
     }
   }
 
@@ -554,6 +834,10 @@ export class AversiveSession implements Steppable {
   }
 
   private endTrial(outcome: AversiveOutcome): void {
+    // Responded during the warning, but the shock could not be avoided (Bolles et al., 1966).
+    if (this.trialWarned && (outcome === "escape" || outcome === "fail")) outcome = "warned";
+    this.trialWarned = false;
+    this.warningCut = false;
     this.state = "iti";
     this.shockUntil = Math.min(this.shockUntil, this.tick);
     this.stateEnd = this.tick + this.itiTicks();
@@ -573,6 +857,9 @@ export class AversiveSession implements Steppable {
 
   private behave(): void {
     const k = this.p;
+    const proc = this.phase.procedure;
+    // Freezing procedures: freezing is elicited by the shocks, not driven by fear; no lever.
+    if (proc === "freeze-avoid" || proc === "freeze-punish") return;
     let rate: number;
     if (this.shockOn) {
       // Shock elicits activity; a strong response and a sense of control make escape quick.
@@ -597,6 +884,8 @@ export class AversiveSession implements Steppable {
       rate =
         k.pressRatePerMin * (0.02 + this.strength * fear * this.helplessness);
     }
+    // Confined for Pavlovian conditioning: the lever is out.
+    if (this.phase.procedure === "pavlovian") return;
     if (!this.pacer.advance((rate / 60) * (TICK_MS / 1000))) return;
     this.pressTicks.push(this.tick);
     this.minutePresses++;
@@ -612,7 +901,7 @@ export class AversiveSession implements Steppable {
   private press(): void {
     const ph = this.phase;
     const k = this.p;
-    if (ph.procedure === "sidman") {
+    if (ph.procedure === "sidman" || ph.procedure === "transfer") {
       // The press resets the clock to the R-S interval. If that moves the next
       // shock further away, fear falls and the press is reinforced; if it brings
       // the shock closer (R-S shorter than the time left), fear rises and the
@@ -635,16 +924,23 @@ export class AversiveSession implements Steppable {
     }
     const latency = ((this.tick - this.trialStart) * TICK_MS) / 1000;
     if (this.state === "warning") {
-      if (this.trialAvoided) return;
-      this.trialAvoided = true;
+      if (this.trialAvoided || this.trialWarned) return;
       this.trialLatency = latency;
+      const avoidable = ph.avoidable !== false;
       const csAfter =
         ph.csTerminates === false ? (ph.csAfterResponseS ?? 10) : 0;
       // Factor 2: the end of the signal removes its fear; a delayed end reinforces less.
-      this.reinforce(
-        (k.avoidanceLearningRate * this.fearCs) /
-          (1 + OFFSET_DELAY_DISCOUNT * csAfter),
-      );
+      // Preventing the shock also strengthens the response, more for some responses than others.
+      // With an unavoidable shock and a signal that stays on, the response changes nothing at all.
+      const offset = avoidable || ph.csTerminates !== false ? (k.avoidanceLearningRate * this.fearCs) / (1 + OFFSET_DELAY_DISCOUNT * csAfter) : 0;
+      this.reinforce(offset + (avoidable ? (k.omissionRate ?? 0) * this.fearCs : 0));
+      if (!avoidable) {
+        // The shock will come anyway at the end of the warning interval.
+        this.trialWarned = true;
+        if (ph.csTerminates !== false) this.warningCut = true;
+        return;
+      }
+      this.trialAvoided = true;
       // The signal ended without shock: some fear extinction.
       this.fearCs += k.fearExtinctionRate * (0 - this.fearCs);
       if (csAfter > 0) this.csOffTick = this.tick + secondsToTicks(csAfter);
@@ -671,9 +967,11 @@ export class AversiveSession implements Steppable {
       phaseName: this.phase.name,
       presses: this.minutePresses,
       shocks: this.minuteShocks,
+      freezeS: (this.minuteFreezeTicks * TICK_MS) / 1000,
     };
     this.minutePresses = 0;
     this.minuteShocks = 0;
+    this.minuteFreezeTicks = 0;
     this.events.push({ type: "aversive_minute", tick: this.tick, record });
   }
 }

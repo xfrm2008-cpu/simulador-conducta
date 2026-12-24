@@ -627,6 +627,13 @@ export const CHAPTERS: BookChapter[] = [
         templates: ['reforzamiento-parcial'],
       },
       {
+        title: 'Transferencia pavloviana a la evitación: EC+ y EC− (Rescorla y LoLordo)',
+        pages: '387-389',
+        status: 'available',
+        figures: '9.15',
+        templates: ['evitacion-transferencia'],
+      },
+      {
         title: 'Transferencia pavloviano-instrumental (PIT), general y específica',
         pages: '387-394',
         status: 'available',
@@ -661,6 +668,20 @@ export const CHAPTERS: BookChapter[] = [
         status: 'available',
         figures: '10.4',
         templates: ['evitacion-sidman'],
+      },
+      {
+        title: 'La respuesta importa: caja de dos compartimentos contra rueda (Bolles, Stokes y Younger)',
+        pages: '418-421',
+        status: 'available',
+        figures: '10.5',
+        templates: ['evitacion-respuesta-bolles'],
+      },
+      {
+        title: 'Reacciones de defensa: congelarse para evitar o castigado (Bolles y Riley)',
+        pages: '422-424',
+        status: 'available',
+        figures: '10.8',
+        templates: ['congelamiento-evitacion'],
       },
       {
         title: 'Desamparo aprendido (diseño triádico)',

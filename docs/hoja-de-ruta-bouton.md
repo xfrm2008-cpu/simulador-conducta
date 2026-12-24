@@ -158,7 +158,8 @@ Motivación: corresponde a los parámetros de privación, magnitud y demora del 
 | Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | ✅ |
 | Frustración (doble corredor) | 380-382, fig. 9.11 | — | ⛔ (corredor) |
 | **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | ✅ |
-| Transferencia pavloviano-instrumental (PIT), general y específica | 387-394, fig. 9.15-9.16 | Pavloviano + operante (sesión PIT) | ✅ fig. 9.16 `pit-especifico-general` · fig. 9.15 (perros, evitación) para leer |
+| Transferencia pavloviana a la evitación (Rescorla y LoLordo) | 387-389, fig. 9.15 | Evitación de Sidman en una caja de dos compartimentos + miedo pavloviano por estímulo (Rescorla-Wagner) | ✅ `evitacion-transferencia` (rata en lugar de perros) |
+| Transferencia pavloviano-instrumental (PIT), general y específica | 389-394, fig. 9.16 | Pavloviano + operante (sesión PIT) | ✅ `pit-especifico-general` |
 | Teoría del proceso oponente | 396-399, fig. 9.18-9.19 | — | ⛔ por ahora |
 
 ## Capítulo 10. A Synthetic Perspective on Instrumental Action (pp. 411-464)
@@ -169,6 +170,8 @@ Evitación, castigo y análisis cognitivo de la acción. Usa la rejilla electrif
 |---|---|---|---|
 | Evitación señalada; teoría de los dos factores | 412-415, fig. 10.1-10.3 | Pavloviano (miedo) + operante | ✅ con palanca (la caja de dos compartimentos queda fuera) |
 | Evitación de Sidman (sin señal) | 416-417, fig. 10.4 | Operante + choque | ✅ |
+| Apagar el aviso y evitar el choque según la respuesta (Bolles, Stokes y Younger) | 418-421, fig. 10.5 | Evitación señalada con caja de dos compartimentos o rueda; cada respuesta con sus parámetros | ✅ `evitacion-respuesta-bolles` |
+| Congelarse para evitar o castigado (Bolles y Riley) | 422-424, fig. 10.8 | Ráfaga de actividad y congelamiento provocados por cada choque | ✅ `congelamiento-evitacion` |
 | Desamparo aprendido (diseño triádico) | 431-436, fig. 10.11 | Operante + controlabilidad | ✅ con inmunización |
 | "Superstición" de Skinner y conductas terminales/interinas | 437-440, fig. 10.13 | Operante (tiempo fijo) + sistemas de conducta | ✅ rata (fig. 10.13B) · 🐦 paloma (fig. 10.13A) |
 | Castigo | 442-445, fig. 10.14-10.15 | Operante + choque | ✅ E-C y R-C con dos palancas |

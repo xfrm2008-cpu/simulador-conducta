@@ -44,7 +44,7 @@ import { DEFAULT_ECONOMY_PARAMS, validateEconomyProtocol, type CommodityRelation
 import { DEFAULT_PIT_PARAMS, validatePitProtocol, type PitProtocol } from './pitSession';
 import { DEFAULT_TIMING_PARAMS, validateTimingProtocol, type TimingPhaseDef, type TimingProtocol } from './timingSession';
 import { DEFAULT_PERIODIC_PARAMS, validatePeriodicProtocol, type PeriodicProtocol } from './periodicSession';
-import { DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol } from './avoidanceSession';
+import { AVOIDANCE_RESPONSE_PARAMS, DEFAULT_AVERSIVE_PARAMS, validateAversiveProtocol, type AversivePhaseDef, type AversiveProtocol, type AvoidanceResponse } from './avoidanceSession';
 import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type DrugDef, type SignTrackingDef, type GoalTrackingDef, type OperantBaselineDef, type PavlovianProtocol, type PhaseDef, type RetentionDef, type StimulusDef, type TrialTypeDef } from './protocol';
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
@@ -165,7 +165,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -1251,8 +1251,8 @@ const PUNISHMENT_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
-function aversive(name: string, phases: AversivePhaseDef[]): AversiveProtocol {
-  return { version: 1, kind: 'aversive', name, params: { ...DEFAULT_AVERSIVE_PARAMS }, phases };
+function aversive(name: string, phases: AversivePhaseDef[], response?: AvoidanceResponse): AversiveProtocol {
+  return { version: 1, kind: 'aversive', name, params: { ...DEFAULT_AVERSIVE_PARAMS, ...(response ? { ...AVOIDANCE_RESPONSE_PARAMS[response], response } : {}) }, phases };
 }
 
 /** Learned helplessness test: escape/avoidance with a warning signal in a different box (Seligman & Maier, 1967). */
@@ -1307,6 +1307,98 @@ const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
       protocol: aversive(`Evitación de Sidman: ${name}`, [
         { name: 'Sesión 1', procedure: 'sidman', durationS: 3600, ssS: 5, rsS },
         { name: 'Sesión 2', procedure: 'sidman', durationS: 3600, ssS: 5, rsS },
+      ]),
+    })),
+  },
+  {
+    id: 'evitacion-transferencia',
+    title: 'Transferencia pavloviana a la evitación: EC+ y EC− (Rescorla y LoLordo, 1965)',
+    summary:
+      'En el original eran perros que cruzaban la valla de una caja de dos compartimentos; aquí es una rata en una caja así. Primero aprende la evitación de Sidman: si no cruza, recibe un choque breve cada 5 s, y cada cruce lo aplaza 20 s (dos sesiones de 60 min). Después, encerrada en un lado, recibe condicionamiento pavloviano: un tono seguido de choque (EC+) y el tono junto con una luz sin choque, de modo que la luz se vuelve un inhibidor del miedo (EC−). En la prueba vuelve a la evitación de Sidman y, de vez en cuando, se presenta el tono o la luz durante 30 s.',
+    expected:
+      'Con el tono (EC+), la rata cruza mucho más que en los 30 s anteriores; con la luz (EC−), cruza menos que en la línea base (fig. 9.15). Los estímulos nunca se emparejaron con la respuesta, pero el miedo que excitan o inhiben cambia la motivación de la respuesta de evitación. Es una transferencia pavloviano-instrumental: un estado central de miedo, no una respuesta periférica, motiva la evitación (Rescorla y Solomon, 1967).',
+    source: { chapter: 9, pages: '387-389', figures: '9.15' },
+    figure: 'avoidance-transfer',
+    groups: [
+      {
+        name: 'EC+ (tono) y EC− (luz)',
+        protocol: aversive('Transferencia a la evitación: EC+ y EC−', [
+          { name: 'Evitación de Sidman: sesión 1', procedure: 'sidman', durationS: 3600, ssS: 5, rsS: 20 },
+          { name: 'Evitación de Sidman: sesión 2', procedure: 'sidman', durationS: 3600, ssS: 5, rsS: 20 },
+          {
+            name: 'Condicionamiento pavloviano sin palanca: tono → choque, tono + luz → nada',
+            procedure: 'pavlovian',
+            box: 'B',
+            csS: 10,
+            itiMeanS: 60,
+            pavlovianTrials: [
+              { cues: ['T'], shock: true, count: 20 },
+              { cues: ['T', 'L'], shock: false, count: 20 },
+            ],
+          },
+          {
+            name: 'Prueba: tono y luz durante la evitación',
+            procedure: 'transfer',
+            durationS: 3600,
+            ssS: 5,
+            rsS: 20,
+            csS: 30,
+            probes: [
+              { cues: ['T'], count: 8 },
+              { cues: ['L'], count: 8 },
+            ],
+          },
+        ], 'shuttle'),
+      },
+    ],
+  },
+  {
+    id: 'evitacion-respuesta-bolles',
+    title: 'La respuesta importa: apagar el aviso y evitar el choque (Bolles, Stokes y Younger, 1966)',
+    summary:
+      'Ocho grupos de ratas reciben 80 ensayos con un aviso de 10 s seguido de un choque, que dura hasta que la rata responde (escape). La mitad responde cruzando al otro lado de una caja de dos compartimentos y la otra mitad girando una rueda de actividad. En cada aparato hay cuatro grupos: la respuesta durante el aviso puede apagarlo o no, y puede evitar el choque o no.',
+    expected:
+      'En la caja de dos compartimentos, apagar el aviso pesa mucho: con las dos cosas las ratas responden en un 70 % de los ensayos, solo con evitar un 40 %, solo con apagar un 31 % y con ninguna un 9 %. En la rueda, lo que más pesa es evitar el choque: 85 % con las dos, 75 % solo con evitar, 38 % solo con apagar y 26 % con ninguna (fig. 10.5). Apagar el aviso no es un reforzador general, como suponía la teoría de los dos factores: su papel depende de la respuesta. Correr en la rueda se parece a huir, una reacción de defensa propia de la especie (Bolles).',
+    source: { chapter: 10, pages: '418-421', figures: '10.5' },
+    figure: 'avoidance-factorial',
+    groups: (['shuttle', 'wheel'] as const).flatMap((response) =>
+      (
+        [
+          [true, true],
+          [false, true],
+          [true, false],
+          [false, false],
+        ] as const
+      ).map(([csTerminates, avoidable]) => {
+        const place = response === 'shuttle' ? 'Caja' : 'Rueda';
+        const name = `${place}: ${csTerminates ? 'apaga el aviso' : 'no apaga el aviso'}, ${avoidable ? 'evita el choque' : 'no evita el choque'}`;
+        return {
+          name,
+          protocol: aversive(
+            `Bolles et al.: ${name.toLowerCase()}`,
+            [{ name: 'Entrenamiento: 80 ensayos', procedure: 'signaled', trials: 80, warningS: 10, maxShockS: 30, itiMeanS: 60, csTerminates, csAfterResponseS: 10, avoidable }],
+            response,
+          ),
+        };
+      }),
+    ),
+  },
+  {
+    id: 'congelamiento-evitacion',
+    title: 'Congelarse para evitar el choque, y congelarse castigado (Bolles y Riley, 1973)',
+    summary:
+      'Las ratas están en una caja pequeña con evitación de Sidman, pero la respuesta que evita el choque es quedarse congeladas: si se mueven, reciben un choque breve cada 5 s, y mientras están congeladas el siguiente choque se aplaza 15 s. Tras 5 minutos, un grupo sigue igual 35 minutos más. En el otro, la contingencia se invierte: cuando la rata lleva 15 s congelada recibe un choque, y otro cada 5 s mientras siga congelada.',
+    expected:
+      'Las ratas que evitan con el congelamiento se congelan casi todo el tiempo desde el principio. Las castigadas bajan enseguida a un 60 % y se quedan ahí, sin bajar más (fig. 10.8A). Todo se explica por lo que pasa después de cada choque: una ráfaga de actividad de unos segundos y luego congelamiento por mucho tiempo (fig. 10.8B). El congelamiento lo provocan los choques, no lo controlan sus consecuencias: es una respuesta respondiente, no operante (p. 424).',
+    source: { chapter: 10, pages: '422-424', figures: '10.8' },
+    figure: 'freezing-avoidance',
+    groups: ([false, true] as const).map((punish) => ({
+      name: punish ? 'Congelarse se castiga' : 'Congelarse evita el choque',
+      protocol: aversive(`Bolles y Riley: ${punish ? 'congelamiento castigado' : 'congelamiento como evitación'}`, [
+        { name: 'Inicio: congelarse evita el choque (5 min)', procedure: 'freeze-avoid', durationS: 300, ssS: 5, rsS: 15 },
+        punish
+          ? { name: 'Congelarse se castiga (35 min)', procedure: 'freeze-punish', durationS: 35 * 60, ssS: 5, rsS: 15 }
+          : { name: 'Congelarse evita el choque (35 min)', procedure: 'freeze-avoid', durationS: 35 * 60, ssS: 5, rsS: 15 },
       ]),
     })),
   },
