@@ -37,6 +37,30 @@ describe('SimulationHost (worker core)', () => {
     expect(collect(true)).toEqual(collect(false));
   });
 
+  it('nextPhase stops where the next phase starts and keeps the same data as runToEnd', () => {
+    const msgs: FromWorker[] = [];
+    const host = new SimulationHost((m) => msgs.push(m));
+    host.handle({ type: 'load', runs, seed: 10 });
+    host.handle({ type: 'nextPhase' });
+    const last = msgs.at(-1)!;
+    if (last.type !== 'update') throw new Error('expected an update');
+    expect(last.done).toBe(false);
+    expect((last.runs[0]!.snapshot as { phaseIndex: number }).phaseIndex).toBe(1);
+    const trials = msgs.flatMap((m) => (m.type === 'update' ? m.runs[0]!.newTrials : []));
+    expect(trials.length).toBeGreaterThan(0);
+    expect(trials.every((t) => t.phaseIndex === 0)).toBe(true);
+    let guard = 0;
+    while (!(msgs.at(-1) as { done?: boolean }).done && guard++ < 10) host.handle({ type: 'nextPhase' });
+    const all = msgs.flatMap((m) => (m.type === 'update' ? m.runs[0]!.newTrials : []));
+    const ref: FromWorker[] = [];
+    const other = new SimulationHost((m) => ref.push(m));
+    other.handle({ type: 'load', runs, seed: 10 });
+    other.handle({ type: 'runToEnd' });
+    const refTrials = ref.flatMap((m) => (m.type === 'update' ? m.runs[0]!.newTrials : []));
+    expect(trials.length).toBe(refTrials.filter((t) => t.phaseIndex === 0).length);
+    expect(all).toEqual(refTrials);
+  });
+
   it('reports invalid protocols as errors instead of throwing', () => {
     const messages: FromWorker[] = [];
     const host = new SimulationHost((m) => messages.push(m));

@@ -220,6 +220,8 @@ function load(resume?: RunProgress): void {
     send({ type: 'pause' });
     return;
   }
+  // Only experiments with several phases can skip to the next one.
+  $('next-phase').hidden = !t.groups.some((g) => ((g.protocol as { phases?: unknown[] }).phases?.length ?? 0) > 1);
   const { chapter, pages, figures } = t.source;
   const p = (text: string, cls?: string) => {
     const el = document.createElement('p');
@@ -450,6 +452,7 @@ addEventListener('pagehide', saveProgress);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') saveProgress();
 });
+$('next-phase').addEventListener('click', () => send({ type: 'nextPhase' }));
 $('end').addEventListener('click', () => {
   send({ type: 'runToEnd' });
   showTab(tabAfterEnd(figure !== null));

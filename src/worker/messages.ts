@@ -8,6 +8,8 @@ export type ToWorker =
   | { type: 'play'; speed: Speed }
   | { type: 'pause' }
   | { type: 'runToEnd' }
+  /** Fast-forward every group to the start of its next phase. */
+  | { type: 'nextPhase' }
   /** Shaping: the student delivers a pellet to the rat of run `run`. */
   | { type: 'reinforce'; run: number };
 
