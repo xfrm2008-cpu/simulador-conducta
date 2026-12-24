@@ -7,6 +7,7 @@
  * randomness (where the rat wanders) uses Math.random because it never
  * affects the simulation results.
  */
+import { animalLook, drawMark, type AnimalLook } from './animalLook';
 import { canvasSize } from './canvasSize';
 import { soundEvents, soundFx, type SoundState } from './sound';
 import type { BehaviorSnapshot, RatActivity, StimulusDef } from '../engine';
@@ -81,7 +82,8 @@ interface RatAnim {
   targetX: number;
   facing: 1 | -1;
   wanderTimer: number;
-  lastPresses: number;
+  /** Presses already animated; undefined = whatever the next data say is the starting point. */
+  lastPresses: number | undefined;
   leverDown: number;
   jump: number;
 }
@@ -93,7 +95,7 @@ export class SkinnerBoxView {
     targetX: 200,
     facing: -1,
     wanderTimer: 0,
-    lastPresses: 0,
+    lastPresses: undefined,
     leverDown: 0,
     jump: 0,
   };
@@ -112,6 +114,9 @@ export class SkinnerBoxView {
   private wheelAngle = 0;
   private pressedSide: 0 | 1 = 0;
   private soundState?: SoundState;
+  private look: AnimalLook | null = null;
+  /** The animal has just been put in the box: it appears in its place instead of walking there. */
+  private arriving = false;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -127,6 +132,27 @@ export class SkinnerBoxView {
     this.wheelAngle = prev.wheelAngle;
     this.pressedSide = prev.pressedSide;
     this.soundState = prev.soundState;
+  }
+
+  /** Groups of subjects: number and mark of the animal in the box. */
+  label(animal: number): void {
+    this.look = animalLook(animal);
+  }
+
+  /** Puts another animal of the group in the box, in a place of its own. */
+  showAnimal(animal: number): void {
+    this.label(animal);
+    this.snapshot = undefined;
+    this.arriving = true;
+    this.anim.jump = 0;
+    this.catchUp();
+  }
+
+  /** The next data are a starting point, not news: what the animal did before was not seen here. */
+  catchUp(): void {
+    this.anim.lastPresses = undefined;
+    this.anim.leverDown = 0;
+    this.soundState = undefined;
   }
 
   update(snapshot: BoxSnapshot): void {
@@ -168,6 +194,8 @@ export class SkinnerBoxView {
     this.drawBox(ctx);
     this.drawRat(ctx);
     this.drawReaction(ctx);
+    // Its number, under the floor so that it never covers the lever, the cup or the rat itself.
+    if (this.look) this.labels.push([`Rata ${this.look.number}`, Math.max(WALL_X, Math.min(W - 130, this.anim.x - 16)), FLOOR_Y + 22]);
     // Labels last so the rat never hides them.
     ctx.fillStyle = '#5b5d78';
     ctx.font = '10px Montserrat, system-ui, sans-serif';
@@ -186,11 +214,17 @@ export class SkinnerBoxView {
     const s = this.snapshot;
     const activity = s?.rat.activity ?? 'explore';
     if (s && s.rat.presses !== a.lastPresses) {
-      a.leverDown = 0.25;
+      if (a.lastPresses !== undefined) {
+        a.leverDown = 0.25;
+        this.pressedSide = s.side ?? 0;
+      }
       a.lastPresses = s.rat.presses;
-      this.pressedSide = s.side ?? 0;
     }
     a.leverDown = Math.max(0, a.leverDown - dt);
+    if (this.arriving) {
+      a.targetX = RAT_X.min + (this.look?.spot ?? 0.5) * (RAT_X.max - RAT_X.min);
+      a.wanderTimer = 1.5;
+    }
     a.jump = activity === 'shock' || activity === 'startle' ? Math.min(1, a.jump + dt * 12) : Math.max(0, a.jump - dt * 4);
 
     if (activity === 'press') a.targetX = this.twoLevers && s?.side === 1 ? RAT_X.rightLever : RAT_X.lever;
@@ -209,6 +243,10 @@ export class SkinnerBoxView {
           : RAT_X.min + Math.random() * (RAT_X.max - RAT_X.min);
         a.wanderTimer = 1 + Math.random() * 2.5;
       }
+    }
+    if (this.arriving && s) {
+      a.x = a.targetX;
+      this.arriving = false;
     }
     // Freezing and shock: the rat stays where it is.
     const moving = activity !== 'freeze' && activity !== 'shock' && activity !== 'startle' && activity !== 'orient';
@@ -306,7 +344,7 @@ export class SkinnerBoxView {
         ctx.beginPath();
         ctx.arc(WALL_X + 2, y, 7, -Math.PI / 2, Math.PI / 2);
         ctx.fill();
-        this.label(ctx, st.label, WALL_X + 12, y + 3);
+        this.tag(ctx, st.label, WALL_X + 12, y + 3);
       } else {
         const x = W - 46 - speakerIdx * 72;
         speakerIdx++;
@@ -316,7 +354,7 @@ export class SkinnerBoxView {
         ctx.fill();
         ctx.fillStyle = '#4e3520';
         for (let i = 0; i < 3; i++) ctx.fillRect(x + 4, 24 + i * 5, 18, 2);
-        this.label(ctx, st.label, x, 50);
+        this.tag(ctx, st.label, x, 50);
         if (on) this.drawSound(ctx, x - 2, 29, st.kind === 'noise');
       }
     }
@@ -332,7 +370,7 @@ export class SkinnerBoxView {
       ctx.lineTo(WALL_X + 26, LEVER_Y + 2 + tiltOf(0));
       ctx.lineTo(WALL_X, LEVER_Y + 3);
       ctx.fill();
-      this.label(ctx, this.twoLevers ? 'Palanca izq.' : 'Palanca', WALL_X + 30, LEVER_Y - 6);
+      this.tag(ctx, this.twoLevers ? 'Palanca izq.' : 'Palanca', WALL_X + 30, LEVER_Y - 6);
     }
     if (this.twoLevers) {
       const rx = W - 12;
@@ -345,7 +383,7 @@ export class SkinnerBoxView {
       ctx.lineTo(rx - 26, LEVER_Y + 2 + tiltOf(1));
       ctx.lineTo(rx, LEVER_Y + 3);
       ctx.fill();
-      this.label(ctx, 'Palanca der.', rx - 82, LEVER_Y - 6);
+      this.tag(ctx, 'Palanca der.', rx - 82, LEVER_Y - 6);
     }
 
     // Food cup with a pellet while the rat eats.
@@ -359,7 +397,7 @@ export class SkinnerBoxView {
       ctx.arc(WALL_X + 10, CUP_Y - 3, 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    this.label(ctx, 'Comedero', WALL_X + 24, CUP_Y - 8);
+    this.tag(ctx, 'Comedero', WALL_X + 24, CUP_Y - 8);
 
     // Grid floor: while the shock is on a soft glow pulses over the rods,
     // which light up and spark (a cartoon of electricity, nothing graphic).
@@ -413,7 +451,7 @@ export class SkinnerBoxView {
       ctx.arc(bx - 13, FLOOR_Y - 31 + ((this.timeS * 4) % 1) * 6, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
-    this.label(ctx, tasted ? 'Bebedero (con sabor)' : 'Bebedero', bx - (tasted ? 112 : 62), FLOOR_Y - 44);
+    this.tag(ctx, tasted ? 'Bebedero (con sabor)' : 'Bebedero', bx - (tasted ? 112 : 62), FLOOR_Y - 44);
     if (!this.periodicBox) return;
     // Running wheel.
     const cx = 250;
@@ -435,7 +473,7 @@ export class SkinnerBoxView {
     }
     ctx.fillStyle = '#a07a52';
     ctx.fillRect(cx - 2, cy, 4, FLOOR_Y - cy);
-    this.label(ctx, 'Rueda', cx - 14, cy - r - 4);
+    this.tag(ctx, 'Rueda', cx - 14, cy - r - 4);
   }
 
   private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {
@@ -463,7 +501,7 @@ export class SkinnerBoxView {
     ctx.globalAlpha = 1;
   }
 
-  private label(_ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+  private tag(_ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
     this.labels.push([text, x, y]);
   }
 
@@ -531,7 +569,8 @@ export class SkinnerBoxView {
     ctx.rect(WALL_X, 0, W - WALL_X, H);
     ctx.clip();
     ctx.translate(a.x + shiver, FLOOR_Y - 14 + crouch - lift + bob);
-    ctx.scale(a.facing === -1 ? RAT_SCALE : -RAT_SCALE, RAT_SCALE);
+    const size = RAT_SCALE * (this.look?.scale ?? 1);
+    ctx.scale(a.facing === -1 ? size : -size, size);
     // Pose: rearing at the lever, head down at the cup.
     let tilt = 0;
     // Positive tilt raises the head (the rat faces left before mirroring).
@@ -581,6 +620,7 @@ export class SkinnerBoxView {
     ctx.stroke();
     shape();
     ctx.fill();
+    drawMark(ctx, this.look, 9, -5);
     // Front paw reaching the lever when pressing.
     if (activity === 'press' || activity === 'touch') {
       ctx.fillStyle = '#e3b5ae';

@@ -51,7 +51,7 @@ Los resultados se ven en tres pestañas: **Caja** (el animal animado en su caja,
 
 Con **Un solo sujeto** sigues de cerca lo que hace un animal. Con **30 por grupo** ves la tendencia del grupo, como en las figuras del libro: cada animal simulado aprende un poco más rápido o más lento y es más o menos activo que los otros.
 
-- En la **Caja** ves un animal de cada grupo y eliges cuál con el selector. El animal 1 es el mismo del modo de un solo sujeto.
+- En la **Caja** ves un animal de cada grupo y eliges cuál con el selector. Lo reconoces por su número y por la marca de color en el lomo, como las que se usan en los laboratorios para distinguir a los animales. El animal 1 no lleva marca: es el mismo del modo de un solo sujeto.
 - Las **gráficas** muestran la media del grupo. La banda o la barra que la rodea es el **error estándar**: cuanto más estrecha, más precisa es la media. Con el botón **Cada animal** ves además una línea fina por cada uno.
 - El **registro acumulativo** es siempre el del animal elegido: un promedio borraría las pausas y los escalones.
 - El archivo de **datos (CSV)** trae los resultados de cada animal, con su número en la columna «animal».

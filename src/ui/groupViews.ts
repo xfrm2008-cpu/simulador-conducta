@@ -131,7 +131,13 @@ const SEGMENT_LABEL: Record<SessionSnapshot['segment'], string> = {
 };
 
 export interface GroupView {
-  readonly box: { draw(dt: number): void };
+  readonly box: {
+    draw(dt: number): void;
+    /** Groups of subjects: name the animal in the box, put another one in it, and take its next data as a starting point. */
+    label(animal: number): void;
+    showAnimal(animal: number): void;
+    catchUp(): void;
+  };
   /** The data the view shows: those of the animal in the box. */
   readonly log: RunLog;
   /** Show another animal of the group (render() and table() use it from now on). */

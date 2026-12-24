@@ -474,6 +474,7 @@ export class ManualLab {
       const card = el('article', 'group');
       this.charts.replaceChildren(card);
       this.free = new FreeBoxView(this.stage, card, this.animal, this.stimuli);
+      if (this.subjects > 1) this.free.box.label(0);
       if (this.experience === 'trained') this.contingency = 'vi30';
     }
     this.strip = new EventStrip(this.stimuli, this.animal);
@@ -528,6 +529,7 @@ export class ManualLab {
     const box = view.box as unknown as Box;
     if (old instanceof SkinnerBoxView && box instanceof SkinnerBoxView) box.continueFrom(old);
     else if (old instanceof PigeonBoxView && box instanceof PigeonBoxView) box.continueFrom(old);
+    if (this.subjects > 1) box.label(0);
     if (charts) {
       const places = () => Array.from(this.charts.querySelectorAll<HTMLElement>('canvas, .test-results'));
       const before = places();
