@@ -9,6 +9,7 @@
  *   action, replayed by the usual simulation worker.
  */
 import { CHAPTERS } from '../content/chapters';
+import { READINGS } from '../content/readings';
 import { isPavlovian, isShaping, scheduleLabel, TEMPLATES, toCsv, type AnyProtocol, type DataTable, type ExperimentTemplate, type PavlovianProtocol, type ScheduleDef, type StimulusDef } from '../engine';
 import { MANUAL_STIMULI, type Animal, type Contingency, type Experience, type ManualAction, type ManualSnapshot, type UsKind } from '../engine/manualSession';
 import { goals, phaseActions, programTrial, remainingProgram, usKindOf } from '../manual/pavlovianPlan';
@@ -306,6 +307,8 @@ export class ManualLab {
     if (t) {
       const d = el('details');
       d.append(el('summary', undefined, 'De qué trata y qué debería observar'), el('p', undefined, t.summary), el('p', undefined, `Qué debería observar: ${t.expected}`));
+      const reading = READINGS[t.id];
+      if (reading) d.append(el('p', undefined, `Qué muestran las gráficas: ${reading.read}`));
       this.blurb.replaceChildren(d);
     } else this.blurb.replaceChildren(el('p', undefined, freeBench?.blurb ?? procedure?.blurb ?? ''));
 

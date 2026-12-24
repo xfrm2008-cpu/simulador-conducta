@@ -36,6 +36,7 @@ mkdirSync(OUT, { recursive: true });
 const vite = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' });
 const engine = await vite.ssrLoadModule('/src/engine/index.ts');
 const { QUESTIONS } = await vite.ssrLoadModule('/src/content/questions.ts');
+const { READINGS } = await vite.ssrLoadModule('/src/content/readings.ts');
 const { CHAPTERS } = await vite.ssrLoadModule('/src/content/chapters.ts');
 const { createSession } = await vite.ssrLoadModule('/src/worker/simulationHost.ts');
 const { EDITABLE_TEMPLATES } = await vite.ssrLoadModule('/src/ui/lab.ts');
@@ -198,9 +199,17 @@ function practice(id, body, ctx, tutor) {
   <div class="qa"><div class="q"><span class="q-tag">Antes de iniciar</span> ${esc(q?.predict ?? '')}</div>${answerBox(f.answers.antes, tutor)}</div>
   <div class="expected"><strong>Qué debería observar.</strong> ${esc(t.expected)}</div>
   ${shot}
+  ${reading(id)}
   <div class="qa"><div class="q"><span class="q-tag">Después de ver los resultados</span> ${esc(q?.reflect ?? '')}</div>${answerBox(f.answers.despues, tutor)}</div>
   <div class="qa"><div class="q"><span class="q-tag">Para probar</span> ${esc(q?.tryIt ?? '')}</div>${answerBox(f.answers.probar, tutor)}</div>
 </section>`;
+}
+
+/** How to read the result charts and what to compare in the book's figure. */
+function reading(id) {
+  const r = READINGS[id];
+  if (!r) return '';
+  return `<div class="box reading"><div class="box-title">Cómo leer la gráfica</div><p>${inline(r.read)}</p><p><strong>Compárala con el libro.</strong> ${inline(r.book)}</p></div>`;
 }
 
 /**

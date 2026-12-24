@@ -76,6 +76,9 @@ h2 .pp { font-size: 0.6em; }
 .sim { background: #f2f4ff; border: 1px solid var(--calm); }
 .sim .box-title { color: var(--navy); }
 .example { background: #f6f7f9; border-left: 2mm solid var(--neutral); }
+.reading { background: #fff; border: 1px solid var(--navy); font-size: 9.2pt; }
+.reading .box-title { color: var(--navy); }
+.reading p { margin: 0 0 1.8mm; }
 .example .box-title { color: var(--muted); }
 .tutor-note { background: #fff1e0; border: 1px dashed var(--orange); }
 .concept { border-left: 1.2mm solid var(--calm); padding: 0.5mm 0 0.5mm 3.5mm; margin: 2.5mm 0 3mm; break-inside: avoid; }

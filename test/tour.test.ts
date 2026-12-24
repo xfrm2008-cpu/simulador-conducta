@@ -19,6 +19,7 @@ describe("first-visit guide", () => {
   it("points to elements that exist in the page or are built by the app", () => {
     const built = [
       ".toc-lab",
+      ".toc-manual",
       "#groups .group:not(.figure)",
     ];
     for (const s of TOUR_STEPS) {
