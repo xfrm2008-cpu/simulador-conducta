@@ -403,7 +403,7 @@ muestra el diseño y los resultados de validez relativa.
 :::
 
 :::practica validez-relativa
-Mira V(X), V(A) y V(B) en cada grupo.
+En **Comparación de grupos**, mira el porcentaje de tiempo que X provoca la respuesta en la prueba (como la fig. 3.17); en las gráficas de cada grupo, mira V(X), V(A) y V(B).
 > antes: No. X produce menos miedo en el grupo correlacionado.
 > despues: Que el aprendizaje sobre un EC depende de su valor predictivo comparado con el de los otros estímulos presentes: si hay un predictor mejor, ese se lleva el aprendizaje.
 > probar: En el grupo correlacionado A gana mucha fuerza y B se vuelve negativa; A le quita el aprendizaje a X. En el no correlacionado A, B y X tienen fuerzas parecidas y moderadas.

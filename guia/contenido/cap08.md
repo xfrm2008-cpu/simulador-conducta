@@ -107,7 +107,7 @@ Reproduce a Honig y colaboradores (1963). En el segundo grupo la línea vertical
 Reproduce a Hanson (1959). Compara dónde está el máximo de cada gradiente.
 > antes: A otro color: a uno algo más corto, como 540 nm, que nunca se reforzó.
 > despues: Alrededor de 550 nm hay un gradiente de excitación y alrededor de 555 nm uno de inhibición. Al restarlos, los colores cercanos a 555 pierden mucha respuesta y los del otro lado de 550 casi nada: el máximo de la diferencia queda desplazado lejos del E−.
-> probar: Cuando el E− está cerca (555 nm), su inhibición se superpone mucho con la excitación de 550 y desplaza más el máximo. Con el E− lejos (590 nm), la inhibición apenas llega a 550 y el desplazamiento es pequeño.
+> probar: Cuando el E− está cerca (555 nm), su inhibición se superpone mucho con la excitación de 550 y desplaza más el máximo. Con el E− lejos (590 nm), la inhibición llega más débil a 550: el máximo también se corre (a 540 nm en el simulador), pero menos, y la respuesta a 550 nm sigue alta.
 :::
 
 :::practica transposicion
