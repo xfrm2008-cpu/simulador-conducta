@@ -23,6 +23,9 @@ strong { font-weight: 700; color: var(--navy); }
 em { font-style: italic; }
 code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.5pt; background: var(--neutral); padding: 0 1mm; border-radius: 2px; }
 table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 8.8pt; break-inside: avoid; }
+table.long { break-inside: auto; }
+table.long thead { display: table-header-group; }
+table.long tr { break-inside: avoid; }
 th { background: var(--navy); color: #fff; text-align: left; padding: 1.6mm 2mm; font-weight: 700; }
 td { border-bottom: 1px solid var(--neutral); padding: 1.4mm 2mm; vertical-align: top; }
 tr:nth-child(even) td { background: #f7f8fc; }

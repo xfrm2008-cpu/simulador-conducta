@@ -81,7 +81,8 @@ export function renderSimple(tokens) {
       }
       if (t.type === 'table') {
         const [head, ...rows] = t.rows;
-        return `<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows
+        // Long tables may continue on the next page (the header repeats); short ones stay whole.
+        return `<table${rows.length > 5 ? ' class="long"' : ''}><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
       }

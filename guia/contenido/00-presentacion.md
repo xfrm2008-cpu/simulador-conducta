@@ -48,7 +48,7 @@ Los resultados se ven en tres pestañas: **Caja** (el animal animado en su caja,
 
 Si cierras la página a medias, el experimento se guarda solo y lo retomas con «Continuar donde lo dejé».
 
-## El Laboratorio libre
+## El Laboratorio libre, en breve
 
 El **Laboratorio libre** (arriba del índice, con el icono 🧪) es el lugar para ver y cambiar los parámetros de un experimento, o para diseñar uno propio, con formularios y sin programar. Puedes llegar de dos maneras:
 
@@ -60,6 +60,9 @@ En el formulario cambias los **grupos** (agrégalos o quítalos para tener contr
 El borrador se guarda solo en el navegador. Con **💾 Guardar en un archivo** obtienes un archivo que puedes abrir otro día con **📂 Abrir archivo** o compartir con tus compañeros. Una buena forma de usarlo es la pregunta *Para probar* de cada práctica: cambia un solo parámetro, predice qué pasará y compruébalo.
 
 Algunos experimentos todavía no se editan en el laboratorio (el moldeamiento, que ya es interactivo, la habituación, la estimación del tiempo, la comida periódica, la transferencia pavloviano-instrumental, la economía conductual y los gradientes de generalización); en ellos la ficha no muestra el botón de parámetros.
+
+El capítulo **El Laboratorio libre**, al final de esta guía, explica cada botón y cada parámetro, qué pasa con la conducta si lo subes o lo bajas, y qué arreglo reproduce cada experimento del libro.
+
 
 ## Una advertencia sobre los modelos
 
