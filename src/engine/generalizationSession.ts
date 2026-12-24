@@ -20,6 +20,7 @@
  */
 import { secondsToTicks, TICK_MS } from "./fixedStep";
 import { Rng } from "./rng";
+import { Pacer, Thresholds } from "./steady";
 
 export type DimensionScale = "linear" | "log2" | "circular180";
 
@@ -94,14 +95,19 @@ export interface GeneralizationParams {
    * Spence's rule that the stimulus with more net excitation wins. Default 0.15.
    */
   choiceTemperature?: number;
+  /**
+   * Pecking grows with V to this power: a peck rate falls faster than the
+   * similarity between two stimuli (figs. 8.8 and 8.12). Default 1.
+   */
+  responseExponent?: number;
 }
 
 export const DEFAULT_GENERALIZATION_PARAMS: GeneralizationParams = {
-  contextAlpha: 0.1,
+  contextAlpha: 0.03,
   beta: 0.5,
   viS: 30,
   maxPecksPerMin: 60,
-  halfV: 1,
+  halfV: 3,
   gapS: 5,
 };
 
@@ -197,6 +203,8 @@ export function validateGeneralizationProtocol(
     fail("α del contexto y β deben estar entre 0 y 1");
   if (!(k.viS > 0 && k.maxPecksPerMin > 0 && k.halfV > 0 && k.gapS >= 0))
     fail("el programa y la tasa de picoteo deben ser positivos");
+  if (!((k.responseExponent ?? 1) > 0))
+    fail("el exponente de la respuesta debe ser mayor que 0");
   if (!((k.choiceTemperature ?? 0.15) > 0))
     fail("la temperatura de la elección debe ser mayor que 0");
   const elements = new Set(p.elements.map((e) => e.id));
@@ -412,7 +420,7 @@ export class GradientModel {
 }
 
 export function peckRate(k: GeneralizationParams, v: number): number {
-  const x = Math.max(0, v);
+  const x = Math.max(0, v) ** (k.responseExponent ?? 1);
   return (k.maxPecksPerMin * x * (1 + k.halfV)) / (x + k.halfV);
 }
 
@@ -431,6 +439,10 @@ export class GeneralizationSession {
   readonly model: GradientModel;
   private readonly k: GeneralizationParams;
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
   private readonly schedule: Scheduled[] = [];
   private events: GeneralizationEvent[] = [];
   private tick = 0;
@@ -455,6 +467,8 @@ export class GeneralizationSession {
     this.seed = seed;
     this.k = { ...DEFAULT_GENERALIZATION_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
+    this.thresholds = new Thresholds(this.rng);
     this.model = new GradientModel(protocol, this.k);
     const byId = new Map(protocol.stimuli.map((s) => [s.id, s]));
     protocol.phases.forEach((ph, phaseIndex) => {
@@ -500,7 +514,7 @@ export class GeneralizationSession {
     this.tick++;
     const cur = this.current as Scheduled;
     if (!this.inGap && this.tick >= this.hopperUntil) {
-      if (this.rng.chance((this.rate / 60) * (TICK_MS / 1000))) {
+      if (this.pacer.advance((this.rate / 60) * (TICK_MS / 1000))) {
         this.pressTicks.push(this.tick);
         this.pecksHere++;
         this.peckUntil = this.tick + secondsToTicks(PECK_SHOWN_S);
@@ -531,7 +545,7 @@ export class GeneralizationSession {
         this.versusStrength = this.model.predict(cur.versus);
         const t = this.k.choiceTemperature ?? 0.15;
         const pA = 1 / (1 + Math.exp(-(this.strength - this.versusStrength) / t));
-        this.chosen = this.rng.chance(pA) ? cur.stimulus : cur.versus;
+        this.chosen = this.thresholds.passes(pA, cur.stimulus.id) ? cur.stimulus : cur.versus;
       }
       this.rate = peckRate(this.k, this.chosen === cur.versus ? this.versusStrength : this.strength);
       this.pecksHere = 0;

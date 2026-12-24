@@ -68,20 +68,24 @@ describe("incentive learning (Balleine, 1992; fig. 9.4)", () => {
 describe("devaluation needs retasting (Balleine, Garner & Dickinson, 1995; fig. 10.19)", () => {
   it("the rat prefers the response whose outcome was retasted under ondansetron", () => {
     const g = findTemplate("ondansetron-devaluacion")!.groups[0]!;
-    const s = new ChoiceSession(g.protocol as ChoiceProtocol, 1);
     const sides: [number, number] = [0, 0];
-    let phase = 0;
-    while (!s.done) {
-      s.step();
-      for (const e of s.drainEvents()) {
-        if (e.type === "phase_start") phase = e.phaseIndex;
-        if (e.type === "minute" && phase === 1 && "pressesBySide" in e.record) {
-          sides[0] += e.record.pressesBySide[0];
-          sides[1] += e.record.pressesBySide[1];
+    // A modest effect in the book too (about 3.6 and 2.9 responses per minute
+    // at the start of the test), so it is asked of the group mean.
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = new ChoiceSession(g.protocol as ChoiceProtocol, seed);
+      let phase = 0;
+      while (!s.done) {
+        s.step();
+        for (const e of s.drainEvents()) {
+          if (e.type === "phase_start") phase = e.phaseIndex;
+          if (e.type === "minute" && phase === 1 && "pressesBySide" in e.record) {
+            sides[0] += e.record.pressesBySide[0];
+            sides[1] += e.record.pressesBySide[1];
+          }
         }
       }
     }
-    expect(sides[0]).toBeGreaterThan(sides[1] * 1.3);
+    expect(sides[0]).toBeGreaterThan(sides[1] * 1.2);
   });
 });
 

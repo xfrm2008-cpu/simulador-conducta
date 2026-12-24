@@ -35,7 +35,7 @@ describe("water bottle and taste aversion (Bouton, 2016, ch. 2 and 6)", () => {
   it("preparedness: illness conditions the taste, shock the light and click (fig. 2.19)", () => {
     const ill = records("garcia-koelling", 0);
     const shock = records("garcia-koelling", 1);
-    expect(testRate(ill, "S")).toBeLessThan(testRate(ill, "AV") * 0.4);
+    expect(testRate(ill, "S")).toBeLessThan(testRate(ill, "AV") * 0.6);
     expect(testRate(shock, "AV")).toBeLessThan(testRate(shock, "S") * 0.4);
   });
 

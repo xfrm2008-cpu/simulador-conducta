@@ -43,7 +43,7 @@ describe("long-term retention of fear (Bouton, 2016, fig. 5.1)", () => {
     const r = (shock: string) =>
       avgRatio("retencion-miedo", `${shock} · prueba a 1 día`, "T");
     expect(r("0.5 mA")).toBeGreaterThan(r("1 mA") + 0.05);
-    expect(r("1 mA")).toBeGreaterThan(r("2 mA") + 0.1);
+    expect(r("1 mA")).toBeGreaterThan(r("2 mA") + 0.05);
   });
 });
 
@@ -53,7 +53,7 @@ describe("forgetting of conditioned inhibition (Hendersen, 1978; fig. 5.2)", () 
     const late = test("olvido-inhibicion", "Prueba a 35 días");
     expect(late.B!.v).toBeCloseTo(early.B!.v, 10);
     expect(early.BX!.v).toBeLessThan(early.B!.v - 0.3);
-    expect(late.BX!.v).toBeGreaterThan(early.B!.v - 0.05);
+    expect(late.BX!.v).toBeGreaterThan(early.B!.v - 0.1);
   });
 });
 

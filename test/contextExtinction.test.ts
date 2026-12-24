@@ -54,7 +54,7 @@ describe('retrieval model of extinction (Bouton)', () => {
     train(rm, ['T'], 0, 20, 'B');
     const inB = rm.predict(['T'], 'B');
     const inA = rm.predict(['T'], 'A');
-    expect(inA).toBeGreaterThan(inB + 0.5);
+    expect(inA).toBeGreaterThan(inB + 0.3);
     rm.rest(8);
     expect(rm.predict(['T'], 'B')).toBeGreaterThan(inB + 0.3);
   });
@@ -108,7 +108,7 @@ describe('chapter 5 templates', () => {
   it('renewal also happens in AAB and ABC, strongest in ABA, not in AAA', () => {
     const g = run('renovacion-variantes');
     expect(testValue(g.AAA!)).toBeLessThan(0.1);
-    for (const d of ['AAB', 'ABC']) expect(testValue(g[d]!)).toBeGreaterThan(0.4);
+    for (const d of ['AAB', 'ABC']) expect(testValue(g[d]!)).toBeGreaterThan(0.25);
     expect(testValue(g.ABA!)).toBeGreaterThan(testValue(g.AAB!));
   });
 

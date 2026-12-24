@@ -89,20 +89,40 @@ export class ElementModel implements AssociativeModel {
   /** Elements activated by a stimulus set, with their activation and salience. */
   elements(cues: readonly CueId[]): { id: string; x: number; alpha: number }[] {
     const set = [...new Set(cues)].sort();
+    if (this.kind === "replaced")
+      return set.flatMap((c) => this.nodeElements(c, set));
     if (set.length <= 1)
       return set.map((c) => ({ id: c, x: 1, alpha: this.setup.alpha[c] ?? 0 }));
     const k = set.join("+");
-    if (this.kind === "unique-cue") {
-      return [
-        ...set.map((c) => ({ id: c, x: 1, alpha: this.setup.alpha[c] ?? 0 })),
-        { id: `*${k}`, x: 1, alpha: meanAlpha(this.setup, set) },
-      ];
-    }
+    return [
+      ...set.map((c) => ({ id: c, x: 1, alpha: this.setup.alpha[c] ?? 0 })),
+      { id: `*${k}`, x: 1, alpha: meanAlpha(this.setup, set) },
+    ];
+  }
+
+  /**
+   * Elements of one CS node active in the presence of `set`. Each other
+   * stimulus of the experiment replaces a fraction r of the node's elements,
+   * independently: an element sensitive to B has one version for "with B" and
+   * another for "without B". So A and AB share 1 − r of A's elements, and A
+   * and ABC share (1 − r)².
+   */
+  private nodeElements(
+    c: CueId,
+    set: readonly CueId[],
+  ): { id: string; x: number; alpha: number }[] {
+    const alpha = this.setup.alpha[c] ?? 0;
     const r = this.replacement;
-    return set.flatMap((c) => [
-      { id: c, x: 1 - r, alpha: this.setup.alpha[c] ?? 0 },
-      { id: `${c}|${k}`, x: r, alpha: this.setup.alpha[c] ?? 0 },
-    ]);
+    let groups = [{ id: c, x: 1 }];
+    for (const other of Object.keys(this.setup.alpha).sort()) {
+      if (other === c) continue;
+      const state = `${set.includes(other) ? "+" : "-"}${other}`;
+      groups = groups.flatMap((g) => [
+        { id: g.id, x: g.x * (1 - r) },
+        { id: `${g.id}|${state}`, x: g.x * r },
+      ]);
+    }
+    return groups.map((g) => ({ ...g, alpha }));
   }
 
   predict(cues: readonly CueId[]): number {
@@ -119,7 +139,7 @@ export class ElementModel implements AssociativeModel {
     for (const e of this.elements(cues)) {
       this.v.set(
         e.id,
-        (this.v.get(e.id) ?? 0) + e.alpha * beta * e.x * (lambda - prediction),
+        (this.v.get(e.id) ?? 0) + e.alpha * beta * (lambda - prediction),
       );
     }
     return prediction;

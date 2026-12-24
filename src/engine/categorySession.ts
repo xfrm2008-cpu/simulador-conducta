@@ -22,6 +22,7 @@
  */
 import { secondsToTicks, TICK_MS } from "./fixedStep";
 import { Rng } from "./rng";
+import { Pacer, Thresholds } from "./steady";
 
 export const CATEGORY_NAMES = ["Autos", "Sillas", "Flores", "Gatos"] as const;
 export const CATEGORY_ICONS = ["🚗", "🪑", "🌸", "🐈"] as const;
@@ -55,7 +56,7 @@ export const DEFAULT_CATEGORY_PARAMS: CategoryParams = {
   pOther: 0.1,
   pDetail: 0.25,
   learningRate: 0.0015,
-  temperature: 0.2,
+  temperature: 0.25,
   observingPecks: 5,
   pecksPerS: 2,
   hopperS: 3,
@@ -266,6 +267,10 @@ export class CategorySession {
   readonly model: CategoryModel;
   private readonly k: CategoryParams;
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
   /** pictures[category][i]: training pictures first, then new test pictures. */
   private readonly pictures: Picture[][];
   private readonly plan: Planned[] = [];
@@ -286,6 +291,8 @@ export class CategorySession {
     this.seed = seed;
     this.k = { ...DEFAULT_CATEGORY_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
+    this.thresholds = new Thresholds(this.rng);
     this.model = new CategoryModel(this.k);
     const n = protocol.picturesPerCategory;
     const extra = Math.max(
@@ -355,7 +362,7 @@ export class CategorySession {
     if (this.finished) return;
     this.tick++;
     if (this.stage === "picture") {
-      if (this.rng.chance(this.k.pecksPerS * (TICK_MS / 1000))) {
+      if (this.pacer.advance(this.k.pecksPerS * (TICK_MS / 1000))) {
         this.peck();
         this.pecksLeft--;
         if (this.pecksLeft <= 0) this.choose();
@@ -380,9 +387,12 @@ export class CategorySession {
       cur.picture
     ] as Picture;
     const p = this.model.choice(pic);
-    let r = this.rng.next();
-    let chosen = CATEGORIES - 1;
-    for (let i = 0; i < CATEGORIES; i++) {
+    // The threshold sweeps the keys starting from the correct one, so its
+    // steadiness (see steady.ts) shows in the percentage of correct choices.
+    let r = this.thresholds.next(cur.test ? `test-${cur.isNew}` : "training");
+    let chosen = (cur.category + CATEGORIES - 1) % CATEGORIES;
+    for (let n = 0; n < CATEGORIES; n++) {
+      const i = (cur.category + n) % CATEGORIES;
       r -= p[i] as number;
       if (r < 0) {
         chosen = i;

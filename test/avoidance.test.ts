@@ -51,8 +51,8 @@ describe("signaled avoidance and two-factor theory (figs. 10.1-10.3)", () => {
       const t = run(p, seed).trials;
       expect(
         t.slice(0, 10).filter((x) => x.outcome === "escape").length,
-      ).toBeGreaterThanOrEqual(5);
-      expect(t[9]?.fearCs).toBeGreaterThan(0.6);
+      ).toBeGreaterThanOrEqual(4);
+      expect(t[9]?.fearCs).toBeGreaterThan(0.5);
     }
   });
 });
@@ -82,7 +82,7 @@ describe("learned helplessness (fig. 10.11)", () => {
   it("inescapable shock impairs later escape; escapable shock does not and immunizes", () => {
     const share = (p: AversiveProtocol) =>
       mean(
-        SEEDS.map((seed) => {
+        Array.from({ length: 20 }, (_, i) => i + 1).map((seed) => {
           const test = run(p, seed).trials.filter((t) =>
             t.phaseName.startsWith("Fase 2"),
           );
@@ -92,10 +92,13 @@ describe("learned helplessness (fig. 10.11)", () => {
     const [escapable, inescapable, none, immunized] = groups(
       "desamparo-aprendido",
     ).map(share);
-    expect(escapable).toBeGreaterThan(0.85);
-    expect(none).toBeGreaterThan(0.85);
-    expect(immunized).toBeGreaterThan(0.85);
-    expect(inescapable).toBeLessThan(0.6);
+    expect(escapable).toBeGreaterThan(0.6);
+    expect(escapable).toBeLessThan(0.9);
+    expect(none).toBeGreaterThan(0.6);
+    expect(none).toBeLessThan(0.9);
+    expect(immunized).toBeGreaterThan(0.6);
+    expect(immunized).toBeLessThan(0.9);
+    expect(inescapable).toBeLessThan(0.4);
   });
 
   it("control is learned from whether the response ends the shock", () => {

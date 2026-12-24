@@ -210,7 +210,27 @@ Cambios tras el primer barrido:
 - `eleccion-razon`: sesión de 2 h para que la preferencia exclusiva con RV 20/RV 40 llegue a verse.
 - Pruebas que exigían más que lo que promete el texto de la plantilla: superstición con TV ("no hay un pico final tan marcado", no "plano"), entrada al comedero (2 veces la línea base, no 3), contraste negativo (desde el minuto 2, cuando la rata ya probó la recompensa pequeña) y Jenkins y Harrison (promedio de tres palomas).
 
-Resultados que siguen variando de una corrida a otra (el efecto aparece en la mayoría, no en todas): devaluación con dos palancas (en unas 3 de cada 100 corridas la palanca devaluada no queda por debajo), castigo de una de dos palancas (en unas 7 de cada 100 la palanca castigada no queda claramente más baja al final) y devaluación con ondansetrón (unas 3 de cada 100). Para clase conviene correr esas plantillas con dos o tres semillas.
+Resultados que siguen variando de una corrida a otra (el efecto aparece en la mayoría, no en todas): devaluación con dos palancas (en unas 3 de cada 100 corridas la palanca devaluada no queda por debajo), castigo de una de dos palancas (en unas 7 de cada 100 la palanca castigada no queda claramente más baja al final) y devaluación con ondansetrón (unas 3 de cada 100). En la devaluación con ondansetrón, después de la segunda auditoría, son unas 10 de cada 100; en el libro el efecto también es pequeño (fig. 10.19). Para clase conviene correr esas plantillas con dos o tres semillas.
+
+## Segunda auditoría: comparación cuantitativa con las figuras (24 de diciembre de 2026)
+
+Se corrieron las 97 plantillas con 20 a 30 semillas y se compararon con las figuras de Bouton (2016). Decisiones:
+
+- **Un solo animal estable.** La dispersión se corrige en una capa común (`src/engine/steady.ts`) y no plantilla por plantilla, para que cada mejora llegue a todos los experimentos.
+- **Una sola rata de supresión condicionada** (`cer()` en `templates.ts`): mismo α, mismas β y misma ganancia del miedo en los capítulos 3 a 5.
+- **Desbloqueo con los tres grupos de la fig. 3.16** y con la medida del libro, la razón de supresión.
+- **Elementos reemplazados** definidos frente a todos los estímulos del experimento, para reproducir la fig. 4.18B.
+- **La caja y la respuesta compiten como señales del choque** en el castigo (figs. 10.14 y 10.15).
+
+- **Validez relativa** (fig. 3.17): Rescorla-Wagner da V(X) = 0.38 y 0.56, una diferencia menor que la de la conducta (22 y 81 %). El libro mide ensayos con respuesta, que es una medida de todo o nada, así que la respuesta aparece cuando ΣV supera un umbral que varía de un momento a otro (`crThreshold`). El aprendizaje no cambia. Solo se usa en esta plantilla: en las demás, la respuesta sigue siendo proporcional a ΣV.
+- **Desplazamiento del máximo** (fig. 8.12): los colores se parecen más entre sí (σ = 20 nm) y el picoteo cae más rápido que el parecido (exponente 4). Con S− = 590 nm el máximo pasa a 540 nm, y con S− = 555 nm a 530 nm, en todas las palomas simuladas. El grupo de 555 nm tiene 75 componentes de cada tipo y no 100, porque con más el máximo se alejaba demasiado.
+- **Desamparo aprendido** (fig. 10.11): en la prueba la respuesta es nueva, como en el original (panel en la fase 1, saltar la barrera en la 2), y el choque termina solo a los 8 s. Resultado: 73, 27 y 72 % frente a 74, 28 y 78 %.
+
+Diferencias con el libro que siguen, porque vienen del modelo y no de sus valores:
+
+- Contraste negativo (fig. 9.9): la rata simulada se recupera en unos 20 minutos; en el libro el contraste con sacarosa dura varios días.
+- Desplazamiento del máximo: el aumento general del picoteo con la discriminación (contraste conductual) es menor que en la fig. 8.12 con S− = 590 nm.
+- Condicionamiento simultáneo y ensayos espaciados con SOP: ver parametros.md.
 
 ## 13. Versión de escritorio con Tauri (entrega 44)
 

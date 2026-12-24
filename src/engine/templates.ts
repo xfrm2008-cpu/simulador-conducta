@@ -35,7 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
-import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkProtocol } from './drinkSession';
+import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkParams, type DrinkProtocol } from './drinkSession';
 import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
 import { DEFAULT_CATEGORY_PARAMS, validateCategoryProtocol, type CategoryProtocol } from './categorySession';
 import { DEFAULT_GENERALIZATION_PARAMS, validateGeneralizationProtocol, type DimensionDef, type GeneralizationParams, type GeneralizationProtocol, type KeyElementDef, type KeyPhaseDef, type KeyStimulusDef } from './generalizationSession';
@@ -208,6 +208,8 @@ function protocol(
 function relativeValidity(name: string, trials: TrialTypeDef[]): PavlovianProtocol {
   const p = protocol(name, RV_STIMULI, [phase('Entrenamiento', trials), test(['X'])]);
   p.rw = { betaReinforced: 0.5, betaNonreinforced: 0.1 };
+  // Fits the 22 % and 81 % of trials with a CR of fig. 3.17B.
+  p.crThreshold = { at: 0.46, sd: 0.11 };
   return p;
 }
 
@@ -220,8 +222,23 @@ export const CER_BASELINE: OperantBaselineDef = {
   pressRatePerMin: 15,
   viMeanS: 60,
   eatDurationS: 3,
-  fearGain: 1,
+  fearGain: 2,
 };
+
+/** Salience of a CS in conditioned suppression: one conditioning trial already suppresses (fig. 3.6). */
+const CER_ALPHA = 0.4;
+
+/**
+ * The rat of every conditioned-suppression experiment: same baseline and
+ * learning rates. With them suppression is nearly complete after 4-6 trials
+ * (fig. 3.6) and extinction takes about 20 (fig. 5.5).
+ */
+const cer = (p: PavlovianProtocol): PavlovianProtocol => ({
+  ...p,
+  stimuli: p.stimuli.map((s) => ({ ...s, alpha: CER_ALPHA })),
+  rw: { betaReinforced: 0.5, betaNonreinforced: 0.3 },
+  baseline: CER_BASELINE,
+});
 
 /** CER timing: 60 s CS (the book gives 30 s to 3 min), 0.5 s shock, ~4 min ITI. */
 const CER_TIMING: Partial<PhaseDef> = { csDurationS: 60, itiMeanS: 240, order: 'sequential' };
@@ -272,7 +289,7 @@ const testIn = (box: string, cues: string[], count = 4, extra: Partial<PhaseDef>
  * no-reminder group forgets after 4 days, as in Gordon et al. (1979); see
  * docs/parametros.md.
  */
-export const RETENTION: RetentionDef = { forgettingDays: 2, floor: 0.2, contextSimilarity: 0.4, reminderDays: 1.5 };
+export const RETENTION: RetentionDef = { forgettingDays: 2.3, floor: 0.2, contextSimilarity: 0.25, reminderDays: 1.5 };
 
 /** Reminder: 15 s of the warning light alone, as in Gordon et al. (1979). */
 const reminderPhase = (box: string, restDaysBefore: number): PhaseDef =>
@@ -290,14 +307,14 @@ function forgetting(name: string, trainBox: string, testBox: string, reminder: {
     elapsed = at;
   }
   phases.push(testIn(testBox, ['L'], 3, { ...CER_TIMING, restDaysBefore: testDay - elapsed }));
-  return { ...protocol(name, [{ ...LIGHT, label: 'Luz intermitente', alpha: 0.5 }], phases), baseline: CER_BASELINE, retention: RETENTION };
+  return { ...cer(protocol(name, [{ ...LIGHT, label: 'Luz intermitente' }], phases)), retention: RETENTION };
 }
 
 /** Shock intensities of Hendersen (1985) and the λ that stands for each. */
 const HENDERSEN_SHOCKS = [
   ['0.5 mA', 0.25],
-  ['1 mA', 0.55],
-  ['2 mA', 1],
+  ['1 mA', 0.4],
+  ['2 mA', 0.5],
 ] as const;
 
 const RETENTION_TEMPLATES: ExperimentTemplate[] = [
@@ -312,13 +329,12 @@ const RETENTION_TEMPLATES: ExperimentTemplate[] = [
     groups: HENDERSEN_SHOCKS.flatMap(([shock, lambda]) =>
       ([1, 60] as const).map((days) => ({
         name: `${shock} · prueba a ${days === 1 ? '1 día' : '60 días'}`,
-        protocol: {
-          ...protocol(`Retención del miedo: ${shock}, ${days} días`, [{ ...TONE, alpha: 0.5 }], [
+        protocol: cer(
+          protocol(`Retención del miedo: ${shock}, ${days} días`, [TONE], [
             cerPhase('Condicionamiento', [{ ...plus(['T'], 8), usMagnitude: lambda }]),
             { ...cerPhase('Prueba', [minus(['T'], 3)]), learning: false, restDaysBefore: days },
           ]),
-          baseline: CER_BASELINE,
-        },
+        ),
       })),
     ),
   },
@@ -332,21 +348,20 @@ const RETENTION_TEMPLATES: ExperimentTemplate[] = [
     source: { chapter: 5, pages: '161-162', figures: '5.2' },
     groups: ([1, 35] as const).map((days) => ({
       name: `Prueba a ${days === 1 ? '1 día' : '35 días'}`,
-      protocol: retrieval({
-        ...protocol(
+      protocol: retrieval(
+        cer(protocol(
           `Olvido de la inhibición: ${days} días`,
           [
-            { ...NOISE, alpha: 0.5 },
-            { ...TONE, id: 'B', alpha: 0.5 },
-            { ...LIGHT, id: 'X', alpha: 0.5 },
+            NOISE,
+            { ...TONE, id: 'B' },
+            { ...LIGHT, id: 'X' },
           ],
           [
             phase('Entrenamiento', [plus(['N'], 12), minus(['N', 'X'], 12), plus(['B'], 12)], { ...CER_TIMING, order: 'random' }),
             { ...cerPhase('Prueba', [minus(['B'], 2), minus(['B', 'X'], 2)]), learning: false, restDaysBefore: days },
           ],
-        ),
-        baseline: CER_BASELINE,
-      }),
+        )),
+      ),
     })),
   },
   {
@@ -407,8 +422,8 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, extBox]) => ({
       name,
-      protocol: retrieval({
-        ...protocol(
+      protocol: retrieval(
+        cer(protocol(
           `Renovación: ${name}`,
           [TONE],
           [
@@ -416,9 +431,8 @@ const CONTEXT_TEMPLATES: ExperimentTemplate[] = [
             ...(extBox ? [inBox(extBox, 'Extinción', [minus(['T'], 20)], CER_TIMING)] : []),
             testIn('A', ['T'], 4, CER_TIMING),
           ],
-        ),
-        baseline: CER_BASELINE,
-      }),
+        )),
+      ),
     })),
   },
   {
@@ -567,7 +581,7 @@ function withLeverBaseline(t: ExperimentTemplate): ExperimentTemplate {
   return {
     ...t,
     groups: t.groups.map((g) =>
-      (isPavlovian(g.protocol) && !g.protocol.baseline ? { ...g, protocol: { ...g.protocol, baseline: CER_BASELINE } } : g),
+      (isPavlovian(g.protocol) && !g.protocol.baseline ? { ...g, protocol: cer(g.protocol) } : g),
     ),
   };
 }
@@ -624,10 +638,10 @@ const ATTENTION_TEMPLATES: ExperimentTemplate[] = [
     ).map(([name, model, first]) => ({
       name,
       protocol: withModel(
-        protocol(`Hall y Pearce: ${name}`, [TONE, LIGHT], [
-          phase('Fase 1: choque débil', [{ cues: [first], us: true, count: 66, usMagnitude: 0.3 }], { itiMeanS: 60 }),
-          phase('Fase 2: choque fuerte', [plus(['T'], 10)]),
-        ]),
+        cer(protocol(`Hall y Pearce: ${name}`, [TONE, LIGHT], [
+          cerPhase('Fase 1: choque débil', [{ cues: [first], us: true, count: 66, usMagnitude: 0.12 }]),
+          cerPhase('Fase 2: choque fuerte', [plus(['T'], 10)]),
+        ])),
         model,
       ),
     })),
@@ -650,12 +664,12 @@ const ATTENTION_TEMPLATES: ExperimentTemplate[] = [
     ).map(([name, model, redundant]) => ({
       name,
       protocol: withModel(
-        protocol(`Mackintosh y Turner: ${name}`, [LIGHT, NOISE], [
-          phase('Fase 1', [plus(['N'], 16)]),
-          ...(redundant ? [phase('Fase 2: luz redundante', [plus(['L', 'N'], 8)])] : []),
-          phase('Fase 3: choque fuerte', [{ cues: ['L', 'N'], us: true, count: 4, usMagnitude: 2 }]),
-          test(['L']),
-        ]),
+        cer(protocol(`Mackintosh y Turner: ${name}`, [LIGHT, NOISE], [
+          cerPhase('Fase 1', [plus(['N'], 16)]),
+          ...(redundant ? [cerPhase('Fase 2: luz redundante', [plus(['L', 'N'], 8)])] : []),
+          cerPhase('Fase 3: choque fuerte', [{ cues: ['L', 'N'], us: true, count: 4, usMagnitude: 2.4 }]),
+          { ...cerPhase('Prueba', [minus(['L'], 3)]), learning: false },
+        ])),
         model,
       ),
     })),
@@ -1137,7 +1151,7 @@ const PUNISHMENT_TEMPLATES: ExperimentTemplate[] = [
       name,
       protocol: punishmentSessions(
         `Demora del castigo: ${name}`,
-        delayS === null ? undefined : { schedule: { ...PUNISH_VR10 }, intensity: 1, delayS },
+        delayS === null ? undefined : { schedule: { ...PUNISH_VR10 }, intensity: 0.8, delayS },
       ),
     })),
   },
@@ -1153,8 +1167,8 @@ const PUNISHMENT_TEMPLATES: ExperimentTemplate[] = [
     groups: (
       [
         ['Control (sin choques)', null],
-        ['0.1 mA', 0.1],
-        ['0.3 mA', 0.5],
+        ['0.1 mA', 0.04],
+        ['0.3 mA', 0.2],
         ['0.5 mA', 1],
         ['2 mA', 3],
       ] as const
@@ -1201,9 +1215,10 @@ const HELPLESSNESS_TEST: AversivePhaseDef = {
   procedure: 'signaled',
   trials: 10,
   warningS: 10,
-  maxShockS: 30,
+  maxShockS: 8,
   itiMeanS: 60,
   box: 'B',
+  newResponse: true,
 };
 const HELPLESSNESS_SHOCKS = 64;
 
@@ -1253,9 +1268,9 @@ const AVOIDANCE_TEMPLATES: ExperimentTemplate[] = [
     id: 'desamparo-aprendido',
     title: 'Desamparo aprendido: diseño triádico (Seligman y Maier)',
     summary:
-      'Fase 1, en la caja A: un grupo recibe 64 choques que puede apagar presionando la palanca (escapables). Otro recibe 64 choques que no puede controlar, de duración parecida a la de los escapes del primer grupo (inescapables). En el original cada animal de este grupo estaba acoplado a uno del primero; aquí se iguala la duración media de los choques. El tercer grupo pasa el mismo tiempo sin choques. Un cuarto grupo recibe primero choques escapables y después los inescapables (inmunización). Fase 2, en la caja B: todos pueden escapar del choque, o evitarlo presionando durante un aviso de 10 s.',
+      'Fase 1, en la caja A: un grupo recibe 64 choques que puede apagar presionando la palanca (escapables). Otro recibe 64 choques que no puede controlar, de duración parecida a la de los escapes del primer grupo (inescapables). En el original cada animal de este grupo estaba acoplado a uno del primero; aquí se iguala la duración media de los choques. El tercer grupo pasa el mismo tiempo sin choques. Un cuarto grupo recibe primero choques escapables y después los inescapables (inmunización). Fase 2, en la caja B: la respuesta que funciona es otra, así que todos empiezan de cero. Pueden evitar el choque respondiendo durante un aviso de 10 s, o escapar de él; si no lo hacen, termina solo a los 8 s.',
     expected:
-      'En la prueba, los grupos con choques escapables o sin choques escapan de casi todos los choques. El grupo con choques inescapables escapa de muchos menos y a menudo ni siquiera responde (fig. 10.11): aprendió que sus acciones no cambian nada, y esa expectativa le quita motivación y le cuesta aprender. Haber tenido antes control sobre los choques protege de ese efecto (inmunización, p. 432).',
+      'En la prueba, los grupos con choques escapables o sin choques evitan o cortan unas tres cuartas partes de los choques. El grupo con choques inescapables, cerca de una cuarta parte y a menudo ni siquiera responde (fig. 10.11): aprendió que sus acciones no cambian nada, y esa expectativa le quita motivación y le cuesta aprender. Haber tenido antes control sobre los choques protege de ese efecto (inmunización, p. 432).',
     source: { chapter: 10, pages: '431-436', figures: '10.11' },
     figure: 'escape-test',
     groups: [
@@ -1509,15 +1524,13 @@ const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, pretrain]) => ({
       name,
-      protocol: {
-        ...protocol(`Bloqueo con supresión: ${name.toLowerCase()}`, [{ ...LIGHT, alpha: 0.5 }, { ...NOISE, alpha: 0.5 }], [
+      protocol: cer(
+        protocol(`Bloqueo con supresión: ${name.toLowerCase()}`, [LIGHT, NOISE], [
           ...(pretrain ? [cerPhase('Fase 1: ruido-choque', [plus(['N'], 16)])] : []),
           cerPhase('Fase 2: ruido + luz-choque', [plus(['L', 'N'], 8)]),
           { ...cerPhase('Prueba', [minus(['L'], 3)]), learning: false },
         ]),
-        // Twice the usual fear gain: Kamin's controls suppressed almost completely.
-        baseline: { ...CER_BASELINE, fearGain: 2 },
-      },
+      ),
     })),
   },
   {
@@ -1559,16 +1572,15 @@ const ASSOCIATIVE_STRUCTURE_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, habituate]) => ({
       name,
-      protocol: {
-        ...protocol(`Revaluación del EI: ${name.toLowerCase()}`, [{ ...LIGHT, alpha: 0.5 }], [
+      protocol: cer(
+        protocol(`Revaluación del EI: ${name.toLowerCase()}`, [LIGHT], [
           cerPhase('Fase 1: luz-EI', [plus(['L'], 8)]),
           ...(habituate
             ? [phase('Fase 2: EI solo', [usAlone(20)], { itiMeanS: 60, order: 'sequential', usHabituationRate: 0.15 })]
             : []),
           { ...cerPhase('Prueba', [minus(['L'], 2)]), learning: false },
         ]),
-        baseline: CER_BASELINE,
-      },
+      ),
     })),
   },
   {
@@ -1617,7 +1629,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     id: 'habituacion-sobresalto',
     title: 'Habituación del sobresalto y recuperación espontánea',
     summary:
-      'Un ruido breve y fuerte hace que la rata se sobresalte. Si el ruido se repite cada pocos segundos, el sobresalto se vuelve cada vez menos probable: es la habituación. Después de un descanso fuera de la caja, la respuesta vuelve en parte. Un grupo descansa una hora, como en Marlin y Miller (1981), y el otro un día.',
+      'Un ruido breve y fuerte hace que la rata se sobresalte. Si el ruido se repite cada pocos segundos, el sobresalto se vuelve cada vez menos probable: es la habituación. Después de un descanso fuera de la caja, la respuesta vuelve en parte. Un grupo descansa una hora, como en Marlin y Miller (1981), y el otro un día. En cada sesión hay 800 ruidos, uno cada 5 s, y cada punto de la gráfica es el porcentaje de sobresaltos en 80 ruidos, como en la figura del libro.',
     expected:
       'El porcentaje de sobresaltos baja rápido al principio y luego más despacio. Al empezar la segunda sesión vuelve a subir, pero no hasta el nivel inicial (recuperación espontánea parcial), y vuelve a bajar más rápido que en la primera sesión. Tras un día se recupera algo más que tras una hora. En «Los dos procesos», la habituación a corto plazo sube rápido en cada sesión y cae casi a 0 con el descanso (de ahí la recuperación espontánea); la de largo plazo sube despacio y se conserva de una sesión a otra, algo menos tras un día que tras una hora; la sensibilización queda baja con este ruido moderado.',
     source: { chapter: 2, pages: '47-48', figures: '2.3C' },
@@ -1632,9 +1644,10 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
       protocol: habituation(
         `Habituación del sobresalto: ${name.toLowerCase()}`,
         [STARTLE_NOISE],
-        [habPhase('Sesión 1', 'N', 100, 5), habPhase('Sesión 2', 'N', 100, 5, rest)],
-        5,
-        { longTermRate: 0.006 },
+        [habPhase('Sesión 1', 'N', 800, 5), habPhase('Sesión 2', 'N', 800, 5, rest)],
+        // Blocks of 80 bursts, as in fig. 2.3C; the slow short-term process is fitted to it.
+        80,
+        { baseResponse: 0.63, shortTermRate: 0.0047, shortTermDecayS: 900, longTermRate: 0.00062, longTermForgetDays: 10 },
       ),
     })),
   },
@@ -1654,7 +1667,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
           [{ id: 'L', label: 'Luz', kind: 'light', intensity: 1, response: 'orient' }],
           Array.from({ length: 20 }, (_, i) => habPhase(`Día ${i + 1}`, 'L', 8, 60, i === 0 ? undefined : 86400)),
           8,
-          { baseResponse: 0.65, longTermRate: 0.06, longTermForgetDays: 10 },
+          { baseResponse: 0.45, longTermRate: 0.015, longTermForgetDays: 30 },
         ),
       },
     ],
@@ -1670,9 +1683,9 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     figure: 'habituation',
     groups: (
       [
-        ['Prueba con el mismo ruido', [habPhase('Prueba', 'N', 5, 10)]],
-        ['Prueba con un tono nuevo', [habPhase('Prueba', 'T', 5, 10)]],
-        ['Destello y luego ruido', [habPhase('Destello', 'F', 1, 10), habPhase('Prueba', 'N', 5, 10)]],
+        ['Prueba con el mismo ruido', [habPhase('Prueba', 'N', 12, 10)]],
+        ['Prueba con un tono nuevo', [habPhase('Prueba', 'T', 12, 10)]],
+        ['Destello y luego ruido', [habPhase('Destello', 'F', 1, 10), habPhase('Prueba', 'N', 12, 10)]],
       ] as const
     ).map(([name, test]) => ({
       name,
@@ -1681,10 +1694,10 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
         [
           STARTLE_NOISE,
           { id: 'T', label: 'Tono', kind: 'tone', intensity: 1, response: 'startle' },
-          { id: 'F', label: 'Destello', kind: 'light', intensity: 2, response: 'startle' },
+          { id: 'F', label: 'Destello', kind: 'light', intensity: 3, response: 'startle' },
         ],
-        [habPhase('Habituación', 'N', 60, 10), ...test],
-        5,
+        [habPhase('Habituación', 'N', 144, 10), ...test],
+        12,
       ),
     })),
   },
@@ -1692,7 +1705,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     id: 'sensibilizacion',
     title: 'Sensibilización: la intensidad del estímulo (teoría de los dos procesos)',
     summary:
-      'Tres grupos oyen 80 veces un ruido débil, moderado o intenso. Según la teoría de los dos procesos de Groves y Thompson (1970), cada presentación activa un proceso de habituación, propio del estímulo, y uno de sensibilización, un estado general de activación. Lo que se observa depende del balance entre ambos.',
+      'Tres grupos oyen 120 veces un ruido débil, moderado o intenso. Según la teoría de los dos procesos de Groves y Thompson (1970), cada presentación activa un proceso de habituación, propio del estímulo, y uno de sensibilización, un estado general de activación. Lo que se observa depende del balance entre ambos.',
     expected:
       'Con el ruido débil y el moderado domina la habituación y el sobresalto baja. Con el ruido intenso la sensibilización mantiene la respuesta alta durante las primeras presentaciones y la habituación es mucho más lenta. En «Los dos procesos», con el ruido intenso la línea de sensibilización sube al principio y sostiene la respuesta mientras las habituaciones crecen; con los ruidos débil y moderado queda casi en 0.',
     source: { chapter: 2, pages: '49-50', figures: '2.5B' },
@@ -1701,18 +1714,18 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
       [
         ['Ruido débil', 0.7],
         ['Ruido moderado', 1],
-        ['Ruido intenso', 1.8],
+        ['Ruido intenso', 1.6],
       ] as const
     ).map(([name, intensity]) => ({
       name,
-      protocol: habituation(`Sensibilización: ${name.toLowerCase()}`, [{ ...STARTLE_NOISE, intensity }], [habPhase('Presentaciones', 'N', 80, 10)], 5),
+      protocol: habituation(`Sensibilización: ${name.toLowerCase()}`, [{ ...STARTLE_NOISE, intensity }], [habPhase('Presentaciones', 'N', 120, 10)], 10),
     })),
   },
   {
     id: 'habituacion-espaciamiento',
     title: 'Habituación a corto y a largo plazo: estímulos masivos y espaciados (Davis, 1970)',
     summary:
-      'Dos grupos oyen 100 ruidos: uno cada 2 s (masivo) y otro cada 16 s (espaciado). Cinco minutos después, ambos reciben una prueba con ruidos cada 16 s. La habituación a corto plazo se forma mejor con ensayos masivos; la de largo plazo, con ensayos espaciados. Wagner lo explica así: un estímulo que acaba de ocurrir sigue en la memoria a corto plazo, no sorprende y se procesa menos.',
+      'Dos grupos oyen 200 ruidos: uno cada 2 s (masivo) y otro cada 16 s (espaciado). Cinco minutos después, ambos reciben una prueba con ruidos cada 16 s. La habituación a corto plazo se forma mejor con ensayos masivos; la de largo plazo, con ensayos espaciados. Wagner lo explica así: un estímulo que acaba de ocurrir sigue en la memoria a corto plazo, no sorprende y se procesa menos.',
     expected:
       'Durante el entrenamiento el grupo masivo responde mucho menos que el espaciado. En la prueba se invierte: el grupo masivo se sobresalta más que el espaciado, porque su habituación era sobre todo de corto plazo y se disipó en el descanso. En «Los dos procesos», el grupo masivo acumula sobre todo habituación a corto plazo, que se borra en el descanso; el espaciado acumula más habituación a largo plazo, que se conserva para la prueba.',
     source: { chapter: 9, pages: '403-404 (cap. 4, pp. 147-149)' },
@@ -1727,8 +1740,8 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
       protocol: habituation(
         `Masivo y espaciado: ${name.toLowerCase()}`,
         [STARTLE_NOISE],
-        [habPhase('Entrenamiento', 'N', 100, isi), habPhase('Prueba (5 min después)', 'N', 20, 16, 300)],
-        10,
+        [habPhase('Entrenamiento', 'N', 200, isi), habPhase('Prueba (5 min después)', 'N', 40, 16, 300)],
+        20,
       ),
     })),
   },
@@ -1804,7 +1817,8 @@ const CONFIGURAL_TEMPLATES: ExperimentTemplate[] = [
       ([['A'], ['A', 'B', 'C']] as const).map((trained) => ({
         name: `${COMPOUND_MODEL_NAME[model]}: condicionado con ${trained.join('')}`,
         protocol: compoundProtocol(`Agregar o quitar: ${model}, ${trained.join('')}`, model, [
-          phase('Condicionamiento', [plus([...trained], 30)], { itiMeanS: 60 }),
+          // λ below 1: about 85 % of the trials with a CR to the trained stimulus (fig. 4.18B).
+          phase('Condicionamiento', [{ ...plus([...trained], 30), usMagnitude: 0.85 }], { itiMeanS: 60 }),
           probes(['A'], ['A', 'B'], ['A', 'B', 'C']),
         ]),
       })),
@@ -1939,7 +1953,7 @@ const OCCASION_SETTING_TEMPLATES: ExperimentTemplate[] = [
  * docs/parametros.md.
  */
 /** Inhibition of delay (fig. 8.29A): see docs/parametros.md. */
-export const DELAY_TIMING: DelayTimingDef = { startFraction: 0.55, cv: 0.35, learningRate: 0.08 };
+export const DELAY_TIMING: DelayTimingDef = { startFraction: 0.55, cv: 0.35, learningRate: 0.03 };
 const DELAY_INHIBITION_TRIALS = 30;
 
 export const BEHAVIOR_SYSTEM: BehaviorSystemDef = { focalWindowS: 15, baseCrossingsPerMin: 1, gainCrossingsPerMin: 12 };
@@ -2082,7 +2096,7 @@ function incentiveGroups(trainDrive: number, testDrives: readonly number[], expo
  * reaction and the value drops; ondansetron blocks most of it. Illustrative.
  */
 const ONDANSETRON_VALUE = 0.9;
-const PLACEBO_VALUE = 0.4;
+const PLACEBO_VALUE = 0.5;
 
 const INCENTIVE_TEMPLATES: ExperimentTemplate[] = [
   {
@@ -2210,15 +2224,15 @@ const ECONOMY_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
-const SACCHARIN: DrinkCueDef = { id: 'S', label: 'Sabor (sacarina)', kind: 'taste', alpha: 0.9 };
+const SACCHARIN: DrinkCueDef = { id: 'S', label: 'Sabor (sacarina)', kind: 'taste', alpha: 0.95 };
 const BRIGHT_NOISY: DrinkCueDef = { id: 'AV', label: 'Luz y clic al lamer', kind: 'audiovisual', alpha: 0.9 };
 
-const drinkProtocol = (name: string, cues: DrinkCueDef[], phases: DrinkPhaseDef[], extinction?: 'retrieval'): DrinkProtocol => ({
+const drinkProtocol = (name: string, cues: DrinkCueDef[], phases: DrinkPhaseDef[], extinction?: 'retrieval', params: Partial<DrinkParams> = {}): DrinkProtocol => ({
   version: 1,
   kind: 'drink',
   name,
   cues,
-  params: DEFAULT_DRINK_PARAMS,
+  params: { ...DEFAULT_DRINK_PARAMS, ...params },
   ...(extinction ? { extinction } : {}),
   phases,
 });
@@ -2243,7 +2257,9 @@ const keyTrain = (name: string, plusId: string, minusId: string | null, count: n
   components: [{ stimulus: plusId, reinforced: true, count }, ...(minusId ? [{ stimulus: minusId, reinforced: false, count }] : [])],
 });
 /** Wavelength dimension for pigeons (see docs/parametros.md). */
-export const WAVELENGTH: DimensionDef = { label: 'Longitud de onda', unit: 'nm', scale: 'linear', min: 460, max: 660, units: 81, sigma: 10, alpha: 0.5 };
+export const WAVELENGTH: DimensionDef = { label: 'Longitud de onda', unit: 'nm', scale: 'linear', min: 460, max: 660, units: 81, sigma: 20, alpha: 0.5 };
+/** Pecking on colored keys: broad similarity, steep responding (figs. 8.8 and 8.12). */
+const COLOR_KEY: Partial<GeneralizationParams> = { contextAlpha: 0.2, responseExponent: 4 };
 const generalization = (name: string, dimension: DimensionDef, elements: KeyElementDef[], stimuli: KeyStimulusDef[], phases: KeyPhaseDef[], params: Partial<GeneralizationParams> = {}): GeneralizationProtocol => ({
   version: 1,
   kind: 'generalization',
@@ -2274,8 +2290,10 @@ const JH_TESTS = [300, 450, 670, 1000, 1500, 2250, 3500];
 const TONE_DIM: DimensionDef = { label: 'Frecuencia del tono', unit: 'Hz', scale: 'log2', min: 150, max: 6000, units: 81, sigma: 0.4, fineSigma: 0.04, fineAttention: 0.1, alpha: 0.08 };
 const TILT_DIM: DimensionDef = { label: 'Inclinación de la línea', unit: '°', scale: 'circular180', min: 0, max: 180, units: 37, sigma: 22, alpha: 0.4 };
 const WHITE_KEY: KeyElementDef = { id: 'W', label: 'Tecla blanca', alpha: 0.4 };
+/** What every line has in common, whatever its tilt: it flattens the gradients, as in fig. 8.10. */
+const LINE: KeyElementDef = { id: 'R', label: 'Línea (con cualquier inclinación)', alpha: 0.25 };
 const toneStimuli: KeyStimulusDef[] = [{ id: 'silencio', label: 'Sin tono', value: null, elements: [] }, ...[950, ...JH_TESTS].map((v) => ({ id: `t${v}`, label: `${v} Hz`, value: v, elements: [] }))];
-const tiltStimuli: KeyStimulusDef[] = [{ id: 'blanca', label: 'Tecla blanca sin línea', value: null, elements: ['W'] }, ...range(0, 180, 30).map((v) => ({ id: `l${v}`, label: `Línea a ${v}°`, value: v, elements: ['W'] }))];
+const tiltStimuli: KeyStimulusDef[] = [{ id: 'blanca', label: 'Tecla blanca sin línea', value: null, elements: ['W'] }, ...range(0, 180, 30).map((v) => ({ id: `l${v}`, label: `Línea a ${v}°`, value: v, elements: ['W', 'R'] }))];
 
 const dmts = (name: string, samplePecks: number, delaysS: number[], itiS: number, trialsPerDelay: number): DmtsProtocol => ({
   version: 1,
@@ -2354,7 +2372,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
     groups: [
       {
         name: 'S+ = 580 nm',
-        protocol: generalization('Guttman y Kalish: 580 nm', WAVELENGTH, [], nmStimuli(GK_TESTS), [keyTrain('Entrenamiento: 580 nm reforzado (IV 30 s)', 'n580', null, 120), keyTest(GK_TESTS.map((v) => `n${v}`), 6)]),
+        protocol: generalization('Guttman y Kalish: 580 nm', WAVELENGTH, [], nmStimuli(GK_TESTS), [keyTrain('Entrenamiento: 580 nm reforzado (IV 30 s)', 'n580', null, 120), keyTest(GK_TESTS.map((v) => `n${v}`), 6)], COLOR_KEY),
       },
     ],
   },
@@ -2394,7 +2412,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, plusId, minusId]) => ({
       name,
-      protocol: generalization(`Honig: ${name}`, TILT_DIM, [WHITE_KEY], tiltStimuli, [keyTrain(`Entrenamiento: ${name}`, plusId, minusId, 100), keyTest(range(0, 180, 30).map((v) => `l${v}`), 6)]),
+      protocol: generalization(`Honig: ${name}`, TILT_DIM, [WHITE_KEY, LINE], tiltStimuli, [keyTrain(`Entrenamiento: ${name}`, plusId, minusId, 100), keyTest(range(0, 180, 30).map((v) => `l${v}`), 6)]),
     })),
   },
   {
@@ -2403,7 +2421,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Tres grupos de palomas reciben comida por picotear una tecla de 550 nm. Un grupo no recibe comida con 555 nm, otro no la recibe con 590 nm y el control no tiene ensayos sin comida. Después se prueban colores de 480 a 620 nm en extinción.',
     expected:
-      'El control responde más a 550 nm. En los grupos con discriminación el máximo se desplaza lejos del S−: responden más a 540 nm, un color que nunca se reforzó, sobre todo el grupo con S− = 555 nm (fig. 8.12). Es lo que predice Spence: la inhibición alrededor del S− se resta de la excitación alrededor del S+ (fig. 8.11).',
+      'El control responde más a 550 nm. En el grupo con S− = 555 nm el máximo se desplaza lejos del S−: responde más a 530 y 540 nm, colores que nunca se reforzaron, y poco a 550 nm (fig. 8.12). Con S− = 590 nm, más lejano, el máximo también se desplaza a 540 nm, aunque la paloma sigue respondiendo mucho a 550 nm. Es lo que predice Spence: la inhibición alrededor del S− se resta de la excitación alrededor del S+ (fig. 8.11).',
     source: { chapter: 8, pages: '309-311', figures: '8.11-8.12' },
     figure: 'generalization',
     groups: (
@@ -2414,7 +2432,7 @@ export const GENERALIZATION_TEMPLATES: ExperimentTemplate[] = [
       ] as const
     ).map(([name, minus]) => ({
       name,
-      protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 6)]),
+      protocol: generalization(`Hanson: ${name}`, WAVELENGTH, [], nmStimuli([...new Set([550, 555, 590, ...HANSON_TESTS])]), [keyTrain(`Entrenamiento: 550 nm reforzado${minus ? `, ${minus} nm sin comida` : ''}`, 'n550', minus ? `n${minus}` : null, minus === 555 ? 75 : 100), keyTest(HANSON_TESTS.map((v) => `n${v}`), 12)], COLOR_KEY),
     })),
   },
   {
@@ -2485,15 +2503,16 @@ const DRINK_TEMPLATES: ExperimentTemplate[] = [
     figure: 'drink-bars',
     groups: (
       [
-        ['Malestar', 'illness', 30 * 60],
-        ['Choque', 'shock', 0],
+        // Three mild X-ray sessions teach less per trial than lithium or a shock (fig. 2.19).
+        ['Malestar', 'illness', 30 * 60, 0.25],
+        ['Choque', 'shock', 0, 0.45],
       ] as const
-    ).map(([name, outcome, delayS]) => ({
+    ).map(([name, outcome, delayS, beta]) => ({
       name,
       protocol: drinkProtocol(`Garcia y Koelling: ${name.toLowerCase()}`, [SACCHARIN, BRIGHT_NOISY], [
         { name: `Condicionamiento: agua con sabor, luz y clic → ${name.toLowerCase()}`, trials: 3, drinks: [{ cues: ['S', 'AV'], durationS: 600 }], outcome, delayS },
         { name: 'Prueba: sabor solo y luz y clic solos', trials: 1, drinks: [{ cues: ['S'], durationS: 300 }, { cues: ['AV'], durationS: 300 }], gapS: 3 * HOUR_S },
-      ]),
+      ], undefined, { betaReinforced: beta }),
     })),
   },
   {
@@ -2550,23 +2569,21 @@ export const TEMPLATES: ExperimentTemplate[] = [
     groups: [
       {
         name: 'Tono-choque',
-        protocol: {
-          ...protocol('Supresión condicionada: tono-choque', [{ ...TONE, alpha: 0.5 }], [
+        protocol: cer(
+          protocol('Supresión condicionada: tono-choque', [TONE], [
             cerPhase('Condicionamiento', [plus(['T'], 12)]),
-            cerPhase('Extinción', [minus(['T'], 12)]),
+            cerPhase('Extinción', [minus(['T'], 20)]),
           ]),
-          baseline: CER_BASELINE,
-        },
+        ),
       },
       {
         name: 'Control: tono solo',
-        protocol: {
-          ...protocol('Supresión condicionada: control', [{ ...TONE, alpha: 0.5 }], [
+        protocol: cer(
+          protocol('Supresión condicionada: control', [TONE], [
             cerPhase('Condicionamiento', [minus(['T'], 12)]),
-            cerPhase('Extinción', [minus(['T'], 12)]),
+            cerPhase('Extinción', [minus(['T'], 20)]),
           ]),
-          baseline: CER_BASELINE,
-        },
+        ),
       },
     ],
   },
@@ -2743,38 +2760,32 @@ export const TEMPLATES: ExperimentTemplate[] = [
     id: 'desbloqueo',
     title: 'Desbloqueo (Kamin)',
     summary:
-      'Como en el bloqueo, el ruido se condiciona primero. Pero en el grupo de desbloqueo, al añadir la luz el choque se vuelve más intenso: el EI es sorprendente otra vez y la luz sí se condiciona.',
-    expected: 'En la prueba, V(L) es casi 0 en el grupo de bloqueo, alta en el de desbloqueo y también alta en el control sin fase 1.',
+      'Como en el bloqueo, el ruido se condiciona primero y luego la luz se añade al ruido. En el grupo de desbloqueo, al añadir la luz el choque se vuelve más intenso: el EI es sorprendente otra vez. Los otros dos grupos reciben el mismo choque en las dos fases, débil o fuerte. Al final se prueba la luz sola con la razón de supresión, mientras la rata presiona la palanca por comida.',
+    expected: 'Solo el grupo que pasa del choque débil al fuerte suprime mucho ante la luz (razón baja). Los dos grupos en los que el choque no cambia casi no suprimen (razón cerca de 0.5), aunque uno de ellos siempre recibió el choque fuerte: lo que importa no es la intensidad sino que el choque sorprenda (fig. 3.16).',
     source: { chapter: 3, pages: '105-106 (modelo: 117-119)', figures: '3.16' },
-    groups: [
-      {
-        name: 'Bloqueo',
-        protocol: protocol('Desbloqueo: grupo de bloqueo', [LIGHT, NOISE], [
-          phase('Fase 1', [plus(['N'], 16)]),
-          phase('Fase 2', [plus(['L', 'N'], 8)]),
-          test(['L']),
+    groups: (
+      [
+        ['Choque débil → choque débil (bloqueo)', 1, 1],
+        ['Choque débil → choque fuerte (desbloqueo)', 1, 1.8],
+        ['Choque fuerte → choque fuerte (control)', 1.8, 1.8],
+      ] as const
+    ).map(([name, first, second]) => ({
+      name,
+      protocol: cer(
+        protocol(`Desbloqueo: ${name}`, [LIGHT, NOISE], [
+          cerPhase('Fase 1: ruido', [{ ...plus(['N'], 16), usMagnitude: first }]),
+          cerPhase('Fase 2: luz + ruido', [{ ...plus(['L', 'N'], 8), usMagnitude: second }]),
+          { ...cerPhase('Prueba de la luz', [minus(['L'], 3)]), learning: false },
         ]),
-      },
-      {
-        name: 'Desbloqueo (choque doble en la fase 2)',
-        protocol: protocol('Desbloqueo: grupo de desbloqueo', [LIGHT, NOISE], [
-          phase('Fase 1', [plus(['N'], 16)]),
-          phase('Fase 2', [{ cues: ['L', 'N'], us: true, count: 8, usMagnitude: 2 }]),
-          test(['L']),
-        ]),
-      },
-      {
-        name: 'Control',
-        protocol: protocol('Desbloqueo: grupo control', [LIGHT, NOISE], [phase('Fase 2', [plus(['L', 'N'], 8)]), test(['L'])]),
-      },
-    ],
+      ),
+    })),
   },
   {
     id: 'validez-relativa',
     title: 'Validez relativa (Wagner y colaboradores)',
     summary:
       'Ambos grupos reciben el estímulo X (un tono) emparejado con el EI en la mitad de los ensayos. En el grupo correlacionado, la luz (A) acompaña a X cuando hay EI y el ruido (B) cuando no lo hay: A es mejor predictor que X. En el grupo no correlacionado, A y B no predicen mejor que X.',
-    expected: 'Con los mismos emparejamientos X-EI, V(X) queda baja en el grupo correlacionado (A se lleva la fuerza) y más alta en el no correlacionado.',
+    expected: 'Con los mismos emparejamientos X-EI, V(X) queda baja en el grupo correlacionado (A se lleva la fuerza) y más alta en el no correlacionado. En la prueba, X provoca la respuesta cerca del 20 % del tiempo en el primero y del 80 % en el segundo (fig. 3.17).',
     source: { chapter: 3, pages: '106-108 (modelo: 119)', figures: '3.17' },
     groups: [
       {
@@ -2840,8 +2851,8 @@ export const TEMPLATES: ExperimentTemplate[] = [
     id: 'preexposicion-ei',
     title: 'Preexposición al EI',
     summary:
-      'Un grupo recibe primero choques solos en la caja; el control pasa el mismo tiempo en la caja sin choques. Luego ambos reciben emparejamientos tono-choque. Según Rescorla-Wagner, el contexto se condiciona durante la preexposición y después bloquea al tono.',
-    expected: 'V(contexto) sube en la fase 1 del grupo preexpuesto y V(T) crece más despacio y menos que en el control.',
+      'Un grupo recibe primero choques solos en la caja; el control pasa el mismo tiempo en la caja sin choques. Luego ambos reciben emparejamientos tono-choque. Según Rescorla-Wagner, el contexto se condiciona durante la preexposición y después bloquea al tono. Como la caja sola ya da miedo al grupo preexpuesto, la prueba del tono se hace en otra caja, donde solo se ve lo que aprendió el tono.',
+    expected: 'V(contexto) sube en la fase 1 del grupo preexpuesto y V(T) crece más despacio y menos que en el control. Durante el condicionamiento el grupo preexpuesto se congela mucho desde el primer ensayo, pero por miedo a la caja; en la prueba en la otra caja se ve que el tono le da menos miedo que al control.',
     source: { chapter: 3, pages: '93-94 (modelo: 125-127)' },
     groups: [
       {
@@ -2849,7 +2860,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
         protocol: protocol(
           'Preexposición al EI: grupo experimental',
           [TONE],
-          [phase('Choques solos', [plus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)])],
+          [phase('Choques solos', [plus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)]), testIn('B', ['T'])],
           { enabled: true, alpha: 0.2 },
         ),
       },
@@ -2858,7 +2869,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
         protocol: protocol(
           'Preexposición al EI: grupo control',
           [TONE],
-          [phase('Tiempo en la caja', [minus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)])],
+          [phase('Tiempo en la caja', [minus([], 20)]), phase('Condicionamiento', [plus(['T'], 10)]), testIn('B', ['T'])],
           { enabled: true, alpha: 0.2 },
         ),
       },

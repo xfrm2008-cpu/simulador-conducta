@@ -14,6 +14,7 @@
  */
 import { secondsToTicks, TICK_MS } from "./fixedStep";
 import { Rng } from "./rng";
+import { Pacer, Thresholds } from "./steady";
 
 export type SampleColor = "red" | "green";
 
@@ -179,6 +180,10 @@ export class DmtsSession {
   readonly reinforcerTicks: number[] = [];
   private readonly k: DmtsParams;
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
+  /** Momentary thresholds of the decisions (see steady.ts). */
+  private readonly thresholds: Thresholds;
   private readonly plan: Planned[] = [];
   private events: DmtsEvent[] = [];
   private tick = 0;
@@ -201,6 +206,8 @@ export class DmtsSession {
     this.seed = seed;
     this.k = { ...DEFAULT_DMTS_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
+    this.thresholds = new Thresholds(this.rng);
     protocol.phases.forEach((ph, phaseIndex) => {
       const list: Planned[] = [];
       for (const delayS of ph.delaysS)
@@ -250,7 +257,7 @@ export class DmtsSession {
     if (this.finished) return;
     this.tick++;
     if (this.stage === "sample") {
-      if (this.rng.chance(this.k.pecksPerS * (TICK_MS / 1000))) {
+      if (this.pacer.advance(this.k.pecksPerS * (TICK_MS / 1000))) {
         this.peck();
         this.pecksLeft--;
         if (this.pecksLeft <= 0) {
@@ -293,7 +300,7 @@ export class DmtsSession {
         (this.prev.sample === cur.sample ? 1 : -1);
     }
     const pCorrect = normalCdf((d + q) / Math.SQRT2);
-    const correct = this.rng.chance(pCorrect);
+    const correct = this.thresholds.passes(pCorrect, `${cur.delayS}|${this.prev?.sample === cur.sample}`);
     this.peck();
     const record: DmtsTrial = {
       trial: this.index + 1,

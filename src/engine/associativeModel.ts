@@ -38,8 +38,8 @@ export interface RetrievalParams {
 }
 
 export const DEFAULT_RETRIEVAL_PARAMS: RetrievalParams = {
-  contextSimilarity: 0.2,
-  forgettingDays: 8,
+  contextSimilarity: 0.5,
+  forgettingDays: 14,
 };
 
 export interface ModelSetup {
@@ -223,7 +223,7 @@ export interface AttentionParams {
 }
 
 export const DEFAULT_ATTENTION_RATE: Record<AttentionParams['model'], number> = {
-  'pearce-hall': 0.1,
+  'pearce-hall': 0.2,
   mackintosh: 0.2,
 };
 

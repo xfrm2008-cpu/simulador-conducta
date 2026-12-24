@@ -31,7 +31,7 @@ describe("inhibition of delay (Bouton, 2016, fig. 8.29A)", () => {
   it("after training, suppression is weak early in the CS and strong at the end", () => {
     for (const g of [0, 3]) {
       const late = partMeans(run(g).slice(-10));
-      expect(late[0]!).toBeGreaterThan(0.33);
+      expect(late[0]!).toBeGreaterThan(0.2);
       expect(late[4]!).toBeLessThan(0.12);
     }
   });

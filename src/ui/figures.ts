@@ -1157,7 +1157,7 @@ export class PavlovianTestFigure {
     private readonly ratio: boolean,
     /**
      * Book figure that plots the percentage of trials with a conditioned response (figs. 3.17, 4.18B):
-     * the bars then show ΣV × 100, the share of the CS the rat spends responding.
+     * the bars then show the observed share of the CS the rat spends responding.
      */
     private readonly percentFigure = '',
   ) {
@@ -1170,7 +1170,7 @@ export class PavlovianTestFigure {
         ratio
           ? 'Razón de supresión media en la prueba (0.5 = sin supresión, 0 = supresión total; más corta = más miedo)'
           : percentFigure
-            ? `Respuesta condicionada en la prueba, en % (ΣV × 100), como el porcentaje de RC de la fig. ${percentFigure}`
+            ? `Respuesta condicionada en la prueba, en % del tiempo del EC, como el porcentaje de RC de la fig. ${percentFigure}`
             : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
       ),
       this.bars,
@@ -1192,7 +1192,7 @@ export class PavlovianTestFigure {
           if (!sel.length) continue;
           const name = this.names[i] ?? '';
           const extra = [severalPhases ? ph : '', types.length > 1 ? type.replace(/−$/, '') : ''].filter(Boolean).join(' · ');
-          items.push({ label: extra ? `${name} · ${extra}` : name, value: meanOf(sel, this.ratio ? 'razon_supresion' : 'prediccion'), color: this.colors[i % this.colors.length] as string });
+          items.push({ label: extra ? `${name} · ${extra}` : name, value: meanOf(sel, this.ratio ? 'razon_supresion' : this.percentFigure ? 'congelamiento_pct' : 'prediccion'), color: this.colors[i % this.colors.length] as string });
         }
       }
     });
@@ -1200,7 +1200,6 @@ export class PavlovianTestFigure {
       this.bars.append(el('p', 'muted', 'Los resultados aparecen cuando los grupos llegan a la prueba.'));
       return;
     }
-    if (this.percentFigure) for (const it of items) it.value = it.value === null ? null : 100 * Math.min(1, Math.max(0, it.value));
     const max = this.ratio ? 0.6 : this.percentFigure ? 100 : Math.max(1, ...items.map((x) => x.value ?? 0));
     for (const it of items) {
       const row = el('div', 'test-row wide');

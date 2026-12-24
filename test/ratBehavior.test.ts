@@ -94,7 +94,7 @@ describe('conditioned suppression template (Bouton, 2016, pp. 86-87, fig. 3.6)',
       const r = ratios(run(paired, seed).trialLog);
       blocks.first.push(r[0]!);
       blocks.late.push(mean(r.slice(8, 12)));
-      blocks.extEnd.push(mean(r.slice(20, 24)));
+      blocks.extEnd.push(mean(r.slice(28, 32)));
     }
     expect(mean(blocks.first)).toBeGreaterThan(0.4);
     expect(mean(blocks.late)).toBeLessThan(0.15);

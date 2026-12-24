@@ -165,6 +165,14 @@ export interface PavlovianProtocol {
   /** Optional lever-press baseline; enables the suppression ratio measure. */
   baseline?: OperantBaselineDef;
   /**
+   * All-or-none conditioned response, scored as "percentage of trials with a
+   * CR" (fig. 3.17): the CR appears when ΣV exceeds a momentary threshold with
+   * mean `at` and standard deviation `sd`. Rescorla & Wagner (1972) only claim
+   * that responding grows with V, not that it is proportional. Without this
+   * field responding is proportional to ΣV. Not combined with `baseline`.
+   */
+  crThreshold?: { at: number; sd: number };
+  /**
    * Appetitive conditioning with food-cup entries (goal tracking; Bouton,
    * 2016, p. 89, fig. 3.8). The US is a food pellet instead of a shock.
    */
@@ -264,6 +272,10 @@ export function validateProtocol(p: PavlovianProtocol): void {
     if (!(b.viMeanS > 0)) fail('el programa IV debe tener una media mayor que 0');
     if (!(b.eatDurationS > 0)) fail('el tiempo de consumo del alimento debe ser mayor que 0');
     if (!(b.fearGain >= 0)) fail('la ganancia del miedo no puede ser negativa');
+  }
+  if (p.crThreshold) {
+    if (!(p.crThreshold.sd > 0 && Number.isFinite(p.crThreshold.at))) fail('el umbral de la respuesta necesita una media y una variabilidad mayor que 0');
+    if (p.baseline || p.goalTracking || p.signTracking) fail('el umbral de la respuesta no se combina con la palanca, el comedero ni la tecla');
   }
   if (p.goalTracking) {
     const g = p.goalTracking;

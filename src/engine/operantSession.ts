@@ -40,6 +40,7 @@ import { actionValueFactor } from './habit';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { PRESS_DISPLAY_S } from './ratBehavior';
 import { Rng } from './rng';
+import { Pacer } from './steady';
 
 export type ScheduleType = 'CRF' | 'FR' | 'VR' | 'FI' | 'VI' | 'EXT' | 'MULT' | 'CHAIN';
 
@@ -368,6 +369,8 @@ export class OperantSession implements Steppable {
   readonly protocol: OperantProtocol;
   readonly seed: number;
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
   private readonly p: OperantParams;
   private readonly phaseEnds: number[];
 
@@ -442,6 +445,7 @@ export class OperantSession implements Steppable {
     // Protocols saved before a parameter existed get its default.
     this.p = { ...DEFAULT_OPERANT_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
     this.punisher = protocol.phases.some((ph) => ph.punishment) ? new PunishmentLearner(1, new Rng(seed ^ 0x5bd1e995)) : null;
     let end = 0;
     this.phaseEnds = protocol.phases.map((ph) => (end += secondsToTicks(ph.durationS)));
@@ -609,7 +613,7 @@ export class OperantSession implements Steppable {
     // Shocked or freezing with fear of the box: no pressing.
     if (this.punisher && (this.punisher.shockOn(this.tick) || this.punisher.frozen(this.tick))) return;
     const rate = this.currentRatePerMin();
-    if (!this.rng.chance((rate / 60) * (TICK_MS / 1000))) return;
+    if (!this.pacer.advance((rate / 60) * (TICK_MS / 1000))) return;
 
     this.pressTicks.push(this.tick);
     this.minutePresses++;

@@ -25,6 +25,7 @@
 import { secondsToTicks, TICK_MS, type Steppable } from "./fixedStep";
 import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import { Rng } from "./rng";
+import { Pacer } from "./steady";
 
 export type CommodityRelation = "substitutes" | "independents" | "complements";
 
@@ -185,12 +186,17 @@ export function bestBundle(
   return best;
 }
 
+/** Largest day-to-day change in how much of each commodity the rat takes. */
+export const DAILY_VARIATION = 0.1;
+
 export class EconomySession implements Steppable {
   readonly protocol: EconomyProtocol;
   readonly seed: number;
   readonly pressTicks: number[] = [];
   readonly reinforcerTicks: number[] = [];
   private readonly rng: Rng;
+  /** Pace of the responses (see steady.ts). */
+  private readonly pacer: Pacer;
   private readonly k: EconomyParams;
   private events: EconomyEvent[] = [];
   private readonly phaseEnds: number[];
@@ -212,6 +218,7 @@ export class EconomySession implements Steppable {
     this.seed = seed;
     this.k = { ...DEFAULT_ECONOMY_PARAMS, ...protocol.params };
     this.rng = new Rng(seed);
+    this.pacer = new Pacer(this.rng);
     let end = 0;
     this.phaseEnds = protocol.phases.map(
       (ph) => (end += secondsToTicks(ph.durationS)),
@@ -241,7 +248,11 @@ export class EconomySession implements Steppable {
       phaseIndex: index,
       name: this.phase.name,
     });
-    this.target = bestBundle(this.k, this.phase.prices, this.phase.durationS);
+    const best = bestBundle(this.k, this.phase.prices, this.phase.durationS);
+    // Appetite varies a little from day to day.
+    const appetite = (units: number) =>
+      Math.round(units * (1 + this.rng.uniform(-DAILY_VARIATION, DAILY_VARIATION)));
+    this.target = [appetite(best[0]), appetite(best[1])];
     this.units = [0, 0];
     this.presses = [0, 0];
     this.run = [0, 0];
@@ -280,7 +291,7 @@ export class EconomySession implements Steppable {
       this.target[1] - this.units[1],
     ];
     if ((left[0] as number) <= 0 && (left[1] as number) <= 0) return;
-    if (!this.rng.chance((this.k.workRatePerMin / 60) * (TICK_MS / 1000)))
+    if (!this.pacer.advance((this.k.workRatePerMin / 60) * (TICK_MS / 1000)))
       return;
     let side: 0 | 1;
     if (this.run[0] > 0) side = 0;

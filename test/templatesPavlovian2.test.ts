@@ -33,10 +33,11 @@ describe('more Pavlovian templates (chapters 2-4)', () => {
   });
 
   it('a stronger US in phase 2 unblocks the added light', () => {
-    const [blocking, unblocking, control] = Object.values(run('desbloqueo'));
+    const [blocking, unblocking, strong] = Object.values(run('desbloqueo'));
     expect(finalV(blocking!, 'L')).toBeLessThan(0.1);
-    expect(finalV(unblocking!, 'L')).toBeGreaterThan(0.4);
-    expect(finalV(control!, 'L')).toBeGreaterThan(0.4);
+    expect(finalV(unblocking!, 'L')).toBeGreaterThan(0.35);
+    // The strong shock alone is not enough: it has to be surprising (fig. 3.16).
+    expect(finalV(strong!, 'L')).toBeLessThan(0.1);
   });
 
   it('X is conditioned less when a more valid predictor is present', () => {

@@ -61,7 +61,9 @@ describe("pigeons: stimulus generalization (Bouton, 2016, ch. 8)", () => {
     const exc = gradient("gradientes-excitatorio-inhibitorio", 0);
     const inh = gradient("gradientes-excitatorio-inhibitorio", 1);
     expect(peak(exc)).toBe(90);
-    expect(exc.get(90)!).toBeGreaterThan(5 * exc.get(0)!);
+    // The gradients are shallow: every line has something in common with 90°.
+    expect(exc.get(0)! / exc.get(90)!).toBeGreaterThan(0.35);
+    expect(exc.get(0)! / exc.get(90)!).toBeLessThan(0.7);
     expect(inh.get(90)!).toBeLessThan(0.2 * inh.get(0)!);
   });
 
@@ -72,6 +74,9 @@ describe("pigeons: stimulus generalization (Bouton, 2016, ch. 8)", () => {
     expect([540, 550, 560]).toContain(peak(control!));
     expect(peak(near!)).toBeLessThan(550);
     expect(near!.get(540)!).toBeGreaterThan(near!.get(550)!);
+    // The farther S− moves the peak as well, but less.
+    expect(peak(far!)).toBe(540);
+    expect(far!.get(550)!).toBeGreaterThan(0.75 * far!.get(540)!);
     expect(near!.get(560)!).toBeLessThan(0.1 * control!.get(560)!);
     expect(far!.get(600)!).toBeLessThan(0.3 * control!.get(600)!);
   });

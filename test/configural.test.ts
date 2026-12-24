@@ -44,12 +44,20 @@ describe("compound models", () => {
       "A",
       "B",
     ]);
-    expect(replaced.map((e) => [e.id, e.x])).toEqual([
-      ["A", 0.8],
-      ["A|A+B", 0.2],
-      ["B", 0.8],
-      ["B|A+B", 0.2],
-    ]);
+    // Each node's elements add up to 1, and A keeps 80 % of them when B joins it.
+    const total = (id: string) =>
+      replaced
+        .filter((e) => e.id.startsWith(id))
+        .reduce((a, e) => a + e.x, 0);
+    expect(total("A")).toBeCloseTo(1, 10);
+    expect(total("B")).toBeCloseTo(1, 10);
+    const alone = new Set(
+      new ElementModel(SETUP, "replaced", 0.2).elements(["A"]).map((e) => e.id),
+    );
+    const shared = replaced
+      .filter((e) => alone.has(e.id))
+      .reduce((a, e) => a + e.x, 0);
+    expect(shared).toBeCloseTo(0.8, 10);
   });
 
   it("cannot be combined with the context as a cue or with other models", () => {

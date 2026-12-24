@@ -596,7 +596,7 @@ export class Lab {
       row.append(
         num('Presiones por minuto', () => b.pressRatePerMin, (v) => this.change(() => (b.pressRatePerMin = v)), { min: 0, max: 300 }),
         num('Programa IV de comida (s)', () => b.viMeanS, (v) => this.change(() => (b.viMeanS = v)), { min: 1 }),
-        num('Ganancia del miedo', () => b.fearGain, (v) => this.change(() => (b.fearGain = v)), { min: 0, step: 0.1, hint: '1 = un EC en su asíntota suprime casi por completo las presiones.' }),
+        num('Ganancia del miedo', () => b.fearGain, (v) => this.change(() => (b.fearGain = v)), { min: 0, step: 0.1, hint: 'Cuánto congelamiento produce el miedo. 2 (plantillas) = la supresión es casi total cuando el EC va por la mitad de su asíntota; 1 = solo en la asíntota.' }),
       );
       box.append(row);
     }
