@@ -423,6 +423,16 @@ export class ManualSession implements Steppable {
     return this.tick >= this.maxTicks;
   }
 
+  /** Automatic trials are running. */
+  get busy(): boolean {
+    return this.queue.length > 0;
+  }
+
+  /** A trial is open: stimuli on, or their trace can still be reinforced. */
+  get inTrial(): boolean {
+    return this.episode !== null;
+  }
+
   drainEvents(): ManualEvent[] {
     const out = this.events;
     this.events = [];

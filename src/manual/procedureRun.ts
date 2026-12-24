@@ -82,6 +82,11 @@ export class ProcedureRun {
     return this.live && this.phaseIndex < this.past.length;
   }
 
+  /** Seconds since the last change, in procedures whose time goes by on its own. */
+  get phaseS(): number {
+    return (this.phaseTicks * TICK_MS) / 1000;
+  }
+
   get started(): boolean {
     return this.past.length > 0 || this.steps > 0;
   }

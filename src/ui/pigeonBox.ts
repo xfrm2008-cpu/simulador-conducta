@@ -84,6 +84,16 @@ export class PigeonBoxView {
     this.ctx = canvas.getContext("2d");
   }
 
+  /** Take over from the view of the same session before a change, so the pigeon does not jump. */
+  continueFrom(prev: PigeonBoxView): void {
+    this.x = prev.x;
+    this.targetX = prev.targetX;
+    this.wanderTimer = prev.wanderTimer;
+    this.facing = prev.facing;
+    this.timeS = prev.timeS;
+    this.soundState = prev.soundState;
+  }
+
   update(snapshot: PigeonBoxSnapshot): void {
     this.snapshot = snapshot;
     // Keys lit through keyLook/keyLooks and the picture screen also count as lights.
