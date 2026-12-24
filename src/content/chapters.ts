@@ -460,6 +460,20 @@ export const CHAPTERS: BookChapter[] = [
     pages: '245-291',
     experiments: [
       {
+        title: 'Laberintos de Tolman: lugares o respuestas',
+        pages: '249-250',
+        status: 'available',
+        figures: '7.3',
+        templates: ['lugar-respuesta'],
+      },
+      {
+        title: 'Aprendizaje latente (Tolman y Honzik)',
+        pages: '250-252',
+        status: 'available',
+        figures: '7.4',
+        templates: ['aprendizaje-latente'],
+      },
+      {
         title: 'Control de estímulos: luz como E discriminativo',
         pages: '252-254',
         status: 'available',

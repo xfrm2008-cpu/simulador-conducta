@@ -17,6 +17,8 @@ import {
   isEconomy,
   isRegulation,
   RegulationSession,
+  isMaze,
+  MazeSession,
   EconomySession,
   isDrink,
   DrinkSession,
@@ -57,7 +59,7 @@ interface Run {
   phaseIndex: number;
 }
 
-export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession | CategorySession | RegulationSession;
+export type AnySession = PavlovianSession | OperantSession | ShapingSession | ChoiceSession | DelayChoiceSession | AversiveSession | PeriodicSession | HabituationSession | TimingSession | PitSession | EconomySession | DrinkSession | GeneralizationSession | DmtsSession | CategorySession | RegulationSession | MazeSession;
 
 /** `scheduleSeed`: see the sessions that take it (the manual lab adds phases as it goes). */
 export function createSession(protocol: AnyProtocol, seed: number, scheduleSeed?: number): AnySession {
@@ -72,6 +74,7 @@ export function createSession(protocol: AnyProtocol, seed: number, scheduleSeed?
   if (isPit(protocol)) return new PitSession(protocol, seed);
   if (isEconomy(protocol)) return new EconomySession(protocol, seed);
   if (isRegulation(protocol)) return new RegulationSession(protocol, seed);
+  if (isMaze(protocol)) return new MazeSession(protocol, seed);
   if (isDrink(protocol)) return new DrinkSession(protocol, seed);
   if (isGeneralization(protocol)) return new GeneralizationSession(protocol, seed, scheduleSeed);
   if (isDmts(protocol)) return new DmtsSession(protocol, seed);
@@ -273,6 +276,7 @@ export class SimulationHost {
         newPitTrials: [],
         newEconomyDays: [],
         newRegulationSessions: [],
+        newMazeTrials: [],
         newDrinks: [],
         newKeyComponents: [],
         newDmtsTrials: [],
@@ -298,6 +302,7 @@ export class SimulationHost {
         else if (e.type === 'pit_trial') update.newPitTrials.push(e.record);
         else if (e.type === 'economy_day') update.newEconomyDays.push(e.record);
         else if (e.type === 'regulation_session') update.newRegulationSessions.push(e.record);
+        else if (e.type === 'maze_trial') update.newMazeTrials.push(e.record);
         else if (e.type === 'drink_record') update.newDrinks.push(e.record);
         else if (e.type === 'key_component') update.newKeyComponents.push(e.record);
         else if (e.type === 'dmts_trial') update.newDmtsTrials.push(e.record);

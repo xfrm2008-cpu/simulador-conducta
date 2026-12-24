@@ -1608,3 +1608,64 @@ export class SignalOutcomeFigure {
     drawBars(this.box, rows, { max: (r) => Math.max(5, ...r.map((x) => x.value ?? 0)) * 1.1, format: (v) => v.toFixed(1), empty: 'La prueba llega al final.' });
   }
 }
+
+/** Lines of several groups from their tables: one value per trial or per block. */
+class GroupLinesFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    title: string,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly values: (t: DataTable) => number[],
+    private readonly xLabel: string,
+    private readonly yMax: number,
+    private readonly yFormat: (v: number) => string,
+    private readonly minPoints: number,
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length] as string)}">━ ${esc(n)}</span>`).join(' &nbsp; ');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', title);
+    panel.append(el('h2', undefined, title), this.canvas, legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const series = tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: this.values(t) }));
+    drawLines(this.canvas, series, this.xLabel, this.yMax, this.yFormat, { minPoints: this.minPoints });
+  }
+}
+
+/** Tolman and Honzik (1930), fig. 7.4B: errors in each trial, every group. */
+export class MazeErrorsFigure extends GroupLinesFigure {
+  constructor(parent: HTMLElement, names: string[], colors: string[]) {
+    super(parent, 'Todos los grupos juntos: errores en cada ensayo (fig. 7.4B)', names, colors, (t) => t.rows.map((r) => Number(r['errores'])), 'Ensayos', 10, (v) => v.toFixed(0), 17);
+  }
+}
+
+/** Tolman, Ritchie and Kalish (1946b), fig. 7.3: % correct choices in blocks of 8 trials, every group. */
+export class PlusMazeFigure extends GroupLinesFigure {
+  constructor(parent: HTMLElement, names: string[], colors: string[]) {
+    super(
+      parent,
+      'Todos los grupos juntos: % de elecciones correctas por bloque de 8 ensayos',
+      names,
+      colors,
+      (t) => {
+        const out: number[] = [];
+        for (let i = 0; i < t.rows.length; i += 8) {
+          const b = t.rows.slice(i, i + 8);
+          out.push((100 * b.reduce((a, r) => a + Number(r['correcto']), 0)) / b.length);
+        }
+        return out;
+      },
+      'Bloques de 8 ensayos',
+      100,
+      (v) => `${v.toFixed(0)} %`,
+      6,
+    );
+  }
+}

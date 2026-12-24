@@ -42,6 +42,20 @@ Lo que un animal sabe no siempre se refleja en lo que hace; la ejecución depend
 muestran la idea de Guthrie, los laberintos de Tolman y el experimento de aprendizaje latente.
 :::
 
+:::practica lugar-respuesta
+Reproduce el laberinto en cruz de Tolman, Ritchie y Kalish (1946b). Compara el porcentaje de elecciones correctas del grupo que busca un lugar con el del grupo que debe hacer siempre el mismo giro.
+> antes: Ir al mismo lugar. Las ratas de lugar aciertan casi siempre desde el segundo bloque; las de respuesta tardan varios bloques más.
+> despues: Que la rata aprende dónde está la comida, algo parecido a un mapa, y no solo una respuesta motora. Para Tolman, los lugares se aprenden con más facilidad que las respuestas.
+> probar: Al cambiar la comida a la otra meta, la rata sigue yendo a la anterior durante unos ensayos y luego cambia: tiene que desaprender el lugar viejo y aprender el nuevo.
+:::
+
+:::practica aprendizaje-latente
+Reproduce a Tolman y Honzik (1930) con los tres grupos. Mira la caída de los errores del grupo NR-R después del ensayo 11.
+> antes: Sí. Aunque sus errores casi no bajan, la rata aprende el camino en cada recorrido; se nota en cuanto encuentra comida.
+> despues: Porque ya conocía el laberinto: lo había aprendido sin comida, aunque no lo mostraba. El reforzador no es necesario para aprender, sino que motiva a usar lo aprendido. Es la distinción entre aprendizaje y ejecución.
+> probar: Sin ninguna motivación para llegar a la meta, el grupo NR recorre el laberinto al azar y sus errores no bajan nada; el NR-R sigue cayendo de golpe tras la primera comida, porque el mapa se aprendió igual.
+:::
+
 ### Psicología operante
 
 Skinner no buscaba una teoría, sino describir las relaciones entre la conducta y sus consecuencias. Su gran aporte metodológico fue la respuesta **recurrente**: la rata puede presionar cuantas veces quiera. Skinner (1948) también describió la **conducta supersticiosa**: palomas que recibían comida cada pocos segundos, hicieran lo que hicieran, desarrollaban rituales (girar, meter la cabeza en un rincón), como si la comida dependiera de ellos. Los jugadores de bolos que se retuercen para «guiar» la bola serían un ejemplo humano. El capítulo 10 vuelve sobre este experimento.

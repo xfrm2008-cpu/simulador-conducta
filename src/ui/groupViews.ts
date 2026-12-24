@@ -29,6 +29,11 @@ import {
   type DrinkSnapshot,
   isEconomy,
   isRegulation,
+  isMaze,
+  mazeTrialsTable,
+  type MazeProtocol,
+  type MazeSnapshot,
+  type MazeTrial,
   regulationSessionsTable,
   REGULATION_ACTIVITIES,
   REGULATION_LABEL,
@@ -124,6 +129,7 @@ import {
   type Series,
 } from './chart';
 import { ACTIVITY_LABEL, SkinnerBoxView } from './skinnerBox';
+import { MazeBoxView } from './mazeBox';
 import { PIGEON_ACTIVITY_LABEL, PigeonBoxView, wavelengthColor } from './pigeonBox';
 import { blockPhasesText, habituationBlocks, phaseSuppression, renderCategoryTransfer, renderChoiceBars } from './figures';
 
@@ -225,6 +231,7 @@ export function createGroupView(
   if (isPit(p)) return new PitView(article, group.name, p);
   if (isEconomy(p)) return new EconomyView(article, group.name, p);
   if (isRegulation(p)) return new RegulationView(article, group.name, p);
+  if (isMaze(p)) return new MazeView(article, group.name, p);
   if (isDrink(p)) return new DrinkView(article, group.name, p);
   if (isGeneralization(p)) return new GeneralizationView(article, group.name, p);
   if (isDmts(p)) return new DmtsView(article, group.name, p);
@@ -2300,4 +2307,92 @@ export function renderDrinkBars(box: HTMLElement, protocol: DrinkProtocol, recor
   }
   const rows = [...by].map(([label, v], i): BarRow => ({ label, value: v.sum / v.n, color: (color ?? COLORS[(i + 1) % COLORS.length]) as string }));
   drawBars(box, rows, { max: () => Math.max(max, protocol.params.baseLicksPerMin), format: (v) => v.toFixed(0), empty: 'La prueba llega al final.' });
+}
+
+/** Trials of a block in the plus maze. */
+export const PLUS_BLOCK = 8;
+
+/** Percentage of correct trials in blocks of PLUS_BLOCK. */
+export function plusBlocks(trials: readonly MazeTrial[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < trials.length; i += PLUS_BLOCK) {
+    const b = trials.slice(i, i + PLUS_BLOCK);
+    out.push((100 * b.filter((t) => t.correct).length) / b.length);
+  }
+  return out;
+}
+
+/**
+ * Maze panel (figs. 7.3-7.4): the maze seen from above with the rat running,
+ * and the errors in each trial or the correct choices in each block.
+ */
+class MazeView extends AnimalView {
+  readonly box: MazeBoxView;
+  private get trials(): MazeTrial[] {
+    return this.log.mazeTrials;
+  }
+  private get snapshot(): MazeSnapshot | undefined {
+    return this.log.snapshot as MazeSnapshot | undefined;
+  }
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly chart: HTMLCanvasElement;
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: MazeProtocol,
+  ) {
+    super();
+    const bc = chartCanvas(`Laberinto visto desde arriba con la rata, ${name}`);
+    bc.className = 'box';
+    const plus = protocol.apparatus === 'plus';
+    this.chart = chartCanvas(plus ? `Porcentaje de elecciones correctas por bloque de ${PLUS_BLOCK} ensayos, ${name}` : `Errores en cada ensayo, ${name}`);
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, plus ? `Elecciones correctas (% por bloque de ${PLUS_BLOCK} ensayos)` : 'Errores (callejones sin salida) en cada ensayo'),
+      this.chart,
+    );
+    this.box = new MazeBoxView(bc, protocol.params.units);
+  }
+
+  table(): DataTable {
+    return mazeTrialsTable(this.trials);
+  }
+
+  animate(): void {
+    if (this.snapshot) this.box.update(this.snapshot);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    const plus = this.protocol.apparatus === 'plus';
+    if (s) {
+      const where = s.away ? 'fuera del laberinto' : s.foodAt ? 'comida en la meta' : 'sin comida en la meta';
+      this.status.textContent = `${s.phaseName} · ensayo ${s.trial} · ${where} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      const last = this.trials.at(-1);
+      this.counters.textContent = plus
+        ? [
+            s.start && !s.away ? `sale de ${s.start}` : '',
+            last ? `último ensayo: ${last.correct ? 'correcto' : 'incorrecto'} (${last.goal})` : '',
+            `lugares G1/G2 ${s.placeValues?.map((v) => v.toFixed(2)).join(' / ')}`,
+            `giros izquierda/derecha ${s.turnValues?.map((v) => v.toFixed(2)).join(' / ')}`,
+          ]
+            .filter((x) => x)
+            .join(' · ')
+        : [
+            `errores en este ensayo ${s.errors}`,
+            last ? `ensayo anterior ${last.errors}` : '',
+            `mapa aprendido ${Math.round((100 * (s.knowledge ?? []).reduce((a, b) => a + b, 0)) / Math.max(1, (s.knowledge ?? []).length))} %`,
+            `espera comida en la meta ${(s.expectancy ?? 0).toFixed(2)}`,
+          ]
+            .filter((x) => x)
+            .join(' · ');
+    }
+    const color = COLORS[0] as string;
+    if (plus) drawLines(this.chart, [{ label: 'Correctas', color, values: plusBlocks(this.trials) }], `Bloques de ${PLUS_BLOCK} ensayos`, 100, (v) => `${Math.round(v)} %`, { minPoints: 6 });
+    else drawLines(this.chart, [{ label: 'Errores', color, values: this.trials.map((t) => t.errors ?? 0) }], 'Ensayos', 10, undefined, { minPoints: 17 });
+  }
 }

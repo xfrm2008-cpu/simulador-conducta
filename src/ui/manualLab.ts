@@ -608,6 +608,7 @@ export class ManualLab {
       newPitTrials: [],
       newEconomyDays: [],
       newRegulationSessions: [],
+      newMazeTrials: [],
       newDrinks: [],
       newKeyComponents: [],
       newDmtsTrials: [],

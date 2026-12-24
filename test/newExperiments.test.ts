@@ -344,3 +344,50 @@ describe('S-(R-O): the light and the noise say which lever earns which outcome (
     expect(t.rows[2]!['estimulo']).toBe('N');
   });
 });
+
+import { MazeSession, mazeTrialsTable, type MazeProtocol, type MazeTrial } from '../src/engine';
+
+function mazeRun(p: MazeProtocol, seed: number): readonly MazeTrial[] {
+  const s = new MazeSession(p, seed);
+  while (!s.done) {
+    s.step();
+    s.drainEvents();
+  }
+  return s.trialLog;
+}
+const mazeGroups = (id: string) => TEMPLATES.find((t) => t.id === id)!.groups.map((g) => g.protocol as MazeProtocol);
+const meanErrors = (p: MazeProtocol, from: number, to: number) =>
+  avg(Array.from({ length: 12 }, (_, s) => avg(mazeRun(p, s + 1).slice(from, to).map((t) => t.errors ?? 0))));
+
+describe('Latent learning (Tolman & Honzik, 1930; fig. 7.4)', () => {
+  const [r, nr, nrr] = mazeGroups('aprendizaje-latente') as [MazeProtocol, MazeProtocol, MazeProtocol];
+  it('errors fall with food, hardly without it', () => {
+    expect(meanErrors(r, 14, 17)).toBeLessThan(meanErrors(r, 0, 3) * 0.5);
+    expect(meanErrors(nr, 14, 17)).toBeGreaterThan(meanErrors(nr, 0, 3) * 0.7);
+  });
+  it('after the first food, NR-R makes as few errors as R at once', () => {
+    expect(meanErrors(nrr, 9, 11)).toBeGreaterThan(meanErrors(r, 9, 11) * 1.4);
+    expect(meanErrors(nrr, 12, 17)).toBeLessThan(meanErrors(r, 12, 17) * 1.2);
+    expect(meanErrors(nrr, 12, 17)).toBeLessThan(meanErrors(nr, 12, 17) * 0.6);
+  });
+  it('one row per trial with its errors', () => {
+    const t = mazeTrialsTable(mazeRun(r, 1));
+    expect(t.rows).toHaveLength(17);
+    expect(t.columns).toContain('errores');
+  });
+});
+
+describe('Place versus response learning (Tolman, Ritchie & Kalish, 1946b; fig. 7.3)', () => {
+  const [place, response] = mazeGroups('lugar-respuesta') as [MazeProtocol, MazeProtocol];
+  const correct = (p: MazeProtocol, from: number, to: number) => avg(Array.from({ length: 12 }, (_, s) => avg(mazeRun(p, s + 1).slice(from, to).map((t) => (t.correct ? 1 : 0)))));
+  it('places are learned faster than turns', () => {
+    expect(correct(place, 8, 16)).toBeGreaterThan(correct(response, 8, 16) + 0.15);
+    expect(correct(place, 8, 16)).toBeGreaterThan(0.9);
+  });
+  it('the starts alternate and food follows the rule', () => {
+    const t = mazeRun(response, 3);
+    expect(t.slice(0, 4).map((x) => x.start)).toEqual(['S1', 'S2', 'S1', 'S2']);
+    // Turning left from S1 leads to G1 and from S2 to G2.
+    for (const x of t) expect(x.correct).toBe(x.goal === (x.start === 'S1' ? 'G1' : 'G2'));
+  });
+});

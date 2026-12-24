@@ -18,6 +18,9 @@ import {
   isDrink,
   isEconomy,
   isRegulation,
+  isMaze,
+  type MazePhaseDef,
+  type MazeProtocol,
   REGULATION_ACTIVITIES,
   REGULATION_LABEL,
   REGULATION_UNIT_NAME,
@@ -1586,6 +1589,91 @@ const economy: Procedure<EconomyPhaseDef, EconomyPhaseDef, EconomyProtocol> = {
   how: (step) => `Un día con A a ${step.prices[0]} y B a ${step.prices[1]} presiones.`,
 };
 
+// --- Mazes (Tolman) -------------------------------------------------------------------
+
+const MAZE_TRIALS = 'trials';
+
+const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
+  id: 'laberinto',
+  title: 'Laberintos de Tolman',
+  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez, y decide si encuentra comida al final. Con el laberinto de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros.',
+  template: 'aprendizaje-latente',
+  matches: isMaze,
+  draft: (ph) => structuredClone(ph),
+  controls: [
+    {
+      id: 'reward',
+      type: 'check',
+      label: 'Comida en la meta',
+      hint: 'Sin comida la rata igual aprende el camino, pero no lo muestra: no tiene motivo para llegar rápido. En cuanto encuentra comida, usa lo que ya sabía (aprendizaje latente, fig. 7.4).',
+      show: (d) => d.rule === undefined,
+      get: (d) => d.reward ?? false,
+      set: (d, v) => (d.reward = v),
+    },
+    {
+      id: 'rule',
+      type: 'select',
+      label: 'La comida sigue a',
+      hint: 'Un lugar: siempre en la misma meta, salga de donde salga (hay que girar distinto según la salida). Una respuesta: siempre al final del mismo giro, así que cambia de meta. Las ratas aprenden antes el lugar.',
+      show: (d) => d.rule !== undefined,
+      options: () => [
+        ['place', 'un lugar (siempre la misma meta)'],
+        ['response', 'una respuesta (siempre el mismo giro)'],
+      ],
+      get: (d) => d.rule ?? 'place',
+      set: (d, v) => {
+        d.rule = v as 'place' | 'response';
+        if (v === 'place') d.goal ??= 'G1';
+        else d.turn ??= 'left';
+      },
+    },
+    {
+      id: 'goal',
+      type: 'select',
+      label: 'Meta con comida',
+      hint: 'Cambiar la meta a mitad del entrenamiento es una inversión: la rata tiene que desaprender el lugar anterior.',
+      show: (d) => d.rule === 'place',
+      options: () => [
+        ['G1', 'G1 (oeste)'],
+        ['G2', 'G2 (este)'],
+      ],
+      get: (d) => d.goal ?? 'G1',
+      set: (d, v) => (d.goal = v as 'G1' | 'G2'),
+    },
+    {
+      id: 'turn',
+      type: 'select',
+      label: 'Giro con comida',
+      hint: 'La rata sale desde el sur y desde el norte en ensayos alternados.',
+      show: (d) => d.rule === 'response',
+      options: () => [
+        ['left', 'a la izquierda'],
+        ['right', 'a la derecha'],
+      ],
+      get: (d) => d.turn ?? 'left',
+      set: (d, v) => (d.turn = v as 'left' | 'right'),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'run',
+      label: 'Poner a la rata en el laberinto',
+      hint: 'Un ensayo: la rata sale y recorre el laberinto hasta la meta. Entre un ensayo y otro está fuera del laberinto.',
+      build: (d, n) => [{ ...d, trials: n }],
+    },
+  ],
+  merge: (last, next) => (JSON.stringify({ ...last, trials: 0 }) === JSON.stringify({ ...next, trials: 0 }) ? { ...last, trials: last.trials + next.trials } : null),
+  count: (ph) => one(MAZE_TRIALS, ph.trials),
+  remaining(step, done) {
+    const trials = left(step.trials, done.get(MAZE_TRIALS) ?? 0);
+    return trials > 0 ? { ...step, trials } : null;
+  },
+  how(step, p) {
+    if (p.apparatus === 'plus') return `${step.trials} ensayos con la comida ${step.rule === 'response' ? `siempre tras girar a la ${step.turn === 'right' ? 'derecha' : 'izquierda'}` : `siempre en ${step.goal}`}.`;
+    return `${step.trials} ensayos ${step.reward ? 'con comida' : 'sin comida'} en la meta.`;
+  },
+};
+
 // --- Behavioral regulation (Premack, minimum distance) ---------------------------------
 
 export interface RegulationDraft extends RegulationPhaseDef {
@@ -1874,7 +1962,7 @@ const category: Procedure<CategoryDraft, CategoryPhaseDef, CategoryProtocol> = {
 };
 
 /** Every procedure bench, in the order of the menu. */
-export const PROCEDURES = [operant, choice, delayChoice, aversive, periodic, drink, habituation, economy, regulation, pit, generalization, dmts, peak, bisection, category] as unknown as readonly Procedure[];
+export const PROCEDURES = [operant, choice, delayChoice, aversive, periodic, drink, habituation, economy, regulation, maze, pit, generalization, dmts, peak, bisection, category] as unknown as readonly Procedure[];
 
 export function procedureFor(p: AnyProtocol): Procedure | null {
   return PROCEDURES.find((b) => b.matches(p)) ?? null;

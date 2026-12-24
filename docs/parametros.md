@@ -403,6 +403,30 @@ Bouton (2016, pp. 216-218); Palmerino, Rusiniak y Garcia (1980); Durlach y Resco
 | `odorIllnessRelevance` | 0.3 | el olor solo condiciona poco | Fig. 6.5: el grupo O-O casi bebe normal. Ilustrativo. |
 | `withinCompound` | 0.7 | fuerza de la asociación olor-sabor tras un ensayo | Fig. 6.5: el grupo OT-O lame unas cuatro veces menos que el O-O (unos 300 contra 1300 lametones). En el modelo, unos 20 contra 220 por minuto. Ilustrativo. |
 
+## Laberintos (`src/engine/mazeSession.ts`)
+
+Un tipo de sesión propio (`kind: "maze"`) con ensayos discretos y dos laberintos: el de 14 unidades en T de Tolman y Honzik (1930) y la cruz elevada de Tolman, Ritchie y Kalish (1946b). La rata se ve desde arriba; el motor calcula su recorrido y la vista solo lo sigue.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `units` | 14 | puntos de elección; en cada uno, el camino equivocado es un callejón sin salida (un error) | Fig. 7.4A. |
+| `chance` | 0.5 | probabilidad del camino correcto en un punto que la rata no conoce | Dos caminos posibles. |
+| `returnCorrect` | 0.8 | tras salir de un callejón, probabilidad de tomar el otro camino | Así una rata ingenua comete unos 9 errores por ensayo, como en el primer ensayo de la fig. 7.4B. |
+| `mapRate` | 0.07 por recorrido | conocimiento k de cada punto: k += 0.07·(1 − k), con comida o sin ella | Aprendizaje latente: se aprende el laberinto sin reforzamiento (pp. 251-252). Ajustado para que el grupo R llegue a unos 3 errores en el ensayo 17. |
+| `incentiveRate` | 0.7 | expectativa E de comida en la meta, Rescorla-Wagner | La comida motiva: el grupo NR-R cambia tras una sola comida. |
+| `baseMotivation` | 0.25 | motivación sin comida: m = 0.25 + 0.75·E | Sin comida, los errores bajan un poco (NR, de unos 9 a unos 7). |
+| Elección en un punto | p = chance + (1 − chance)·k·m | | El conocimiento solo se muestra con motivación: aprendizaje frente a ejecución. |
+| `placeRate`, `responseRate` | 0.12 y 0.025 | aprendizaje del valor de cada meta y de cada giro, regla delta | "Es más fácil para las ratas aprender sobre lugares que sobre respuestas" (p. 250). |
+| `choiceBeta` | 6 | p(oeste) = logística(6·(diferencia de lugares + diferencia de giros)) | Ilustrativo. |
+| `speed` | 0.1 laberintos/s | velocidad de la carrera | Solo para la animación. |
+
+Con 30 ratas: R 8.7 → 3.1 errores; NR 8.7 → 7.4; NR-R 7 errores en el ensayo 11 y 3-4 desde el 13 (fig. 7.4B: el mismo patrón). En la cruz, el grupo de lugar acierta casi siempre desde el segundo bloque de 8 ensayos y el de respuesta llega al 90 % hacia el cuarto bloque.
+
+Notas:
+- El laberinto de 14 unidades se dibuja como un pasillo recto con los callejones arriba o abajo (un esquema; el original tenía giros).
+- En el original de la cruz, varias ratas de respuesta no aprendieron nunca; en el modelo todas aprenden, más despacio.
+- El tiempo entre ensayos (un día en el original) se acorta a 20 s (10 s en la cruz); el modelo no olvida entre ensayos.
+
 ## Regulación conductual (`src/engine/regulationSession.ts`)
 
 Bouton (2016, pp. 277-284, figs. 7.18-7.20); Premack (1963a, 1971a); Timberlake y Allison (1974); Staddon (1979); Allison (1989). La caja tiene palanca, comedero, bebedero y rueda. Con acceso libre, la rata reparte la sesión entre las actividades según su **punto de felicidad** (`baseline`, proporción del tiempo). Una contingencia ata una actividad instrumental I a una contingente C: cada requisito de I da (acceso) u obliga a hacer (rueda motorizada) una cantidad de C. En segundos, r = segundos de C por segundo de I.

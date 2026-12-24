@@ -33,3 +33,4 @@ export * from './dmtsSession';
 export * from './categorySession';
 export * from './population';
 export * from './regulationSession';
+export * from './mazeSession';
