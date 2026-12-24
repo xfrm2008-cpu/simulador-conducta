@@ -272,8 +272,27 @@ Un tipo de sesión propio (`kind: "aversive"`) con cinco procedimientos por fase
 | Miedo a la caja | 0.1 por choque; se apaga en 10 min sin choques | se suma al miedo del aviso; empieza en 0 al cambiar de caja | Condicionamiento del contexto. |
 | Duración de los choques inescapables | 5 s de media (exponencial) | iguala aproximadamente la latencia media de escape de la rata escapable | Simplificación del acoplamiento: en el original, cada animal acoplado recibía exactamente los choques de su pareja. |
 
+### Respuestas, estímulos pavlovianos y congelamiento (caps. 9 y 10)
+
+La respuesta de evitación puede ser presionar la palanca, cruzar la valla de una caja de dos compartimentos o girar una rueda de actividad (`params.response`). Cada respuesta trae sus propios parámetros (`AVOIDANCE_RESPONSE_PARAMS`), ajustados para reproducir la forma de la fig. 10.5 (Bolles, Stokes y Younger, 1966; Bolles, 1972a).
+
+| Parámetro | Palanca | Caja | Rueda | Efecto | Fuente / justificación |
+|---|---|---|---|---|---|
+| `initialStrength` | 0.02 | 0.05 | 0.25 | probabilidad inicial de responder durante el aviso | Correr en la rueda se parece a huir, una RDPE; cruzar cuesta más (p. 420). |
+| `freezeGain` | 1.6 | 0.8 | 0.4 | congelamiento por el miedo, que compite con la respuesta | La rueda no compite con huir; la palanca sí compite con congelarse. |
+| `avoidanceLearningRate` | 0.15 | 0.12 | 0.04 | refuerzo por apagar el aviso | En la caja, apagar el aviso importa mucho; en la rueda, poco (fig. 10.5). |
+| `omissionRate` | — | 0.03 | 0.3 | refuerzo por evitar el choque, aparte del aviso | En la rueda, evitar el choque pesa mucho aunque el aviso siga (85 y 75 %). |
+| `unavoidablePunishRate` | — | 0.3 | 0.3 | si la respuesta no evita, el choque que llega igual castiga la respuesta en proporción al miedo | Sin esto, los grupos que no evitan responderían casi tanto como los que sí. |
+| Aviso que sigue y choque inevitable | | | | apagar el choque no refuerza la respuesta del aviso | Ilustrativo: así los grupos que ni apagan ni evitan quedan en 9 y 26 %. |
+
+Con 5-6 semillas: caja 71, 50, 31 y 12 % (libro 70, 40, 31 y 9); rueda 84, 85, 37 y 23 % (libro 85, 75, 38 y 26). La mayor diferencia es la rueda con solo evitar: 85 % frente a 75 %.
+
+Para la transferencia de Rescorla y LoLordo (1965; fig. 9.15) hay dos procedimientos de fase más: `pavlovian` (sin respuesta posible: tono y luz, solos o juntos, con choque o sin él) y `transfer` (evitación de Sidman con pruebas de 30 s de tono o luz). Cada estímulo tiene su miedo según Rescorla-Wagner, con la misma `fearLearningRate`, y el miedo del compuesto es la suma, de modo que la luz del compuesto sin choque se vuelve negativa (inhibidor). Ese miedo se suma al del reloj de Sidman y aumenta o reduce la tasa de respuesta. Con 3 semillas: línea base 5.6, EC+ 10.3 y EC− 2.1 cruces por minuto (libro, perros: 15, 26 y 4). Sin los ensayos del compuesto, la luz queda en 5.8, como la línea base.
+
+Para Bolles y Riley (1973; fig. 10.8) hay `freeze-avoid` (congelarse aplaza el choque `rsS` y moverse lo trae cada `ssS`) y `freeze-punish` (tras `rsS` congelada llega un choque, y otro cada `ssS` mientras siga quieta). Cada choque provoca una ráfaga de actividad (exponencial, media `FREEZE_BURST_S` = 10 s) y después congelamiento de 0.6 a 1.4 × `FREEZE_ELICITED_S` = 15 min (fig. 10.8B). El congelamiento no depende de sus consecuencias. Resultado: el grupo que evita queda cerca del 95-100 % y el castigado, cerca del 60 %, como en la fig. 10.8A.
+
 Notas:
-- Las cajas de dos compartimentos, la rueda y los perros de los experimentos originales se reemplazan por la palanca y la rata. Las comparaciones son de forma, no de valores.
+- En los demás experimentos, las cajas de dos compartimentos, la rueda y los perros de los originales se reemplazan por la palanca y la rata. Las comparaciones son de forma, no de valores.
 - Por simplicidad, no se modelan el sistema de conducta defensiva completo (Bolles y Fanselow), las señales de seguridad ni la teoría cognitiva de la evitación.
 
 ## Acciones y hábitos (`src/engine/habit.ts`, entrega 18)

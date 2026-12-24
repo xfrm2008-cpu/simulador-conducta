@@ -198,14 +198,19 @@ export function delayChoiceTrialsTable(trials: readonly DelayChoiceTrial[]): Dat
 
 const OUTCOME_LABEL: Record<AversiveTrial['outcome'], string> = {
   avoid: 'evita',
+  warned: 'responde durante el aviso (choque inevitable)',
   escape: 'escapa',
   fail: 'no responde',
   inescapable: 'inescapable',
+  pavlovian: 'ensayo pavloviano',
+  probe: 'prueba del estímulo',
 };
 
 /** One row per shock trial of an avoidance/escape session. */
 export function aversiveTrialsTable(trials: readonly AversiveTrial[]): DataTable {
-  const columns = ['ensayo', 'fase', 'resultado', 'latencia_s', 'miedo_aviso', 'control', 'fuerza'];
+  // Transfer experiments (fig. 9.15) add the cues and the press rates around each of them.
+  const transfer = trials.some((t) => t.cues);
+  const columns = ['ensayo', 'fase', 'resultado', 'latencia_s', 'miedo_aviso', 'control', 'fuerza', ...(transfer ? ['estimulos', 'presiones_min_ec', 'presiones_min_antes'] : [])];
   const rows = trials.map((t) => ({
     ensayo: t.trial,
     fase: t.phaseName,
@@ -214,14 +219,15 @@ export function aversiveTrialsTable(trials: readonly AversiveTrial[]): DataTable
     miedo_aviso: t.fearCs,
     control: t.control,
     fuerza: t.strength,
+    ...(transfer ? { estimulos: (t.cues ?? []).map((c) => (c === 'T' ? 'tono' : 'luz')).join(' + '), presiones_min_ec: t.rateCs, presiones_min_antes: t.ratePre } : {}),
   }));
   return { columns, rows };
 }
 
 /** One row per minute of an avoidance session (presses and shocks). */
 export function aversiveMinutesTable(minutes: readonly AversiveMinute[]): DataTable {
-  const columns = ['minuto', 'fase', 'respuestas', 'choques'];
-  const rows = minutes.map((m) => ({ minuto: m.minute, fase: m.phaseName, respuestas: m.presses, choques: m.shocks }));
+  const columns = ['minuto', 'fase', 'respuestas', 'choques', 'congelada_s'];
+  const rows = minutes.map((m) => ({ minuto: m.minute, fase: m.phaseName, respuestas: m.presses, choques: m.shocks, congelada_s: m.freezeS }));
   return { columns, rows };
 }
 

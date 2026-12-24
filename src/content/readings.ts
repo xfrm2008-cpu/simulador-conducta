@@ -439,6 +439,18 @@ export const READINGS: Record<string, ChartReading> = {
     read: 'En las gráficas de cada grupo, eje horizontal: minutos en bloques de 5; las líneas son presiones por minuto y choques por minuto.',
     book: 'Fig. 10.4: con respuesta-choque de 20 s las presiones suben y los choques bajan; con 2,5 s no.',
   },
+  'evitacion-transferencia': {
+    read: 'En la comparación, cada barra son los cruces por minuto: en los 30 s antes de cada estímulo (línea base), durante el tono (EC+) y durante la luz (EC−). En las gráficas del grupo, la línea de cruces y choques por minuto y, al final, las mismas barras.',
+    book: 'Fig. 9.15 (perros): línea base 15, EC+ 26 y EC− 4 respuestas por minuto. Lo que importa es el orden: el EC+ sube la evitación por encima de la línea base y el EC− la baja por debajo.',
+  },
+  'evitacion-respuesta-bolles': {
+    read: 'En la comparación, un panel por aparato; cada barra es el porcentaje de ensayos en que la rata respondió durante el aviso, antes del choque (la medida de la fig. 10.5). En las gráficas de cada grupo, eje horizontal: bloques de 10 ensayos.',
+    book: 'Fig. 10.5: caja de dos compartimentos 70, 40, 31 y 9 %; rueda 85, 75, 38 y 26 % (apaga y evita, solo evita, solo apaga, ninguna).',
+  },
+  'congelamiento-evitacion': {
+    read: 'En la comparación, eje horizontal: bloques de 5 minutos (el primero es el inicio, igual para los dos grupos); eje vertical: porcentaje del tiempo que la rata pasó congelada.',
+    book: 'Fig. 10.8A: el grupo que evita congelándose queda cerca del 100 %; el castigado baja en pocos minutos a un 60 % y se queda ahí.',
+  },
   'desamparo-aprendido': {
     read: 'Cada barra es el porcentaje de choques escapados o evitados en la prueba, como la fig. 10.11.',
     book: 'Fig. 10.11: la misma medida. Escapables y sin choques cerca del 75 %; inescapables cerca del 25 %. La inmunización protege.',

@@ -207,7 +207,7 @@ export class ProcedureRun {
         how: this.procedure.how(ph, this.protocol),
         total,
         done: pooled,
-        isTime: [...goal.keys()].every((k) => k === TIME || k === 'sidman' || k === 'rest'),
+        isTime: [...goal.keys()].every((k) => k === TIME || k === 'sidman' || k === 'rest' || k === 'freeze-avoid' || k === 'freeze-punish'),
         complete: this.procedure.remaining(ph, done, this.protocol) === null,
       };
     });

@@ -224,3 +224,88 @@ describe('Behavioral regulation (Bouton, 2016, pp. 277-284)', () => {
     expect(w1).toBeLessThan(b * 1.06);
   });
 });
+
+import { AversiveSession, type AversiveMinute, type AversiveProtocol, type AversiveTrial } from '../src/engine';
+
+function aversiveRun(p: AversiveProtocol, seed: number): { trials: readonly AversiveTrial[]; minutes: AversiveMinute[] } {
+  const s = new AversiveSession(p, seed);
+  const minutes: AversiveMinute[] = [];
+  while (!s.done) {
+    s.step();
+    for (const e of s.drainEvents()) if (e.type === 'aversive_minute') minutes.push(e.record);
+  }
+  return { trials: s.trialLog, minutes };
+}
+const aversiveGroups = (id: string) => TEMPLATES.find((t) => t.id === id)!.groups.map((g) => g.protocol as AversiveProtocol);
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+describe('Transfer of Pavlovian fear to avoidance (Rescorla & LoLordo, 1965; fig. 9.15)', () => {
+  it('the CS+ raises avoidance above the baseline and the CS− lowers it below', () => {
+    const base: number[] = [];
+    const plus: number[] = [];
+    const minus: number[] = [];
+    for (const seed of [1, 2, 3]) {
+      const probes = aversiveRun(aversiveGroups('evitacion-transferencia')[0]!, seed).trials.filter((t) => t.outcome === 'probe');
+      expect(probes).toHaveLength(16);
+      base.push(avg(probes.map((t) => t.ratePre ?? 0)));
+      plus.push(avg(probes.filter((t) => t.cues?.join() === 'T').map((t) => t.rateCs ?? 0)));
+      minus.push(avg(probes.filter((t) => t.cues?.join() === 'L').map((t) => t.rateCs ?? 0)));
+    }
+    expect(avg(plus)).toBeGreaterThan(avg(base) * 1.3);
+    expect(avg(minus)).toBeLessThan(avg(base) * 0.7);
+  }, 30_000);
+});
+
+describe('The avoidance response matters (Bolles, Stokes & Younger, 1966; fig. 10.5)', () => {
+  const share = (p: AversiveProtocol) =>
+    avg([1, 2, 3].map((seed) => {
+      const t = aversiveRun(p, seed).trials;
+      return t.filter((x) => x.outcome === 'avoid' || x.outcome === 'warned').length / t.length;
+    }));
+  const cells = aversiveGroups('evitacion-respuesta-bolles').map(share);
+  it('in the shuttle box both terminating the warning and avoiding count', () => {
+    const [both, avoidOnly, termOnly, none] = cells as [number, number, number, number];
+    expect(both).toBeGreaterThan(avoidOnly);
+    expect(avoidOnly).toBeGreaterThan(none + 0.15);
+    expect(termOnly).toBeGreaterThan(none + 0.1);
+    expect(both).toBeGreaterThan(0.55);
+    expect(none).toBeLessThan(0.25);
+  });
+  it('in the wheel avoiding counts most and terminating the warning little', () => {
+    const [both, avoidOnly, termOnly, none] = cells.slice(4) as [number, number, number, number];
+    expect(both - avoidOnly).toBeLessThan(0.15);
+    expect(avoidOnly).toBeGreaterThan(termOnly + 0.25);
+    expect(termOnly).toBeGreaterThan(none);
+    expect(both).toBeGreaterThan(0.7);
+  });
+}, 60_000);
+
+describe('Freezing to avoid and punished freezing (Bolles & Riley, 1973; fig. 10.8)', () => {
+  const frozen = (p: AversiveProtocol, seed: number) => {
+    const m = aversiveRun(p, seed).minutes.filter((x) => x.phaseName === p.phases[1]!.name);
+    return avg(m.map((x) => x.freezeS)) / 60;
+  };
+  it('freezing that avoids stays near 100 %; punished freezing settles well above zero', () => {
+    const [avoid, punish] = aversiveGroups('congelamiento-evitacion');
+    const a = avg([1, 2, 3].map((s) => frozen(avoid!, s)));
+    const p = avg([1, 2, 3].map((s) => frozen(punish!, s)));
+    expect(a).toBeGreaterThan(0.85);
+    expect(p).toBeGreaterThan(0.4);
+    expect(p).toBeLessThan(0.8);
+  });
+});
+
+import { ProcedureRun } from '../src/manual/procedureRun';
+describe('the avoidance bench gives the new trials by hand', () => {
+  it('Pavlovian trials without a lever and test stimuli during Sidman', () => {
+    const p = aversiveGroups('evitacion-transferencia')[0]!;
+    const run = new ProcedureRun(procedureFor(p)!, p, false);
+    const pav = run.procedure.trials(run.protocol).find((t) => t.id === 'pav-T+')!.build(run.draft, 3, 0, run.protocol)[0] as AversiveProtocol['phases'][number];
+    expect(pav.procedure).toBe('pavlovian');
+    expect(pav.pavlovianTrials).toEqual([{ cues: ['T'], shock: true, count: 3 }]);
+    run.draft = { ...run.draft, running: 'sidman' } as typeof run.draft;
+    const probe = run.procedure.trials(run.protocol).find((t) => t.id === 'probe-L')!.build(run.draft, 1, 0, run.protocol)[0] as AversiveProtocol['phases'][number];
+    const s = aversiveRun({ ...p, phases: [p.phases[0]!, probe] }, 1);
+    expect(s.trials.filter((t) => t.outcome === 'probe')).toHaveLength(1);
+  });
+});

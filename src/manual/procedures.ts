@@ -33,6 +33,8 @@ import {
   isTiming,
   scheduleLabel,
   type AnyProtocol,
+  type AversiveCue,
+  type AversivePavlovianTrial,
   type AversivePhaseDef,
   type AversiveProtocol,
   type CategoryPhaseDef,
@@ -526,13 +528,40 @@ const delayChoice: Procedure<DelayChoicePhaseDef, DelayChoicePhaseDef, DelayChoi
 
 // --- Avoidance and escape -------------------------------------------------------
 
+export type AversiveRunning = 'rest' | 'sidman' | 'freeze-avoid' | 'freeze-punish';
+
 export interface AversiveDraft extends AversivePhaseDef {
-  sidman: boolean;
+  /** What goes on by itself between the trials given by hand. */
+  running: AversiveRunning;
+  /** How long a test stimulus lasts during avoidance. */
+  transferCsS?: number;
 }
 
-const aversiveTrials = (d: AversiveDraft, n: number, procedure: AversivePhaseDef['procedure']): AversivePhaseDef[] => {
-  const { sidman: _s, durationS: _d, ...ph } = d;
-  return [{ ...ph, procedure, trials: n, itiMeanS: n > 1 ? (d.itiMeanS ?? 60) : 1 }];
+const runningOf = (ph: AversivePhaseDef): AversiveRunning =>
+  ph.procedure === 'sidman' || ph.procedure === 'transfer' ? 'sidman' : ph.procedure === 'freeze-avoid' || ph.procedure === 'freeze-punish' ? ph.procedure : 'rest';
+
+const bare = (d: AversiveDraft): AversivePhaseDef => {
+  const { running: _r, transferCsS: _c, durationS: _d, trials: _t, pavlovianTrials: _p, probes: _q, ...ph } = d;
+  return ph;
+};
+
+const aversiveTrials = (d: AversiveDraft, n: number, procedure: AversivePhaseDef['procedure']): AversivePhaseDef[] => [
+  { ...bare(d), procedure, trials: n, itiMeanS: n > 1 ? (d.itiMeanS ?? 60) : 1 },
+];
+
+const cueKey = (cues: readonly string[]) => cues.join('+');
+const pavKey = (t: AversivePavlovianTrial) => `pav:${cueKey(t.cues)}${t.shock ? '+' : '-'}`;
+const probeKey = (cues: readonly string[]) => `probe:${cueKey(cues)}`;
+const cueName = (cues: readonly string[]) => cues.map((c) => (c === 'T' ? 'tono' : 'luz')).join(' y ');
+
+const pavlovianTrials = (d: AversiveDraft, n: number, cues: AversiveCue[], shock: boolean): AversivePhaseDef[] => [
+  { ...bare(d), procedure: 'pavlovian', csS: d.csS ?? 10, itiMeanS: n > 1 ? (d.itiMeanS ?? 60) : 1, pavlovianTrials: [{ cues, shock, count: n }] },
+];
+
+/** A stimulus during the avoidance already running: Sidman goes on while it lasts (fig. 9.15). */
+const probeTrials = (d: AversiveDraft, n: number, cues: AversiveCue[]): AversivePhaseDef[] => {
+  const csS = d.transferCsS ?? 30;
+  return [{ ...bare(d), procedure: 'transfer', ssS: d.ssS ?? 5, rsS: d.rsS ?? 20, csS, durationS: n * 3 * csS + 1, probes: [{ cues, count: n }], probeNow: true }];
 };
 
 const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
@@ -541,16 +570,16 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
   blurb: 'La palanca no da comida: apaga o evita choques. Da tú cada ensayo, con aviso o sin él, con escape posible o no, y mira cómo cambian la latencia y el miedo.',
   template: 'evitacion-senalada',
   matches: isAversive,
-  draft: (ph) => ({ ...structuredClone(ph), sidman: ph.procedure === 'sidman' }),
-  live: ({ sidman, trials: _t, ...d }) => ({ ...d, procedure: sidman ? 'sidman' : 'rest', durationS: LIVE_PHASE_S }),
+  draft: (ph) => ({ ...structuredClone(ph), running: runningOf(ph), ...(ph.procedure === 'transfer' ? { transferCsS: ph.csS ?? 30 } : {}) }),
+  live: (d) => (d.running === 'rest' ? { ...bare(d), procedure: 'rest', durationS: LIVE_PHASE_S } : { ...bare(d), procedure: d.running, durationS: LIVE_PHASE_S }),
   controls: [
     {
       id: 'warningS',
       type: 'number',
       unit: 's',
       label: 'Aviso antes del choque',
-      hint: 'Tiempo que la rata tiene para presionar y evitar el choque. Si es muy corto no le da tiempo y solo escapa; si es más largo, evita más.',
-      show: (d) => !d.sidman,
+      hint: 'Tiempo que la rata tiene para responder y evitar el choque. Si es muy corto no le da tiempo y solo escapa; si es más largo, evita más.',
+      show: (d) => d.running === 'rest',
       min: 1,
       max: 60,
       step: 1,
@@ -560,19 +589,28 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
     {
       id: 'csTerminates',
       type: 'check',
-      label: 'La presión apaga el aviso',
-      hint: 'Según la teoría de los dos factores, lo que refuerza la presión es que se apague la señal temida. Si el aviso sigue sonando después de presionar, la evitación se aprende bastante menos.',
-      show: (d) => !d.sidman,
+      label: 'La respuesta apaga el aviso',
+      hint: 'Según la teoría de los dos factores, lo que refuerza la respuesta es que se apague la señal temida. Si el aviso sigue sonando después de responder, la evitación se aprende bastante menos.',
+      show: (d) => d.running === 'rest',
       get: (d) => d.csTerminates ?? true,
       set: (d, v) => (d.csTerminates = v),
+    },
+    {
+      id: 'avoidable',
+      type: 'check',
+      label: 'La respuesta evita el choque',
+      hint: 'Si no lo evita, el choque llega igual al final del aviso, responda o no. Bolles y sus colegas (1966) vieron que esto importa mucho en la rueda y poco en la caja de dos compartimentos (fig. 10.5).',
+      show: (d) => d.running === 'rest',
+      get: (d) => d.avoidable ?? true,
+      set: (d, v) => (d.avoidable = v ? undefined : false),
     },
     {
       id: 'maxShockS',
       type: 'number',
       unit: 's',
       label: 'El choque termina solo a los',
-      hint: 'En evitación y escape, el choque se corta cuando la rata presiona o al llegar a este tiempo. Un límite corto le quita ocasiones de escapar.',
-      show: (d) => !d.sidman,
+      hint: 'En evitación y escape, el choque se corta cuando la rata responde o al llegar a este tiempo. Un límite corto le quita ocasiones de escapar.',
+      show: (d) => d.running === 'rest',
       min: 1,
       max: 60,
       step: 1,
@@ -585,7 +623,7 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
       unit: 's',
       label: 'Duración del choque inescapable',
       hint: 'Solo para los choques que la rata no puede controlar. Cuantos más reciba, más aprende que nada de lo que hace sirve y más le cuesta escapar después (desamparo aprendido).',
-      show: (d) => !d.sidman,
+      show: (d) => d.running === 'rest',
       min: 1,
       max: 60,
       step: 1,
@@ -593,12 +631,25 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
       set: (d, v) => (d.shockS = v),
     },
     {
+      id: 'csS',
+      type: 'number',
+      unit: 's',
+      label: 'Duración del tono o la luz pavlovianos',
+      hint: 'Para los ensayos pavlovianos sin palanca: cuánto dura cada estímulo. Con choque, el choque llega al final.',
+      show: (d) => d.running === 'rest',
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.csS ?? 10,
+      set: (d, v) => (d.csS = v),
+    },
+    {
       id: 'itiMeanS',
       type: 'number',
       unit: 's',
       label: 'Intervalo entre ensayos, si das varios',
       hint: 'Se usa al pedir más de un ensayo. Con intervalos cortos el miedo a la caja no baja entre un ensayo y otro.',
-      show: (d) => !d.sidman,
+      show: (d) => d.running === 'rest',
       min: 5,
       max: 300,
       step: 5,
@@ -606,20 +657,26 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
       set: (d, v) => (d.itiMeanS = v),
     },
     {
-      id: 'sidman',
-      type: 'check',
-      label: 'Evitación de Sidman en marcha (sin aviso)',
-      hint: 'Los choques llegan a intervalos regulares y cada presión los aplaza. La rata aprende a presionar sin señal alguna, guiada por el paso del tiempo.',
-      get: (d) => d.sidman,
-      set: (d, v) => (d.sidman = v),
+      id: 'running',
+      type: 'select',
+      label: 'Lo que corre solo entre ensayos',
+      hint: 'Evitación de Sidman: los choques llegan a intervalos regulares y cada respuesta los aplaza. Congelarse evita o se castiga: lo que cuenta es quedarse quieta (Bolles y Riley, 1973, fig. 10.8).',
+      options: () => [
+        ['rest', 'Nada: la rata espera tus ensayos'],
+        ['sidman', 'Evitación de Sidman (sin aviso)'],
+        ['freeze-avoid', 'Congelarse evita el choque'],
+        ['freeze-punish', 'Congelarse se castiga'],
+      ],
+      get: (d) => d.running,
+      set: (d, v) => (d.running = v as AversiveRunning),
     },
     {
       id: 'rsS',
       type: 'number',
       unit: 's',
-      label: 'Cada presión aplaza el choque',
-      hint: 'Intervalo respuesta-choque. Cuanto más largo es, menos necesita presionar y menor es la tasa.',
-      show: (d) => d.sidman,
+      label: 'Cada respuesta aplaza el choque',
+      hint: 'Intervalo respuesta-choque. Cuanto más largo es, menos necesita responder y menor es la tasa.',
+      show: (d) => d.running === 'sidman',
       min: 1,
       max: 120,
       step: 1,
@@ -627,17 +684,43 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
       set: (d, v) => (d.rsS = v),
     },
     {
+      id: 'rsFreeze',
+      type: 'number',
+      unit: 's',
+      label: 'Congelada, el choque llega a los',
+      hint: 'Si congelarse evita, cada momento quieta aplaza el choque este tiempo. Si se castiga, es lo que tarda en llegar el choque una vez quieta.',
+      show: (d) => d.running === 'freeze-avoid' || d.running === 'freeze-punish',
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.rsS ?? 15,
+      set: (d, v) => (d.rsS = v),
+    },
+    {
       id: 'ssS',
       type: 'number',
       unit: 's',
-      label: 'Si no presiona, un choque cada',
-      hint: 'Intervalo choque-choque. Si es más corto que el que gana al presionar, vale la pena responder y aprende antes.',
-      show: (d) => d.sidman,
+      label: 'Si no responde, un choque cada',
+      hint: 'Intervalo choque-choque. Si es más corto que el que gana al responder, vale la pena responder y aprende antes. Con congelamiento: cada cuánto llegan los choques mientras siga haciendo lo que se castiga.',
+      show: (d) => d.running !== 'rest',
       min: 1,
       max: 120,
       step: 1,
       get: (d) => d.ssS ?? 5,
       set: (d, v) => (d.ssS = v),
+    },
+    {
+      id: 'transferCsS',
+      type: 'number',
+      unit: 's',
+      label: 'Duración del tono o la luz de prueba',
+      hint: 'Para presentar un estímulo pavloviano mientras la rata evita (prueba de transferencia, fig. 9.15).',
+      show: (d) => d.running === 'sidman',
+      min: 5,
+      max: 120,
+      step: 5,
+      get: (d) => d.transferCsS ?? 30,
+      set: (d, v) => (d.transferCsS = v),
     },
     {
       id: 'box',
@@ -653,29 +736,96 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
     {
       id: 'signaled',
       label: 'Ensayo con aviso (evitación)',
-      hint: 'Enciende el aviso y, si la rata no presiona a tiempo, llega el choque. Primero escapa y, tras varios ensayos, presiona durante el aviso.',
-      show: (d) => !d.sidman,
+      hint: 'Enciende el aviso y, si la rata no responde a tiempo, llega el choque. Primero escapa y, tras varios ensayos, responde durante el aviso.',
+      show: (d) => d.running === 'rest',
       build: (d, n) => aversiveTrials(d, n, 'signaled'),
     },
     {
       id: 'escape',
       label: 'Choque con escape',
-      hint: 'El choque empieza sin aviso y termina cuando la rata presiona. Sirve para enseñar a escapar y como prueba después de choques inescapables.',
-      show: (d) => !d.sidman,
+      hint: 'El choque empieza sin aviso y termina cuando la rata responde. Sirve para enseñar a escapar y como prueba después de choques inescapables.',
+      show: (d) => d.running === 'rest',
       build: (d, n) => aversiveTrials(d, n, 'escape'),
     },
     {
       id: 'inescapable',
       label: 'Choque inescapable',
       hint: 'Haga lo que haga, el choque dura lo mismo. Muchos seguidos producen desamparo: después casi no intenta escapar.',
-      show: (d) => !d.sidman,
+      show: (d) => d.running === 'rest',
       build: (d, n) => aversiveTrials(d, n, 'inescapable'),
     },
+    {
+      id: 'pav-T+',
+      label: 'Tono seguido de choque (sin palanca)',
+      hint: 'Ensayo pavloviano: el tono se vuelve un EC+ que anuncia el choque. La palanca no está, así que la rata no puede hacer nada.',
+      show: (d) => d.running === 'rest',
+      build: (d, n) => pavlovianTrials(d, n, ['T'], true),
+    },
+    {
+      id: 'pav-TL-',
+      label: 'Tono y luz juntos, sin choque',
+      hint: 'Si el tono solo va seguido de choque y con la luz nunca, la luz se vuelve un inhibidor condicionado (EC−): anuncia que no habrá choque.',
+      show: (d) => d.running === 'rest',
+      build: (d, n) => pavlovianTrials(d, n, ['T', 'L'], false),
+    },
+    {
+      id: 'pav-L-',
+      label: 'Luz sola, sin choque',
+      hint: 'Presenta la luz sin nada después.',
+      show: (d) => d.running === 'rest',
+      build: (d, n) => pavlovianTrials(d, n, ['L'], false),
+    },
+    {
+      id: 'probe-T',
+      label: 'Prueba: tono mientras evita',
+      hint: 'Con la evitación de Sidman en marcha, el tono que anunciaba choques hace que la rata responda más.',
+      show: (d) => d.running === 'sidman',
+      build: (d, n) => probeTrials(d, n, ['T']),
+    },
+    {
+      id: 'probe-L',
+      label: 'Prueba: luz mientras evita',
+      hint: 'La luz que anunciaba que no habría choque hace que la rata responda menos.',
+      show: (d) => d.running === 'sidman',
+      build: (d, n) => probeTrials(d, n, ['L']),
+    },
   ],
-  count: (ph) => (ph.procedure === 'sidman' || ph.procedure === 'rest' ? one(ph.procedure, ph.durationS ?? 0) : one(ph.procedure, ph.trials ?? 0)),
+  count: (ph) => {
+    if (ph.procedure === 'pavlovian') {
+      const m = new Map<string, number>();
+      for (const t of ph.pavlovianTrials ?? []) m.set(pavKey(t), (m.get(pavKey(t)) ?? 0) + t.count);
+      return m;
+    }
+    if (ph.procedure === 'transfer') {
+      const m = new Map<string, number>([['sidman', ph.durationS ?? 0]]);
+      for (const t of ph.probes ?? []) m.set(probeKey(t.cues), (m.get(probeKey(t.cues)) ?? 0) + t.count);
+      return m;
+    }
+    if (ph.procedure === 'sidman' || ph.procedure === 'rest' || ph.procedure === 'freeze-avoid' || ph.procedure === 'freeze-punish') return one(ph.procedure, ph.durationS ?? 0);
+    return one(ph.procedure, ph.trials ?? 0);
+  },
   remaining(step, done) {
+    if (step.procedure === 'pavlovian') {
+      const used = new Map(done);
+      const rest: AversivePavlovianTrial[] = [];
+      for (const t of step.pavlovianTrials ?? []) {
+        const k = pavKey(t);
+        const have = used.get(k) ?? 0;
+        used.set(k, Math.max(0, have - t.count));
+        const count = left(t.count, have);
+        if (count > 0) rest.push({ ...t, count });
+      }
+      return rest.length > 0 ? { ...step, pavlovianTrials: rest } : null;
+    }
+    if (step.procedure === 'transfer') {
+      const probes = (step.probes ?? []).map((t) => ({ ...t, count: left(t.count, done.get(probeKey(t.cues)) ?? 0) })).filter((t) => t.count > 0);
+      const durationS = left(step.durationS ?? 0, done.get('sidman') ?? 0);
+      const need = probes.reduce((a, t) => a + t.count, 0) * 3 * (step.csS ?? 30);
+      if (durationS <= 0.5 && probes.length === 0) return null;
+      return { ...step, durationS: Math.max(durationS, need, 1), probes };
+    }
     const d = done.get(step.procedure) ?? 0;
-    if (step.procedure === 'sidman' || step.procedure === 'rest') {
+    if (step.procedure === 'sidman' || step.procedure === 'rest' || step.procedure === 'freeze-avoid' || step.procedure === 'freeze-punish') {
       const durationS = left(step.durationS ?? 0, d);
       return durationS > 0.5 ? { ...step, durationS } : null;
     }
@@ -685,10 +835,17 @@ const aversive: Procedure<AversiveDraft, AversivePhaseDef, AversiveProtocol> = {
   how(step) {
     const n = step.trials ?? 0;
     const every = `uno cada ${step.itiMeanS ?? 60} s más o menos`;
-    if (step.procedure === 'signaled') return `${n} ensayos con aviso, ${every}.`;
+    if (step.procedure === 'signaled') {
+      const what = step.avoidable === false ? (step.csTerminates === false ? ', sin que la respuesta apague el aviso ni evite el choque' : ', en que la respuesta apaga el aviso pero no evita el choque') : step.csTerminates === false ? ', en que la respuesta evita el choque pero no apaga el aviso' : '';
+      return `${n} ensayos con aviso${what}, ${every}.`;
+    }
     if (step.procedure === 'escape') return `${n} choques con escape, ${every}.`;
     if (step.procedure === 'inescapable') return `${n} choques inescapables, ${every}.`;
     if (step.procedure === 'sidman') return `Deja correr ${mins(step.durationS ?? 0)} con la evitación de Sidman en marcha.`;
+    if (step.procedure === 'pavlovian') return `Sin palanca: ${(step.pavlovianTrials ?? []).map((t) => `${t.count} ensayos de ${cueName(t.cues)} ${t.shock ? 'seguidos de choque' : 'sin choque'}`).join(' y ')}, mezclados.`;
+    if (step.procedure === 'transfer') return `Con la evitación de Sidman en marcha durante ${mins(step.durationS ?? 0)}, presenta ${(step.probes ?? []).map((t) => `${t.count} veces ${cueName(t.cues) === 'tono' ? 'el tono' : `la ${cueName(t.cues)}`}`).join(' y ')} con los botones de prueba.`;
+    if (step.procedure === 'freeze-avoid') return `Deja correr ${mins(step.durationS ?? 0)} con «Congelarse evita el choque».`;
+    if (step.procedure === 'freeze-punish') return `Deja correr ${mins(step.durationS ?? 0)} con «Congelarse se castiga».`;
     return `Deja a la rata en la caja ${mins(step.durationS ?? 0)}, sin choques.`;
   },
 };

@@ -1255,6 +1255,10 @@ class AversiveView extends AnimalView {
   private outcomes?: HTMLCanvasElement;
   private learning?: HTMLCanvasElement;
   private sidman?: HTMLCanvasElement;
+  private freezing?: HTMLCanvasElement;
+  private probes?: HTMLElement;
+  private readonly hasProbes: boolean;
+  private readonly response: 'lever' | 'shuttle' | 'wheel' | 'none';
   private readonly protocol: AversiveProtocol;
 
   constructor(root: HTMLElement, name: string, protocol: AversiveProtocol) {
@@ -1263,7 +1267,10 @@ class AversiveView extends AnimalView {
     const bc = boxCanvas(name);
     root.append(this.status, bc, this.counters);
     this.hasTrials = protocol.phases.some((ph) => ph.procedure === 'signaled' || ph.procedure === 'escape' || ph.procedure === 'inescapable');
-    this.hasSidman = protocol.phases.some((ph) => ph.procedure === 'sidman');
+    this.hasSidman = protocol.phases.some((ph) => ph.procedure === 'sidman' || ph.procedure === 'transfer');
+    this.hasProbes = protocol.phases.some((ph) => ph.procedure === 'transfer');
+    const freezingOnly = protocol.phases.every((ph) => ph.procedure === 'freeze-avoid' || ph.procedure === 'freeze-punish');
+    this.response = freezingOnly ? 'none' : (protocol.params.response ?? 'lever');
     if (this.hasTrials) {
       this.outcomes = chartCanvas(`Proporción de ensayos con evitación y con escape, ${name}`);
       this.learning = chartCanvas(`Miedo al aviso, control percibido y fuerza de la respuesta, ${name}`);
@@ -1286,11 +1293,24 @@ class AversiveView extends AnimalView {
       l.innerHTML = `<span style="color:${COLORS[0]}">━ presiones por minuto</span> &nbsp; <span style="color:${COLORS[1]}">━ choques por minuto</span>`;
       root.append(el('h3', undefined, `Presiones y choques por minuto (bloques de ${SIDMAN_BLOCK_MIN} min)`), this.sidman, l);
     }
-    this.box = new SkinnerBoxView(bc, [{ id: WARNING_CUE, label: 'Tono', kind: 'tone', alpha: 0.3 }]);
+    if (this.hasProbes) {
+      this.probes = el('div', 'test-results');
+      root.append(el('h3', undefined, 'Prueba: respuestas por minuto en los 30 s antes de cada estímulo y durante él'), this.probes);
+    }
+    if (protocol.phases.some((ph) => ph.procedure === 'freeze-avoid' || ph.procedure === 'freeze-punish')) {
+      this.freezing = chartCanvas(`Porcentaje del tiempo congelada y choques, por bloques de 5 minutos, ${name}`);
+      const l = el('div', 'status');
+      l.innerHTML = `<span style="color:${COLORS[0]}">━ % del tiempo congelada</span> &nbsp; <span style="color:${COLORS[1]}">━ choques (por bloque)</span>`;
+      root.append(el('h3', undefined, 'Congelamiento y choques (bloques de 5 min)'), this.freezing, l);
+    }
+    const stimuli: ConstructorParameters<typeof SkinnerBoxView>[1][number][] = [{ id: WARNING_CUE, label: 'Tono', kind: 'tone', alpha: 0.3 }];
+    if (this.hasProbes || protocol.phases.some((ph) => ph.pavlovianTrials?.some((t) => t.cues.includes('L')))) stimuli.push({ id: 'L', label: 'Luz', kind: 'light', alpha: 0.3 });
+    this.box = new SkinnerBoxView(bc, stimuli);
+    this.box.avoidanceResponse = this.response;
   }
 
   table(): DataTable {
-    return this.hasTrials ? aversiveTrialsTable(this.trials) : aversiveMinutesTable(this.minutes);
+    return this.hasTrials || this.hasProbes ? aversiveTrialsTable(this.trials) : aversiveMinutesTable(this.minutes);
   }
 
   animate(): void {
@@ -1303,15 +1323,18 @@ class AversiveView extends AnimalView {
       const ph = this.protocol.phases[s.phaseIndex];
       const state = { iti: 'entre ensayos', warning: 'suena el aviso', shock: '¡choque!', free: '' }[s.state];
       this.status.textContent = `${s.phaseName} · ${ph ? procedureLabel(ph) : ''}${state ? ` · ${state}` : ''} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
+      const doing = s.rat.activity === 'press' && this.response !== 'lever' ? (this.response === 'wheel' ? 'girando la rueda' : 'cruzando la valla') : ACTIVITY_LABEL[s.rat.activity];
       this.counters.textContent = [
-        `Rata: ${ACTIVITY_LABEL[s.rat.activity]}`,
-        `presiones ${s.rat.presses}`,
+        `Rata: ${doing}`,
+        this.response === 'none' ? '' : `${this.response === 'lever' ? 'presiones' : 'respuestas'} ${s.rat.presses}`,
         `choques ${s.shocks}`,
         `miedo al aviso ${s.fearCs.toFixed(2)}`,
         `miedo a la caja ${s.fearContext.toFixed(2)}`,
         `control percibido ${s.control.toFixed(2)}`,
         `fuerza de la respuesta ${s.strength.toFixed(2)}`,
-      ].join(' · ');
+      ]
+        .filter((x) => x)
+        .join(' · ');
     }
     if (this.outcomes && this.learning) {
       const blocks: AversiveTrial[][] = [];
@@ -1321,7 +1344,9 @@ class AversiveView extends AnimalView {
       drawLines(
         this.outcomes,
         [
-          { label: 'Evita', color: COLORS[0] as string, values: share('avoid') },
+          this.protocol.phases.some((ph) => ph.avoidable === false)
+            ? { label: 'Responde durante el aviso', color: COLORS[0] as string, values: share('avoid').map((v, i) => v + (share('warned')[i] ?? 0)) }
+            : { label: 'Evita', color: COLORS[0] as string, values: share('avoid') },
           { label: 'Escapa', color: COLORS[1] as string, values: share('escape') },
         ],
         `Bloques de ${AVOID_BLOCK} ensayos`,
@@ -1339,6 +1364,31 @@ class AversiveView extends AnimalView {
         `Bloques de ${AVOID_BLOCK} ensayos`,
         1,
         (v) => v.toFixed(2),
+      );
+    }
+    if (this.probes) {
+      const probes = this.trials.filter((t) => t.outcome === 'probe');
+      const meanOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+      const of = (cue: string) => probes.filter((t) => (t.cues ?? []).join('+') === cue);
+      const rows: BarRow[] = [
+        { label: 'Antes de los estímulos (línea base)', value: meanOf(probes.map((t) => t.ratePre ?? 0)), color: COLORS[2] as string },
+        { label: 'Durante el tono (EC+)', value: meanOf(of('T').map((t) => t.rateCs ?? 0)), color: COLORS[1] as string },
+        { label: 'Durante la luz (EC−)', value: meanOf(of('L').map((t) => t.rateCs ?? 0)), color: COLORS[0] as string },
+      ];
+      drawBars(this.probes, rows, { max: (r) => Math.max(10, ...r.map((x) => x.value ?? 0)) * 1.1, format: (v) => v.toFixed(1), empty: 'La prueba llega al final.' });
+    }
+    if (this.freezing) {
+      const n = Math.ceil(this.minutes.length / 5);
+      const block = (k: number) => this.minutes.slice(k * 5, (k + 1) * 5);
+      drawLines(
+        this.freezing,
+        [
+          { label: '% congelada', color: COLORS[0] as string, values: Array.from({ length: n }, (_, k) => (100 * block(k).reduce((a, m) => a + m.freezeS, 0)) / (60 * block(k).length)) },
+          { label: 'Choques', color: COLORS[1] as string, values: Array.from({ length: n }, (_, k) => block(k).reduce((a, m) => a + m.shocks, 0)) },
+        ],
+        'Bloques de 5 minutos',
+        100,
+        (v) => v.toFixed(0),
       );
     }
     if (this.sidman) {
