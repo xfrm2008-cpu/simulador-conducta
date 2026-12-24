@@ -6,14 +6,14 @@
  * experiment's data can be downloaded as CSV.
  */
 import './ui/styles.css';
-import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, isShaping, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
+import { DEMAND_PRICES, isAversive, isDrink, isRegulation, isGeneralization, isOperant, isPavlovian, isShaping, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
 import { CHAPTERS } from './content/chapters';
 import { LAB_ID, MANUAL_ID, renderToc } from './ui/toc';
 import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
 import { ManualLab } from './ui/manualLab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, RegulationChangeFigure, RegulationSchedulesFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
   MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure, ToleranceFigure, PrimingFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
@@ -72,7 +72,7 @@ let watched: number[] = [];
 let catchingUp: boolean[] = [];
 $('subjects').append(subjectsSwitch());
 onSubjectsChange(() => load());
-let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | null = null;
+let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | RegulationChangeFigure | RegulationSchedulesFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -447,6 +447,20 @@ function load(resume?: RunProgress): void {
                       ? new BisectionFigure(groupsBox, names, COLORS)
                       : t.figure === 'pit'
                         ? new PitFigure(groupsBox, names, renderPitBars)
+                        : t.figure === 'regulation-change'
+                          ? new RegulationChangeFigure(
+                              groupsBox,
+                              names,
+                              COLORS,
+                              t.groups.map((g) => {
+                                const phases = isRegulation(g.protocol) ? g.protocol.phases : [];
+                                const c = phases.find((ph) => ph.contingency);
+                                return { activity: c?.contingency?.instrumental ?? 'press', baseline: phases.find((ph) => !ph.contingency)?.name ?? '', contingency: c?.name ?? '' };
+                              }),
+                              t.source.figures ?? '',
+                            )
+                          : t.figure === 'regulation-schedules'
+                            ? new RegulationSchedulesFigure(groupsBox, names, COLORS, t.groups.map((g) => (isRegulation(g.protocol) ? (g.protocol.phases.find((ph) => ph.contingency)?.name ?? '') : '')))
                         : t.figure === 'drink-bars' || t.figure === 'drink-lines' || t.figure === 'drink-test-lines'
                           ? new DrinkFigure(
                               groupsBox,

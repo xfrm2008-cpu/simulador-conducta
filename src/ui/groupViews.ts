@@ -28,6 +28,14 @@ import {
   type DrinkRecord,
   type DrinkSnapshot,
   isEconomy,
+  isRegulation,
+  regulationSessionsTable,
+  REGULATION_ACTIVITIES,
+  REGULATION_LABEL,
+  REGULATION_UNIT_S,
+  type RegulationProtocol,
+  type RegulationRecord,
+  type RegulationSnapshot,
   economyDaysTable,
   type EconomyDay,
   type EconomyProtocol,
@@ -216,6 +224,7 @@ export function createGroupView(
   if (isTiming(p)) return new TimingView(article, group.name, p);
   if (isPit(p)) return new PitView(article, group.name, p);
   if (isEconomy(p)) return new EconomyView(article, group.name, p);
+  if (isRegulation(p)) return new RegulationView(article, group.name, p);
   if (isDrink(p)) return new DrinkView(article, group.name, p);
   if (isGeneralization(p)) return new GeneralizationView(article, group.name, p);
   if (isDmts(p)) return new DmtsView(article, group.name, p);
@@ -1721,6 +1730,101 @@ class EconomyView extends AnimalView {
       20,
       undefined,
       { minPoints: n, xTicks: this.protocol.phases.map((ph) => `RF ${ph.prices[0]}`) },
+    );
+  }
+}
+
+const REGULATION_COLORS = ['#5b6ee8', '#f07800', '#3d7fa6', '#a07a52'];
+
+/** Units of a regulation activity: presses and pellets, or seconds. */
+export function regulationUnits(i: number, seconds: number): string {
+  const a = REGULATION_ACTIVITIES[i];
+  if (a === 'press') return `${Math.round(seconds / REGULATION_UNIT_S.press)} presiones`;
+  if (a === 'eat') return `${Math.round(seconds / REGULATION_UNIT_S.eat)} bolitas`;
+  return `${Math.round(seconds)} s`;
+}
+
+/**
+ * Behavioral regulation panel (figs. 7.18-7.20): the box with lever, feeder,
+ * bottle and wheel; the time in each activity in this session against the
+ * minimum distance target; and every session done.
+ */
+class RegulationView extends AnimalView {
+  readonly box: SkinnerBoxView;
+  private get sessions(): RegulationRecord[] {
+    return this.log.regulationSessions;
+  }
+  private get snapshot(): RegulationSnapshot | undefined {
+    return this.log.snapshot as RegulationSnapshot | undefined;
+  }
+  private readonly status = el('div', 'status');
+  private readonly counters = el('div', 'status');
+  private readonly now = el('div', 'test-results');
+  private readonly done = el('div', 'test-results');
+  /** Activities used anywhere in the experiment (the others are left out of the charts). */
+  private readonly used: number[];
+
+  constructor(
+    root: HTMLElement,
+    name: string,
+    private readonly protocol: RegulationProtocol,
+  ) {
+    super();
+    const bc = boxCanvas(name);
+    const k = protocol.params;
+    this.used = REGULATION_ACTIVITIES.flatMap((a, i) =>
+      (k.baseline[i] ?? 0) > 0 || protocol.phases.some((ph) => ph.contingency && (ph.contingency.instrumental === a || ph.contingency.contingent === a)) ? [i] : [],
+    );
+    root.append(
+      this.status,
+      bc,
+      this.counters,
+      el('h3', undefined, 'Esta sesión: tiempo en cada actividad (la marca clara es el objetivo del modelo de distancia mínima)'),
+      this.now,
+      el('h3', undefined, 'Sesiones terminadas: lo que hizo la rata en cada una'),
+      this.done,
+    );
+    this.box = new SkinnerBoxView(bc, []);
+    this.box.regulationBox = true;
+  }
+
+  table(): DataTable {
+    return regulationSessionsTable(this.sessions);
+  }
+
+  animate(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    this.box.bottleLocked = !s.available[2];
+    this.box.wheelLocked = !s.available[3];
+    this.box.wheelMotor = s.motor;
+    this.box.update(s);
+  }
+
+  render(): void {
+    const s = this.snapshot;
+    if (!s) return;
+    const ph = this.protocol.phases[s.phaseIndex];
+    const c = ph?.contingency;
+    this.status.textContent = `${s.phaseName} · sesión ${s.phaseIndex + 1}/${this.protocol.phases.length} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · experimento terminado' : ''}`;
+    const credit = c && c.mode === 'access' && s.credit > 0 ? ` · acceso ganado: ${Math.round(s.credit)} s` : '';
+    this.counters.textContent = `Rata: ${ACTIVITY_LABEL[s.rat.activity]}${s.motor ? ' (la obliga el motor)' : ''}${credit}`;
+    const max = Math.max(1, ...this.used.map((i) => Math.max(s.seconds[i] ?? 0, s.target[i] ?? 0)));
+    drawBars(
+      this.now,
+      this.used.flatMap((i) => [
+        { label: REGULATION_LABEL[REGULATION_ACTIVITIES[i]!], value: s.seconds[i] ?? 0, color: REGULATION_COLORS[i] as string, title: regulationUnits(i, s.seconds[i] ?? 0) },
+        { label: '  objetivo', value: s.target[i] ?? 0, color: REGULATION_COLORS[i] as string, opacity: 0.35, title: regulationUnits(i, s.target[i] ?? 0) },
+      ]),
+      { max: () => max * 1.1, format: (v) => `${Math.round(v)} s` },
+    );
+    const all = Math.max(1, ...this.sessions.flatMap((r) => this.used.map((i) => r.seconds[i] ?? 0)));
+    drawBars(
+      this.done,
+      this.sessions.flatMap((r) =>
+        this.used.map((i) => ({ label: `${r.session}. ${REGULATION_LABEL[REGULATION_ACTIVITIES[i]!]}`, value: r.seconds[i] ?? 0, color: REGULATION_COLORS[i] as string, title: `${r.phaseName}: ${regulationUnits(i, r.seconds[i] ?? 0)}` })),
+      ),
+      { max: () => all * 1.1, format: (v) => `${Math.round(v)} s`, empty: 'Todavía no termina ninguna sesión.' },
     );
   }
 }

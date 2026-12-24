@@ -24,6 +24,8 @@ import {
   isTiming,
   isPit,
   isEconomy,
+  isRegulation,
+  type RegulationProtocol,
   isDrink,
   isGeneralization,
   isDmts,
@@ -54,7 +56,7 @@ import { CHAPTERS } from '../content/chapters';
 import { subjectsSwitch } from './subjectsMode';
 import { LAB_ID } from './toc';
 import { button, check, el, num, select, text } from './labFields';
-import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor, habituationEditor } from './labEditors';
+import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor, habituationEditor, regulationEditor } from './labEditors';
 
 const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
 const OWN_KEY = 'simulador-conducta/laboratorio-propios-v1';
@@ -63,7 +65,7 @@ export const MAX_OWN = 8;
 const OWN_SUFFIX = ' (versión propia)';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
-type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol | HabituationProtocol;
+type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol | HabituationProtocol | RegulationProtocol;
 type LearningModel = 'rw' | 'retrieval' | 'pearce-hall' | 'mackintosh' | 'sop' | 'pearce' | 'unique-cue' | 'replaced' | 'occasion';
 
 export interface LabDraft {
@@ -132,6 +134,7 @@ export const BLANK_DESIGNS: { label: string; template: string; title: string; pi
   { label: 'Evitación y escape', template: 'evitacion-senalada', title: 'Mi experimento de evitación' },
   { label: 'Bebedero: aversión al sabor', template: 'garcia-koelling', title: 'Mi experimento de aversión al sabor' },
   { label: 'Habituación y sensibilización', template: 'habituacion-sobresalto', title: 'Mi experimento de habituación' },
+  { label: 'Palanca, comedero, bebedero y rueda: regulación conductual', template: 'premack-castigo', title: 'Mi experimento de regulación conductual' },
   { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas', pigeon: true },
   { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria', pigeon: true },
 ];
@@ -144,8 +147,9 @@ export function benchOf(p: EditableProtocol): number {
   if (isAversive(p)) return 4;
   if (isDrink(p)) return 5;
   if (isHabituation(p)) return 6;
-  if (isDmts(p)) return 8;
-  return (p as PavlovianProtocol).signTracking ? 7 : 0;
+  if (isRegulation(p)) return 7;
+  if (isDmts(p)) return 9;
+  return (p as PavlovianProtocol).signTracking ? 8 : 0;
 }
 
 export function blankDesign(i: number): LabDraft {
@@ -163,6 +167,7 @@ function kindLabel(p: EditableProtocol): string {
   if (isAversive(p)) return 'evitación y escape';
   if (isDrink(p)) return 'bebedero';
   if (isHabituation(p)) return 'habituación y sensibilización';
+  if (isRegulation(p)) return 'regulación conductual';
   if (isDmts(p)) return 'paloma · igualación a la muestra';
   return (p as PavlovianProtocol).signTracking ? 'paloma · pavloviano' : 'pavloviano';
 }
@@ -599,6 +604,7 @@ export class Lab {
     else if (isDrink(p)) drinkEditor(box, p, change);
     else if (isHabituation(p)) habituationEditor(box, p, change);
     else if (isDmts(p)) dmtsEditor(box, p, change);
+    else if (isRegulation(p)) regulationEditor(box, p, change);
     else this.pavlovianEditor(box, p);
     return box;
   }

@@ -607,6 +607,7 @@ export class ManualLab {
       newTimingTrials: [],
       newPitTrials: [],
       newEconomyDays: [],
+      newRegulationSessions: [],
       newDrinks: [],
       newKeyComponents: [],
       newDmtsTrials: [],

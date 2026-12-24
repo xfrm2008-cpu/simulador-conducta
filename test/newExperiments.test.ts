@@ -156,3 +156,71 @@ describe('the water bottle bench rebuilds the days of chapter 6 by hand', () => 
     }
   });
 });
+
+import { contingencyRate, RegulationSession, regulationTargets, type RegulationProtocol, type RegulationRecord } from '../src/engine/regulationSession';
+
+function regulationRecords(p: RegulationProtocol, seed: number): RegulationRecord[] {
+  const s = new RegulationSession(p, seed);
+  const out: RegulationRecord[] = [];
+  while (!s.done) {
+    s.step();
+    for (const e of s.drainEvents()) if (e.type === 'regulation_session') out.push(e.record);
+  }
+  return out;
+}
+const regulationTemplate = (id: string, g: number) => structuredClone(TEMPLATES.find((x) => x.id === id)!.groups[g]!.protocol) as RegulationProtocol;
+/** Mean units of activity `a` in the baseline (0) and the contingency (1) over 5 rats. */
+const regulationUnits = (p: RegulationProtocol, a: number): [number, number] => {
+  const rs = [1, 2, 3, 4, 5].map((seed) => regulationRecords(p, seed));
+  return [0, 1].map((k) => mean(rs.map((r) => r[k]!.units[a]!))) as [number, number];
+};
+
+describe('Behavioral regulation (Bouton, 2016, pp. 277-284)', () => {
+  it('the minimum distance point is the perpendicular foot on the schedule line (fig. 7.19)', () => {
+    const c = { instrumental: 'press', contingent: 'eat', requirement: 3, amount: 1, mode: 'access' } as const;
+    expect(contingencyRate(c)).toBe(1);
+    const t = regulationTargets([50, 150, 0, 0], [1, 1, 1, 1], 3600, c);
+    // Closest point of the line B = A to (50, 150): (100, 100), as in the book.
+    expect(t[0]).toBeCloseTo(100, 6);
+    expect(t[1]).toBeCloseTo(100, 6);
+  });
+  it('access that does not deprive the contingent activity changes nothing', () => {
+    const t = regulationTargets([100, 0, 270, 90], [1, 1, 1, 1], 900, { instrumental: 'drink', contingent: 'wheel', requirement: 10, amount: 6, mode: 'access' });
+    expect(t).toEqual([100, 0, 270, 90]);
+  });
+  it('the preference for the reinforcer predicts the presses (Premack, fig. 7.18)', () => {
+    const presses = [0, 1, 2, 3, 4].map((g) => regulationUnits(regulationTemplate('premack-preferencia', g), 0));
+    for (let g = 1; g < 5; g++) expect(presses[g]![1]).toBeGreaterThan(presses[g - 1]![1]);
+    for (const [base, cont] of presses) expect(cont).toBeGreaterThan(base);
+  });
+  it('forced running punishes drinking in thirsty rats and reinforces it in sated ones', () => {
+    const [thirstyBase, thirsty] = regulationUnits(regulationTemplate('premack-castigo', 0), 2);
+    const [satedBase, sated] = regulationUnits(regulationTemplate('premack-castigo', 1), 2);
+    expect(thirsty).toBeLessThan(thirstyBase * 0.4);
+    expect(sated).toBeGreaterThan(satedBase * 1.8);
+  });
+  it('a less preferred activity reinforces a preferred one only when deprived (response deprivation)', () => {
+    const [b0, deprived] = regulationUnits(regulationTemplate('privacion-respuesta', 0), 2);
+    const [b1, enough] = regulationUnits(regulationTemplate('privacion-respuesta', 1), 2);
+    expect(deprived).toBeGreaterThan(b0 * 1.1);
+    expect(Math.abs(enough - b1)).toBeLessThan(b1 * 0.05);
+  });
+  it('presses rise and then fall as the ratio grows, and food always falls (fig. 7.20)', () => {
+    const rs = [0, 1, 2, 3, 4, 5].map((g) => regulationUnits(regulationTemplate('distancia-minima', g), 0)[1]);
+    const food = [0, 1, 2, 3, 4, 5].map((g) => regulationUnits(regulationTemplate('distancia-minima', g), 1)[1]);
+    const peak = rs.indexOf(Math.max(...rs));
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(5);
+    for (let g = 1; g < 6; g++) expect(food[g]).toBeLessThan(food[g - 1]!);
+  });
+  it('the claims of the guide hold: weaker punishment, weights, more food wanted', () => {
+    const p = regulationTemplate('premack-castigo', 0);
+    p.phases[1]!.contingency!.amount = 2;
+    const [base, mild] = regulationUnits(p, 2);
+    expect(mild).toBeGreaterThan(base * 0.8);
+    const q = regulationTemplate('privacion-respuesta', 0);
+    q.params.weights = [1, 1, 1, 1];
+    const [b, w1] = regulationUnits(q, 2);
+    expect(w1).toBeLessThan(b * 1.06);
+  });
+});

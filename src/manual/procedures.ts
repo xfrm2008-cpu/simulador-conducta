@@ -17,6 +17,14 @@ import {
   isDmts,
   isDrink,
   isEconomy,
+  isRegulation,
+  REGULATION_ACTIVITIES,
+  REGULATION_LABEL,
+  REGULATION_UNIT_NAME,
+  type RegulationActivity,
+  type RegulationContingency,
+  type RegulationPhaseDef,
+  type RegulationProtocol,
   isGeneralization,
   isHabituation,
   isOperant,
@@ -1374,6 +1382,139 @@ const economy: Procedure<EconomyPhaseDef, EconomyPhaseDef, EconomyProtocol> = {
   how: (step) => `Un día con A a ${step.prices[0]} y B a ${step.prices[1]} presiones.`,
 };
 
+// --- Behavioral regulation (Premack, minimum distance) ---------------------------------
+
+export interface RegulationDraft extends RegulationPhaseDef {
+  /** '' = free access (baseline). */
+  link: '' | 'access' | 'forced';
+  instrumental: RegulationActivity;
+  contingent: RegulationActivity;
+  requirement: number;
+  amount: number;
+  minutes: number;
+}
+
+const regulationActs = (): [string, string][] => REGULATION_ACTIVITIES.map((a) => [a, REGULATION_LABEL[a]]);
+
+/** The session a regulation draft describes. */
+export function regulationPhaseOf(d: RegulationDraft): RegulationPhaseDef {
+  const unit = (a: RegulationActivity, n: number) => `${n} ${REGULATION_UNIT_NAME[a][n === 1 ? 0 : 1]}`;
+  if (d.link === '') return { name: 'Acceso libre a todo', durationS: d.minutes * 60 };
+  const c: RegulationContingency = { instrumental: d.instrumental, contingent: d.contingent, requirement: d.requirement, amount: d.amount, mode: d.link };
+  const what = d.link === 'forced' ? `ponen en marcha la rueda motorizada durante ${d.amount} s` : `dan ${unit(d.contingent, d.amount)}`;
+  return { name: `Contingencia: ${unit(d.instrumental, d.requirement)} ${what}`, durationS: d.minutes * 60, contingency: c };
+}
+
+const regulation: Procedure<RegulationDraft, RegulationPhaseDef, RegulationProtocol> = {
+  id: 'regulacion',
+  title: 'Regulación conductual: palanca, comedero, bebedero y rueda',
+  blurb: 'Primero deja que la rata haga lo que quiera para conocer su punto de felicidad. Luego ata una actividad a otra y mira cuánto cambia la instrumental: refuerzo, castigo o nada.',
+  template: 'premack-castigo',
+  matches: isRegulation,
+  draft: (ph) => {
+    const c = ph.contingency;
+    return {
+      ...ph,
+      link: c ? c.mode : '',
+      instrumental: c?.instrumental ?? 'press',
+      contingent: c?.contingent ?? 'drink',
+      requirement: c?.requirement ?? 1,
+      amount: c?.amount ?? 5,
+      minutes: ph.durationS / 60,
+    };
+  },
+  controls: [
+    {
+      id: 'link',
+      type: 'select',
+      label: 'Contingencia',
+      hint: 'Sin contingencia se mide la línea base. Con acceso, la actividad contingente solo está disponible cuando la rata la gana. Obligada, el motor hace girar la rueda y la rata tiene que correr.',
+      options: () => [
+        ['', 'ninguna (acceso libre)'],
+        ['access', 'acceso: la gana con la instrumental'],
+        ['forced', 'obligada: la rueda motorizada'],
+      ],
+      get: (d) => d.link,
+      set: (d, v) => {
+        d.link = v as RegulationDraft['link'];
+        if (d.link === 'forced') d.contingent = 'wheel';
+      },
+    },
+    {
+      id: 'instrumental',
+      type: 'select',
+      label: 'Actividad instrumental',
+      hint: 'La que la rata tiene que hacer. Sube si la contingencia la deja por debajo de su nivel base en la contingente (privación de respuesta) y baja si la obliga a hacer más de lo que quiere (castigo).',
+      show: (d) => d.link !== '',
+      options: regulationActs,
+      get: (d) => d.instrumental,
+      set: (d, v) => (d.instrumental = v as RegulationActivity),
+    },
+    {
+      id: 'requirement',
+      type: 'number',
+      label: 'Requisito (presiones, bolitas o segundos)',
+      hint: 'Cuánto de la instrumental pide cada vez.',
+      show: (d) => d.link !== '',
+      min: 1,
+      max: 600,
+      step: 1,
+      get: (d) => d.requirement,
+      set: (d, v) => (d.requirement = Math.max(1, Math.round(v))),
+    },
+    {
+      id: 'contingent',
+      type: 'select',
+      label: 'Actividad contingente',
+      hint: 'La que se gana (o la que se impone). Según Premack refuerza si es más probable que la instrumental; según la privación de respuesta, si la contingencia la deja por debajo de su nivel base.',
+      show: (d) => d.link === 'access',
+      options: regulationActs,
+      get: (d) => d.contingent,
+      set: (d, v) => (d.contingent = v as RegulationActivity),
+    },
+    {
+      id: 'amount',
+      type: 'number',
+      label: 'Cantidad (bolitas o segundos)',
+      hint: 'Cuánto de la contingente da cada requisito cumplido.',
+      show: (d) => d.link !== '',
+      min: 1,
+      max: 600,
+      step: 1,
+      get: (d) => d.amount,
+      set: (d, v) => (d.amount = Math.max(1, Math.round(v))),
+    },
+    {
+      id: 'minutes',
+      type: 'number',
+      unit: 'min',
+      label: 'Duración de la sesión',
+      hint: 'La rata reparte su tiempo en la sesión. Al terminar se anota cuánto hizo de cada actividad.',
+      min: 1,
+      max: 120,
+      step: 1,
+      get: (d) => d.minutes,
+      set: (d, v) => (d.minutes = v),
+    },
+  ],
+  trials: () => [
+    {
+      id: 'session',
+      label: 'Empezar una sesión',
+      hint: 'La rata pasa la sesión en la caja con esas reglas. Después compara lo que hizo con la línea base.',
+      build: (d, n) => Array.from({ length: n }, () => regulationPhaseOf(d)),
+    },
+  ],
+  count: () => one('session', 1),
+  remaining: (step, done) => (done.has('session') ? null : step),
+  how: (step) => {
+    const c = step.contingency;
+    if (!c) return `Una sesión de ${mins(step.durationS)} con acceso libre a todo.`;
+    const unit = (a: RegulationActivity, n: number) => `${n} ${REGULATION_UNIT_NAME[a][n === 1 ? 0 : 1]}`;
+    return `Una sesión de ${mins(step.durationS)}: ${unit(c.instrumental, c.requirement)} ${c.mode === 'forced' ? `ponen en marcha la rueda motorizada durante ${c.amount} s` : `dan ${unit(c.contingent, c.amount)}`}.`;
+  },
+};
+
 // --- Pavlovian-instrumental transfer ----------------------------------------------
 
 export interface PitDraft extends PitPhaseDef {
@@ -1529,7 +1670,7 @@ const category: Procedure<CategoryDraft, CategoryPhaseDef, CategoryProtocol> = {
 };
 
 /** Every procedure bench, in the order of the menu. */
-export const PROCEDURES = [operant, choice, delayChoice, aversive, periodic, drink, habituation, economy, pit, generalization, dmts, peak, bisection, category] as unknown as readonly Procedure[];
+export const PROCEDURES = [operant, choice, delayChoice, aversive, periodic, drink, habituation, economy, regulation, pit, generalization, dmts, peak, bisection, category] as unknown as readonly Procedure[];
 
 export function procedureFor(p: AnyProtocol): Procedure | null {
   return PROCEDURES.find((b) => b.matches(p)) ?? null;

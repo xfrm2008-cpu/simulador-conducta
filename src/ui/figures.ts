@@ -1366,3 +1366,106 @@ export class PrimingFigure {
     this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
   }
 }
+
+/** Columns of the regulation table with each activity, in units. */
+const REGULATION_COLUMN: Record<string, [string, string, (v: number) => string]> = {
+  press: ['presiones', 'Presiones', (v) => v.toFixed(0)],
+  eat: ['bolitas', 'Bolitas', (v) => v.toFixed(0)],
+  drink: ['bebiendo_s', 'Segundos bebiendo', (v) => `${v.toFixed(0)} s`],
+  wheel: ['rueda_s', 'Segundos en la rueda', (v) => `${v.toFixed(0)} s`],
+};
+
+/**
+ * Premack principle and response deprivation (fig. 7.18, pp. 280-282): the
+ * instrumental activity of every group in the baseline and with the
+ * contingency, on one scale.
+ */
+export class RegulationChangeFigure {
+  private readonly boxes: HTMLElement[];
+
+  constructor(
+    parent: HTMLElement,
+    names: string[],
+    private readonly colors: string[],
+    /** Per group: the instrumental activity and the names of the baseline and contingency phases. */
+    private readonly setup: { activity: string; baseline: string; contingency: string }[],
+    figureLabel: string,
+  ) {
+    const panel = el('article', 'group figure');
+    const what = REGULATION_COLUMN[setup[0]?.activity ?? 'press']?.[1].toLowerCase() ?? '';
+    panel.append(el('h2', undefined, `Todos los grupos juntos: ${what} en la línea base y con la contingencia${figureLabel ? ` (fig. ${figureLabel})` : ''}`));
+    this.boxes = names.map((n) => {
+      const box = el('div', 'test-results');
+      panel.append(el('h3', undefined, n), box);
+      return box;
+    });
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const values = tables.map((t, i) => {
+      const s = this.setup[i];
+      const col = REGULATION_COLUMN[s?.activity ?? 'press']![0];
+      const at = (phase: string) => {
+        const r = t.rows.find((x) => x['fase'] === phase);
+        return r ? Number(r[col]) : null;
+      };
+      return [at(s?.baseline ?? ''), at(s?.contingency ?? '')] as const;
+    });
+    const max = Math.max(1, ...values.flatMap((v) => v.map((x) => x ?? 0)));
+    values.forEach(([base, cont], i) => {
+      const fmt = REGULATION_COLUMN[this.setup[i]?.activity ?? 'press']![2];
+      const color = this.colors[i % this.colors.length] as string;
+      drawBars(
+        this.boxes[i] as HTMLElement,
+        [
+          { label: 'Línea base', value: base, color, opacity: 0.45 },
+          { label: 'Con la contingencia', value: cont, color },
+        ],
+        { max: () => max * 1.1, format: fmt, empty: 'La primera sesión llega al final.' },
+      );
+    });
+  }
+}
+
+/**
+ * Minimum distance model (fig. 7.20): presses and pellets with the ratio
+ * schedule of each group.
+ */
+export class RegulationSchedulesFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly contingencyPhases: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    const legend = el('div', 'status');
+    legend.innerHTML = `<span style="color:${esc(colors[0] as string)}">━ Presiones por sesión</span> &nbsp; <span style="color:${esc(colors[1] as string)}">━ Bolitas obtenidas</span>`;
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Presiones y bolitas por sesión según la razón, todos los grupos');
+    panel.append(el('h2', undefined, 'Todos los grupos juntos: presiones y bolitas en la sesión con la razón de cada grupo (fig. 7.20)'), this.canvas, legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const at = (col: string) =>
+      tables.map((t, i) => {
+        const r = t.rows.find((x) => x['fase'] === this.contingencyPhases[i]);
+        return r ? Number(r[col]) : null;
+      });
+    drawLines(
+      this.canvas,
+      [
+        { label: 'Presiones', color: this.colors[0] as string, values: at('presiones') },
+        { label: 'Bolitas', color: this.colors[1] as string, values: at('bolitas') },
+      ],
+      'Programa (presiones por bolita)',
+      50,
+      undefined,
+      { minPoints: this.names.length, xTicks: this.names },
+    );
+  }
+}

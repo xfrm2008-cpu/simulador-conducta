@@ -377,6 +377,25 @@ Bouton (2016, pp. 216-218); Palmerino, Rusiniak y Garcia (1980); Durlach y Resco
 | `odorIllnessRelevance` | 0.3 | el olor solo condiciona poco | Fig. 6.5: el grupo O-O casi bebe normal. Ilustrativo. |
 | `withinCompound` | 0.7 | fuerza de la asociación olor-sabor tras un ensayo | Fig. 6.5: el grupo OT-O lame unas cuatro veces menos que el O-O (unos 300 contra 1300 lametones). En el modelo, unos 20 contra 220 por minuto. Ilustrativo. |
 
+## Regulación conductual (`src/engine/regulationSession.ts`)
+
+Bouton (2016, pp. 277-284, figs. 7.18-7.20); Premack (1963a, 1971a); Timberlake y Allison (1974); Staddon (1979); Allison (1989). La caja tiene palanca, comedero, bebedero y rueda. Con acceso libre, la rata reparte la sesión entre las actividades según su **punto de felicidad** (`baseline`, proporción del tiempo). Una contingencia ata una actividad instrumental I a una contingente C: cada requisito de I da (acceso) u obliga a hacer (rueda motorizada) una cantidad de C. En segundos, r = segundos de C por segundo de I.
+
+Modelo de distancia mínima con pesos: la rata elige I* = (wI · I0 + wC · r · C0) / (wI + wC · r²), con C = r · I*, dentro del tiempo de la sesión. Con acceso, si C0 ≤ r · I0 la contingencia no obliga a nada y todo queda igual (no hay privación de respuesta). Las demás actividades se quedan en su punto de felicidad. En tiempo real, la rata elige cada episodio entre lo que todavía quiere hacer, en proporción a lo que le falta.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| Unidades | presión 1 s, bolita 3 s, bebida y rueda en segundos | convierten unidades en tiempo | Ilustrativo. |
+| `boutS` | 4 s | duración media de un episodio | Ilustrativo. |
+| Variación individual | ±8 % en el punto de felicidad | ratas distintas con 30 sujetos | Ilustrativo. |
+| Nivel operante de la palanca | 2 % (Premack), 1 % (otros) | presiones sin contingencia | Del orden de una presión por minuto. Ilustrativo. |
+| Premack (fig. 7.18) | probabilidades base 0.12, 0.20, 0.28, 0.36 y 0.45; 5 s de acceso por presión; 15 min | | Probabilidades leídas de la fig. 7.18 en el orden del libro (rueda pesada, sacarosa al 64 %, rueda liviana, sacarosa al 32 % y al 16 %). |
+| Rueda motorizada | con sed: beber 30 %, rueda 5 %; sin sed: beber 4 %, rueda 25 %; 5 s de bebida → 10 s de rueda | | El libro no da números (pp. 280-281). Ilustrativo. |
+| Privación de respuesta | beber 30 %, rueda 10 %; 10 s de bebida → 2 s o 6 s de rueda; peso de la rueda 8 | | Con todos los pesos en 1 el efecto es de solo un 3 %; el peso dice que a la rata le cuesta más perder carrera que beber algo más. Ilustrativo. |
+| Distancia mínima (fig. 7.20) | punto de felicidad: 150 bolitas y 36 presiones por hora; RF 1 a 32 | | Allison (1989), fig. 7.20, en el orden de magnitud del libro. |
+
+Resultado (semilla 1): Premack, presiones con la contingencia 23, 36, 51, 65 y 81 (el libro, de 21 a 38: el orden es el mismo, el rango del modelo es mayor). Rueda motorizada: con sed la bebida baja de 275 a 70 s; sin sed sube de 37 a 95 s. Privación: la bebida sube de 275 a 322 s solo en el grupo privado. Distancia mínima: presiones 131, 206, 225, 171, 113 y 75 de RF 1 a RF 32; bolitas 130, 103, 56, 21, 7 y 2.
+
 ## Dos reforzadores: sustitutos, independientes y complementos (`src/engine/economySession.ts`, entrega 30)
 
 Economía conductual (Rachlin et al., 1976; Hursh, 1980; Bouton, 2016, pp. 274-275). Cada día la rata elige el paquete (qA, qB) que maximiza U(qA, qB) − c · (pA · qA + pB · qB) con el tiempo de la sesión, y luego trabaja por él en tiempo real.

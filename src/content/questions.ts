@@ -153,6 +153,38 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Compara con el intervalo de huella del capítulo 2, que se mide en segundos.",
   },
+  "premack-preferencia": {
+    predict:
+      "Si cada presión da 5 s de acceso al reforzador, ¿qué grupo presionará más: el que tiene una rueda pesada o el que tiene agua con sacarosa al 16 %? ¿Por qué?",
+    reflect:
+      "¿Por qué Premack decía que lo que define a un reforzador es la probabilidad de la conducta y no el estímulo? ¿Cómo evita eso la circularidad de la ley del efecto?",
+    tryIt:
+      "En Laboratorio libre, iguala la probabilidad base de la rueda y la de la sacarosa: ¿presionan lo mismo?",
+  },
+  "premack-castigo": {
+    predict:
+      "Si beber pone en marcha una rueda que obliga a correr, ¿la rata beberá más o menos? ¿Depende de si tiene sed?",
+    reflect:
+      "¿Qué muestra este experimento sobre la idea de que el castigo funciona porque el estímulo es aversivo?",
+    tryIt:
+      "En Laboratorio manual, prueba con 5 s de bebida y 2 s de rueda en el grupo con sed: ¿sigue habiendo castigo?",
+  },
+  "privacion-respuesta": {
+    predict:
+      "La rata prefiere beber a correr. Si para correr tiene que beber, ¿beberá más que en la línea base?",
+    reflect:
+      "¿Por qué este resultado contradice el principio de Premack? ¿Qué condición propone la hipótesis de privación de respuesta?",
+    tryIt:
+      "En Laboratorio libre, pon el peso de la rueda en 1: ¿cuánto cambia el efecto? ¿Qué significa ese peso?",
+  },
+  "distancia-minima": {
+    predict:
+      "Al pasar de RF 1 a RF 32, ¿las presiones subirán siempre, bajarán siempre o harán otra cosa? ¿Y la comida obtenida?",
+    reflect:
+      "¿Por qué los programas intermedios producen más trabajo que los más ricos y los más pobres? ¿Qué relación tiene esto con la curva de demanda?",
+    tryIt:
+      "En Laboratorio libre, sube el punto de felicidad de la comida: ¿en qué razón está ahora el máximo de presiones?",
+  },
   "interferencia-sabor": {
     predict:
       "Si entre la sacarina y el malestar la rata bebe agua con vinagre, ¿la aversión a la sacarina será igual, mayor o menor?",

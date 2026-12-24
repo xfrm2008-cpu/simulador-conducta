@@ -35,6 +35,7 @@ import {
   type HabituationProtocol,
   type HabituationStimulusDef,
 } from './habituationSession';
+import { DEFAULT_REGULATION_PARAMS, validateRegulationProtocol, type RegulationContingency, type RegulationPhaseDef, type RegulationProtocol } from './regulationSession';
 import { DEFAULT_DRINK_PARAMS, validateDrinkProtocol, type DrinkCueDef, type DrinkPhaseDef, type DrinkParams, type DrinkProtocol, type FlavorMemoryDef } from './drinkSession';
 import { DEFAULT_DMTS_PARAMS, validateDmtsProtocol, type DmtsProtocol } from './dmtsSession';
 import { DEFAULT_CATEGORY_PARAMS, validateCategoryProtocol, type CategoryProtocol } from './categorySession';
@@ -48,6 +49,7 @@ import { validateProtocol, type BehaviorSystemDef, type DelayTimingDef, type Dru
 
 /** Any protocol a template group can run: Pavlovian (trial-based), free-operant, shaping or choice. */
 export type AnyProtocol =
+  | RegulationProtocol
   | PavlovianProtocol
   | OperantProtocol
   | ShapingProtocol
@@ -116,12 +118,16 @@ export function isEconomy(p: AnyProtocol): p is EconomyProtocol {
   return (p as EconomyProtocol).kind === 'economy';
 }
 
+export function isRegulation(p: AnyProtocol): p is RegulationProtocol {
+  return (p as RegulationProtocol).kind === 'regulation';
+}
+
 export function isDrink(p: AnyProtocol): p is DrinkProtocol {
   return (p as DrinkProtocol).kind === 'drink';
 }
 
 export function isPavlovian(p: AnyProtocol): p is PavlovianProtocol {
-  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p) && !isCategory(p);
+  return !isOperant(p) && !isShaping(p) && !isChoice(p) && !isDelayChoice(p) && !isAversive(p) && !isPeriodic(p) && !isHabituation(p) && !isTiming(p) && !isPit(p) && !isEconomy(p) && !isDrink(p) && !isGeneralization(p) && !isDmts(p) && !isCategory(p) && !isRegulation(p);
 }
 
 export function validateAnyProtocol(p: AnyProtocol): void {
@@ -135,6 +141,7 @@ export function validateAnyProtocol(p: AnyProtocol): void {
   else if (isTiming(p)) validateTimingProtocol(p);
   else if (isPit(p)) validatePitProtocol(p);
   else if (isEconomy(p)) validateEconomyProtocol(p);
+  else if (isRegulation(p)) validateRegulationProtocol(p);
   else if (isGeneralization(p)) validateGeneralizationProtocol(p);
   else if (isDmts(p)) validateDmtsProtocol(p);
   else if (isCategory(p)) validateCategoryProtocol(p);
@@ -158,7 +165,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2296,6 +2303,114 @@ const ECONOMY_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const regulationProtocol = (name: string, baseline: [number, number, number, number], phases: RegulationPhaseDef[], weights?: [number, number, number, number]): RegulationProtocol => ({
+  version: 1,
+  kind: 'regulation',
+  name,
+  params: { ...DEFAULT_REGULATION_PARAMS, baseline, ...(weights ? { weights } : {}) },
+  phases,
+});
+const REGULATION_BASELINE = (minutes: number): RegulationPhaseDef => ({ name: 'Línea base: acceso libre a todo', durationS: minutes * 60 });
+/** Premack (1963a), fig. 7.18: each press gives 5 s with the reinforcer. */
+const PREMACK_ACCESS = (contingent: 'drink' | 'wheel'): RegulationContingency => ({ instrumental: 'press', contingent, requirement: 1, amount: 5, mode: 'access' });
+/** Bliss points of fig. 7.18 (share of the session with free access), from the least to the most preferred reinforcer. */
+export const PREMACK_REINFORCERS: [string, 'drink' | 'wheel', number][] = [
+  ['Rueda pesada', 'wheel', 0.12],
+  ['Sacarosa al 64 %', 'drink', 0.2],
+  ['Rueda liviana', 'wheel', 0.28],
+  ['Sacarosa al 32 %', 'drink', 0.36],
+  ['Sacarosa al 16 %', 'drink', 0.45],
+];
+/** Operant level of lever pressing with free access to everything: about 1 press a minute. */
+const LEVER_LEVEL = 0.02;
+/** Allison (1989), fig. 7.20: ratio schedules from rich to lean. */
+export const MIN_DISTANCE_RATIOS = [1, 2, 4, 8, 16, 32];
+
+const REGULATION_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'premack-preferencia',
+    title: 'Principio de Premack: la preferencia predice el reforzamiento (Premack, 1963)',
+    summary:
+      'Primero la rata tiene acceso libre a la palanca y a un reforzador durante 15 minutos, y se mide qué proporción del tiempo dedica al reforzador (su probabilidad base). Cada grupo tiene un reforzador distinto: agua con sacarosa al 16, 32 o 64 %, o una rueda liviana o pesada. Después, cada presión de palanca da 5 segundos de acceso al reforzador, que ya no está libre.',
+    expected:
+      'Cuanto más tiempo dedicaba la rata al reforzador en la línea base, más presiona la palanca para obtenerlo, sea agua dulce o correr en una rueda (fig. 7.18). Lo que define a un reforzador no es lo que es, sino que sea una conducta más probable que la instrumental. En el modelo, la rata busca volver a su "punto de felicidad" (cap. 7, regulación conductual), y más tiempo perdido de reforzador le pide más presiones.',
+    source: { chapter: 7, pages: '277-280', figures: '7.18' },
+    figure: 'regulation-change',
+    groups: PREMACK_REINFORCERS.map(([name, kind, p]) => ({
+      name: `${name} (probabilidad base ${p.toFixed(2)})`,
+      protocol: regulationProtocol(
+        `Premack: ${name.toLowerCase()}`,
+        [LEVER_LEVEL, 0, kind === 'drink' ? p : 0, kind === 'wheel' ? p : 0],
+        [REGULATION_BASELINE(15), { name: `Contingencia: cada presión da 5 s de ${kind === 'drink' ? 'sacarosa' : 'rueda'}`, durationS: 15 * 60, contingency: PREMACK_ACCESS(kind) }],
+      ),
+    })),
+  },
+  {
+    id: 'premack-castigo',
+    title: 'Castigo según Premack: la rueda motorizada (Weisman y Premack)',
+    summary:
+      'La rata está en una caja con un bebedero y una rueda que puede girar sola con un motor. Primero tiene acceso libre a beber y a correr. Después, cada vez que bebe 5 segundos, el motor hace girar la rueda 10 segundos y la rata tiene que correr; fuera de eso la rueda está trabada. Un grupo tiene sed y el otro no.',
+    expected:
+      'Con sed, la rata prefiere beber a correr: obligarla a correr después de beber castiga la bebida, y bebe mucho menos. Sin sed, prefiere correr: la misma contingencia refuerza la bebida, y bebe más que en la línea base. Correr no es aversivo en sí: castiga cuando es menos preferido que la conducta instrumental y refuerza cuando es más preferido (pp. 280-281).',
+    source: { chapter: 7, pages: '280-281' },
+    figure: 'regulation-change',
+    groups: (
+      [
+        ['Con sed', [0.01, 0, 0.3, 0.05]],
+        ['Sin sed', [0.01, 0, 0.04, 0.25]],
+      ] as const
+    ).map(([name, baseline]) => ({
+      name,
+      protocol: regulationProtocol(`Rueda motorizada: ${name.toLowerCase()}`, [...baseline], [
+        REGULATION_BASELINE(15),
+        { name: 'Contingencia: beber pone en marcha la rueda motorizada', durationS: 15 * 60, contingency: { instrumental: 'drink', contingent: 'wheel', requirement: 5, amount: 10, mode: 'forced' } },
+      ]),
+    })),
+  },
+  {
+    id: 'privacion-respuesta',
+    title: 'Privación de respuesta: una conducta menos preferida también refuerza (Timberlake y Allison, 1974)',
+    summary:
+      'La rata prefiere beber a correr: con acceso libre pasa el 30 % del tiempo bebiendo y el 10 % en la rueda. Después, correr solo es posible bebiendo antes. En un grupo, cada 10 s de bebida dan 2 s de rueda, menos de lo que la rata corre por su cuenta para lo que bebe. En el otro, cada 10 s de bebida dan 6 s de rueda, más que suficiente.',
+    expected:
+      'Según Premack, una conducta menos preferida (correr) no debería reforzar una más preferida (beber). Pero en el grupo al que la contingencia deja por debajo de su nivel base de carrera, la rata bebe más que en la línea base: correr refuerza la bebida. En el otro grupo no cambia nada, porque puede correr lo de siempre sin beber más (pp. 281-282). Lo que hace reforzador a una conducta es que la contingencia la prive por debajo de su nivel base.',
+    source: { chapter: 7, pages: '281-282' },
+    figure: 'regulation-change',
+    groups: (
+      [
+        ['Rueda por debajo de su nivel base (10 s → 2 s)', 2],
+        ['Rueda suficiente (10 s → 6 s)', 6],
+      ] as const
+    ).map(([name, amount]) => ({
+      name,
+      protocol: regulationProtocol(
+        `Privación de respuesta: ${amount} s de rueda`,
+        [0.01, 0, 0.3, 0.1],
+        [REGULATION_BASELINE(15), { name: `Contingencia: cada 10 s de bebida dan ${amount} s de rueda`, durationS: 15 * 60, contingency: { instrumental: 'drink', contingent: 'wheel', requirement: 10, amount, mode: 'access' } }],
+        // The rat minds losing its running more than drinking a little more (illustrative; see docs/parametros.md).
+        [1, 1, 1, 8],
+      ),
+    })),
+  },
+  {
+    id: 'distancia-minima',
+    title: 'Modelo de distancia mínima: presiones y comida con razones crecientes (Staddon, 1979; Allison, 1989)',
+    summary:
+      'Primero la rata come libremente durante una hora (su punto de felicidad: unas 150 bolitas y casi ninguna presión). Después, cada grupo tiene que presionar la palanca en un programa de razón fija para obtener cada bolita: RF 1, 2, 4, 8, 16 o 32.',
+    expected:
+      'Con las razones bajas presiona más que en la línea base; las presiones crecen hasta una razón intermedia y luego bajan con las razones altas, mientras la comida obtenida baja siempre (fig. 7.20). Ni los programas más ricos ni los más pobres producen más trabajo, sino los intermedios. La bajada del consumo con el precio es la curva de demanda de la economía conductual.',
+    source: { chapter: 7, pages: '282-284', figures: '7.19-7.20' },
+    figure: 'regulation-schedules',
+    groups: MIN_DISTANCE_RATIOS.map((n) => ({
+      name: `RF ${n}`,
+      protocol: regulationProtocol(`Distancia mínima: RF ${n}`, [0.01, 0.125, 0, 0], [
+        { ...REGULATION_BASELINE(60), name: 'Línea base: comida libre' },
+        { name: `RF ${n}: ${n === 1 ? 'una presión' : `${n} presiones`} por bolita`, durationS: 60 * 60, contingency: { instrumental: 'press', contingent: 'eat', requirement: n, amount: 1, mode: 'access' } },
+      ]),
+    })),
+  },
+];
+
 const SACCHARIN: DrinkCueDef = { id: 'S', label: 'Sabor (sacarina)', kind: 'taste', alpha: 0.95 };
 const BRIGHT_NOISY: DrinkCueDef = { id: 'AV', label: 'Luz y clic al lamer', kind: 'audiovisual', alpha: 0.9 };
 
@@ -3144,6 +3259,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...SELF_CONTROL_TEMPLATES,
   ...DEMAND_TEMPLATES,
   ...ECONOMY_TEMPLATES,
+  ...REGULATION_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

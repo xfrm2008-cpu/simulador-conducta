@@ -518,8 +518,9 @@ export const CHAPTERS: BookChapter[] = [
       {
         title: 'Principio de Premack y regulación conductual',
         pages: '277-284',
-        status: 'reading',
-        figures: '7.19-7.20',
+        status: 'available',
+        figures: '7.18-7.20',
+        templates: ['premack-preferencia', 'premack-castigo', 'privacion-respuesta', 'distancia-minima'],
       },
     ],
     summary: 'La caja operante: control de estímulos, programas de reforzamiento, elección e igualación.',
