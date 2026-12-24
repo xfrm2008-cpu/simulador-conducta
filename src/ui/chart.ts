@@ -607,7 +607,8 @@ export function drawCumulativeRecord(
 /** Presses per minute as bars, with phase boundaries (e.g. fig. 2.14). */
 export function drawRateChart(
   canvas: HTMLCanvasElement,
-  minutes: readonly { presses: number; phaseIndex: number; phaseName?: string }[],
+  /** `start` and `length` (min) only for the minutes that a change of phase cut short, and those after them. */
+  minutes: readonly { presses: number; phaseIndex: number; phaseName?: string; start?: number; length?: number }[],
   totalMinutes: number,
   colors: readonly string[],
 ): void {
@@ -622,7 +623,7 @@ export function drawRateChart(
   yMax = Math.ceil(yMax / 20) * 20;
   const n = Math.max(1, Math.ceil(totalMinutes));
   const { d0, d1, x, zoomed } = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
-  const bw = x(1) - x(0);
+  const at = (i: number): number => minutes[i]?.start ?? (i > 0 && i === minutes.length ? at(i - 1) + (minutes[i - 1]?.length ?? 1) : i);
   const y = (v: number) => P.top + plotH * (1 - v / yMax);
 
   ctx.strokeStyle = '#ece4d4';
@@ -642,11 +643,13 @@ export function drawRateChart(
   ctx.rect(P.left, 0, plotW, h);
   ctx.clip();
   minutes.forEach((m, i) => {
-    if (i + 1 < d0 || i > d1) return;
+    const from = at(i);
+    const to = from + (m.length ?? 1);
+    if (to < d0 || from > d1) return;
     ctx.fillStyle = colors[m.phaseIndex % colors.length] as string;
-    ctx.fillRect(x(i) + 0.5, y(m.presses), Math.max(1, bw - 1), y(0) - y(m.presses));
+    ctx.fillRect(x(from) + 0.5, y(m.presses), Math.max(1, x(to) - x(from) - 1), y(0) - y(m.presses));
   });
-  drawPhaseLabels(ctx, phaseSpans(minutes, x), P.top, P.left, P.left + plotW);
+  drawPhaseLabels(ctx, phaseSpans(minutes, (i) => x(at(i))), P.top, P.left, P.left + plotW);
   ctx.restore();
   drawXTicks(ctx, d0, d1, x, P.top + plotH, plotW, 0);
   ctx.fillStyle = '#5b5d78';

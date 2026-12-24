@@ -70,6 +70,8 @@ export interface CategoryPhaseDef {
   trialsPerPicture: number;
   /** Test phases: old pictures plus `newPictures` never seen per category, in extinction. */
   test?: { newPictures: number };
+  /** Manual lab: show only this many pictures of one category, chosen at random. */
+  show?: { category: number; trials: number };
 }
 
 export interface CategoryProtocol {
@@ -285,7 +287,12 @@ export class CategorySession {
   private chosen: number | null = null;
   private correctSoFar = 0;
 
-  constructor(protocol: CategoryProtocol, seed: number) {
+  /**
+   * `scheduleSeed`: draw the order of the trials from its own stream, so that
+   * the manual lab can add phases to a running session (by replaying a longer
+   * protocol) without changing what has already happened.
+   */
+  constructor(protocol: CategoryProtocol, seed: number, scheduleSeed?: number) {
     validateCategoryProtocol(protocol);
     this.protocol = protocol;
     this.seed = seed;
@@ -294,14 +301,17 @@ export class CategorySession {
     this.pacer = new Pacer(this.rng);
     this.thresholds = new Thresholds(this.rng);
     this.model = new CategoryModel(this.k);
+    const planRng = scheduleSeed === undefined ? this.rng : new Rng(scheduleSeed);
     const n = protocol.picturesPerCategory;
     const extra = Math.max(
       0,
       ...protocol.phases.map((ph) => ph.test?.newPictures ?? 0),
     );
-    this.pictures = Array.from({ length: CATEGORIES }, (_, c) =>
-      Array.from({ length: n + extra }, () => makePicture(this.k, c, this.rng)),
-    );
+    this.pictures = Array.from({ length: CATEGORIES }, (_, c) => {
+      // With its own stream per category, asking for new pictures later adds to the same ones.
+      const rng = scheduleSeed === undefined ? this.rng : new Rng(scheduleSeed + c + 1);
+      return Array.from({ length: n + extra }, () => makePicture(this.k, c, rng));
+    });
     protocol.phases.forEach((ph, phaseIndex) => {
       for (let session = 1; session <= ph.sessions; session++) {
         const list: Planned[] = [];
@@ -328,8 +338,9 @@ export class CategorySession {
                   test: true,
                 });
         }
-        this.rng.shuffle(list);
-        this.plan.push(...list);
+        planRng.shuffle(list);
+        const { show } = ph;
+        this.plan.push(...(show ? list.filter((t) => t.category === show.category && t.isNew === (ph.test?.newPictures ?? 0) > 0).slice(0, show.trials) : list));
       }
     });
     this.ticksLeft = secondsToTicks(this.k.itiS);

@@ -8,8 +8,9 @@
 import './ui/styles.css';
 import { DEMAND_PRICES, isAversive, isDrink, isGeneralization, isOperant, isPavlovian, mergeGroupTables, TEMPLATES, toCsv, type ExperimentTemplate, type PavlovianProtocol } from './engine';
 import { CHAPTERS } from './content/chapters';
-import { LAB_ID, renderToc } from './ui/toc';
+import { LAB_ID, MANUAL_ID, renderToc } from './ui/toc';
 import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
+import { ManualLab } from './ui/manualLab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
 import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
@@ -79,12 +80,47 @@ const toc = renderToc($('toc'), CHAPTERS, TEMPLATES, (id) => {
 let lab: Lab | null = null;
 let labExperiment: ExperimentTemplate | null = null;
 
+// The manual lab has its own box, clock and workers; built the first time it is opened.
+const manualBox = $<HTMLElement>('manual');
+let manualLab: ManualLab | null = null;
+let atManual = false;
+
+function showManual(templateId: string): void {
+  saveProgress();
+  send({ type: 'pause' });
+  setPlaying(false);
+  atHome = false;
+  atManual = true;
+  homeBox.hidden = true;
+  mainBox.classList.remove('at-home');
+  mainBox.classList.add('at-manual');
+  manualBox.hidden = false;
+  toc.setActive(MANUAL_ID);
+  manualLab ??= new ManualLab(manualBox);
+  manualLab.show();
+  if (templateId) manualLab.openExperiment(templateId);
+  window.scrollTo({ top: 0 });
+}
+
+function leaveManual(): void {
+  if (!atManual) return;
+  atManual = false;
+  manualLab?.hide();
+  manualBox.hidden = true;
+  mainBox.classList.remove('at-manual');
+}
+
 function currentTemplate(): ExperimentTemplate | null {
   if (currentId === LAB_ID) return labExperiment;
   return TEMPLATES.find((t) => t.id === currentId) ?? (TEMPLATES[0] as ExperimentTemplate);
 }
 
 function select(id: string): void {
+  if (id === MANUAL_ID || id.startsWith(`${MANUAL_ID}/`)) {
+    showManual(id.slice(MANUAL_ID.length + 1));
+    return;
+  }
+  leaveManual();
   if (id === '' || id === HOME_ID) {
     showHome();
     return;
@@ -251,6 +287,15 @@ function load(resume?: RunProgress): void {
     b.className = 'small params-link';
     b.textContent = '⚙ Ver parámetros en el laboratorio';
     b.addEventListener('click', () => openInLab(t.id));
+    infoBox.append(b);
+  }
+  if (currentId !== LAB_ID) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'small params-link';
+    b.textContent = '✋ Hacerlo a mano';
+    b.title = 'Abre este experimento en el laboratorio manual, para llevarlo tú en tiempo real';
+    b.addEventListener('click', () => (location.hash = `${MANUAL_ID}/${t.id}`));
     infoBox.append(b);
   }
   const reading = READINGS[t.id];
@@ -450,6 +495,11 @@ function render(now: number): void {
   const elapsed = now - lastFrame;
   const dt = Math.min(0.1, elapsed / 1000);
   lastFrame = now;
+  if (atManual) {
+    manualLab?.frame(now, dt);
+    requestAnimationFrame(render);
+    return;
+  }
   frameMs = 0.9 * frameMs + 0.1 * Math.min(elapsed, 200);
   odd = !odd;
   boxDt += dt;

@@ -45,6 +45,8 @@ export interface DmtsPhaseDef {
   delaysS: number[];
   samplePecks: number;
   itiS: number;
+  /** Manual lab: colour of the sample, instead of either at random. */
+  sample?: SampleColor;
 }
 
 export interface DmtsProtocol {
@@ -215,7 +217,7 @@ export class DmtsSession {
           list.push({
             phaseIndex,
             delayS,
-            sample: this.rng.chance(0.5) ? "red" : "green",
+            sample: ph.sample ?? (this.rng.chance(0.5) ? "red" : "green"),
             top: this.rng.chance(0.5) ? "red" : "green",
           });
       this.rng.shuffle(list);

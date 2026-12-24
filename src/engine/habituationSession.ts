@@ -47,6 +47,8 @@ export interface HabituationPhaseDef {
   isiS: number;
   /** Time in the home cage before this phase (s): 3600 = 1 h, 86400 = 1 day. */
   restBeforeS?: number;
+  /** Manual lab (one phase per presentation): whether it belongs to the block of the previous phase. */
+  continues?: boolean;
 }
 
 export interface HabituationParams {
@@ -328,7 +330,7 @@ export class HabituationSession implements Steppable {
         phaseIndex: t.phaseIndex,
         name: ph.name,
       });
-      if (this.blockCount > 0) this.blockCount = this.protocol.blockSize;
+      if (this.blockCount > 0 && !ph.continues) this.blockCount = this.protocol.blockSize;
     }
     // Onset-to-onset interval: the stimulus itself takes STIMULUS_S.
     this.waitLeft =

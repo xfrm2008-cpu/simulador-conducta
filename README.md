@@ -25,6 +25,8 @@ En la página: abre un capítulo en el **Recorrido por el libro**, pulsa **Simul
 
 **Laboratorio libre** (arriba del índice, o la dirección `#laboratorio`): elige una plantilla del libro o un diseño en blanco, cambia lo que quiera (estímulos, fases, ensayos, programas, parámetros, grupos) y pulsa **Ejecutar experimento**. El borrador se conserva en el navegador; con **Guardar en un archivo** y **Abrir archivo** puede compartirlo con la clase. El botón **Datos (CSV)** descarga los resultados de todos los grupos (separador `;` y coma decimal, se abren directamente en Excel, LibreOffice o Google Sheets).
 
+**Laboratorio manual** (`#laboratorio-manual`, o `#laboratorio-manual/<plantilla>`): cualquiera de los experimentos, llevado a mano y en tiempo real, con cronómetro: encender y apagar estímulos, dar comida o choque, cambiar programas y dar ensayos sueltos, siguiendo los pasos del libro o con un arreglo propio.
+
 ## Experimentos disponibles
 
 | Plantilla | Bouton (2016) |
@@ -76,6 +78,7 @@ En la página: abre un capítulo en el **Recorrido por el libro**, pulsa **Simul
 
 ```
 src/engine/   motor de simulación (sin DOM): RNG con semilla, paso fijo, Rescorla-Wagner, conducta de la rata, sesiones, plantillas
+src/manual/   laboratorio manual (sin DOM): qué se puede hacer a mano en cada procedimiento y qué efecto tiene
 src/worker/   Web Worker que ejecuta el motor fuera del hilo de la interfaz
 src/content/  índice del libro: capítulos y experimentos con sus páginas
 src/ui/       estilos, índice, caja de Skinner y gráficas en Canvas 2D

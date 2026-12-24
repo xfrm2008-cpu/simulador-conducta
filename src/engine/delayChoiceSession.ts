@@ -132,7 +132,7 @@ export function validateDelayChoiceProtocol(p: DelayChoiceProtocol): void {
   if (!(k.eatPerPelletS > 0)) fail('el tiempo de consumo debe ser mayor que 0');
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
-    if (!(Number.isInteger(ph.trials) && ph.trials >= 1)) fail(`el número de ensayos de "${ph.name}" debe ser un entero ≥ 1`);
+    if (!(Number.isInteger(ph.trials) && ph.trials >= ((ph.forcedTrials ?? 0) > 0 ? 0 : 1))) fail(`el número de ensayos de "${ph.name}" debe ser un entero ≥ 1`);
     if (!(Number.isInteger(ph.forcedTrials ?? 4) && (ph.forcedTrials ?? 4) >= 0)) fail(`los ensayos forzados de "${ph.name}" deben ser un entero ≥ 0`);
     if (!((ph.itiS ?? 20) >= 0)) fail(`el intervalo entre ensayos de "${ph.name}" no puede ser negativo`);
     for (const o of ph.options) {

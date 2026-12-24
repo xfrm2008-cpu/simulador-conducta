@@ -575,6 +575,28 @@ const PHASE_COLORS = ['#251777', '#f07800', '#5b6ee8', '#b23a7a'];
 const LINK_COLORS = ['#5b5d78', '#5b6ee8', '#c4921f', '#b23a7a', '#251777'];
 const CHAIN_BLOCK_MIN = 5;
 
+/** A phase this long has no planned end (manual lab, LIVE_PHASE_S). */
+const OPEN_END_TICKS = secondsToTicks(86400);
+
+/** Shorter pieces of a minute than this say little about the rate: they are added to the minute before (s). */
+const SHORT_PIECE_S = 20;
+
+/** Presses per minute and place in the session (min) of each minute, also those that a change of phase cut short. */
+function ratePieces(minutes: readonly MinuteRecord[]): (MinuteRecord & { start: number; length: number })[] {
+  const out: (MinuteRecord & { start: number; length: number })[] = [];
+  let start = 0;
+  for (const m of minutes) {
+    const length = (m.seconds ?? 60) / 60;
+    const prev = out.at(-1);
+    if (prev && length * 60 < SHORT_PIECE_S && prev.phaseIndex === m.phaseIndex && prev.component === m.component) {
+      prev.presses = (prev.presses * prev.length + m.presses) / (prev.length + length);
+      prev.length += length;
+    } else out.push({ ...m, presses: m.presses / length, start, length });
+    start += length;
+  }
+  return out;
+}
+
 class OperantView implements GroupView {
   readonly box: SkinnerBoxView;
   private readonly presses: number[] = [];
@@ -587,7 +609,11 @@ class OperantView implements GroupView {
   /** Some phase has shocks: their counters are shown from the start, so the line never grows. */
   private readonly hasPunishment: boolean;
   private readonly rate: HTMLCanvasElement;
-  private readonly totalTicks: number;
+  private readonly protocolTicks: number;
+  /** The phase in course of the manual lab has no fixed end: the paper is as long as the session so far. */
+  private get totalTicks(): number {
+    return this.protocolTicks < OPEN_END_TICKS ? this.protocolTicks : Math.max(10 * TICKS_PER_MIN, this.snapshot?.tick ?? 0);
+  }
   private readonly phaseStarts: number[] = [];
   private readonly phaseNames: string[] = [];
   private readonly color: string;
@@ -612,7 +638,7 @@ class OperantView implements GroupView {
       this.phaseNames.push(ph.name);
       t += secondsToTicks(ph.durationS);
     }
-    this.totalTicks = t;
+    this.protocolTicks = t;
     const bc = boxCanvas(name);
     this.record = chartCanvas(`Registro acumulativo, ${name}`);
     this.rate = chartCanvas(`Presiones por minuto, ${name}`);
@@ -737,13 +763,13 @@ class OperantView implements GroupView {
     drawCumulativeRecord(this.record, this.presses, this.reinforcers, view, this.phaseStarts, TICKS_PER_MIN, this.color, resetAt, this.phaseNames);
     if (this.multiple) {
       // Colour each minute by stimulus: light = sun yellow, no stimulus = earth.
-      const coloured = this.minutes.map((m) => ({
-        presses: m.presses,
+      const coloured = ratePieces(this.minutes).map((m) => ({
+        ...m,
         phaseIndex: m.component === undefined ? 0 : m.stimulus ? 1 : 2,
       }));
       drawRateChart(this.rate, coloured, this.totalTicks / TICKS_PER_MIN, [PHASE_COLORS[0]!, '#e8b33a', '#5b5d78']);
     } else {
-      drawRateChart(this.rate, this.minutes, this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
+      drawRateChart(this.rate, ratePieces(this.minutes), this.totalTicks / TICKS_PER_MIN, PHASE_COLORS);
     }
     if (this.suppression) {
       const values = phaseSuppression(operantMinutesTable(this.minutes));
@@ -785,7 +811,7 @@ class OperantView implements GroupView {
       // Pair each "light on" minute with the following "light off" minute.
       const on: number[] = [];
       const off: number[] = [];
-      for (const m of this.minutes) {
+      for (const m of ratePieces(this.minutes)) {
         if (m.component === undefined) continue;
         (m.stimulus ? on : off).push(m.presses);
       }
@@ -1364,7 +1390,7 @@ class HabituationView implements GroupView {
   private readonly interludes: Set<number>;
 
   constructor(root: HTMLElement, name: string, protocol: HabituationProtocol) {
-    this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
+    this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.continues === undefined && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
     this.markPhases = protocol.phases.length > 1 && protocol.phases.length <= 12 && protocol.phases.some((ph) => ph.count > protocol.blockSize);
     const bc = boxCanvas(name);
     this.responseLabel = protocol.stimuli.every((s) => s.response === 'orient') ? 'orientación' : 'sobresalto';
