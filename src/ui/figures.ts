@@ -30,6 +30,41 @@ export function ratePoint(table: DataTable): RatePoint | null {
 }
 
 /** Herrnstein's hyperbola (fig. 7.11): one point per group and the fitted curve. */
+/** Matching law (fig. 7.9): % of presses on the left lever against % of reinforcers there, one point per group. */
+export class MatchingFigure {
+  private readonly canvas = el('canvas');
+  private readonly note = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Porcentaje de presiones en la palanca izquierda según el porcentaje de reforzadores obtenidos en ella');
+    panel.append(
+      el('h2', undefined, 'Ley de igualación: todas las ratas juntas'),
+      el('h3', undefined, 'Porcentaje de presiones en la palanca izquierda según el porcentaje de reforzadores obtenidos en ella (fig. 7.9)'),
+      this.canvas,
+      this.note,
+    );
+    this.note.textContent = 'Línea punteada: igualación perfecta (el mismo porcentaje de presiones que de reforzadores).';
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const points = tables.flatMap((t, i) => {
+      const sum = (c: string) => t.rows.reduce((a, r) => a + Number(r[c] ?? 0), 0);
+      const p = sum('presiones_izq') + sum('presiones_der');
+      const r = sum('reforzadores_izq') + sum('reforzadores_der');
+      if (p === 0 || r === 0) return [];
+      return [{ x: (100 * sum('reforzadores_izq')) / r, y: (100 * sum('presiones_izq')) / p, color: this.colors[i % this.colors.length] as string, label: this.names[i] ?? '' }];
+    });
+    drawScatter(this.canvas, points, (x) => x, '% de reforzadores en la izquierda', '% de presiones', { xMax: 100, yMax: 100 });
+  }
+}
+
 export class HerrnsteinFigure {
   private readonly canvas = el('canvas');
   private readonly legend = el('div', 'status');
@@ -323,7 +358,7 @@ function phaseMarks(blocks: readonly (readonly HabituationBlock[])[]): { phases?
   return runs > 1 && runs <= 12 && runs < names.length ? { phases: names } : {};
 }
 
-/** Habituation curves of every group together (probability of responding per block). */
+/** Habituation curves of every group together: share of presentations with a response per block, as the book plots them. */
 export class HabituationFigure {
   private readonly canvas = el('canvas');
   private readonly legend = el('div', 'status');
@@ -333,14 +368,17 @@ export class HabituationFigure {
     parent: HTMLElement,
     private readonly names: string[],
     private readonly colors: string[],
+    figureLabel = '',
+    /** With big blocks the observed share is smooth, as in the book; with small ones the model's probability reads better. */
+    private readonly observed = true,
   ) {
     const panel = el('article', 'group figure');
     this.canvas.setAttribute('role', 'img');
-    this.canvas.setAttribute('aria-label', 'Probabilidad de respuesta por bloque en todos los grupos');
+    this.canvas.setAttribute('aria-label', 'Porcentaje de presentaciones con respuesta por bloque en todos los grupos');
     this.legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
     panel.append(
       el('h2', undefined, 'Todos los grupos juntos'),
-      el('h3', undefined, 'Probabilidad de respuesta por bloque de presentaciones (promedio del modelo)'),
+      el('h3', undefined, observed ? `Porcentaje de presentaciones con respuesta, por bloque${figureLabel ? ` (fig. ${figureLabel})` : ''}` : `Probabilidad de responder por bloque (promedio del modelo; con bloques pequeños el porcentaje observado salta mucho)${figureLabel ? ` · fig. ${figureLabel}` : ''}`),
       this.canvas,
       this.legend,
       this.phases,
@@ -352,7 +390,7 @@ export class HabituationFigure {
     const blocks = tables.map(habituationBlocks);
     drawLines(
       this.canvas,
-      blocks.map((b, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: b.map((x) => x.probability) })),
+      blocks.map((b, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: b.map((x) => (this.observed ? x.responded : x.probability)) })),
       'Bloques',
       1,
       (v) => `${Math.round(v * 100)} %`,
@@ -647,8 +685,8 @@ export class DrinkFigure {
       const legend = el('div', 'status');
       legend.innerHTML = names.map((n, i) => `<span style="color:${esc(colors[i % colors.length])}">━ ${esc(n)}</span>`).join(' &nbsp; ');
       this.canvas.setAttribute('role', 'img');
-      this.canvas.setAttribute('aria-label', 'Lametones por minuto en cada bebida, todos los grupos');
-      panel.append(el('h2', undefined, `Todos los grupos juntos: lametones por minuto en cada bebida (fig. ${figureLabel})`), this.canvas, legend);
+      this.canvas.setAttribute('aria-label', 'Consumo en cada bebida como proporción de la primera, todos los grupos');
+      panel.append(el('h2', undefined, `Todos los grupos juntos: consumo en cada bebida como proporción de la primera (fig. ${figureLabel})`), this.canvas, legend);
     }
     parent.append(panel);
   }
@@ -658,10 +696,15 @@ export class DrinkFigure {
       const n = Math.max(1, ...tables.map((t) => t.rows.length));
       drawLines(
         this.canvas,
-        tables.map((t, i) => ({ label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: t.rows.map((r) => Number(r['lametones_por_min'])) })),
+        // As in fig. 6.1: intake as a proportion of the first drink (the baseline, before any illness).
+        tables.map((t, i) => {
+          const licks = t.rows.map((r) => Number(r['lametones_por_min']));
+          const base = licks[0] || 1;
+          return { label: this.names[i] ?? '', color: this.colors[i % this.colors.length] as string, values: licks.map((v) => v / base) };
+        }),
         'Bebida',
-        this.baseLicks,
-        (v) => String(Math.round(v)),
+        1,
+        (v) => v.toFixed(1),
         { minPoints: n },
       );
       return;
@@ -1112,6 +1155,11 @@ export class PavlovianTestFigure {
     private readonly colors: string[],
     private readonly testPhases: string[][],
     private readonly ratio: boolean,
+    /**
+     * Book figure that plots the percentage of trials with a conditioned response (figs. 3.17, 4.18B):
+     * the bars then show ΣV × 100, the share of the CS the rat spends responding.
+     */
+    private readonly percentFigure = '',
   ) {
     const panel = el('article', 'group figure');
     panel.append(
@@ -1121,7 +1169,9 @@ export class PavlovianTestFigure {
         undefined,
         ratio
           ? 'Razón de supresión media en la prueba (0.5 = sin supresión, 0 = supresión total; más corta = más miedo)'
-          : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
+          : percentFigure
+            ? `Respuesta condicionada en la prueba, en % (ΣV × 100), como el porcentaje de RC de la fig. ${percentFigure}`
+            : 'Respuesta predicha ΣV en la prueba (más larga = más respuesta)',
       ),
       this.bars,
     );
@@ -1150,7 +1200,8 @@ export class PavlovianTestFigure {
       this.bars.append(el('p', 'muted', 'Los resultados aparecen cuando los grupos llegan a la prueba.'));
       return;
     }
-    const max = this.ratio ? 0.6 : Math.max(1, ...items.map((x) => x.value ?? 0));
+    if (this.percentFigure) for (const it of items) it.value = it.value === null ? null : 100 * Math.min(1, Math.max(0, it.value));
+    const max = this.ratio ? 0.6 : this.percentFigure ? 100 : Math.max(1, ...items.map((x) => x.value ?? 0));
     for (const it of items) {
       const row = el('div', 'test-row wide');
       const track = el('span', 'test-track');
@@ -1158,7 +1209,7 @@ export class PavlovianTestFigure {
       bar.style.width = `${(100 * Math.max(0, it.value ?? 0)) / max}%`;
       bar.style.background = it.color;
       track.append(bar);
-      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : it.value.toFixed(2)));
+      row.append(el('span', 'test-label', it.label), track, el('span', 'test-value', it.value === null ? '—' : this.percentFigure ? `${Math.round(it.value)} %` : it.value.toFixed(2)));
       this.bars.append(row);
     }
   }
@@ -1224,6 +1275,16 @@ export class OperantRateFigure {
  * It follows the cue each group is trained on in that phase: its V, or the
  * suppression ratio on its trials when the rat presses a lever.
  */
+/** Means of consecutive pairs (a last odd value stays alone); a pair with no data gives null. */
+export function pairMeans(values: readonly (number | null)[]): (number | null)[] {
+  const out: (number | null)[] = [];
+  for (let k = 0; k < values.length; k += 2) {
+    const xs = values.slice(k, k + 2).filter((v): v is number => v !== null);
+    out.push(xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  }
+  return out;
+}
+
 export class PavlovianCurveFigure {
   private readonly canvas = el('canvas');
   private readonly legend = el('div', 'status');
@@ -1248,7 +1309,7 @@ export class PavlovianCurveFigure {
         'h3',
         undefined,
         ratio
-          ? `Razón de supresión en cada ensayo de ${where} (0.5 = sin supresión, 0 = supresión total)`
+          ? `Razón de supresión en bloques de 2 ensayos, en ${where} (0.5 = sin supresión, 0 = supresión total)`
           : `Fuerza asociativa (V) del estímulo entrenado en cada ensayo de ${where} (bajo 0 = inhibidor)`,
       ),
       this.canvas,
@@ -1258,18 +1319,22 @@ export class PavlovianCurveFigure {
   }
 
   render(tables: DataTable[]): void {
+    let phases: string[] = [];
     const series = tables.map((t, i) => {
       const cue = this.cues[i] ?? '';
       const rows = t.rows.filter((r) => (this.lastPhases[i] ?? []).includes(String(r['fase'])) && (String(r['tipo']).split(/[+−→]/)[0] ?? '').includes(cue));
-      const values = rows.map((r) => {
+      const raw = rows.map((r) => {
         const v = r[this.ratio ? 'razon_supresion' : `V(${cue})`];
         return v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v);
       });
+      // The book plots the suppression ratio in blocks of two trials (e.g. figs. 3.6B and 4.8).
+      const values = this.ratio ? pairMeans(raw) : raw;
+      if (i === 0) phases = (this.ratio ? rows.filter((_, k) => k % 2 === 0) : rows).map((r) => String(r['fase']));
       const cueName = this.cueNames[i] ?? cue;
       const label = this.ratio || new Set(this.cueNames).size === 1 ? (this.names[i] ?? '') : `${this.names[i] ?? ''} (${cueName})`;
       return { label, color: this.colors[i % this.colors.length] as string, values };
     });
-    drawLines(this.canvas, series, 'Ensayos', this.ratio ? 0.6 : 1, (v) => v.toFixed(2));
+    drawLines(this.canvas, series, this.ratio ? 'Bloques de 2 ensayos' : 'Ensayos', this.ratio ? 0.6 : 1, (v) => v.toFixed(2), (this.lastPhases[0]?.length ?? 0) > 1 ? { phases } : {});
     this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
   }
 }

@@ -12,7 +12,8 @@ import { LAB_ID, renderToc } from './ui/toc';
 import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure } from './ui/figures';
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
+  MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
 import { TICK_MS } from './engine/fixedStep';
@@ -56,7 +57,7 @@ let speed: Speed = 1;
 let playing = false;
 const soundButton = document.getElementById('sound') as HTMLButtonElement;
 let views: GroupView[] = [];
-let figure: HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null = null;
+let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -274,7 +275,9 @@ function load(resume?: RunProgress): void {
 
   const names = t.groups.map((g) => g.name);
   figure =
-    t.figure === 'herrnstein'
+    t.id === 'ley-de-igualacion'
+      ? new MatchingFigure(groupsBox, names, COLORS)
+      : t.figure === 'herrnstein'
       ? new HerrnsteinFigure(groupsBox, names, COLORS)
       : t.figure === 'demand'
         ? new DemandFigure(groupsBox, names, COLORS, DEMAND_PRICES)
@@ -291,7 +294,7 @@ function load(resume?: RunProgress): void {
                   t.source.figures,
                 )
               : t.figure === 'habituation'
-                ? new HabituationFigure(groupsBox, names, COLORS)
+                ? new HabituationFigure(groupsBox, names, COLORS, t.source.figures ?? '', ((t.groups[0]?.protocol as { blockSize?: number }).blockSize ?? 0) >= 20)
                 : t.figure === 'behavior-system'
                   ? new BehaviorSystemFigure(groupsBox, names, COLORS)
                   : t.figure === 'peak'
@@ -362,7 +365,9 @@ function pavlovianTestFigure(t: ExperimentTemplate, names: string[]): PavlovianT
     return new PavlovianCurveFigure(groupsBox, names, COLORS, last, cues, cueNames, ratio);
   }
   if (tests.some((x) => x.length === 0)) return null;
-  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio);
+  // Figures that plot the percentage of conditioned responses rather than a suppression ratio.
+  const percent: Record<string, string> = { 'validez-relativa': '3.17', 'agregar-quitar-estimulos': '4.18B' };
+  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio, percent[t.id] ?? '');
 }
 
 function setPlaying(value: boolean): void {
