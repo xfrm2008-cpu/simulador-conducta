@@ -5,6 +5,10 @@
  * schedules and parameters, add groups, run the experiment in the main view,
  * and save or open it as a JSON file. The current draft is kept in
  * localStorage so it survives a page reload.
+ *
+ * A draft opened from the book remembers its experiment (`basedOn`). While its
+ * groups are still those of the book, it runs as the book's own template, so
+ * its card, figure and questions stay; `modified` tells when they no longer are.
  */
 import {
   BOXES,
@@ -45,12 +49,17 @@ import {
   type ScheduleType,
   type StimulusDef,
 } from '../engine';
+import { CHAPTERS } from '../content/chapters';
 import { subjectsSwitch } from './subjectsMode';
 import { LAB_ID } from './toc';
 import { button, check, el, num, select, text } from './labFields';
 import { aversiveEditor, choiceEditor, delayChoiceEditor, dmtsEditor, drinkEditor, habituationEditor } from './labEditors';
 
 const STORAGE_KEY = 'simulador-conducta/laboratorio-v1';
+const OWN_KEY = 'simulador-conducta/laboratorio-propios-v1';
+/** Own designs kept when another one is opened; the oldest is dropped beyond this. */
+export const MAX_OWN = 8;
+const OWN_SUFFIX = ' (versión propia)';
 const FILE_FORMAT = 'simulador-conducta/experimento';
 
 type EditableProtocol = PavlovianProtocol | OperantProtocol | ChoiceProtocol | DelayChoiceProtocol | AversiveProtocol | DrinkProtocol | DmtsProtocol | HabituationProtocol;
@@ -60,6 +69,8 @@ export interface LabDraft {
   title: string;
   description: string;
   groups: { name: string; protocol: EditableProtocol }[];
+  /** Id of the book experiment it was opened from. */
+  basedOn?: string;
 }
 
 interface LabFile extends LabDraft {
@@ -111,8 +122,8 @@ export const EDITABLE_TEMPLATES = TEMPLATES.filter((t) =>
   t.groups.every((g) => !isShaping(g.protocol) && !isPeriodic(g.protocol) && !isTiming(g.protocol) && !isPit(g.protocol) && !isEconomy(g.protocol) && !isGeneralization(g.protocol) && !isCategory(g.protocol)),
 );
 
-/** Blank starting designs: the first group of a calibrated book template. */
-export const BLANK_DESIGNS: { label: string; template: string; title: string }[] = [
+/** Blank starting designs ("montajes"): the first group of a calibrated book template. */
+export const BLANK_DESIGNS: { label: string; template: string; title: string; pigeon?: true }[] = [
   { label: 'Pavloviano (rata)', template: '', title: 'Mi experimento pavloviano' },
   { label: 'Operante (rata)', template: '', title: 'Mi experimento operante' },
   { label: 'Elección entre dos palancas', template: 'ley-de-igualacion', title: 'Mi experimento de elección' },
@@ -120,9 +131,21 @@ export const BLANK_DESIGNS: { label: string; template: string; title: string }[]
   { label: 'Evitación y escape', template: 'evitacion-senalada', title: 'Mi experimento de evitación' },
   { label: 'Bebedero: aversión al sabor', template: 'garcia-koelling', title: 'Mi experimento de aversión al sabor' },
   { label: 'Habituación y sensibilización', template: 'habituacion-sobresalto', title: 'Mi experimento de habituación' },
-  { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas' },
-  { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria' },
+  { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas', pigeon: true },
+  { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria', pigeon: true },
 ];
+
+/** Index in BLANK_DESIGNS of the apparatus a protocol runs on. */
+export function benchOf(p: EditableProtocol): number {
+  if (isOperant(p)) return 1;
+  if (isChoice(p)) return 2;
+  if (isDelayChoice(p)) return 3;
+  if (isAversive(p)) return 4;
+  if (isDrink(p)) return 5;
+  if (isHabituation(p)) return 6;
+  if (isDmts(p)) return 8;
+  return (p as PavlovianProtocol).signTracking ? 7 : 0;
+}
 
 export function blankDesign(i: number): LabDraft {
   const d = BLANK_DESIGNS[i] ?? BLANK_DESIGNS[0]!;
@@ -143,12 +166,48 @@ function kindLabel(p: EditableProtocol): string {
   return (p as PavlovianProtocol).signTracking ? 'paloma · pavloviano' : 'pavloviano';
 }
 
-function draftFromTemplate(t: ExperimentTemplate): LabDraft {
+export function draftFromTemplate(t: ExperimentTemplate): LabDraft {
   return {
-    title: `${t.title} (versión propia)`,
+    title: t.title,
     description: t.summary,
+    basedOn: t.id,
     groups: t.groups.map((g) => ({ name: g.name, protocol: clone(g.protocol) as EditableProtocol })),
   };
+}
+
+/** JSON with sorted keys: switching an option off and on again leaves the same text. */
+function canonical(x: unknown): string {
+  return JSON.stringify(x, (_, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+}
+
+const sameGroups = (a: LabDraft['groups'], b: ExperimentTemplate['groups']) =>
+  canonical(a.map((g) => [g.name, g.protocol])) === canonical(b.map((g) => [g.name, g.protocol]));
+
+/** The book experiment a draft was opened from, whether or not it has been changed since. */
+export function baseOf(d: LabDraft): ExperimentTemplate | null {
+  return EDITABLE_TEMPLATES.find((t) => t.id === d.basedOn) ?? null;
+}
+
+/** True when the draft holds work of the student: it is neither a book experiment nor a blank design as they come. */
+export function isModified(d: LabDraft): boolean {
+  const from = baseOf(d) ?? blankDesign(d.groups[0] ? benchOf(d.groups[0].protocol) : 0);
+  return !sameGroups(d.groups, from.groups);
+}
+
+/** Same groups and phases as the book experiment, so its comparison figure still fits. */
+function sameShape(d: LabDraft, t: ExperimentTemplate): boolean {
+  const shape = (groups: { protocol: unknown }[]) =>
+    canonical(groups.map(({ protocol }) => [(protocol as { kind?: string }).kind, (protocol as { phases?: { name: string }[] }).phases?.map((p) => p.name)]));
+  return shape(d.groups) === shape(t.groups);
+}
+
+function loadOwn(): LabDraft[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(OWN_KEY) ?? '[]');
+    return Array.isArray(list) ? (list as LabDraft[]).filter((d) => Array.isArray(d?.groups) && d.groups.length > 0) : [];
+  } catch {
+    return [];
+  }
 }
 
 function loadDraft(): LabDraft {
@@ -156,7 +215,15 @@ function loadDraft(): LabDraft {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const d = JSON.parse(raw) as LabDraft;
-      if (Array.isArray(d.groups) && d.groups.length > 0) return d;
+      if (Array.isArray(d.groups) && d.groups.length > 0) {
+        // Drafts saved before `basedOn` existed carry their experiment only in the title.
+        const from = d.basedOn === undefined && EDITABLE_TEMPLATES.find((t) => d.title === t.title + OWN_SUFFIX);
+        if (from) {
+          d.basedOn = from.id;
+          if (!isModified(d)) d.title = from.title;
+        }
+        return d;
+      }
     }
   } catch {
     // Ignore unreadable drafts and start fresh.
@@ -205,7 +272,12 @@ export function parseLabFile(text: string): LabDraft {
     if (isCategory(g.protocol)) throw new Error('Los experimentos de categorización aún no se pueden editar en el laboratorio.');
     validateAnyProtocol(g.protocol);
   }
-  return { title: String(f.title ?? 'Experimento'), description: String(f.description ?? ''), groups: f.groups };
+  return {
+    title: String(f.title ?? 'Experimento'),
+    description: String(f.description ?? ''),
+    groups: f.groups,
+    ...(EDITABLE_TEMPLATES.some((t) => t.id === f.basedOn) ? { basedOn: f.basedOn } : {}),
+  };
 }
 
 export function serializeLabDraft(d: LabDraft): string {
@@ -222,6 +294,8 @@ export function draftToExperiment(d: LabDraft): ExperimentTemplate {
       throw new Error(`Grupo ${i + 1} ("${g.name}"): ${err instanceof Error ? err.message : String(err)}`);
     }
   });
+  const base = baseOf(d);
+  if (base && !isModified(d)) return { ...base, title: d.title || base.title, summary: d.description || base.summary };
   return {
     id: LAB_ID,
     title: d.title || 'Experimento personalizado',
@@ -229,6 +303,7 @@ export function draftToExperiment(d: LabDraft): ExperimentTemplate {
     expected: 'Tú definiste este experimento: compara los grupos y piensa qué predice el modelo antes de ejecutarlo.',
     source: { chapter: 0, pages: '' },
     groups: d.groups.map((g) => ({ name: g.name, protocol: clone({ ...g.protocol, name: g.name }) })),
+    ...(base?.figure && sameShape(d, base) ? { figure: base.figure, source: { chapter: 0, pages: '', figures: base.source.figures } } : {}),
   };
 }
 
@@ -252,34 +327,61 @@ function defaultValue(type: ScheduleType): number | undefined {
 // ---------------------------------------------------------------------------
 
 export interface LabCallbacks {
-  run(experiment: ExperimentTemplate): void;
+  /** Another experiment is on the form: show it. */
+  opened(): void;
+  /** The student changed something in the form. */
+  edited(): void;
+  /** "Ejecutar experimento", with a valid design. */
+  run(): void;
 }
 
 export class Lab {
   private draft: LabDraft = loadDraft();
-  /** Last blank design chosen, kept selected after the form re-renders. */
-  private lastBlank = 0;
-  private readonly form = el('div', 'lab-form');
+  private own: LabDraft[] = loadOwn();
+  private wasModified = isModified(this.draft);
+  private collapsed = false;
+  private readonly benchSelect = el('select');
+  private readonly experimentSelect = el('select');
+  private readonly body = el('div', 'lab-body');
+  private readonly state = el('span', 'lab-state');
+  private readonly bookButton = button('↺ Volver a los parámetros del libro', () => this.useTemplate(this.draft.basedOn ?? ''), 'small');
+  private readonly foldButton = button('', () => this.setCollapsed(!this.collapsed), 'small');
+  private readonly notice = el('div', 'lab-notice');
   private readonly error = el('p', 'error');
 
+  /** `root` holds the choice of experiment; `params`, the form (the experiment's card goes between them). */
   constructor(
     readonly root: HTMLElement,
+    readonly params: HTMLElement,
     private readonly callbacks: LabCallbacks,
   ) {
     this.error.hidden = true;
     this.error.setAttribute('role', 'alert');
-    root.append(this.form);
+    this.notice.hidden = true;
+    this.notice.setAttribute('role', 'status');
+    this.buildChooser();
+    const bar = el('div', 'lab-bar');
+    bar.append(el('h2', undefined, 'Parámetros'), this.state, this.bookButton, this.foldButton, this.notice);
+    this.body.id = 'lab-body';
+    this.foldButton.setAttribute('aria-controls', this.body.id);
+    params.append(bar, this.body, this.actions(), this.error);
+    this.setCollapsed(false);
     this.render();
   }
 
-  /** Replace the draft with a book experiment (as "Usar esta plantilla" does). */
+  /** The book experiment on the form, even if the student changed it; null for a design of their own. */
+  get base(): ExperimentTemplate | null {
+    return baseOf(this.draft);
+  }
+
+  get modified(): boolean {
+    return this.wasModified;
+  }
+
+  /** Open a book experiment as it comes. */
   useTemplate(id: string): void {
     const t = EDITABLE_TEMPLATES.find((x) => x.id === id);
-    if (t) {
-      this.change(() => (this.draft = draftFromTemplate(t)), true);
-      const sel = this.form.querySelector<HTMLSelectElement>('select');
-      if (sel) sel.value = id;
-    }
+    if (t) this.open(draftFromTemplate(t));
   }
 
   /** The experiment as currently drafted (throws if invalid). */
@@ -287,9 +389,38 @@ export class Lab {
     return draftToExperiment(this.draft);
   }
 
+  setCollapsed(collapsed: boolean): void {
+    this.collapsed = collapsed;
+    this.body.hidden = collapsed;
+    this.foldButton.textContent = collapsed ? '▼ Mostrar parámetros' : '▲ Ocultar parámetros';
+    this.foldButton.setAttribute('aria-expanded', String(!collapsed));
+    // The bar sticks to the top of a long form: after folding it, stay by the bar.
+    if (collapsed && this.params.getBoundingClientRect().top < 0) this.params.scrollIntoView();
+  }
+
+  /** What the student should know about the simulation below; null = it matches the form. */
+  setNotice(message: string | null, action?: { label: string; run: () => void }): void {
+    this.notice.hidden = message === null;
+    this.notice.replaceChildren(...(message === null ? [] : [el('span', undefined, message), ...(action ? [button(action.label, action.run, 'small primary')] : [])]));
+  }
+
+  /** Put another design on the form; the one that was there is kept if it is the student's work. */
+  private open(next: LabDraft): void {
+    const current = this.draft;
+    this.own = this.own.filter((d) => d !== next);
+    if (isModified(current) && !this.own.some((d) => canonical(d) === canonical(current))) this.own = [current, ...this.own].slice(0, MAX_OWN);
+    this.draft = next;
+    this.wasModified = isModified(next);
+    this.save();
+    this.showError(null);
+    this.render();
+    this.callbacks.opened();
+  }
+
   private save(): void {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.draft));
+      localStorage.setItem(OWN_KEY, JSON.stringify(this.own));
     } catch {
       // Private mode or full storage: the draft simply is not kept.
     }
@@ -298,57 +429,103 @@ export class Lab {
   /** Mutate the draft; re-render when the structure changed. */
   private change(fn: () => void, rerender = false): void {
     fn();
+    const modified = isModified(this.draft);
+    if (modified !== this.wasModified) {
+      this.wasModified = modified;
+      const { base } = this;
+      const [from, to] = modified ? ['', OWN_SUFFIX] : [OWN_SUFFIX, ''];
+      if (base && this.draft.title === base.title + from) {
+        this.draft.title = base.title + to;
+        const input = this.body.querySelector('input');
+        if (input) input.value = this.draft.title;
+      }
+    }
     this.save();
     if (rerender) this.render();
+    else this.showState();
+    this.callbacks.edited();
   }
 
+  private showState(): void {
+    const { base, modified } = this;
+    this.state.textContent = base ? (modified ? 'Cambiados por ti' : 'Los del libro') : 'Diseño tuyo';
+    this.state.classList.toggle('changed', modified || !base);
+    this.bookButton.hidden = !base || !modified;
+  }
+
+  // ----- Choosing the experiment -----
+
+  private buildChooser(): void {
+    const intro = el(
+      'p',
+      'lab-intro',
+      'Elige un experimento del libro para ver y cambiar sus parámetros, o un montaje para empezar un diseño nuevo. La simulación de abajo se actualiza con lo que elijas y con lo que cambies.',
+    );
+    const field = (label: string, control: HTMLElement, hint: string) => {
+      const f = el('label', 'field');
+      f.title = hint;
+      f.append(el('span', undefined, label), control);
+      return f;
+    };
+    const group = (label: string, options: [string, string][]) => {
+      const g = el('optgroup');
+      g.label = label;
+      for (const [value, name] of options) g.append(new Option(name, value));
+      return g;
+    };
+    const benches = (pigeon: boolean) => BLANK_DESIGNS.flatMap((d, i): [string, string][] => (!!d.pigeon === pigeon ? [[String(i), d.label]] : []));
+    this.benchSelect.append(group('Con la rata', benches(false)), group('Con la paloma', benches(true)));
+    this.experimentSelect.append(new Option('Ninguno: mi propio diseño', ''));
+    for (const ch of CHAPTERS) {
+      const list = EDITABLE_TEMPLATES.filter((t) => t.source.chapter === ch.number);
+      if (list.length > 0) this.experimentSelect.append(group(`Capítulo ${ch.number}. ${ch.title}`, list.map((t) => [t.id, t.title])));
+    }
+    const blank = () => this.open(blankDesign(Number(this.benchSelect.value)));
+    this.benchSelect.addEventListener('change', blank);
+    this.experimentSelect.addEventListener('change', () => {
+      const { value } = this.experimentSelect;
+      if (value.startsWith('own:')) this.open(this.own[Number(value.slice(4))] as LabDraft);
+      else if (value) this.useTemplate(value);
+      else blank();
+    });
+    const choose = el('div', 'lab-row lab-choose');
+    choose.append(
+      field('Montaje', this.benchSelect, 'La caja y los aparatos. Al elegir uno empiezas un diseño nuevo sobre él.'),
+      field('Experimento', this.experimentSelect, 'Abre un experimento del libro con todos sus parámetros, o uno de tus diseños anteriores.'),
+      button('✚ Nuevo diseño', blank),
+    );
+    const hint = el('p', 'hint', 'Si cambias un diseño y luego abres otro, el tuyo queda en la lista de experimentos, en «Mis diseños». Los experimentos que no están en la lista, como el moldeamiento, se abren desde su capítulo.');
+    this.root.append(el('h2', undefined, 'Laboratorio libre'), intro, choose, hint);
+  }
+
+  private syncChooser(): void {
+    const first = this.draft.groups[0];
+    this.benchSelect.value = String(first ? benchOf(first.protocol) : 0);
+    this.experimentSelect.querySelector('[data-own]')?.remove();
+    if (this.own.length > 0) {
+      const g = el('optgroup');
+      g.label = 'Mis diseños';
+      g.dataset.own = '';
+      this.own.forEach((d, i) => g.append(new Option(d.title || 'Sin título', `own:${i}`)));
+      this.experimentSelect.options[0]?.after(g);
+    }
+    this.experimentSelect.value = this.base?.id ?? '';
+  }
+
+  // ----- The form -----
+
   private render(): void {
-    const f = this.form;
-    f.innerHTML = '';
-    f.append(
-      el('h2', undefined, 'Laboratorio libre'),
-      el(
-        'p',
-        'lab-intro',
-        'Diseña tu propio experimento: parte de una plantilla del libro o de un diseño en blanco, cambia los estímulos, las fases, los ensayos, los programas y los parámetros, y pulsa "Ejecutar". Puedes guardar el experimento en un archivo y abrirlo después.',
-      ),
-    );
-
-    // Start points.
-    const start = el('div', 'lab-row');
-    const tpl = el('select');
-    for (const t of EDITABLE_TEMPLATES) tpl.add(new Option(t.title, t.id));
-    start.append(
-      el('span', 'lab-label', 'Partir de:'),
-      tpl,
-      button('Usar esta plantilla', () => {
-        const t = EDITABLE_TEMPLATES.find((x) => x.id === tpl.value);
-        if (t) this.change(() => (this.draft = draftFromTemplate(t)), true);
-      }),
-    );
-    const fresh = el('div', 'lab-row');
-    const kind = el('select');
-    BLANK_DESIGNS.forEach((d, i) => kind.add(new Option(d.label, String(i))));
-    kind.value = String(this.lastBlank);
-    fresh.append(
-      el('span', 'lab-label', 'O empezar un diseño nuevo:'),
-      kind,
-      button('Nuevo diseño', () => this.change(() => {
-        this.lastBlank = Number(kind.value);
-        this.draft = blankDesign(this.lastBlank);
-      }, true)),
-    );
-    f.append(start, fresh);
-
+    this.syncChooser();
+    this.showState();
     const meta = el('div', 'lab-row');
     meta.append(
       text('Título', () => this.draft.title, (v) => this.change(() => (this.draft.title = v)), 40),
       text('Descripción (opcional)', () => this.draft.description, (v) => this.change(() => (this.draft.description = v)), 50),
     );
-    f.append(meta);
+    this.body.replaceChildren(meta, ...this.draft.groups.map((g, gi) => this.groupEditor(g, gi)));
+  }
 
-    this.draft.groups.forEach((g, gi) => f.append(this.groupEditor(g, gi)));
-
+  private actions(): HTMLElement {
     const actions = el('div', 'lab-row lab-actions');
     const fileInput = el('input');
     fileInput.type = 'file';
@@ -358,9 +535,7 @@ export class Lab {
       const file = fileInput.files?.[0];
       if (!file) return;
       try {
-        const d = parseLabFile(await file.text());
-        this.change(() => (this.draft = d), true);
-        this.showError(null);
+        this.open(parseLabFile(await file.text()));
       } catch (err) {
         this.showError(err instanceof Error ? err.message : String(err));
       }
@@ -373,14 +548,14 @@ export class Lab {
       button('📂 Abrir archivo', () => fileInput.click()),
       fileInput,
     );
-    f.append(actions, this.error);
+    return actions;
   }
 
   private runDraft(): void {
     try {
-      const exp = this.experiment();
+      this.experiment();
       this.showError(null);
-      this.callbacks.run(exp);
+      this.callbacks.run();
     } catch (err) {
       this.showError(err instanceof Error ? err.message : String(err));
     }

@@ -38,6 +38,7 @@ const infoBox = $<HTMLElement>('info');
 const groupsBox = $<HTMLElement>('groups');
 const errorBox = $<HTMLElement>('error');
 const labBox = $<HTMLElement>('lab');
+const labParams = $<HTMLElement>('lab-params');
 const tabsBar = $<HTMLElement>('view-tabs');
 const tabButtons = Array.from(tabsBar.querySelectorAll<HTMLButtonElement>('button[data-tab]'));
 let tab: ViewTab = 'caja';
@@ -86,7 +87,7 @@ const toc = renderToc($('toc'), CHAPTERS, TEMPLATES, (id) => {
   if (window.matchMedia('(max-width: 860px)').matches) infoBox.scrollIntoView({ behavior: 'smooth' });
 });
 
-// The lab is built the first time it is opened; its last run experiment is kept here.
+// The lab is built the first time it is opened; the experiment it has in the simulation is kept here.
 let lab: Lab | null = null;
 let labExperiment: ExperimentTemplate | null = null;
 
@@ -144,22 +145,55 @@ function select(id: string): void {
   }
   currentId = id === LAB_ID || TEMPLATES.some((t) => t.id === id) ? id : DEFAULT_TEMPLATE;
   toc.setActive(currentId);
-  labBox.hidden = currentId !== LAB_ID;
-  if (currentId === LAB_ID && !lab) {
-    lab = new Lab(labBox, {
-      run(experiment) {
-        labExperiment = experiment;
-        load();
-        infoBox.scrollIntoView({ behavior: 'smooth' });
-      },
-    });
-    try {
-      labExperiment = lab.experiment();
-    } catch {
-      labExperiment = null;
-    }
-  }
+  labBox.hidden = labParams.hidden = currentId !== LAB_ID;
+  if (currentId === LAB_ID) theLab();
   load();
+}
+
+function theLab(): Lab {
+  return (lab ??= new Lab(labBox, labParams, {
+    opened: () => {
+      if (currentId === LAB_ID) load();
+    },
+    edited: labEdited,
+    run() {
+      load();
+      document.querySelector('.controls')?.scrollIntoView({ behavior: 'smooth' });
+      startWhenReady = true;
+    },
+  }));
+}
+
+/** The experiment shown has been set going (or resumed): its data are worth keeping. */
+let started = false;
+let labTimer = 0;
+/** Start as soon as the worker answers with the experiment loaded (its first answer says it is paused). */
+let startWhenReady = false;
+
+/**
+ * The form changed: the simulation follows it at once, unless it has already
+ * been set going; then the student decides when to drop those results.
+ */
+function labEdited(): void {
+  clearTimeout(labTimer);
+  labTimer = window.setTimeout(() => {
+    if (currentId !== LAB_ID || atHome || atManual || !lab) return;
+    if (!started) load();
+    else if (labProblem() === null)
+      lab.setNotice('Cambiaste los parámetros. La simulación de abajo sigue con los anteriores.', { label: 'Actualizar la simulación', run: () => load() });
+  }, 350);
+}
+
+/** Tells the student why the design on the form cannot run; null = it can. */
+function labProblem(): string | null {
+  try {
+    lab?.experiment();
+    return null;
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    lab?.setNotice(`Este diseño todavía no se puede simular. ${why}`);
+    return why;
+  }
 }
 
 /** The start page: a cover in place of the experiment, with every chapter closed. */
@@ -182,13 +216,11 @@ function go(id: string): void {
 
 /** Opens the free lab with a book experiment loaded, to see and change its parameters. */
 function openInLab(templateId: string): void {
-  if (location.hash.slice(1) === LAB_ID) select(LAB_ID);
-  else {
-    location.hash = LAB_ID; // hashchange selects the lab
-    select(LAB_ID);
-  }
-  lab?.useTemplate(templateId);
-  labBox.scrollIntoView({ behavior: 'smooth' });
+  theLab().useTemplate(templateId);
+  lab?.setCollapsed(false);
+  go(LAB_ID); // hashchange selects the lab
+  // The hash event arrives first; then the form is in the page and can be scrolled to.
+  setTimeout(() => labParams.scrollIntoView({ behavior: 'smooth' }), 50);
 }
 
 let loadId = 0;
@@ -256,7 +288,20 @@ function load(resume?: RunProgress): void {
   pending = null;
   running = null;
   loadId++;
+  clearTimeout(labTimer);
+  started = resume !== undefined;
+  startWhenReady = false;
+  if (currentId === LAB_ID && lab && labProblem() === null) {
+    labExperiment = lab.experiment();
+    lab.setNotice(null);
+  }
   const t = currentTemplate();
+  // The book experiment behind the one shown, and whether the student changed it.
+  const inLab = currentId === LAB_ID;
+  const book = inLab ? (lab?.base ?? null) : t;
+  const changed = inLab && t?.id === LAB_ID;
+  const openTexts = infoBox.dataset.book === book?.id ? Array.from(infoBox.querySelectorAll('details'), (d) => d.open) : [];
+  infoBox.dataset.book = book?.id ?? '';
   infoBox.innerHTML = '';
   groupsBox.innerHTML = '';
   views = [];
@@ -274,7 +319,7 @@ function load(resume?: RunProgress): void {
   }
   // Only experiments with several phases can skip to the next one.
   $('next-phase').hidden = !t.groups.some((g) => ((g.protocol as { phases?: unknown[] }).phases?.length ?? 0) > 1);
-  const { chapter, pages, figures } = t.source;
+  const { chapter, pages, figures } = (book ?? t).source;
   const p = (text: string, cls?: string) => {
     const el = document.createElement('p');
     el.textContent = text;
@@ -287,14 +332,24 @@ function load(resume?: RunProgress): void {
   p(
     chapter === 0
       ? 'Experimento personalizado · laboratorio libre'
-      : `Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`,
+      : `${changed ? `Versión propia de «${book?.title}» · ` : ''}Bouton (2016) · capítulo ${chapter} · pp. ${pages}${figures ? ` · fig. ${figures}` : ''}`,
     'source',
   );
   const banner = resume ? null : resumeBanner(t);
   if (banner) infoBox.append(banner);
   p(t.summary);
-  p(`Qué debería observar: ${t.expected}`, 'expected');
-  if (currentId !== LAB_ID && EDITABLE_TEMPLATES.some((x) => x.id === t.id)) {
+  const ofBook = changed && book ? ' en el experimento del libro' : '';
+  if (ofBook) p('Cambiaste los parámetros, así que tu versión puede dar otro resultado. Los textos que siguen describen el experimento del libro: úsalos para comparar.', 'book-note');
+  p(`Qué debería observar${ofBook}: ${(book ?? t).expected}`, 'expected');
+  if (inLab && book) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'small params-link';
+    b.textContent = `← Volver a la ficha del capítulo ${chapter}`;
+    b.addEventListener('click', () => go(book.id));
+    infoBox.append(b);
+  }
+  if (!inLab && EDITABLE_TEMPLATES.some((x) => x.id === t.id)) {
     // The lab shows every parameter of the experiment and lets the student change them.
     const b = document.createElement('button');
     b.type = 'button';
@@ -303,7 +358,7 @@ function load(resume?: RunProgress): void {
     b.addEventListener('click', () => openInLab(t.id));
     infoBox.append(b);
   }
-  if (currentId !== LAB_ID) {
+  if (!inLab) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'small params-link';
@@ -312,12 +367,12 @@ function load(resume?: RunProgress): void {
     b.addEventListener('click', () => (location.hash = `${MANUAL_ID}/${t.id}`));
     infoBox.append(b);
   }
-  const reading = READINGS[t.id];
+  const reading = READINGS[book?.id ?? t.id];
   if (reading) {
     const d = document.createElement('details');
     d.className = 'questions reading';
     const s = document.createElement('summary');
-    s.textContent = 'Cómo leer las gráficas';
+    s.textContent = `Cómo leer las gráficas${ofBook}`;
     d.append(s);
     for (const [label, text] of [
       ['Qué muestran', reading.read],
@@ -331,12 +386,12 @@ function load(resume?: RunProgress): void {
     }
     infoBox.append(d);
   }
-  const q = QUESTIONS[t.id];
+  const q = QUESTIONS[book?.id ?? t.id];
   if (q) {
     const d = document.createElement('details');
     d.className = 'questions';
     const s = document.createElement('summary');
-    s.textContent = 'Preguntas para pensar';
+    s.textContent = `Preguntas para pensar${ofBook ? ' sobre el experimento del libro' : ''}`;
     d.append(s);
     for (const [label, text] of [
       ['Antes de iniciar', q.predict],
@@ -352,9 +407,13 @@ function load(resume?: RunProgress): void {
     infoBox.append(d);
   }
 
+  infoBox.querySelectorAll('details').forEach((d, i) => (d.open = openTexts[i] ?? false));
+
   const names = t.groups.map((g) => g.name);
+  // A changed design with the groups of the book's keeps the book's comparison figure.
+  const figureId = book && book.groups.length === t.groups.length ? book.id : t.id;
   figure =
-    t.id === 'ley-de-igualacion'
+    figureId === 'ley-de-igualacion'
       ? new MatchingFigure(groupsBox, names, COLORS)
       : t.figure === 'herrnstein'
       ? new HerrnsteinFigure(groupsBox, names, COLORS)
@@ -410,7 +469,7 @@ function load(resume?: RunProgress): void {
                                     ? new TranspositionFigure(groupsBox, names, COLORS)
                                     : t.figure === 'categorization'
                                       ? new CategorizationFigure(groupsBox, names, COLORS)
-                                      : pavlovianTestFigure(t, names);
+                                      : pavlovianTestFigure(t, names, figureId);
   views = t.groups.map((g, i) => createGroupView(groupsBox, g, i, { reinforce: () => send({ type: 'reinforce', run: i }) }));
   const n = subjects();
   logs = views.map((v) => [v.log, ...Array.from({ length: n - 1 }, () => new RunLog())]);
@@ -501,7 +560,7 @@ function setBusy(share: number | null): void {
  * Multi-group Pavlovian experiments with a test phase and no figure of their
  * own get the test results of every group side by side.
  */
-function pavlovianTestFigure(t: ExperimentTemplate, names: string[]): PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null {
+function pavlovianTestFigure(t: ExperimentTemplate, names: string[], id: string): PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | null {
   if (t.groups.length < 2) return null;
   const protocols = t.groups.map((g) => g.protocol);
   if (protocols.every(isOperant)) return new OperantRateFigure(groupsBox, names, COLORS);
@@ -523,7 +582,7 @@ function pavlovianTestFigure(t: ExperimentTemplate, names: string[]): PavlovianT
   if (tests.some((x) => x.length === 0)) return null;
   // Figures that plot the percentage of conditioned responses rather than a suppression ratio.
   const percent: Record<string, string> = { 'validez-relativa': '3.17', 'agregar-quitar-estimulos': '4.18B' };
-  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio, percent[t.id] ?? '');
+  return new PavlovianTestFigure(groupsBox, names, COLORS, tests, ratio, percent[id] ?? '');
 }
 
 function setPlaying(value: boolean): void {
@@ -571,6 +630,10 @@ worker.onmessage = (event: MessageEvent<FromWorker>) => {
   pending = { progress: msg.progress, done: msg.done };
   if (msg.done || !msg.playing || Date.now() - lastSave > 4000) saveProgress();
   dirty = true;
+  if (startWhenReady) {
+    startWhenReady = false;
+    playButton.click();
+  }
 };
 
 // A chart that appears (tab opened) or changes size is drawn again.
@@ -645,10 +708,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') saveProgress();
 });
 $('next-phase').addEventListener('click', () => {
+  started = true;
   if (subjects() > 1) setBusy(0);
   send({ type: 'nextPhase' });
 });
 $('end').addEventListener('click', () => {
+  started = true;
   if (subjects() > 1) setBusy(0);
   send({ type: 'runToEnd' });
   showTab(tabAfterEnd(figure !== null));
@@ -660,6 +725,7 @@ playButton.addEventListener('click', () => {
     setPlaying(false);
   } else {
     soundFx.unlock();
+    started = true;
     send({ type: 'play', speed });
     setPlaying(true);
   }
