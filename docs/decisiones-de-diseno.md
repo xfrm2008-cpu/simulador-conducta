@@ -196,6 +196,8 @@ Cambios:
 - **Textos y gráficas a 10 por segundo** mientras corre la simulación (en pausa, al instante). Los datos siguen llegando unas 30 veces por segundo y nada se pierde: solo se dibuja menos a menudo.
 - **Cajas a la mitad de cuadros** cuando hay más de dos y el equipo no llega a unos 45 cuadros por segundo; la animación usa el tiempo acumulado, así que no se ralentiza.
 
+**Altura estable en las gráficas.** El fondo de la página es un degradado que ocupa toda su altura. Cuando un texto de estado pasaba a otra línea, la página cambiaba de alto y el navegador repintaba el fondo entero (unos 0.3 s sin GPU). Mientras corre la simulación, la pestaña Gráficas conserva ahora la altura mayor de cada texto, como ya hacía la pestaña Caja (`src/ui/holdHeights.ts`). «Intensidad del castigo» a ×100, con la CPU frenada 4 veces, pasó de 18-28 a 45-53 cuadros por segundo. En los 97 experimentos con un sujeto, medidos al comienzo y en fases posteriores, el mínimo fue de 31.
+
 Otros datos: la memoria de JavaScript queda entre 3 y 6 MB; la carga inicial es de unos 250 kB comprimidos (código, estilos, fuentes e ícono); "Hasta el final" del experimento más largo tarda 0.4 s en un equipo actual (unos 2 s en uno lento), en el worker, sin congelar la página.
 
 ## Validez frente al azar: barrido de semillas (auditoría de diciembre de 2026)
