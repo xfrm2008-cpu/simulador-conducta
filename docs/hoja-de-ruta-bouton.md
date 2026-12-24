@@ -112,8 +112,8 @@ Mayormente aversión al sabor, abejas y humanos. Interesa sobre todo para mostra
 
 | Experimento | Páginas / figura | Modelo | Estado |
 |---|---|---|---|
-| Aprendizaje de un ensayo y con demoras largas (aversión al sabor) | 208-211, fig. 6.1-6.2 | Bebedero, recuperación del recuerdo | ✅ entrega 31 (`aversion-un-ensayo`, `aversion-demora`) |
-| Seguridad aprendida, potenciación por sabor | 211-220, fig. 6.3-6.5 | — | ⛔ |
+| Aprendizaje de un ensayo y con demoras largas (aversión al sabor) | 208-211, fig. 6.1-6.2 | Bebedero, recuperación del recuerdo, memoria de corto plazo de los sabores | ✅ entrega 31 (`aversion-un-ensayo`, `aversion-demora`) e `interferencia-sabor` (fig. 6.2) |
+| Seguridad aprendida, potenciación por sabor | 211-220, fig. 6.3-6.5 | Memoria de corto plazo de los sabores (Wagner) y asociación dentro del compuesto | ✅ `seguridad-aprendida` (fig. 6.3) y `potenciacion-olor` (fig. 6.5) |
 | Validez relativa en conejos, humanos y abejas | 222-223, fig. 6.6 | RW | 🟡 (la versión con ratas del cap. 3 basta) |
 | Bloqueo hacia atrás | 233-235, fig. 6.12-6.13 | RW modificado (Van Hamme y Wasserman) | ⛔ por ahora |
 

@@ -114,6 +114,18 @@ export const READINGS: Record<string, ChartReading> = {
     read: DRINK,
     book: 'Fig. 2.16C: el libro dibuja la aversión según la demora del malestar. Ordena las barras de 1 a 24 h: el consumo casi no cambia hasta 6 h y vuelve al nivel del control hacia 24 h.',
   },
+  'interferencia-sabor': {
+    read: 'Eje horizontal: las tres pruebas de sacarina; eje vertical: lametones por minuto como proporción de la primera bebida del experimento (antes del malestar). Cada línea es un grupo; más abajo, más aversión.',
+    book: 'Fig. 6.2: el libro mide la preferencia por la sacarina, pero el orden es el mismo: la línea del grupo sin vinagre queda muy por debajo de la del grupo que probó vinagre en la demora, en las tres pruebas.',
+  },
+  'seguridad-aprendida': {
+    read: DRINK,
+    book: 'Fig. 6.3B: el libro mide mililitros de vinagre. El grupo 2 (preparación) bebe más que el grupo 1; el grupo 3 (preparación y vainilla) vuelve a beber menos que el grupo 2.',
+  },
+  'potenciacion-olor': {
+    read: DRINK,
+    book: 'Fig. 6.5B: el libro cuenta lametones al agua con olor (× 100). La barra O-O queda alta y la barra OT-O muy baja: el sabor potenció el olor.',
+  },
   'autopreparacion-ec': {
     read: 'Eje horizontal: bloques de 4 ensayos con comida (las presentaciones de preparación no cuentan); eje vertical: entradas al comedero durante el EC menos las del mismo tiempo antes, como la fig. 4.11B. Cada línea es un grupo.',
     book: 'Fig. 4.11B: las tres curvas suben, pero la del grupo preparado con el mismo EC queda por debajo en todos los bloques; la del grupo preparado con otro EC queda cerca del control.',

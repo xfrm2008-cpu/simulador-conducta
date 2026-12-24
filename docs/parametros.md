@@ -355,6 +355,28 @@ Notas:
 - En la prueba de Garcia y Koelling las dos botellas se ofrecen por separado, con 3 h entre ellas, para que una no afecte a la otra.
 - Entre ensayos pasa un día; `restDaysBefore` añade días en la jaula antes de una fase.
 
+### Memoria de corto plazo de los sabores (`memory`, figs. 6.2 y 6.3)
+
+Bouton (2016, pp. 209-213); Revusky (1971); Best, Gemberling y Johnson (1979). Sigue la idea de la memoria de corto plazo de Wagner (cap. 4) aplicada a los sabores. Cada sabor que se bebe entra a la memoria focal (A1), pasa a la periférica (A2) y se olvida. Al volver a probarlo, solo entra a A1 la parte que no estaba ya en la memoria (la preparación lo hace menos sorpresivo). Un sabor nuevo desplaza de la memoria a los anteriores. Cuando llega el malestar, cada sabor se condiciona con su parte en A1 en ese momento, en lugar de la huella. La luz y el clic conservan su huella y no desplazan a los sabores.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `focalHalfH` | 3 h | vida media en A1 | Con 75 min de demora queda el 75 % (Revusky dejó 75 min entre la sacarina y el litio). Ilustrativo. |
+| `primedHalfH` | 8 h | vida media en A2 | A las 4 h la preparación sigue en la memoria (Best et al., 4 h entre la preparación y el condicionamiento). Ilustrativo. |
+| `displacement` | 0.65 | parte de la memoria de los otros sabores que saca un sabor nuevo | Ajustado para que en la fig. 6.3 el grupo 3 quede entre los grupos 1 y 2, y en la fig. 6.2 el vinagre reduzca mucho la aversión. Ilustrativo. |
+| β− en la plantilla de Revusky | 0.2 | extinción más lenta en las tres pruebas | En la fig. 6.2 la aversión del grupo sin vinagre casi no se extingue en tres pruebas: la rata elegía entre sacarina y agua y bebía poca sacarina. |
+
+Resultado (10 semillas): Revusky, sacarina en la prueba 80, 124 y 160 lametones por minuto sin vinagre contra 224, 240 y 247 con vinagre; Best et al., vinagre en la prueba 47 (grupo 1), 173 (grupo 2) y 88 (grupo 3).
+
+### Olores y asociación dentro del compuesto (`withinCompound`, fig. 6.5)
+
+Bouton (2016, pp. 216-218); Palmerino, Rusiniak y Garcia (1980); Durlach y Rescorla (1980). Un olor (tipo `odor`) se asocia poco con el malestar: su relevancia es `odorIllnessRelevance`. Con `withinCompound` > 0, las señales bebidas juntas aprenden una sobre la otra (w ← w + tasa × (1 − w)), y la aversión a una bebida es su propia V más w × V de cada compañera ausente. Así el olor bebido con sacarina trae a la memoria la sacarina y su aversión: potenciación en vez de ensombrecimiento. Sin esa asociación, Rescorla-Wagner da ensombrecimiento.
+
+| Parámetro | Valor | Efecto | Fuente / justificación |
+|---|---|---|---|
+| `odorIllnessRelevance` | 0.3 | el olor solo condiciona poco | Fig. 6.5: el grupo O-O casi bebe normal. Ilustrativo. |
+| `withinCompound` | 0.7 | fuerza de la asociación olor-sabor tras un ensayo | Fig. 6.5: el grupo OT-O lame unas cuatro veces menos que el O-O (unos 300 contra 1300 lametones). En el modelo, unos 20 contra 220 por minuto. Ilustrativo. |
+
 ## Dos reforzadores: sustitutos, independientes y complementos (`src/engine/economySession.ts`, entrega 30)
 
 Economía conductual (Rachlin et al., 1976; Hursh, 1980; Bouton, 2016, pp. 274-275). Cada día la rata elige el paquete (qA, qB) que maximiza U(qA, qB) − c · (pA · qA + pB · qB) con el tiempo de la sesión, y luego trabaja por él en tiempo real.

@@ -36,7 +36,7 @@ import type { BehaviorSnapshot, RatActivity } from "./ratBehavior";
 import { Rng } from "./rng";
 import { Pacer } from "./steady";
 
-export type DrinkCueKind = "taste" | "audiovisual";
+export type DrinkCueKind = "taste" | "audiovisual" | "odor";
 export type DrinkOutcome = "illness" | "shock";
 
 export interface DrinkCueDef {
@@ -50,6 +50,29 @@ export interface DrinkDef {
   /** Cues carried by the water (empty = plain water). */
   cues: string[];
   durationS: number;
+  /** Wait before this drink, instead of the phase's `gapS` (e.g. hours between a prime and the trial). */
+  gapBeforeS?: number;
+}
+
+/**
+ * Short-term memory of flavors (Bouton, 2016, pp. 209-212, figs. 6.2-6.3),
+ * after Wagner's account of priming: each flavor is in focal memory (A1)
+ * right after it is tasted, then fades to peripheral memory (A2) and is
+ * forgotten. Only the part of a flavor that is not already in memory reaches
+ * A1 when it is tasted again (a primed flavor is less surprising: "learned
+ * safety", Kalat & Rozin, 1973; Best, Gemberling & Johnson, 1979). Memory
+ * has a limited capacity: a new flavor pushes the others out (Revusky's
+ * interference, 1971). The illness conditions each flavor in proportion to
+ * the part still in A1 when it arrives (instead of `traceLeft`). Lights and
+ * sounds keep their plain trace and do not displace flavors.
+ */
+export interface FlavorMemoryDef {
+  /** Hours for half of A1 to become A2. */
+  focalHalfH: number;
+  /** Hours for half of A2 to be forgotten. */
+  primedHalfH: number;
+  /** Share of the memory of the other flavors that a new flavor displaces. */
+  displacement: number;
 }
 
 export interface DrinkPhaseDef {
@@ -76,6 +99,8 @@ export interface DrinkParams {
   /** Delay (s) at which half of the trace is left, for shock and for illness. */
   shockHalfDelayS: number;
   illnessHalfDelayS: number;
+  /** Salience multiplier of an odor with illness: odors go with illness less than tastes (fig. 6.5). */
+  odorIllnessRelevance?: number;
 }
 
 export const DEFAULT_DRINK_PARAMS: DrinkParams = {
@@ -97,6 +122,16 @@ export interface DrinkProtocol {
   params: DrinkParams;
   /** Extinction as context-dependent learning (spontaneous recovery). Default: plain RW. */
   extinction?: "retrieval";
+  /** Flavors in short-term memory (priming and interference). Default: a plain trace per cue. */
+  memory?: FlavorMemoryDef;
+  /**
+   * Within-compound associations (Durlach & Rescorla, 1980; Bouton, 2016,
+   * p. 216, fig. 6.5): cues drunk together learn about each other at this
+   * rate (0..1), and a cue then also calls up the aversion of its partners.
+   * That gives compound potentiation: an odor drunk with a taste before
+   * illness is avoided more than an odor drunk alone.
+   */
+  withinCompound?: number;
   phases: DrinkPhaseDef[];
 }
 
@@ -150,6 +185,9 @@ const DAY_S = 86400;
  */
 const TASTE_EXTINCTION_FORGETTING_DAYS = 70;
 
+/** Odor with illness: about a third of a taste (Palmerino et al., 1980: the odor alone conditions weakly). Illustrative. */
+export const DEFAULT_ODOR_RELEVANCE = 0.3;
+
 export function validateDrinkProtocol(p: DrinkProtocol): void {
   const fail = (msg: string): never => {
     throw new Error(`Protocolo no válido: ${msg}`);
@@ -172,6 +210,15 @@ export function validateDrinkProtocol(p: DrinkProtocol): void {
     if (!(c.alpha > 0 && c.alpha <= 1))
       fail(`la saliencia de "${c.label}" debe estar entre 0 y 1`);
   if (p.phases.length === 0) fail("debe tener al menos una fase");
+  if (p.memory) {
+    const m = p.memory;
+    if (!(m.focalHalfH > 0 && m.primedHalfH > 0))
+      fail("las vidas medias de la memoria de los sabores deben ser mayores que 0");
+    if (!(m.displacement >= 0 && m.displacement <= 1))
+      fail("el desplazamiento de la memoria debe estar entre 0 y 1");
+  }
+  if (p.withinCompound !== undefined && !(p.withinCompound >= 0 && p.withinCompound <= 1))
+    fail("la asociación dentro del compuesto debe estar entre 0 y 1");
   for (const ph of p.phases) {
     if (!(Number.isInteger(ph.trials) && ph.trials > 0))
       fail(
@@ -192,6 +239,8 @@ export function validateDrinkProtocol(p: DrinkProtocol): void {
         (ph.gapS ?? 0) >= 0
       )
     )
+      fail(`los tiempos de "${ph.name}" no pueden ser negativos`);
+    if (ph.drinks.some((d) => (d.gapBeforeS ?? 0) < 0))
       fail(`los tiempos de "${ph.name}" no pueden ser negativos`);
     if (ph.outcome && ph.outcome !== "illness" && ph.outcome !== "shock")
       fail(`consecuencia desconocida en "${ph.name}"`);
@@ -215,9 +264,71 @@ export function relevance(
   kind: DrinkCueKind,
   outcome: DrinkOutcome,
 ): number {
+  if (kind === "odor")
+    return outcome === "illness"
+      ? (params.odorIllnessRelevance ?? DEFAULT_ODOR_RELEVANCE)
+      : params.mismatchRelevance;
   return (kind === "taste") === (outcome === "illness")
     ? 1
     : params.mismatchRelevance;
+}
+
+/**
+ * Part of each flavor in focal memory (A1) when the illness comes, `atS`
+ * seconds after the start of the trial (see FlavorMemoryDef). A day apart,
+ * memory is empty at the start of every trial.
+ */
+export function flavorMemoryAt(
+  m: FlavorMemoryDef,
+  ph: DrinkPhaseDef,
+  atS: number,
+  isFlavor: (id: string) => boolean = () => true,
+): Map<string, number> {
+  const k1 = Math.LN2 / (m.focalHalfH * 3600);
+  const k2 = Math.LN2 / (m.primedHalfH * 3600);
+  const a1 = new Map<string, number>();
+  const a2 = new Map<string, number>();
+  const decay = (dt: number) => {
+    if (dt <= 0) return;
+    const e1 = Math.exp(-k1 * dt);
+    const e2 = Math.exp(-k2 * dt);
+    for (const [id, x1] of a1) {
+      const x2 = a2.get(id) ?? 0;
+      const fromA1 = Math.abs(k2 - k1) < 1e-12 ? x1 * k1 * dt * e1 : (x1 * k1 * (e1 - e2)) / (k2 - k1);
+      a2.set(id, x2 * e2 + fromA1);
+      a1.set(id, x1 * e1);
+    }
+  };
+  let t = 0;
+  ph.drinks.forEach((d, i) => {
+    const start = t + gapBefore(ph, i);
+    decay(start - t);
+    const flavors = d.cues.filter(isFlavor);
+    if (flavors.length > 0) {
+      // A new flavor pushes the others out of memory...
+      for (const id of a1.keys())
+        if (!flavors.includes(id)) {
+          a1.set(id, (a1.get(id) ?? 0) * (1 - m.displacement));
+          a2.set(id, (a2.get(id) ?? 0) * (1 - m.displacement));
+        }
+      // ...and only its part not yet in memory reaches A1.
+      for (const id of flavors) {
+        const x1 = a1.get(id) ?? 0;
+        const x2 = a2.get(id) ?? 0;
+        a1.set(id, x1 + Math.max(0, 1 - x1 - x2));
+        a2.set(id, x2);
+      }
+    }
+    t = start + d.durationS;
+  });
+  decay(atS - t);
+  return a1;
+}
+
+/** Wait before drink `i` of a phase. */
+function gapBefore(ph: DrinkPhaseDef, i: number): number {
+  const d = ph.drinks[i] as DrinkDef;
+  return d.gapBeforeS ?? (i > 0 ? (ph.gapS ?? 0) : 0);
 }
 
 interface Step {
@@ -258,6 +369,8 @@ export class DrinkSession implements Steppable {
   private lickRatePerTick = 0;
   private drinkAversion = 0;
   private drinkIndex = 0;
+  /** Within-compound links: links.get(x).get(y) = how much x calls up y. */
+  private readonly links = new Map<string, Map<string, number>>();
 
   constructor(protocol: DrinkProtocol, seed: number) {
     validateDrinkProtocol(protocol);
@@ -333,7 +446,8 @@ export class DrinkSession implements Steppable {
         label: waitLabel,
       });
     ph.drinks.forEach((d, i) => {
-      if (i > 0 && (ph.gapS ?? 0) > 0) steps.push(this.wait(ph.gapS as number));
+      const gap = gapBefore(ph, i);
+      if (gap > 0) steps.push(this.wait(gap));
       const ticks = secondsToTicks(d.durationS);
       steps.push({
         kind: "drink",
@@ -394,7 +508,7 @@ export class DrinkSession implements Steppable {
     this.stepStartClock = this.clockS;
     if (s.kind === "drink") {
       this.licks = 0;
-      this.drinkAversion = Math.max(0, this.model.predict(s.cues, "A"));
+      this.drinkAversion = Math.max(0, this.aversionTo(s.cues));
       const perMin =
         this.k.baseLicksPerMin *
         Math.max(this.k.lickFloor, 1 - this.drinkAversion);
@@ -473,7 +587,7 @@ export class DrinkSession implements Steppable {
     let t = 0;
     const ends: number[] = [];
     ph.drinks.forEach((d, i) => {
-      if (i > 0) t += ph.gapS ?? 0;
+      t += gapBefore(ph, i);
       t += d.durationS;
       ends.push(t);
     });
@@ -482,16 +596,46 @@ export class DrinkSession implements Steppable {
       for (const c of d.cues)
         delays.set(c, Math.max(0, outcomeAt - (ends[i] as number)));
     });
+    const focal =
+      outcome === "illness" && this.protocol.memory
+        ? flavorMemoryAt(this.protocol.memory, ph, outcomeAt, (id) => this.protocol.cues.find((c) => c.id === id)?.kind !== "audiovisual")
+        : null;
     for (const c of this.protocol.cues) {
       const base = c.alpha;
       this.alpha[c.id] = outcome
         ? base *
           relevance(this.k, c.kind, outcome) *
-          traceLeft(this.k, outcome, delays.get(c.id) ?? 0)
+          (focal && c.kind !== "audiovisual"
+            ? (focal.get(c.id) ?? 0)
+            : traceLeft(this.k, outcome, delays.get(c.id) ?? 0))
         : base;
     }
     this.model.trial(cues, outcome ? 1 : 0, "A");
     for (const c of this.protocol.cues) this.alpha[c.id] = c.alpha;
+    // Cues drunk together learn about each other.
+    const rate = this.protocol.withinCompound ?? 0;
+    if (rate > 0)
+      for (const d of ph.drinks)
+        for (const x of d.cues)
+          for (const y of d.cues) {
+            if (x === y) continue;
+            const links = this.links.get(x) ?? new Map<string, number>();
+            const w = links.get(y) ?? 0;
+            links.set(y, w + rate * (1 - w));
+            this.links.set(x, links);
+          }
+  }
+
+  /** Aversion to a drink: the cues' own strength plus what they call up of their partners'. */
+  private aversionTo(cues: readonly string[]): number {
+    let v = this.model.predict(cues, "A");
+    if (this.links.size > 0) {
+      const strengths = this.model.snapshot("A");
+      for (const x of cues)
+        for (const [y, w] of this.links.get(x) ?? [])
+          if (!cues.includes(y)) v += w * Math.max(0, strengths[y] ?? 0);
+    }
+    return v;
   }
 
   snapshot(): DrinkSnapshot {
