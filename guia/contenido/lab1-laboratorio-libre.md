@@ -18,14 +18,14 @@ Una advertencia antes de empezar: los parámetros del simulador son los de model
 
 1. Escribe un **Título** y, si quieres, una **Descripción**: aparecen en la ficha del experimento.
 2. Ajusta los **grupos**, los **estímulos**, los **parámetros del animal** y las **fases**.
-3. Pulsa **▶ Ejecutar experimento**. El diseño se abre como cualquier experimento del simulador, con la caja, las gráficas de cada grupo y, si hay dos grupos o más, la comparación de grupos.
+3. Elige cuántos **sujetos en cada grupo** quieres (**Un solo sujeto** o **30 por grupo**) y pulsa **▶ Ejecutar experimento**. El diseño se abre como cualquier experimento del simulador, con la caja, las gráficas de cada grupo y, si hay dos grupos o más, la comparación de grupos.
 4. Mira el resultado, vuelve al laboratorio (tu borrador sigue ahí) y cambia **una sola cosa** cada vez. Si cambias dos parámetros a la vez, no sabrás cuál produjo el efecto.
 
 El borrador se guarda solo en el navegador. **💾 Guardar en un archivo** descarga tu diseño en un archivo `.json` que puedes guardar, enviar a tus compañeros o entregar a tu docente. **📂 Abrir archivo** carga un diseño guardado. Con la misma semilla, el mismo archivo da siempre el mismo resultado, en cualquier computadora.
 
 ### Grupos
 
-Cada grupo es una rata (o paloma) con su propio protocolo. Un experimento necesita casi siempre un **grupo control**: el que recibe todo igual salvo lo que quieres estudiar.
+Cada grupo es una rata (o paloma), o 30 si eliges esa opción en **Sujetos en cada grupo**, con su propio protocolo. Un experimento necesita casi siempre un **grupo control**: el que recibe todo igual salvo lo que quieres estudiar.
 
 | Botón | Qué hace |
 |---|---|
@@ -34,6 +34,17 @@ Cada grupo es una rata (o paloma) con su propio protocolo. Un experimento necesi
 | **Quitar grupo** | Elimina el grupo. Siempre queda al menos uno. |
 
 Cada grupo usa una semilla derivada de la semilla del experimento: dos grupos idénticos no dan exactamente los mismos números, como dos ratas reales.
+
+### Uno o 30 sujetos en cada grupo
+
+La opción **Sujetos en cada grupo** está junto al botón **▶ Ejecutar experimento** y vale para todos los grupos del diseño, experimentales y de control.
+
+| Opción | Cuándo conviene |
+|---|---|
+| **Un solo sujeto** | Para ver el procedimiento paso a paso y ajustar los parámetros. |
+| **30 por grupo** | Para saber si el efecto se sostiene: las gráficas muestran la media de cada grupo y su error estándar, y el botón **Cada animal** añade la curva de cada uno. |
+
+Los 30 animales siguen el mismo protocolo, pero no son idénticos: los parámetros que escribes son los del animal típico, y cada animal aprende algo más rápido o más lento y es más o menos activo. Si las bandas de error de dos grupos quedan bien separadas, la diferencia difícilmente se debe al azar; si se superponen mucho, no puedes concluir que los grupos difieran.
 
 ### Fases
 
@@ -286,5 +297,6 @@ En cada fase eliges el **Estímulo**, cuántas **Presentaciones**, el **Interval
 - **Cambia una sola cosa a la vez** y compárala con un grupo control idéntico (usa **Duplicar grupo**).
 - **Predice antes de ejecutar**: escribe qué esperas y por qué, según la teoría del modelo elegido.
 - **Repite con otras semillas** (2 y 3). Si el efecto aparece con todas, es del diseño y no del azar.
+- **Confirma con 30 sujetos en cada grupo** antes de sacar una conclusión: un solo animal puede ser un caso raro.
 - **Guarda tus diseños** con 💾 y anota en la descripción qué querías probar.
 - Si un resultado te sorprende, piensa primero **qué modelo** está usando la rata: muchas «fallas» del simulador son las mismas limitaciones que el libro señala en esas teorías.

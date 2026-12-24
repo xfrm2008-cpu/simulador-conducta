@@ -189,7 +189,7 @@ presenta la tabla de las cuatro relaciones entre conducta y consecuencia.
 La primera vez que la rata recibe comida por presionar la palanca. Mira el registro acumulativo: cuanto más empinado, más rápido presiona.
 > antes: Empieza casi en cero (nivel operante), sube durante los primeros minutos a medida que las presiones se refuerzan y luego se estabiliza. El techo lo pone el tiempo que la rata tarda en comer cada bolita.
 > despues: Diría que la satisfacción que sigue a la presión «graba» una conexión entre la situación (la caja, la palanca) y la respuesta de presionar, de modo que esa respuesta se vuelve más probable en esa situación.
-> probar: Con otras semillas la forma es la misma, pero la primera presión y el despegue llegan antes o después. Por eso las conclusiones se sacan de grupos y no de un solo animal.
+> probar: Con otras semillas la forma es la misma, pero la primera presión y el despegue llegan antes o después. Por eso las conclusiones se sacan de grupos y no de un solo animal: elige **30 por grupo** y mira la media.
 :::
 
 ### Moldeamiento
