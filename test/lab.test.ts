@@ -60,6 +60,12 @@ describe('laboratorio libre', () => {
     }
   });
 
+  it('also edits the habituation and sensitization experiments of chapter 2', () => {
+    for (const id of ['habituacion-sobresalto', 'habituacion-orientacion', 'habituacion-especificidad', 'sensibilizacion', 'habituacion-espaciamiento']) {
+      expect(EDITABLE_TEMPLATES.some((t) => t.id === id), id).toBe(true);
+    }
+  });
+
   it('every editable template survives a save and open, and runs', () => {
     for (const t of EDITABLE_TEMPLATES) {
       const d = parseLabFile(serializeLabDraft(draftOf(t.id)));

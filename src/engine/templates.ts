@@ -1619,7 +1619,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Un ruido breve y fuerte hace que la rata se sobresalte. Si el ruido se repite cada pocos segundos, el sobresalto se vuelve cada vez menos probable: es la habituación. Después de un descanso fuera de la caja, la respuesta vuelve en parte. Un grupo descansa una hora, como en Marlin y Miller (1981), y el otro un día.',
     expected:
-      'El porcentaje de sobresaltos baja rápido al principio y luego más despacio. Al empezar la segunda sesión vuelve a subir, pero no hasta el nivel inicial (recuperación espontánea parcial), y vuelve a bajar más rápido que en la primera sesión. Tras un día se recupera algo más que tras una hora.',
+      'El porcentaje de sobresaltos baja rápido al principio y luego más despacio. Al empezar la segunda sesión vuelve a subir, pero no hasta el nivel inicial (recuperación espontánea parcial), y vuelve a bajar más rápido que en la primera sesión. Tras un día se recupera algo más que tras una hora. En «Los dos procesos», la habituación a corto plazo sube rápido en cada sesión y cae casi a 0 con el descanso (de ahí la recuperación espontánea); la de largo plazo sube despacio y se conserva de una sesión a otra, algo menos tras un día que tras una hora; la sensibilización queda baja con este ruido moderado.',
     source: { chapter: 2, pages: '47-48', figures: '2.3C' },
     figure: 'habituation',
     groups: (
@@ -1644,7 +1644,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'La rata se yergue y mira hacia una luz nueva (respuesta de orientación). Cada día recibe 8 presentaciones de la luz, durante 20 días, como en Hall y Channell (1985). La medida es en cuántos de los 8 ensayos del día se orienta.',
     expected:
-      'La orientación baja de un día a otro, primero rápido y luego más despacio, hasta quedar en uno de cada ocho ensayos más o menos. Lo que queda de un día para otro es la habituación a largo plazo.',
+      'La orientación baja de un día a otro, primero rápido y luego más despacio, hasta quedar en uno de cada ocho ensayos más o menos. Lo que queda de un día para otro es la habituación a largo plazo. En «Los dos procesos», la habituación a corto plazo sube dentro de cada día y se borra antes del siguiente; la de largo plazo crece de un día a otro y es la que explica la bajada; la sensibilización queda baja.',
     source: { chapter: 2, pages: '47', figures: '2.3B' },
     groups: [
       {
@@ -1665,7 +1665,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Primero la rata se habitúa a un ruido. Luego un grupo vuelve a oír el ruido, otro oye un tono nuevo y un tercero ve un destello fuerte justo antes del ruido. El experimento muestra lo que Bouton describe con la comida (fig. 2.5): la habituación es específica del estímulo y un estímulo nuevo e intenso devuelve la respuesta habituada.',
     expected:
-      'Ruido de nuevo: el sobresalto sigue bajo. Tono nuevo: el sobresalto vuelve al nivel inicial, porque la habituación no se generaliza al estímulo nuevo. Destello y luego ruido: el sobresalto al ruido sube por un rato (deshabituación), porque el destello sensibiliza a la rata.',
+      'Ruido de nuevo: el sobresalto sigue bajo. Tono nuevo: el sobresalto vuelve al nivel inicial, porque la habituación no se generaliza al estímulo nuevo. Destello y luego ruido: el sobresalto al ruido sube por un rato (deshabituación), porque el destello sensibiliza a la rata. En «Los dos procesos» (que muestran el estado para el estímulo presentado en cada momento), las dos habituaciones del ruido suben durante la habituación. Con el tono nuevo caen a 0, porque pertenecían al ruido. En el tercer grupo, el bloque 13 es el sobresalto al propio destello; la deshabituación se lee en el bloque 14, en las presentaciones del ruido que siguen: la sensibilización que dejó el destello se suma a la respuesta al ruido y se apaga en pocas presentaciones.',
     source: { chapter: 2, pages: '48-50', figures: '2.4-2.5' },
     figure: 'habituation',
     groups: (
@@ -1694,7 +1694,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Tres grupos oyen 80 veces un ruido débil, moderado o intenso. Según la teoría de los dos procesos de Groves y Thompson (1970), cada presentación activa un proceso de habituación, propio del estímulo, y uno de sensibilización, un estado general de activación. Lo que se observa depende del balance entre ambos.',
     expected:
-      'Con el ruido débil y el moderado domina la habituación y el sobresalto baja. Con el ruido intenso la sensibilización mantiene la respuesta alta durante las primeras presentaciones y la habituación es mucho más lenta.',
+      'Con el ruido débil y el moderado domina la habituación y el sobresalto baja. Con el ruido intenso la sensibilización mantiene la respuesta alta durante las primeras presentaciones y la habituación es mucho más lenta. En «Los dos procesos», con el ruido intenso la línea de sensibilización sube al principio y sostiene la respuesta mientras las habituaciones crecen; con los ruidos débil y moderado queda casi en 0.',
     source: { chapter: 2, pages: '49-50', figures: '2.5B' },
     figure: 'habituation',
     groups: (
@@ -1714,7 +1714,7 @@ const HABITUATION_TEMPLATES: ExperimentTemplate[] = [
     summary:
       'Dos grupos oyen 100 ruidos: uno cada 2 s (masivo) y otro cada 16 s (espaciado). Cinco minutos después, ambos reciben una prueba con ruidos cada 16 s. La habituación a corto plazo se forma mejor con ensayos masivos; la de largo plazo, con ensayos espaciados. Wagner lo explica así: un estímulo que acaba de ocurrir sigue en la memoria a corto plazo, no sorprende y se procesa menos.',
     expected:
-      'Durante el entrenamiento el grupo masivo responde mucho menos que el espaciado. En la prueba se invierte: el grupo masivo se sobresalta más que el espaciado, porque su habituación era sobre todo de corto plazo y se disipó en el descanso.',
+      'Durante el entrenamiento el grupo masivo responde mucho menos que el espaciado. En la prueba se invierte: el grupo masivo se sobresalta más que el espaciado, porque su habituación era sobre todo de corto plazo y se disipó en el descanso. En «Los dos procesos», el grupo masivo acumula sobre todo habituación a corto plazo, que se borra en el descanso; el espaciado acumula más habituación a largo plazo, que se conserva para la prueba.',
     source: { chapter: 9, pages: '403-404 (cap. 4, pp. 147-149)' },
     figure: 'habituation',
     groups: (

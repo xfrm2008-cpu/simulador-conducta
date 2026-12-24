@@ -1354,8 +1354,18 @@ class HabituationView implements GroupView {
   private readonly phases = el('div', 'status');
   private readonly processes: HTMLCanvasElement;
   private readonly responseLabel: string;
+  /** Sessions or phases are marked on the charts when there are a few long ones. */
+  private readonly markPhases: boolean;
+  /**
+   * Phases of a single presentation of another stimulus (e.g. the flash before
+   * the test): their own habituation (0, a new stimulus) is not drawn, so the
+   * lines keep following the habituated stimulus; sensitization is.
+   */
+  private readonly interludes: Set<number>;
 
   constructor(root: HTMLElement, name: string, protocol: HabituationProtocol) {
+    this.interludes = new Set(protocol.phases.flatMap((ph, i) => (ph.count === 1 && ph.stimulus !== protocol.phases[0]?.stimulus ? [i] : [])));
+    this.markPhases = protocol.phases.length > 1 && protocol.phases.length <= 12 && protocol.phases.some((ph) => ph.count > protocol.blockSize);
     const bc = boxCanvas(name);
     this.responseLabel = protocol.stimuli.every((s) => s.response === 'orient') ? 'orientación' : 'sobresalto';
     this.curve = chartCanvas(`Respuestas por bloque, ${name}`);
@@ -1375,6 +1385,11 @@ class HabituationView implements GroupView {
       el('h3', undefined, 'Los dos procesos (Groves y Thompson): estado al presentar el estímulo'),
       this.processes,
       legend2,
+      el(
+        'p',
+        'chart-note',
+        'Cómo leerla: cada línea va de 0 a 1. La habituación a corto plazo sube con presentaciones seguidas y se borra en un descanso; la de largo plazo sube despacio y dura días; la sensibilización sube con estímulos intensos y se apaga en minutos. La rata responde más cuanto más bajas están las dos habituaciones y más alta la sensibilización.',
+      ),
     );
     this.box = new SkinnerBoxView(bc, habituationBoxStimuli(protocol));
   }
@@ -1408,18 +1423,20 @@ class HabituationView implements GroupView {
       'Bloques',
       1,
       pct,
+      this.markPhases ? { phases: blocks.map((b) => b.phase) } : {},
     );
     this.phases.textContent = blockPhasesText(blocks);
     drawLines(
       this.processes,
       [
-        { label: 'Habituación a corto plazo', color: COLORS[2] as string, values: this.trials.map((t) => t.shortTerm) },
-        { label: 'Habituación a largo plazo', color: COLORS[3] as string, values: this.trials.map((t) => t.longTerm) },
+        { label: 'Habituación a corto plazo', color: COLORS[2] as string, values: this.trials.map((t) => (this.interludes.has(t.phaseIndex) ? null : t.shortTerm)) },
+        { label: 'Habituación a largo plazo', color: COLORS[3] as string, values: this.trials.map((t) => (this.interludes.has(t.phaseIndex) ? null : t.longTerm)) },
         { label: 'Sensibilización', color: COLORS[4] as string, values: this.trials.map((t) => t.arousal) },
       ],
       'Presentaciones',
       1,
-      (v) => v.toFixed(1),
+      (v) => v.toFixed(2),
+      this.markPhases ? { phases: this.trials.map((t) => t.phaseName) } : {},
     );
   }
 }
