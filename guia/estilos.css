@@ -54,7 +54,7 @@ a.xref { color: var(--blue-text); text-decoration: underline; text-decoration-co
 .box-title a.xref { color: inherit; }
 nav.toc li.l1 { font-weight: 700; color: var(--navy); margin-top: 3mm; font-size: 10.5pt; }
 nav.toc li.l2 { padding-left: 6mm; font-size: 9pt; color: var(--text); }
-nav.toc .dots { flex: 1; border-bottom: 1px dotted var(--calm); transform: translateY(-1mm); }
+nav.toc .dots { flex: 1; border-bottom: 0.25mm solid var(--neutral); position: relative; top: -1mm; }
 nav.toc .n { font-weight: 700; color: var(--blue-text); min-width: 8mm; text-align: right; }
 
 /* Front matter and chapters */

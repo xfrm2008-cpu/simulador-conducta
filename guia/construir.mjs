@@ -184,7 +184,7 @@ function practice(id, body, ctx, tutor) {
   );
   steps.push('Responde las preguntas <em>Después de ver los resultados</em> y prueba la variación propuesta. Si quieres tus datos, pulsa <strong>⬇ Datos (CSV)</strong>.');
   if (editable.has(id)) steps.push('Para ver o cambiar los parámetros de este experimento (grupos, fases, estímulos, duración), pulsa <strong>⚙ Ver parámetros en el laboratorio</strong> en la ficha: se abre el Laboratorio libre con este diseño cargado.');
-  if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repite con las semillas 2 y 3 y compara.');
+  if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repite con las semillas 2 y 3, o con <strong>30 por grupo</strong> en <strong>Sujetos en cada grupo</strong> y mira la media.');
 
   const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1.</figcaption></figure>` : '';
   const groups = t.groups.map((g) => esc(g.name)).join(' · ');
