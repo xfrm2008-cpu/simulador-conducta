@@ -118,6 +118,10 @@ export const READINGS: Record<string, ChartReading> = {
     read: 'Eje horizontal: bloques de 4 ensayos con comida (las presentaciones de preparación no cuentan); eje vertical: entradas al comedero durante el EC menos las del mismo tiempo antes, como la fig. 4.11B. Cada línea es un grupo.',
     book: 'Fig. 4.11B: las tres curvas suben, pero la del grupo preparado con el mismo EC queda por debajo en todos los bloques; la del grupo preparado con otro EC queda cerca del control.',
   },
+  reconsolidacion: {
+    read: 'Comparación de grupos: una barra por grupo con el porcentaje del tono que la rata pasa congelada en la prueba del día 3. En cada grupo, la gráfica de V muestra cuánto pierde el tono justo después de la reactivación.',
+    book: 'Fig. 5.8: el libro dibuja los tres ensayos de la prueba; el grupo del vehículo se congela cerca del 70 % y el de la anisomicina cerca del 20 %. Compara esas dos barras; la del grupo sin reactivación es el control que el libro menciona en el texto.',
+  },
   'tolerancia-morfina': {
     read: 'Arriba, eje horizontal: inyecciones, una por día; eje vertical: segundos que tarda la rata en lamerse una pata sobre la placa caliente. Una latencia larga significa que la morfina le quita el dolor. Abajo, la latencia media de cada grupo en las dos pruebas en el cuarto A.',
     book: 'Fig. 2.12: a la izquierda, la latencia baja con las inyecciones (tolerancia); a la derecha, en la prueba el grupo del mismo cuarto tiene una latencia corta y el del cuarto distinto, una larga. La prueba con salina no está en la figura: el texto da 4.4 s en el cuarto de la droga y 9.1 s en el otro.',

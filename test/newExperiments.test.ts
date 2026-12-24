@@ -59,3 +59,22 @@ describe('Self-generated priming of the CS (Sunsay, Stetson & Bouton, 2004; fig.
     expect(control - other).toBeLessThan(other - same);
   });
 });
+
+describe('Reconsolidation (Nader, Schafe & LeDoux, 2000; fig. 5.8)', () => {
+  const t = TEMPLATES.find((x) => x.id === 'reconsolidacion')!;
+  const freezing = (g: number) => {
+    const xs: number[] = [];
+    for (let seed = 1; seed <= 20; seed++)
+      for (const r of runPavlovian(t.groups[g]!.protocol as PavlovianProtocol, seed)) if (r.phaseName === 'Día 3: prueba') xs.push(r.csFreezingPct!);
+    return mean(xs);
+  };
+  it('anisomycin after reactivation impairs the memory; without reactivation it does not', () => {
+    const vehicle = freezing(0);
+    const aniso = freezing(1);
+    const noReact = freezing(2);
+    console.log('reconsolidation', vehicle.toFixed(0), aniso.toFixed(0), noReact.toFixed(0));
+    expect(vehicle).toBeGreaterThan(55);
+    expect(aniso).toBeLessThan(30);
+    expect(noReact).toBeGreaterThan(55);
+  });
+});

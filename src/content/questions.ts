@@ -161,6 +161,14 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Abre los parámetros y alarga a varios minutos el tiempo entre la preparación y el ensayo: ¿desaparece el efecto?",
   },
+  reconsolidacion: {
+    predict:
+      "Un día después de aprender, ¿puede una droga dada después de recordar el tono afectar ese recuerdo ya consolidado?",
+    reflect:
+      "¿Por qué la anisomicina solo funciona si antes se presenta el tono? ¿Qué significa que un recuerdo tenga que volver a guardarse cada vez que se recupera?",
+    tryIt:
+      "Piensa en cómo podría usarse esta idea para tratar recuerdos traumáticos y qué dudas plantea el libro (pp. 174-176).",
+  },
   "tolerancia-morfina": {
     predict:
       "Los dos grupos recibieron la misma droga el mismo número de veces. ¿Por qué podría importar en qué cuarto la recibieron?",
