@@ -311,6 +311,18 @@ export function blockPhasesText(blocks: readonly HabituationBlock[]): string {
   return ranges.map((r) => `${r.from === r.to ? `bloque ${r.from}` : `bloques ${r.from}-${r.to}`}: ${r.phase}`).join(' · ');
 }
 
+/**
+ * Phase separators for the comparison chart: only when every group shares the same phase sequence
+ * and the phases are few and span several blocks (otherwise the labels would crowd the band).
+ */
+function phaseMarks(blocks: readonly (readonly HabituationBlock[])[]): { phases?: readonly string[] } {
+  const first = blocks[0];
+  if (!first || blocks.some((b) => b.length !== first.length || b.some((x, i) => x.phase !== first[i]?.phase))) return {};
+  const names = first.map((b) => b.phase);
+  const runs = names.filter((n, i) => i === 0 || names[i - 1] !== n).length;
+  return runs > 1 && runs <= 12 && runs < names.length ? { phases: names } : {};
+}
+
 /** Habituation curves of every group together (probability of responding per block). */
 export class HabituationFigure {
   private readonly canvas = el('canvas');
@@ -344,6 +356,7 @@ export class HabituationFigure {
       'Bloques',
       1,
       (v) => `${Math.round(v * 100)} %`,
+      phaseMarks(blocks),
     );
     const longest = blocks.reduce((a, b) => (b.length > a.length ? b : a), [] as HabituationBlock[]);
     this.phases.textContent = blockPhasesText(longest);

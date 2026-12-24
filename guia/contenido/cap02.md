@@ -28,7 +28,7 @@ Capacidad de un animal de producir descendencia que a su vez se reproduzca en la
 
 ### Adaptación en la conducta
 
-Si una conducta depende en parte de los genes, también puede evolucionar. Esa es la idea central de la **etología**, el estudio de la evolución y la función adaptativa de la conducta en su ambiente natural. Como la conducta no deja fósiles, los etólogos usan métodos indirectos. Uno es comparar especies emparentadas: en algunas moscas empídidas el macho regala a la hembra un insecto para comer durante el cortejo; en otras lo envuelve en seda, y en una especie regala solo un globo de seda vacío. Otro método es evaluar el beneficio de la conducta. Niko Tinbergen observó que las gaviotas reidoras retiran del nido las cáscaras rotas tras la eclosión. Supuso que el interior blanco de las cáscaras atrae a los depredadores y lo comprobó: los huevos colocados cerca de una cáscara rota eran comidos con más frecuencia que los alejados. Además, la gaviota tridáctila, que anida en acantilados donde hay pocos depredadores, no retira las cáscaras.
+Si una conducta depende en parte de los genes, también puede evolucionar. Esa es la idea central de la **etología**, el estudio de la evolución y la función adaptativa de la conducta en su ambiente natural. Como la conducta no deja fósiles, los etólogos usan métodos indirectos. Uno es comparar especies emparentadas: en algunas moscas empídidas el macho regala a la hembra un insecto para comer durante el cortejo; en otras lo envuelve en seda, y en una especie regala solo un globo de seda vacío. Otro método es evaluar el beneficio de la conducta. Niko Tinbergen (1963) observó que las gaviotas reidoras retiran del nido las cáscaras rotas tras la eclosión. Supuso que el interior blanco de las cáscaras atrae a los depredadores y lo comprobó: los huevos colocados cerca de una cáscara rota eran comidos con más frecuencia que los alejados. Además, la gaviota tridáctila, que anida en acantilados donde hay pocos depredadores, no retira las cáscaras.
 
 :::libro Fig. 2.1 (p. 44)
 muestra que cuanto más cerca está una cáscara rota, más huevos se llevan los depredadores.
@@ -40,7 +40,7 @@ Estudio de la conducta en el ambiente natural, de su valor adaptativo y de su ev
 
 ### Patrones de acción fija y conducta innata
 
-Konrad Lorenz llamó **patrones de acción fija** a secuencias de conducta muy estereotipadas, iguales en todos los individuos, que se disparan ante estímulos específicos llamados **desencadenantes** o **estímulos signo**, y que una vez iniciadas siguen hasta el final sin depender de lo que pase. La araña *Cupiennius salei* construye su capullo con unos 6400 movimientos; si se le destruye a la mitad, sigue donde iba, e incluso completa la secuencia si sus glándulas no producen hilo. En humanos, Eibl-Eibesfeldt propuso que la sonrisa y el «flash» de cejas al saludar, presentes en culturas muy distintas, podrían ser innatos.
+Konrad Lorenz (1903-1989) llamó **patrones de acción fija** a secuencias de conducta muy estereotipadas, iguales en todos los individuos, que se disparan ante estímulos específicos llamados **desencadenantes** o **estímulos signo**, y que una vez iniciadas siguen hasta el final sin depender de lo que pase. La araña *Cupiennius salei* construye su capullo con unos 6400 movimientos; si se le destruye a la mitad, sigue donde iba, e incluso completa la secuencia si sus glándulas no producen hilo. En humanos, Eibl-Eibesfeldt (1970) propuso que la sonrisa y el «flash» de cejas al saludar, presentes en culturas muy distintas, podrían ser innatos.
 
 Pero demostrar que algo es innato es difícil. Los experimentos de privación (criar al animal sin cierta experiencia) nunca son concluyentes, porque no se puede privar al animal de toda experiencia. La **selección artificial** es mejor: Tryon (1942) cruzó entre sí ratas que aprendían rápido un laberinto y, por separado, las que aprendían lento; las diferencias crecieron con las generaciones. Sin embargo, Cooper y Zubek (1958) mostraron que esas diferencias desaparecían si las ratas se criaban en ambientes enriquecidos o empobrecidos. Por eso Bouton propone llamar innata a la conducta que no tiene una base obvia en el aprendizaje, y recuerda que incluso esa conducta se modifica con la experiencia: los polluelos de gaviota picotean el pico de sus padres desde que nacen, pero con la práctica lo hacen con más precisión porque algunos picotazos consiguen más comida.
 
@@ -61,7 +61,7 @@ Método en que solo se permite reproducirse a los animales que muestran cierta c
 La experiencia modifica incluso las respuestas innatas. Cuando un estímulo que provoca una respuesta se presenta muchas veces, la respuesta suele disminuir: es la **habituación**. Los pinzones dejan de lanzar gritos de alarma ante un búho disecado, las ratas dejan de orientarse hacia una luz y de sobresaltarse ante un ruido. La habituación evita gastar energía en respuestas que no sirven. Tiene varias características:
 
 - **No es permanente.** Tras un descanso la respuesta vuelve en parte: es la **recuperación espontánea** (después de la habituación).
-- **No es fatiga.** Si después de habituarse a un estímulo se presenta otro distinto, la respuesta al primero puede reaparecer: es la **deshabituación**. Epstein y colaboradores pusieron gotas de jugo de limón en la lengua de mujeres: la salivación bajaba ensayo tras ensayo; tras una gota de jugo de lima, la salivación al limón volvía.
+- **No es fatiga.** Si después de habituarse a un estímulo se presenta otro distinto, la respuesta al primero puede reaparecer: es la **deshabituación**. Epstein y colaboradores (1992) pusieron gotas de jugo de limón en la lengua de mujeres: la salivación bajaba ensayo tras ensayo; tras una gota de jugo de lima, la salivación al limón volvía.
 - **Es específica del estímulo.** Niños que se habituaban al olor de una hamburguesa volvían a salivar ante el de un pastel de manzana. Esto ayuda a entender por qué siempre «queda espacio para el postre» y por qué una comida variada hace comer más que una comida de un solo plato. Las personas con obesidad se habitúan más lento a la comida.
 
 Con estímulos intensos puede ocurrir lo contrario, la **sensibilización**: un aumento de la respuesta con la repetición. Según la **teoría de los dos procesos** de Groves y Thompson (1970), cada presentación activa a la vez un proceso de habituación (que reduce la respuesta a ese estímulo) y uno de sensibilización (un estado general de activación que aumenta la respuesta a cualquier estímulo). Lo que se observa depende del balance entre ambos.
@@ -85,7 +85,18 @@ Aumento de la respuesta a lo largo de presentaciones repetidas de un estímulo, 
 :::
 
 :::concepto Teoría de los dos procesos (dual-process theory of habituation) | p. 50
-Propuesta de Groves y Thompson: cada estímulo activa un proceso de habituación, específico del estímulo, y uno de sensibilización, general; la respuesta refleja el balance entre ambos.
+Propuesta de Groves y Thompson (1970): cada estímulo activa un proceso de habituación, específico del estímulo, y uno de sensibilización, general; la respuesta refleja el balance entre ambos.
+:::
+
+:::simulador
+En las prácticas de habituación, la pestaña **Gráficas de cada grupo** muestra, además de la respuesta, la gráfica **Los dos procesos (Groves y Thompson)**. Cómo leerla:
+
+- Cada línea va de 0 a 1 y cada punto es una presentación del estímulo.
+- **Habituación a corto plazo:** sube rápido con presentaciones seguidas y se borra durante un descanso. Explica la recuperación espontánea.
+- **Habituación a largo plazo:** sube despacio y dura días. Explica por qué la segunda sesión baja más rápido que la primera.
+- **Sensibilización:** la activación general. Sube con estímulos intensos o con un estímulo distinto y se apaga en minutos. Explica la deshabituación.
+- La respuesta observada es la respuesta inicial reducida por las dos habituaciones y aumentada por la sensibilización. Si la respuesta sube o baja, busca en esta gráfica qué proceso cambió.
+- Las líneas verticales punteadas separan las sesiones o fases; su nombre aparece arriba.
 :::
 
 :::libro Fig. 2.3 (p. 47)
@@ -123,13 +134,13 @@ Muestra la teoría de los dos procesos: el mismo procedimiento produce curvas di
 :::practica habituacion-espaciamiento
 Este experimento adelanta una idea del capítulo 4 (pp. 147-149): la habituación a corto plazo y la de largo plazo no son lo mismo. Compara el entrenamiento con la prueba.
 > antes: Los estímulos espaciados. Con estímulos seguidos la respuesta baja más rápido durante el entrenamiento, pero esa habituación se disipa pronto.
-> despues: Según Wagner, un estímulo que acaba de ocurrir sigue activo en la memoria a corto plazo y por eso no sorprende: se responde poco a él (habituación a corto plazo), pero también se procesa menos y deja menos aprendizaje duradero. Con estímulos espaciados cada presentación es más sorprendente y se forma más habituación a largo plazo.
+> despues: Según Wagner (1981), un estímulo que acaba de ocurrir sigue activo en la memoria a corto plazo y por eso no sorprende: se responde poco a él (habituación a corto plazo), pero también se procesa menos y deja menos aprendizaje duradero. Con estímulos espaciados cada presentación es más sorprendente y se forma más habituación a largo plazo.
 > probar: Estudiar todo la noche anterior produce un buen rendimiento inmediato que se pierde pronto; repartir el estudio en varias sesiones parece más lento pero deja un aprendizaje más duradero. Es el mismo patrón: lo masivo favorece el corto plazo y lo espaciado el largo plazo.
 :::
 
 ## Adaptación y aprendizaje: el condicionamiento instrumental {pp. 50-54}
 
-Gracias al condicionamiento instrumental, los animales aprenden conductas que aumentan su aptitud. La comida, el agua y el sexo son reforzadores clásicos, y no es casual que sean importantes para la reproducción. En los humanos, las sonrisas y la aprobación también lo son: un bebé refuerza el cuidado de sus padres con sonrisas, y los padres refuerzan las conductas del bebé con atención y consuelo. Los cuervos de Zach, que vimos en el capítulo 1, aprendieron a elegir los caracoles grandes y a soltarlos desde una altura casi óptima: un ejemplo de conducta aprendida en perfecta sintonía con el ambiente.
+Gracias al condicionamiento instrumental, los animales aprenden conductas que aumentan su aptitud. La comida, el agua y el sexo son reforzadores clásicos, y no es casual que sean importantes para la reproducción. En los humanos, las sonrisas y la aprobación también lo son: un bebé refuerza el cuidado de sus padres con sonrisas, y los padres refuerzan las conductas del bebé con atención y consuelo. Los cuervos de Zach (1978), que vimos en el capítulo 1, aprendieron a elegir los caracoles grandes y a soltarlos desde una altura casi óptima: un ejemplo de conducta aprendida en perfecta sintonía con el ambiente.
 
 ### La ley del efecto
 
@@ -183,9 +194,9 @@ La primera vez que la rata recibe comida por presionar la palanca. Mira el regis
 
 ### Moldeamiento
 
-¿Cómo se refuerza una conducta que el animal nunca hace? Con el **moldeamiento**: se refuerzan **aproximaciones sucesivas** a la conducta final. Primero se da comida cuando la rata está cerca de la palanca; cuando eso ya es frecuente, solo cuando se pone encima de la palanca; tarde o temprano la presiona y desde ahí la comida llega sola. Los padres moldean las primeras palabras del bebé reforzando «ma» o «da-da», y el método se usa en clínica (Lovaas con niños autistas, programas para dejar de fumar o de consumir cocaína).
+¿Cómo se refuerza una conducta que el animal nunca hace? Con el **moldeamiento**: se refuerzan **aproximaciones sucesivas** a la conducta final. Primero se da comida cuando la rata está cerca de la palanca; cuando eso ya es frecuente, solo cuando se pone encima de la palanca; tarde o temprano la presiona y desde ahí la comida llega sola. Los padres moldean las primeras palabras del bebé reforzando «ma» o «da-da», y el método se usa en clínica (Lovaas, 1967, con niños autistas, programas para dejar de fumar o de consumir cocaína).
 
-La figura 2.7 lo muestra de forma más formal: si una rata presiona con unos 20 gramos de fuerza en promedio y queremos 80 gramos, reforzamos solo las presiones más fuertes de la distribución. Las débiles se extinguen, la distribución se desplaza a la derecha (y por **inducción** aparecen presiones aún más fuertes), y entonces subimos la exigencia. El moldeamiento no necesita maestro: puede ocurrir por azar en la naturaleza, como en los cuervos. Y se parece mucho a la selección natural: Skinner decía que ambos son **selección por las consecuencias**.
+La figura 2.7 lo muestra de forma más formal: si una rata presiona con unos 20 gramos de fuerza en promedio y queremos 80 gramos, reforzamos solo las presiones más fuertes de la distribución. Las débiles se extinguen, la distribución se desplaza a la derecha (y por **inducción** aparecen presiones aún más fuertes), y entonces subimos la exigencia. El moldeamiento no necesita maestro: puede ocurrir por azar en la naturaleza, como en los cuervos. Y se parece mucho a la selección natural: Skinner (1981) decía que ambos son **selección por las consecuencias**.
 
 :::concepto Moldeamiento (shaping) | p. 52
 Procedimiento para crear conductas nuevas reforzando aproximaciones cada vez más cercanas a la conducta final y dejando de reforzar las anteriores.
@@ -210,7 +221,7 @@ Al aprender que una señal anuncia una consecuencia, el animal puede responder *
 
 La salivación del perro de Pavlov ayuda a digerir la comida, y es solo la punta del iceberg: las señales de comida provocan también jugos gástricos, enzimas del páncreas e insulina. Los animales que reciben señales antes de comer aprovechan mejor los nutrientes.
 
-El condicionamiento clásico también protege de los venenos. Si una rata prueba un sabor nuevo y luego enferma, rechaza ese sabor la siguiente vez: es el **aprendizaje de aversión al sabor** (Garcia y colaboradores). Las personas también lo muestran: Bouton cuenta de amigos que no soportan el tequila después de una mala noche. En el otro sentido, las ratas aprenden a preferir sabores asociados con azúcar, con calorías o con la recuperación de una enfermedad, y esa preferencia es más fuerte cuando tienen hambre.
+El condicionamiento clásico también protege de los venenos. Si una rata prueba un sabor nuevo y luego enferma, rechaza ese sabor la siguiente vez: es el **aprendizaje de aversión al sabor** (Garcia, Ervin y Koelling, 1966). Las personas también lo muestran: Bouton cuenta de amigos que no soportan el tequila después de una mala noche. En el otro sentido, las ratas aprenden a preferir sabores asociados con azúcar, con calorías o con la recuperación de una enfermedad, y esa preferencia es más fuerte cuando tienen hambre.
 
 :::concepto Aprendizaje de aversión al sabor (taste aversion learning) | p. 55
 Rechazo aprendido de un sabor que se ha asociado con malestar gastrointestinal.
@@ -218,7 +229,7 @@ Rechazo aprendido de un sabor que se ha asociado con malestar gastrointestinal.
 
 ### Territorialidad y reproducción
 
-Karen Hollis trabajó con el gurami azul, un pez cuyos machos defienden territorios. A un macho se le encendía una luz antes de ver a un rival (separado por un vidrio); a otro, la luz y el rival nunca coincidían. En la prueba, cuando ambos se encontraban tras la luz, el macho con la señal mordía y golpeaba con la cola mucho más: habría ganado la pelea (fig. 2.8). Si la luz anunciaba una hembra, en cambio, el macho reducía la agresión y aumentaba el cortejo (fig. 2.9); esos machos construían más nido, desovaban antes e incluso tenían más crías. Domjan encontró algo parecido con codornices japonesas: los machos se acercaban a una luz que anunciaba una hembra, la montaban más rápido, liberaban más esperma y fecundaban más huevos (fig. 2.10).
+Karen Hollis (1984) trabajó con el gurami azul, un pez cuyos machos defienden territorios. A un macho se le encendía una luz antes de ver a un rival (separado por un vidrio); a otro, la luz y el rival nunca coincidían. En la prueba, cuando ambos se encontraban tras la luz, el macho con la señal mordía y golpeaba con la cola mucho más: habría ganado la pelea (fig. 2.8). Si la luz anunciaba una hembra, en cambio, el macho reducía la agresión y aumentaba el cortejo (fig. 2.9); esos machos construían más nido, desovaban antes e incluso tenían más crías. Domjan y colaboradores (1986) encontraron algo parecido con codornices japonesas: los machos se acercaban a una luz que anunciaba una hembra, la montaban más rápido, liberaban más esperma y fecundaban más huevos (fig. 2.10).
 
 ### Miedo
 
@@ -226,7 +237,7 @@ Una señal de choque eléctrico provoca un conjunto de respuestas que llamamos *
 
 ### Condicionamiento con drogas
 
-Cuando una droga se consume, los lugares, las personas y los rituales que la acompañan pueden convertirse en señales de la droga. Shepard Siegel descubrió que, en este caso, la respuesta condicionada suele ser **opuesta** al efecto de la droga: es una **respuesta compensatoria condicionada**. La morfina reduce el dolor; las señales de la morfina producen más sensibilidad al dolor. Así el cuerpo se prepara para mantener su equilibrio, y el efecto de la droga es cada vez menor: la **tolerancia**. Como depende de las señales, la tolerancia se pierde en un lugar nuevo. Siegel y colaboradores (1982) dieron 15 dosis de heroína a ratas en una sala y luego una dosis muy alta: murió el 96 % de las ratas sin experiencia previa, el 32 % de las tolerantes probadas en la sala habitual y el 64 % de las tolerantes probadas en una sala distinta. Algunos sobrevivientes de sobredosis cuentan que consumieron en un lugar poco habitual. Además, las respuestas compensatorias son desagradables (más dolor, inquietud), y consumir la droga para aliviarlas sería un reforzamiento negativo que alimenta la adicción.
+Cuando una droga se consume, los lugares, las personas y los rituales que la acompañan pueden convertirse en señales de la droga. Shepard Siegel (1975) descubrió que, en este caso, la respuesta condicionada suele ser **opuesta** al efecto de la droga: es una **respuesta compensatoria condicionada**. La morfina reduce el dolor; las señales de la morfina producen más sensibilidad al dolor. Así el cuerpo se prepara para mantener su equilibrio, y el efecto de la droga es cada vez menor: la **tolerancia**. Como depende de las señales, la tolerancia se pierde en un lugar nuevo. Siegel y colaboradores (1982) dieron 15 dosis de heroína a ratas en una sala y luego una dosis muy alta: murió el 96 % de las ratas sin experiencia previa, el 32 % de las tolerantes probadas en la sala habitual y el 64 % de las tolerantes probadas en una sala distinta. Algunos sobrevivientes de sobredosis cuentan que consumieron en un lugar poco habitual. Además, las respuestas compensatorias son desagradables (más dolor, inquietud), y consumir la droga para aliviarlas sería un reforzamiento negativo que alimenta la adicción.
 
 :::concepto Respuesta compensatoria condicionada (conditioned compensatory response) | p. 60
 Respuesta condicionada, provocada por las señales de una droga, que es opuesta al efecto de la droga y ayuda a mantener el equilibrio del cuerpo.
@@ -375,14 +386,14 @@ Reproduce la figura 2.17B (Camp, Raymond y Church, 1967). Cada grupo recibe choq
 
 Algunas combinaciones de eventos se aprenden con más facilidad que otras. En el famoso experimento de Garcia y Koelling (1966), las ratas bebían agua con sabor que además era «luminosa y ruidosa» (cada lametón producía un clic y un destello). Unas recibían luego malestar y otras un choque. En la prueba, las que enfermaron rechazaban el sabor pero no el agua luminosa y ruidosa; las que recibieron choques hacían lo contrario. No se puede decir que un estímulo fuera más saliente que otro, porque cada uno funcionaba mejor con una consecuencia. Lo que importa es la **combinación**. Esto aparece incluso en ratas de un día de vida, y en la codorniz, que come de día y se traga las semillas enteras, la asociación con el malestar es más fácil con señales visuales que con el sabor.
 
-La **preparación** también se observa en el condicionamiento instrumental. Los Breland, entrenadores de animales, no lograron que un cerdo metiera una moneda en una alcancía: el cerdo la hozaba por el suelo, una conducta natural de búsqueda de comida. Es fácil enseñar a una rata a presionar una palanca por comida y difícil enseñarle a hacerlo para evitar un choque. Shettleworth encontró que en los hámsteres la comida refuerza erguirse, escarbar y cavar, pero no lavarse la cara ni rascarse. En humanos, las fobias a serpientes y arañas son mucho más comunes que a los enchufes, y en el laboratorio las personas asocian más fácilmente un choque con imágenes de serpientes o caras enojadas que con flores (Öhman, Mineka).
+La **preparación** también se observa en el condicionamiento instrumental. Los Breland (Breland y Breland, 1961), entrenadores de animales, no lograron que un cerdo metiera una moneda en una alcancía: el cerdo la hozaba por el suelo, una conducta natural de búsqueda de comida. Es fácil enseñar a una rata a presionar una palanca por comida y difícil enseñarle a hacerlo para evitar un choque. Shettleworth (1975) encontró que en los hámsteres la comida refuerza erguirse, escarbar y cavar, pero no lavarse la cara ni rascarse. En humanos, las fobias a serpientes y arañas son mucho más comunes que a los enchufes, y en el laboratorio las personas asocian más fácilmente un choque con imágenes de serpientes o caras enojadas que con flores (Öhman y Mineka, 2001).
 
 :::concepto Preparación (preparedness) | p. 70
 Predisposición, producto de la evolución, a asociar ciertas combinaciones de estímulos, respuestas y consecuencias más fácilmente que otras.
 :::
 
 :::libro Fig. 2.19 (p. 71) y fig. 2.20 (p. 73)
-muestran el diseño y los resultados de Garcia y Koelling, y los resultados de Shettleworth con hámsteres.
+muestran el diseño y los resultados de Garcia y Koelling, y los resultados de Shettleworth (1975) con hámsteres.
 :::
 
 :::practica garcia-koelling
@@ -394,7 +405,7 @@ Reproduce el diseño de la figura 2.19. Menos lametones por minuto en la prueba 
 
 :::repaso
 ? ¿Por qué es difícil afirmar que una conducta es innata, y qué métodos usan los etólogos para estudiar su evolución?
-= Porque una conducta aprendida puede ser igual de estereotipada si los ambientes son parecidos, y porque los experimentos de privación nunca eliminan toda la experiencia. Los etólogos comparan especies emparentadas (las moscas empídidas, las gaviotas reidoras frente a las tridáctilas), evalúan el beneficio de la conducta con experimentos (las cáscaras de Tinbergen) y usan la selección artificial (Tryon), que a su vez muestra que la expresión de los genes depende del ambiente.
+= Porque una conducta aprendida puede ser igual de estereotipada si los ambientes son parecidos, y porque los experimentos de privación nunca eliminan toda la experiencia. Los etólogos comparan especies emparentadas (las moscas empídidas, las gaviotas reidoras frente a las tridáctilas), evalúan el beneficio de la conducta con experimentos (las cáscaras de Tinbergen, 1963) y usan la selección artificial (Tryon, 1942), que a su vez muestra que la expresión de los genes depende del ambiente.
 ? ¿Cómo sabemos que la disminución de la respuesta en la habituación no es fatiga? ¿Para qué sirve la habituación?
 = Porque es específica del estímulo (un estímulo nuevo provoca la respuesta completa), porque reaparece tras un estímulo distinto (deshabituación) y porque se recupera con el tiempo. Sirve para no gastar energía en estímulos repetidos que no tienen consecuencias y para dejar la atención disponible para lo nuevo.
 ? Con varios ejemplos, explica cómo el condicionamiento clásico y el instrumental nos ayudan a adaptarnos.
