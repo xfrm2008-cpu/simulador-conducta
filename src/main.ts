@@ -23,6 +23,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const seedInput = $<HTMLInputElement>('seed');
 const playButton = $<HTMLButtonElement>('play');
 import { QUESTIONS } from './content/questions';
+import { READINGS } from './content/readings';
 import { holdStatusHeights } from './ui/holdHeights';
 import { availableTab, splitGroupCard, tabAfterEnd, type ViewTab } from './ui/viewTabs';
 import { averagePlots, drawPlot } from './ui/crowd';
@@ -265,6 +266,25 @@ function load(resume?: RunProgress): void {
     b.textContent = '⚙ Ver parámetros en el laboratorio';
     b.addEventListener('click', () => openInLab(t.id));
     infoBox.append(b);
+  }
+  const reading = READINGS[t.id];
+  if (reading) {
+    const d = document.createElement('details');
+    d.className = 'questions reading';
+    const s = document.createElement('summary');
+    s.textContent = 'Cómo leer las gráficas';
+    d.append(s);
+    for (const [label, text] of [
+      ['Qué muestran', reading.read],
+      ['Compáralas con el libro', reading.book],
+    ] as const) {
+      const el = document.createElement('p');
+      const b = document.createElement('strong');
+      b.textContent = `${label}: `;
+      el.append(b, text);
+      d.append(el);
+    }
+    infoBox.append(d);
   }
   const q = QUESTIONS[t.id];
   if (q) {
