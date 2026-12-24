@@ -110,6 +110,11 @@ export class SkinnerBoxView {
   periodicBox = false;
   /** Drinking (taste aversion): only the water bottle, no lever; water tinted while one of these taste cues is on. */
   drinkBox = false;
+  /** Behavioral regulation: lever, feeder, water bottle and wheel; the bottle or wheel can be locked, and the wheel can turn by itself. */
+  regulationBox = false;
+  bottleLocked = false;
+  wheelLocked = false;
+  wheelMotor = false;
   tasteCues: ReadonlySet<string> = new Set();
   private wheelAngle = 0;
   private pressedSide: 0 | 1 = 0;
@@ -359,7 +364,7 @@ export class SkinnerBoxView {
       }
     }
 
-    if (this.periodicBox || this.drinkBox) this.drawBottleAndWheel(ctx);
+    if (this.periodicBox || this.drinkBox || this.regulationBox) this.drawBottleAndWheel(ctx);
     // Lever(s).
     const tiltOf = (side: 0 | 1) => (this.anim.leverDown > 0 && this.pressedSide === side ? 6 : 0);
     if (!this.periodicBox && !this.drinkBox) {
@@ -451,8 +456,13 @@ export class SkinnerBoxView {
       ctx.arc(bx - 13, FLOOR_Y - 31 + ((this.timeS * 4) % 1) * 6, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
-    this.tag(ctx, tasted ? 'Bebedero (con sabor)' : 'Bebedero', bx - (tasted ? 112 : 62), FLOOR_Y - 44);
-    if (!this.periodicBox) return;
+    const bottle = tasted ? 'Bebedero (con sabor)' : this.bottleLocked ? 'Bebedero (cerrado)' : 'Bebedero';
+    this.tag(ctx, bottle, bx - bottle.length * 5.6, FLOOR_Y - 44);
+    if (this.bottleLocked) {
+      ctx.fillStyle = '#b23a3a';
+      ctx.fillRect(bx - 14, FLOOR_Y - 39, 4, 9);
+    }
+    if (!this.periodicBox && !this.regulationBox) return;
     // Running wheel.
     const cx = 250;
     const cy = FLOOR_Y - 36;
@@ -473,7 +483,16 @@ export class SkinnerBoxView {
     }
     ctx.fillStyle = '#a07a52';
     ctx.fillRect(cx - 2, cy, 4, FLOOR_Y - cy);
-    this.tag(ctx, 'Rueda', cx - 14, cy - r - 4);
+    if (this.wheelLocked && !this.wheelMotor) {
+      ctx.strokeStyle = '#b23a3a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - r, cy + r);
+      ctx.lineTo(cx + r, cy - r);
+      ctx.stroke();
+    }
+    const wheel = this.wheelMotor ? 'Rueda (motor encendido)' : this.wheelLocked ? 'Rueda (trabada)' : 'Rueda';
+    this.tag(ctx, wheel, cx - wheel.length * 2.8, cy - r - 4);
   }
 
   private drawSound(ctx: CanvasRenderingContext2D, x: number, y: number, noise: boolean): void {

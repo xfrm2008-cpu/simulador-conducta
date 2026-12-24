@@ -10,7 +10,7 @@
  * mean stays where the models put it. Values and reasons: docs/parametros.md,
  * "Grupos de sujetos".
  */
-import { isAversive, isCategory, isChoice, isDelayChoice, isDmts, isDrink, isEconomy, isGeneralization, isHabituation, isOperant, isPeriodic, isPit, isShaping, isTiming, type AnyProtocol } from './templates';
+import { isAversive, isCategory, isChoice, isDelayChoice, isDmts, isDrink, isEconomy, isRegulation, isGeneralization, isHabituation, isOperant, isPeriodic, isPit, isShaping, isTiming, type AnyProtocol } from './templates';
 import type { OperantParams } from './operantSession';
 import { Rng } from './rng';
 
@@ -94,6 +94,8 @@ export function individualize<P extends AnyProtocol>(protocol: P, traits: Traits
     q.params.workRatePerMin *= A;
     // How much each rat wants of both goods.
     q.params.valueScale *= L;
+  } else if (isRegulation(q)) {
+    // Each rat's bliss point already varies with its seed (regulationSession.ts).
   } else if (isDrink(q)) {
     q.params.baseLicksPerMin *= A;
     for (const c of q.cues) c.alpha = scaled(c.alpha, L);

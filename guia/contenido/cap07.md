@@ -282,7 +282,7 @@ Hull (1943) propuso que los reforzadores **reducen un impulso** (*Drive*) produc
 
 ### El principio de Premack
 
-Premack propuso que una conducta refuerza a otra si es **más probable** que ella en una prueba de preferencia libre: comer refuerza presionar la palanca porque la rata prefiere comer. Así, el reforzamiento es una relación entre conductas, no entre una conducta y un estímulo. Niños que preferían jugar al pinball comían caramelos para poder jugar, y los que preferían los caramelos jugaban para poder comerlos. Ratas privadas de correr bebían agua para poder correr en una rueda. Premack extendió la idea al castigo: una conducta se castiga si lleva a una conducta **menos** preferida.
+Premack propuso que una conducta refuerza a otra si es **más probable** que ella en una prueba de preferencia libre: comer refuerza presionar la palanca porque la rata prefiere comer. Así, el reforzamiento es una relación entre conductas, no entre una conducta y un estímulo. Niños que preferían jugar al pinball comían caramelos para poder jugar, y los que preferían los caramelos jugaban para poder comerlos. Ratas privadas de correr bebían agua para poder correr en una rueda. Con ratas, la cantidad de presiones por sacarosa o por correr en una rueda se predecía por la probabilidad base de cada reforzador (fig. 7.18). Premack extendió la idea al castigo: una conducta se castiga si lleva a una conducta **menos** preferida. Weisman y Premack lo probaron con una rueda motorizada: obligar a correr después de beber castigaba la bebida en ratas con sed, pero la reforzaba en ratas sin sed, que preferían correr.
 
 ### Problemas del principio de Premack y la regulación conductual
 
@@ -312,8 +312,32 @@ Idea de que el reforzamiento, como la selección natural, actúa eliminando las 
 muestran experimentos de Premack, el punto de satisfacción y los biomorfos de Dawkins.
 :::
 
-:::ejemplo Solo lectura
-El principio de Premack y la regulación conductual no tienen práctica en el simulador, porque requieren varias actividades libres que la caja no ofrece.
+:::practica premack-preferencia
+Reproduce la fig. 7.18 con cinco reforzadores. Compara las presiones de los grupos con la contingencia.
+> antes: El de la sacarosa al 16 %: en la línea base le dedicaba mucho más tiempo que la otra rata a la rueda pesada. Cuanto más probable es la conducta reforzadora, más reforzamiento produce.
+> despues: Porque lo único que importa es la preferencia que se mide antes, en una prueba libre, sin importar qué conducta sea. Se puede predecir de antemano qué reforzará, en lugar de llamar reforzador a lo que ya reforzó, que era el problema de circularidad de la ley del efecto.
+> probar: Sí: el modelo solo mira cuánto tiempo dedica la rata a cada actividad, así que con la misma probabilidad base presiona lo mismo por agua dulce que por correr.
+:::
+
+:::practica premack-castigo
+Compara el tiempo bebiendo en la línea base y con la rueda motorizada, con sed y sin sed.
+> antes: Depende. Con sed, la rata prefiere beber a correr y la rueda castiga la bebida: bebe menos. Sin sed, prefiere correr y la misma rueda refuerza la bebida: bebe más.
+> despues: Que correr no es aversivo en sí: castiga cuando es menos preferido que la conducta instrumental y refuerza cuando es más preferido. El castigo es una relación entre conductas, como el reforzamiento.
+> probar: Sí, pero mucho más débil: con solo 2 s de rueda por cada 5 s de bebida, la rata bebe casi lo mismo que en la línea base. Cuanto más corrida le impone la contingencia, más fuerte es el castigo.
+:::
+
+:::practica privacion-respuesta
+Compara el tiempo bebiendo en la línea base y con la contingencia en los dos grupos.
+> antes: Sí, en el grupo que recibe solo 2 s de rueda por cada 10 s de bebida: así corre menos que su nivel base y bebe más para recuperar parte de la carrera. En el otro grupo no cambia, porque 6 s de rueda por cada 10 s de bebida le alcanzan.
+> despues: Premack predice que una conducta menos preferida (correr) no puede reforzar una más preferida (beber). La privación de respuesta dice que lo que importa es que la contingencia prive a la conducta contingente por debajo de su nivel base, sea más o menos preferida.
+> probar: El efecto casi desaparece. El peso dice cuánto le importa a la rata alejarse de su nivel en esa actividad; con todos los pesos en 1, prefiere quedarse con menos rueda antes que beber mucho más.
+:::
+
+:::practica distancia-minima
+Reproduce la fig. 7.20 con seis razones. Mira las dos líneas de la comparación de grupos.
+> antes: Las presiones primero suben y luego bajan, con el máximo en una razón intermedia (alrededor de RF 4). La comida obtenida baja siempre.
+> despues: Con razones bajas la rata come mucho sin trabajar mucho; con razones altas, acercarse al punto de felicidad le costaría demasiadas presiones y prefiere quedarse con menos comida. El consumo que baja con el precio es la curva de demanda del capítulo.
+> probar: El máximo sigue cerca de las mismas razones (RF 2 a RF 4), pero todas las presiones suben: una rata que quiere más comida trabaja más con cualquier programa.
 :::
 
 :::repaso

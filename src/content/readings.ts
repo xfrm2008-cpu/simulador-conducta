@@ -114,6 +114,22 @@ export const READINGS: Record<string, ChartReading> = {
     read: DRINK,
     book: 'Fig. 2.16C: el libro dibuja la aversión según la demora del malestar. Ordena las barras de 1 a 24 h: el consumo casi no cambia hasta 6 h y vuelve al nivel del control hacia 24 h.',
   },
+  'premack-preferencia': {
+    read: 'Cada recuadro es un grupo, ordenado de menor a mayor probabilidad base del reforzador. La barra clara son las presiones en la línea base y la oscura, con la contingencia; todas con la misma escala.',
+    book: 'Fig. 7.18: el libro pone la probabilidad base en el eje horizontal y las presiones en el vertical. Los puntos suben de la rueda pesada a la sacarosa al 16 %, igual que las barras oscuras de arriba abajo.',
+  },
+  'premack-castigo': {
+    read: 'La barra clara es el tiempo bebiendo en la línea base y la oscura, con la rueda motorizada. Si la oscura es más corta, correr castigó la bebida; si es más larga, la reforzó.',
+    book: 'El libro lo describe sin figura (pp. 280-281): con sed, la bebida baja (castigo); sin sed, la bebida sube (reforzamiento) con la misma contingencia.',
+  },
+  'privacion-respuesta': {
+    read: 'La barra clara es el tiempo bebiendo en la línea base y la oscura, con la contingencia. Solo sube en el grupo al que la contingencia deja con menos rueda que su nivel base.',
+    book: 'El libro lo describe sin figura (pp. 281-282): una conducta menos preferida refuerza a una más preferida si la contingencia la priva por debajo de su nivel base.',
+  },
+  'distancia-minima': {
+    read: 'Eje horizontal: la razón de cada grupo, de la más rica a la más pobre. Eje vertical: presiones (una línea) y bolitas obtenidas (la otra) en la sesión con la contingencia.',
+    book: 'Fig. 7.20: el libro dibuja los mismos programas como rectas desde el origen y marca el punto más cercano al punto de felicidad. Las presiones de esos puntos suben y luego bajan, y la comida baja siempre, como las dos líneas de aquí.',
+  },
   'interferencia-sabor': {
     read: 'Eje horizontal: las tres pruebas de sacarina; eje vertical: lametones por minuto como proporción de la primera bebida del experimento (antes del malestar). Cada línea es un grupo; más abajo, más aversión.',
     book: 'Fig. 6.2: el libro mide la preferencia por la sacarina, pero el orden es el mismo: la línea del grupo sin vinagre queda muy por debajo de la del grupo que probó vinagre en la demora, en las tres pruebas.',

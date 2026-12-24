@@ -5,6 +5,10 @@
  * pigeon's delayed matching to sample. Each edits the same protocol JSON that the book templates use.
  */
 import type {
+  RegulationActivity,
+  RegulationContingency,
+  RegulationPhaseDef,
+  RegulationProtocol,
   AversivePhaseDef,
   AversiveProcedure,
   AversiveProtocol,
@@ -23,7 +27,7 @@ import type {
   ScheduleDef,
   ScheduleType,
 } from "../engine";
-import { DEFAULT_ODOR_RELEVANCE, FLAVOR_MEMORY } from "../engine";
+import { DEFAULT_ODOR_RELEVANCE, FLAVOR_MEMORY, REGULATION_ACTIVITIES, REGULATION_LABEL, REGULATION_UNIT_NAME } from "../engine";
 import { button, check, el, num, select, text, type Change } from "./labFields";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -1137,4 +1141,81 @@ function renameHabStimulus(p: HabituationProtocol, st: HabituationStimulusDef, i
   if (!id || p.stimuli.some((x) => x !== st && x.id === id)) return;
   for (const ph of p.phases) if (ph.stimulus === st.id) ph.stimulus = id;
   st.id = id;
+}
+
+// ----- Behavioral regulation: lever, feeder, bottle and wheel -----
+
+export function regulationEditor(
+  box: HTMLElement,
+  p: RegulationProtocol,
+  change: Change,
+): void {
+  const k = p.params;
+  box.append(
+    el("h4", undefined, "Punto de felicidad: % del tiempo en cada actividad con acceso libre"),
+    row(
+      ...REGULATION_ACTIVITIES.map((a, i) =>
+        num(
+          REGULATION_LABEL[a],
+          () => (k.baseline[i] ?? 0) * 100,
+          (v) => change(() => (k.baseline[i] = Math.max(0, v) / 100)),
+          { min: 0, max: 100, step: 1, hint: a === "eat" ? "Con 0, el comedero queda vacío salvo que la comida sea la consecuencia de una contingencia." : "Lo que hace la rata cuando todo está libre (la línea base)." },
+        ),
+      ),
+    ),
+    row(
+      ...REGULATION_ACTIVITIES.map((a, i) =>
+        num(
+          `Peso: ${REGULATION_LABEL[a].toLowerCase()}`,
+          () => k.weights[i] ?? 1,
+          (v) => change(() => (k.weights[i] = v)),
+          { min: 0.1, step: 0.5, hint: "Cuánto le importa a la rata alejarse de su nivel en esta actividad (modelo de distancia mínima con pesos; 1 = todas iguales)." },
+        ),
+      ),
+    ),
+  );
+  const acts = REGULATION_ACTIVITIES.map((a): [RegulationActivity, string] => [a, REGULATION_LABEL[a]]);
+  phaseList(
+    box,
+    change,
+    p.phases,
+    (ph: RegulationPhaseDef, pi) => {
+      const wrap = el("div");
+      const c = ph.contingency;
+      wrap.append(
+        row(
+          text("Sesión", () => ph.name, (v) => change(() => (ph.name = v)), 22),
+          num("Duración (min)", () => ph.durationS, (v) => change(() => (ph.durationS = v)), { min: 1, scale: 1 / 60 }),
+          check(
+            "Con contingencia",
+            () => c !== undefined,
+            (v) => change(() => (ph.contingency = v ? { instrumental: "press", contingent: "drink", requirement: 1, amount: 5, mode: "access" } : undefined), true),
+          ),
+          ...phaseButtons(change, p.phases, pi),
+        ),
+      );
+      if (c)
+        wrap.append(
+          row(
+            select<RegulationActivity>("Actividad instrumental", acts, () => c.instrumental, (v) => change(() => (c.instrumental = v), true)),
+            num(`Requisito (${REGULATION_UNIT_NAME[c.instrumental][1]})`, () => c.requirement, (v) => change(() => (c.requirement = v)), { min: 1, step: 1 }),
+            select<RegulationActivity>("Actividad contingente", acts, () => c.contingent, (v) => change(() => {
+              c.contingent = v;
+              if (v !== "wheel") c.mode = "access";
+            }, true)),
+            num(`Cantidad (${REGULATION_UNIT_NAME[c.contingent][1]})`, () => c.amount, (v) => change(() => (c.amount = v)), { min: 1, step: 1 }),
+            select<RegulationContingency["mode"]>(
+              "Modo",
+              c.contingent === "wheel"
+                ? [["access", "Acceso: solo si la gana"], ["forced", "Obligada: la rueda motorizada la hace correr"]]
+                : [["access", "Acceso: solo si la gana"]],
+              () => c.mode,
+              (v) => change(() => (c.mode = v)),
+            ),
+          ),
+        );
+      return wrap;
+    },
+    () => clone(p.phases.at(-1)!),
+  );
 }

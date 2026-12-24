@@ -131,7 +131,7 @@ El núcleo del módulo operante con la rata y la palanca.
 | Hipérbola de Herrnstein (tasa de respuesta vs. tasa de reforzamiento) | 264-266, fig. 7.11 | Operante | ✅ |
 | Impulsividad y autocontrol; descuento por demora (Ainslie-Rachlin) | 266-271, fig. 7.12-7.14 | Operante + descuento hiperbólico | ✅ |
 | Economía conductual: curvas de demanda | 272-276, fig. 7.15-7.16 | Operante; economía con dos reforzadores | ✅ fig. 7.15 y fig. 7.16 (`sustitutos-complementos`) |
-| Principio de Premack y regulación conductual | 277-284, fig. 7.19-7.20 | — | ⛔ por ahora |
+| Principio de Premack y regulación conductual | 277-284, fig. 7.18-7.20 | Regulación conductual: modelo de distancia mínima (Staddon, 1979) en una caja con palanca, comedero, bebedero y rueda | ✅ `premack-preferencia` (fig. 7.18), `premack-castigo`, `privacion-respuesta` y `distancia-minima` (figs. 7.19-7.20) |
 
 ## Capítulo 8. How Stimuli Guide Instrumental Action (pp. 293-361)
 

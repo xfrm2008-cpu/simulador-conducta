@@ -10,6 +10,7 @@ import type { ChoiceMinute } from './choiceSession';
 import type { DelayChoiceTrial } from './delayChoiceSession';
 import type { AversiveMinute, AversiveTrial } from './avoidanceSession';
 import { PERIODIC_ACTIVITIES, type PeriodicMinute } from './periodicSession';
+import { REGULATION_UNIT_S, type RegulationRecord } from './regulationSession';
 import type { TimingTrial } from './timingSession';
 import type { PitTrial } from './pitSession';
 import type { EconomyDay } from './economySession';
@@ -316,6 +317,24 @@ export function keyComponentsTable(records: readonly KeyComponentRecord[], unit:
 }
 
 /** One row per day of a two-commodity economy. */
+/** Behavioral regulation: one row per session, with what the rat did and the model's targets. */
+export function regulationSessionsTable(records: readonly RegulationRecord[]): DataTable {
+  const columns = ['sesion', 'fase', 'presiones', 'bolitas', 'bebiendo_s', 'rueda_s', 'objetivo_presiones', 'objetivo_bolitas', 'objetivo_bebiendo_s', 'objetivo_rueda_s'];
+  const rows = records.map((r) => ({
+    sesion: r.session,
+    fase: r.phaseName,
+    presiones: r.units[0] ?? 0,
+    bolitas: r.units[1] ?? 0,
+    bebiendo_s: r.seconds[2] ?? 0,
+    rueda_s: r.seconds[3] ?? 0,
+    objetivo_presiones: (r.target[0] ?? 0) / REGULATION_UNIT_S.press,
+    objetivo_bolitas: (r.target[1] ?? 0) / REGULATION_UNIT_S.eat,
+    objetivo_bebiendo_s: r.target[2] ?? 0,
+    objetivo_rueda_s: r.target[3] ?? 0,
+  }));
+  return { columns, rows };
+}
+
 export function economyDaysTable(days: readonly EconomyDay[]): DataTable {
   const columns = ['dia', 'fase', 'precio_A', 'precio_B', 'consumo_A', 'consumo_B', 'presiones_A', 'presiones_B', 'objetivo_A', 'objetivo_B'];
   const rows = days.map((d) => ({
