@@ -448,6 +448,20 @@ export function errorsAfter(arms: readonly number[], k: number): number {
 const CUE_CHANGE_LABEL = { none: 'ninguno', rotate: 'rotación', transpose: 'transposición' } as const;
 
 export function mazeTrialsTable(trials: readonly MazeTrial[]): DataTable {
+  if (trials.some((t) => t.speed2 !== undefined)) {
+    const columns = ['ensayo', 'fase', 'comida_a1', 'comida_a2', 'velocidad_a1', 'velocidad_a2', 'frustracion', 'tiempo_s'];
+    const rows = trials.map((t) => ({
+      ensayo: t.trial,
+      fase: t.phaseName,
+      comida_a1: t.food1 ? 'sí' : 'no',
+      comida_a2: t.food2 ? 'sí' : 'no',
+      velocidad_a1: t.speed1,
+      velocidad_a2: t.speed2,
+      frustracion: t.frustration,
+      tiempo_s: Math.round(t.timeS * 10) / 10,
+    }));
+    return { columns, rows };
+  }
   if (trials.some((t) => t.latencyS !== undefined)) {
     const columns = ['ensayo', 'fase', 'salida', 'plataforma', 'faro', 'claves_sala', 'encontro', 'latencia_s', 'cuadrante_entrenado', 'tiempo_cuadrante_s', 'recorrido'];
     const rows = trials.map((t) => ({

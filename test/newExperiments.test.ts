@@ -455,3 +455,26 @@ describe('The water maze (Morris, 1981, fig. 8.34; Roberts & Pearce, 1999, fig. 
     expect(String(t.rows[0]!['recorrido']).split(' ').length).toBeGreaterThan(2);
   });
 });
+
+describe('Frustration in the double runway (Amsel & Roussel, 1952; Wagner, 1959; fig. 9.11)', () => {
+  const [exp, control] = mazeGroups('frustracion-doble-corredor') as [MazeProtocol, MazeProtocol];
+  const runs = (p: MazeProtocol) => Array.from({ length: 12 }, (_, s) => mazeRun(p, s + 1).slice(64, 96)).flat();
+  it('rats run faster in the second alley after an expected reward fails to come', () => {
+    const e = runs(exp);
+    const afterFood = avg(e.filter((t) => t.food1).map((t) => t.speed2!));
+    const afterNone = avg(e.filter((t) => !t.food1).map((t) => t.speed2!));
+    const never = avg(runs(control).map((t) => t.speed2!));
+    expect(afterNone).toBeGreaterThan(afterFood + 0.4);
+    expect(afterNone).toBeGreaterThan(never + 0.4);
+    expect(Math.abs(afterFood - never)).toBeLessThan(0.3);
+  });
+  it('no difference before the rat expects food in goal box 1', () => {
+    const early = Array.from({ length: 12 }, (_, s) => mazeRun(exp, s + 1).slice(0, 4)).flat();
+    expect(avg(early.map((t) => t.frustration!))).toBeLessThan(0.15);
+  });
+  it('one row per trial with both speeds', () => {
+    const t = mazeTrialsTable(mazeRun(control, 1));
+    expect(t.rows).toHaveLength(104);
+    expect(t.columns).toEqual(expect.arrayContaining(['velocidad_a1', 'velocidad_a2', 'comida_a1']));
+  });
+});

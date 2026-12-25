@@ -123,6 +123,13 @@ Situaciones en que más recompensa o más entrenamiento debilitan la conducta, c
 muestran el mecanismo rg-sg, el corredor doble y un ejemplo de efecto paradójico.
 :::
 
+:::practica frustracion-doble-corredor
+Reproduce a Wagner (1959). El grupo experimental come en la meta 1 en la mitad de los ensayos; el control, nunca. En la meta 2 siempre hay comida.
+> antes: Más rápido. Si esperaba comida en la meta 1 y no la encontró, la frustración le da energía a la respuesta siguiente.
+> despues: Porque no esperan nada en la meta 1: sin expectativa no hay frustración. La frustración depende de la diferencia entre lo esperado y lo obtenido, no de la falta de comida en sí.
+> probar: Sin efecto de frustración, la rata corre igual por el segundo corredor haya comido o no en la meta 1, y las dos líneas se juntan con la del control.
+:::
+
 ### Reforzamiento parcial y persistencia
 
 En el **efecto del reforzamiento parcial en la extinción** (EREP; en inglés PREE), los sujetos reforzados solo parte de las veces persisten más en la extinción que los reforzados siempre, aunque recibieron menos recompensas. Es un efecto paradójico muy robusto. Dos teorías lo explican. Según la **teoría de la frustración** de Amsel, el sujeto reforzado parcialmente aprende a responder en presencia de la frustración, porque tras los ensayos sin recompensa a veces sí la recibe; en la extinción, la frustración es una señal para seguir respondiendo. Según la **teoría secuencial** de Capaldi, en cada ensayo el sujeto recuerda los anteriores; el reforzado parcialmente aprende a responder recordando ensayos sin recompensa, que es justo lo que ocurre en la extinción, de modo que la generalización es mayor. La teoría secuencial predijo que el orden de los ensayos importa, y se confirmó. Una aplicación: reforzar el esfuerzo de forma intermitente favorece la persistencia (Eisenberger lo llamó **laboriosidad aprendida**).

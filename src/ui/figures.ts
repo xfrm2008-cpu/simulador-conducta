@@ -5,7 +5,7 @@
 import { errorsAfter, fitHyperbola, type DataTable, type RatePoint } from '../engine';
 import { drawBars } from './bars';
 import { drawLines, drawScatter } from './chart';
-import type { BarRow } from './plots';
+import type { BarRow, LineSeries } from './plots';
 import { esc } from './html';
 
 /** Minutes left out at the start, while the rate settles. */
@@ -1813,4 +1813,53 @@ export class PoolBlockingFigure {
     rows.push({ label: 'Al azar (un cuarto del tiempo)', value: 15, color: '#8a8fa8', opacity: 0.4 });
     drawBars(this.box, rows, { max: () => 40, format: (v) => `${v.toFixed(1)} s`, empty: 'La prueba llega al final.' });
   }
+}
+
+/** Wagner (1959), fig. 9.11: speed in the second alley after food and after no food in the first goal box, in blocks of 8 trials. */
+export class RunwayFrustrationFigure {
+  private readonly canvas = el('canvas');
+  private readonly legend = el('div', 'status');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Velocidad en el segundo corredor por bloques de 8 ensayos');
+    panel.append(el('h2', undefined, 'Velocidad en el segundo corredor (pies/s), por bloques de 8 ensayos (fig. 9.11)'), this.canvas, this.legend);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const BLOCK = 8;
+    const series: LineSeries[] = [];
+    let blocks = 0;
+    const phases: string[] = [];
+    tables.forEach((t, i) => {
+      const n = Math.ceil(t.rows.length / BLOCK);
+      blocks = Math.max(blocks, n);
+      if (i === 0) for (let b = 0; b < n; b++) phases.push(String(t.rows[b * BLOCK]?.['fase'] ?? '').startsWith('Prueba') ? 'Prueba' : 'Entrenamiento');
+      const mean = (food: string | null) =>
+        Array.from({ length: n }, (_, b) => {
+          const xs = t.rows.slice(b * BLOCK, b * BLOCK + BLOCK).filter((r) => food === null || r['comida_a1'] === food).map((r) => Number(r['velocidad_a2']));
+          return xs.length ? xs.reduce((a, c) => a + c, 0) / xs.length : null;
+        });
+      const color = this.colors[i % this.colors.length] as string;
+      const short = (this.names[i] ?? '').split(':')[0];
+      if (t.rows.some((r) => r['comida_a1'] === 'sí')) {
+        series.push({ label: `${short}: tras no comida en A1`, color, values: mean('no') }, { label: `${short}: tras comida en A1`, color: tint(color), values: mean('sí') });
+      } else series.push({ label: `${short}: nunca comida en A1`, color, values: mean(null) });
+    });
+    this.legend.innerHTML = series.map((x) => `<span style="color:${esc(x.color)}">━ ${esc(x.label)}</span>`).join(' &nbsp; ');
+    drawLines(this.canvas, series, 'Bloques de 8 ensayos', 3, (v) => v.toFixed(1), { minPoints: 13, phases });
+  }
+}
+
+/** A lighter tone of a color, for a second line of the same group. */
+function tint(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.round(c + (255 - c) * 0.5).toString(16).padStart(2, '0');
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }

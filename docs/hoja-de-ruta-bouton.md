@@ -159,7 +159,7 @@ Motivación: corresponde a los parámetros de privación, magnitud y demora del 
 | Privación (impulso) y número de reforzamientos sobre la resistencia a la extinción | 364-366, fig. 9.1 | Operante + motivación | ✅ privación (Perin) |
 | Aprendizaje de incentivo | 368-371, fig. 9.4 | Operante + valor del reforzador aprendido en cada estado de hambre | ✅ `aprendizaje-incentivo`, `aprendizaje-incentivo-saciedad` |
 | Contraste sucesivo negativo (Crespi; Flaherty) | 376-378, fig. 9.8-9.9 | Operante + expectativa | ✅ |
-| Frustración (doble corredor) | 380-382, fig. 9.11 | — | ⛔ (corredor) |
+| Frustración (corredor doble) | 380-382, fig. 9.11 | Expectativa de comida en cada meta (regla delta) + hábito; la frustración primaria max(0, E1 − comida) acelera la carrera siguiente | ✅ entrega 94 (`frustracion-doble-corredor`) |
 | **Efecto del reforzamiento parcial en la extinción (PREE)** | 384-387, fig. 9.13-9.14 | Operante + generalización de la extinción | ✅ |
 | Transferencia pavloviana a la evitación (Rescorla y LoLordo) | 387-389, fig. 9.15 | Evitación de Sidman en una caja de dos compartimentos + miedo pavloviano por estímulo (Rescorla-Wagner) | ✅ `evitacion-transferencia` (rata en lugar de perros) |
 | Transferencia pavloviano-instrumental (PIT), general y específica | 389-394, fig. 9.16 | Pavloviano + operante (sesión PIT) | ✅ `pit-especifico-general` |

@@ -349,6 +349,10 @@ export const READINGS: Record<string, ChartReading> = {
     read: RATE_BLOCKS,
     book: 'Fig. 2.15A: el libro dibuja el aprendizaje según la demora. Aquí, la línea sin demora sube primero, la de 4 s más tarde y la de 16 s apenas despega.',
   },
+  'frustracion-doble-corredor': {
+    read: 'Eje horizontal: bloques de 8 ensayos (los dos últimos son la prueba); eje vertical: velocidad en el segundo corredor, en pies por segundo. El grupo experimental tiene dos líneas, según haya comido o no en la meta 1; el control, una.',
+    book: 'Fig. 9.11: tras la meta 1 vacía, el grupo experimental llega a unos 3 pies/s; tras comer ahí, y en el control que nunca comió en A1, se queda en unos 2,3.',
+  },
   'contraste-negativo': {
     read: RATE_BLOCKS,
     book: 'Fig. 9.8 y 9.9: tras el cambio de fase la línea del grupo 4 → 1 cae por debajo de la del grupo que siempre tuvo 1 bolita y luego se recupera (en el simulador, en minutos; en el libro, en días).',

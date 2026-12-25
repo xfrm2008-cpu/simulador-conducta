@@ -637,10 +637,11 @@ export const CHAPTERS: BookChapter[] = [
         templates: ['contraste-negativo'],
       },
       {
-        title: 'Frustración (doble corredor)',
+        title: 'Frustración (corredor doble)',
         pages: '380-382',
-        status: 'reading',
+        status: 'available',
         figures: '9.11',
+        templates: ['frustracion-doble-corredor'],
       },
       {
         title: 'Efecto del reforzamiento parcial en la extinción (PREE)',
