@@ -2347,15 +2347,16 @@ class MazeView extends AnimalView {
     const bc = chartCanvas(`Laberinto visto desde arriba con la rata, ${name}`);
     bc.className = 'box';
     const plus = protocol.apparatus === 'plus';
+    const radial = protocol.apparatus === 'radial';
     this.chart = chartCanvas(plus ? `Porcentaje de elecciones correctas por bloque de ${PLUS_BLOCK} ensayos, ${name}` : `Errores en cada ensayo, ${name}`);
     root.append(
       this.status,
       bc,
       this.counters,
-      el('h3', undefined, plus ? `Elecciones correctas (% por bloque de ${PLUS_BLOCK} ensayos)` : 'Errores (callejones sin salida) en cada ensayo'),
+      el('h3', undefined, plus ? `Elecciones correctas (% por bloque de ${PLUS_BLOCK} ensayos)` : radial ? 'Errores (volver a un brazo ya vaciado) en cada ensayo' : 'Errores (callejones sin salida) en cada ensayo'),
       this.chart,
     );
-    this.box = new MazeBoxView(bc, protocol.params.units);
+    this.box = new MazeBoxView(bc, protocol.params.units, protocol.apparatus, protocol.params.arms);
   }
 
   table(): DataTable {
@@ -2370,10 +2371,19 @@ class MazeView extends AnimalView {
     const s = this.snapshot;
     const plus = this.protocol.apparatus === 'plus';
     if (s) {
-      const where = s.away ? 'fuera del laberinto' : s.foodAt ? 'comida en la meta' : 'sin comida en la meta';
+      const where = s.away ? 'fuera del laberinto' : s.apparatus === 'radial' ? 'recogiendo la comida' : s.foodAt ? 'comida en la meta' : 'sin comida en la meta';
       this.status.textContent = `${s.phaseName} · ensayo ${s.trial} · ${where} · t = ${(s.timeS / 60).toFixed(1)} min${s.done ? ' · sesión terminada' : ''}`;
       const last = this.trials.at(-1);
-      this.counters.textContent = plus
+      const radial = this.protocol.apparatus === 'radial';
+      this.counters.textContent = radial
+        ? [
+            `brazos vaciados ${(s.emptied ?? []).filter(Boolean).length} de ${s.arms}`,
+            last ? `ensayo anterior: ${last.errors} errores en ${last.arms?.length} elecciones` : '',
+            `recuerda ${s.code === 'pro' ? 'los lugares que le faltan (código prospectivo)' : 'los lugares visitados (código retrospectivo)'}`,
+          ]
+            .filter((x) => x)
+            .join(' · ')
+        : plus
         ? [
             s.start && !s.away ? `sale de ${s.start}` : '',
             last ? `último ensayo: ${last.correct ? 'correcto' : 'incorrecto'} (${last.goal})` : '',
@@ -2393,6 +2403,6 @@ class MazeView extends AnimalView {
     }
     const color = COLORS[0] as string;
     if (plus) drawLines(this.chart, [{ label: 'Correctas', color, values: plusBlocks(this.trials) }], `Bloques de ${PLUS_BLOCK} ensayos`, 100, (v) => `${Math.round(v)} %`, { minPoints: 6 });
-    else drawLines(this.chart, [{ label: 'Errores', color, values: this.trials.map((t) => t.errors ?? 0) }], 'Ensayos', 10, undefined, { minPoints: 17 });
+    else drawLines(this.chart, [{ label: 'Errores', color, values: this.trials.map((t) => t.errors ?? 0) }], 'Ensayos', this.protocol.apparatus === 'radial' ? 4 : 10, undefined, { minPoints: this.protocol.apparatus === 'radial' ? 8 : 17 });
   }
 }

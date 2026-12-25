@@ -187,6 +187,27 @@ Compara los ensayos en que la muestra anterior fue del mismo color o de otro, co
 > probar: Respuesta abierta. Después de estudiar portugués, al intentar hablar italiano aparecen palabras portuguesas; si se aprende una lista de números de teléfono, la anterior dificulta recordar la nueva.
 :::
 
+:::practica laberinto-radial
+Reproduce a Olton (1978) con un laberinto de 8 brazos y otro de 17. El azar es la línea clara.
+> antes: Casi ocho. Las ratas de Olton visitaban unos 7,5 brazos distintos en las 8 primeras elecciones, muy por encima de los 5,3 del azar.
+> despues: Porque tiene que llevar en la memoria una lista más larga de lugares, y cada lugar puede olvidarse. Aun así, con 17 brazos visita más de 14 distintos, frente a unos 11 al azar.
+> probar: Con más olvido la rata repite más brazos y la barra baja hacia la del azar: la memoria de trabajo es lo que la separa del azar.
+:::
+
+:::practica radial-rotacion
+Reproduce a Suzuki, Augerinos y Black (1980): tras 4 elecciones, la rata queda encerrada un minuto en el centro. Mientras, los objetos colgados al final de cada brazo no cambian, giran 180° todos juntos o se mezclan.
+> antes: A los objetos que no visitó. La rata recuerda lugares definidos por las claves de fuera, así que sigue a los objetos aunque eso la lleve a brazos que ya recorrió.
+> despues: Que la rata no reconoce cada lugar por un objeto suelto, sino por la configuración de todos. Al mezclarlos, ningún lugar es el que recordaba, y elige al azar.
+> probar: Con una pausa más larga la rata olvida algunos lugares y las barras bajan un poco, pero siguen muy por encima del azar (50 %).
+:::
+
+:::practica radial-codigo
+Reproduce a Cook, Brown y Riley (1985) con 12 brazos: la pausa de 15 minutos llega tras la elección 2, 4, 6, 8 o 10.
+> antes: A la mitad. Al principio la rata recuerda los pocos brazos que ya visitó; al final, los pocos que le faltan. A la mitad cualquiera de las dos listas es larga.
+> despues: Porque la rata cambia de código: a partir de la mitad deja de recordar lo visitado y pasa a recordar lo que falta, que es cada vez menos. Siempre lleva la lista más corta.
+> probar: Sin el cambio de código, la rata recuerda solo lo visitado y la curva sube sin parar: la pausa hace más daño cuanto más tarde llega.
+:::
+
 ### Memoria de referencia
 
 En humanos se distingue la memoria **procedimental** (saber hacer) de la **declarativa** (saber qué), y dentro de esta la **semántica** (hechos) y la **episódica** (experiencias personales con su lugar y momento). Clayton y Dickinson mostraron una **memoria de tipo episódico** en arrendajos de matorral, que esconden comida: los pájaros preferían recuperar gusanos, pero si habían aprendido que los gusanos se echaban a perder con el tiempo, a las 124 horas buscaban los cacahuates. Recordaban **qué** escondieron, **dónde** y **cuándo**. Zhou y Crystal encontraron algo parecido en ratas.

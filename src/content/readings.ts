@@ -186,6 +186,18 @@ export const READINGS: Record<string, ChartReading> = {
     read: 'Eje horizontal: demora entre la muestra y la elección (s); eje vertical: porcentaje de aciertos (50 % = azar). Cada línea es un grupo.',
     book: 'Fig. 8.21: las curvas bajan con la demora, y la de 15 picotazos a la muestra queda por encima de la de 1.',
   },
+  'laberinto-radial': {
+    read: 'Cada par de barras compara cuántos brazos distintos visitó la rata en sus primeras elecciones (tantas como brazos tiene el laberinto) con lo que haría eligiendo al azar.',
+    book: 'Sin figura (pp. 328-329): con 8 brazos, las ratas visitan unos 7,5 distintos en las 8 primeras elecciones; con 17 brazos, más de 14 en las 17 primeras. Al azar serían unos 5,3 y 10,9.',
+  },
+  'radial-rotacion': {
+    read: 'Para cada grupo, la barra oscura es el porcentaje de elecciones tras la pausa que fueron a objetos aún no visitados, y la clara, a brazos aún no recorridos.',
+    book: 'Fig. 8.23: sin cambios, ambas barras están altas. Con la rotación, la rata sigue a los objetos (barra oscura alta) y los brazos quedan al azar. Con la transposición, ambas caen al azar.',
+  },
+  'radial-codigo': {
+    read: 'Eje horizontal: elección tras la que llegó la pausa; eje vertical: errores después de la pausa, por encima de los del control en el mismo punto.',
+    book: 'Fig. 8.24A: la curva sube hasta la mitad del ensayo y baja después. La pausa estorba más cuando la lista que hay que recordar es más larga: los brazos visitados al principio, los que faltan al final.',
+  },
   'interferencia-proactiva': {
     read: 'Cada par de barras es el porcentaje de aciertos cuando la muestra anterior fue igual o distinta.',
     book: 'Sin figura (pp. 327-328): con intervalos cortos se acierta menos cuando la muestra anterior fue distinta; con intervalos largos la diferencia desaparece.',

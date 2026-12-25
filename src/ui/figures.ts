@@ -2,7 +2,7 @@
  * Figures drawn across all the groups of an experiment (one panel above the
  * group panels).
  */
-import { fitHyperbola, type DataTable, type RatePoint } from '../engine';
+import { errorsAfter, fitHyperbola, type DataTable, type RatePoint } from '../engine';
 import { drawBars } from './bars';
 import { drawLines, drawScatter } from './chart';
 import type { BarRow } from './plots';
@@ -1667,5 +1667,97 @@ export class PlusMazeFigure extends GroupLinesFigure {
       (v) => `${v.toFixed(0)} %`,
       6,
     );
+  }
+}
+
+/** Olton: different arms entered in the first n choices, against chance. */
+export class RadialDistinctFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+    private readonly arms: number[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Brazos distintos en las primeras elecciones (tantas como brazos), frente al azar'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = [];
+    tables.forEach((t, i) => {
+      const n = this.arms[i] ?? 8;
+      const v = t.rows.length ? t.rows.reduce((a, r) => a + Number(r['distintos_primeras']), 0) / t.rows.length : null;
+      const color = this.colors[i % this.colors.length] as string;
+      rows.push(
+        { label: `${this.names[i]}: la rata`, value: v, color },
+        { label: `${this.names[i]}: al azar`, value: n * (1 - (1 - 1 / n) ** n), color, opacity: 0.35 },
+      );
+    });
+    drawBars(this.box, rows, { max: () => Math.max(...this.arms), format: (v) => v.toFixed(1), empty: 'Los ensayos llegan al final.' });
+  }
+}
+
+/** Suzuki et al. (1980), fig. 8.23: after the pause, choices to objects (places) and to arms not visited before it. */
+export class RadialCuesFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Las 4 elecciones después de la pausa: % a objetos no visitados y % a brazos no recorridos (fig. 8.23)'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = [];
+    const mean = (t: DataTable, col: string) => {
+      const xs = t.rows.map((r) => r[col]).filter((v) => v !== undefined && v !== '').map(Number);
+      return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    };
+    tables.forEach((t, i) => {
+      const color = this.colors[i % this.colors.length] as string;
+      rows.push(
+        { label: `${this.names[i]}: a objetos nuevos`, value: mean(t, 'objetos_nuevos_tras_pausa'), color },
+        { label: `${this.names[i]}: a brazos nuevos`, value: mean(t, 'brazos_nuevos_tras_pausa'), color, opacity: 0.5 },
+      );
+    });
+    drawBars(this.box, rows, { max: () => 100, format: (v) => `${v.toFixed(0)} %`, empty: 'Los ensayos llegan al final.' });
+  }
+}
+
+/** Cook, Brown and Riley (1985), fig. 8.24A: errors after the pause minus those of the control at the same point. */
+export class RadialCodingFigure {
+  private readonly canvas = el('canvas');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly points: (number | undefined)[],
+  ) {
+    const panel = el('article', 'group figure');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Errores de más tras la pausa, según la elección tras la que llegó');
+    panel.append(el('h2', undefined, 'Errores de más tras la pausa, frente al control, según cuándo llegó la pausa (fig. 8.24A)'), this.canvas);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const armsOf = (t: DataTable) => t.rows.map((r) => String(r['brazos'] ?? '').split('-').filter((x) => x).map(Number));
+    const control = tables.find((_, i) => this.points[i] === undefined);
+    const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
+    const shown = this.points
+      .map((k, i) => ({ k, t: tables[i] }))
+      .filter((x): x is { k: number; t: DataTable } => x.k !== undefined && x.t !== undefined)
+      .sort((a, b) => a.k - b.k);
+    const values = shown.map(({ k, t }) => {
+      if (!control || t.rows.length === 0 || control.rows.length === 0) return NaN;
+      return mean(armsOf(t).map((a) => errorsAfter(a, k))) - mean(armsOf(control).map((a) => errorsAfter(a, k)));
+    });
+    drawLines(this.canvas, [{ label: 'Errores de más', color: '#2e3192', values: values.filter((v) => !Number.isNaN(v)) }], 'Elección tras la que llegó la pausa', 2, (v) => v.toFixed(1), { minPoints: shown.length, xTicks: shown.map((x) => String(x.k)) });
   }
 }

@@ -427,6 +427,22 @@ Notas:
 - En el original de la cruz, varias ratas de respuesta no aprendieron nunca; en el modelo todas aprenden, más despacio.
 - El tiempo entre ensayos (un día en el original) se acorta a 20 s (10 s en la cruz); el modelo no olvida entre ensayos.
 
+### Laberinto radial (`apparatus: "radial"`)
+
+Olton (1978): brazos con comida que no se repone; un error es volver a un brazo ya vaciado. La rata lleva en la memoria de trabajo una **lista de lugares**, definidos por los objetos de fuera del laberinto, no por los brazos.
+
+| Parámetro | Valor | Qué hace | Fuente |
+|---|---|---|---|
+| `arms` | 8 | Brazos (3-24). | Olton (1978): 8 y 17 |
+| `slipRate` | 0,05 | Probabilidad de elegir un brazo al azar en cada elección. | Calibrado: 7,6 distintos en 8 elecciones (libro: 7,5) |
+| `itemLoss` | 0,02 | Probabilidad de que cada lugar de la lista se olvide en cada elección. | Calibrado: >14 distintos en 17 elecciones |
+| `memoryHalfLifeS` | 2400 | En una pausa fuera del laberinto, cada lugar de la lista se pierde con probabilidad 1 − 2^(−pausa/vida media). Cada lugar perdido cuesta un error después. | Calibrado con Cook et al. (1985) |
+| `dualCode` | sí | A mitad del ensayo la lista pasa de los lugares visitados (retrospectiva) a los que faltan (prospectiva), así que nunca pasa de n/2. | Cook, Brown y Riley (1985), fig. 8.24A |
+
+Fases: `pauseAfter` (elección tras la que la rata sale), `pauseS` y `cueChange`: `rotate` gira los objetos 180° (la rata sigue a los objetos), `transpose` los mezcla (ningún lugar se reconoce y elige al azar), como Suzuki, Augerinos y Black (1980), fig. 8.23.
+
+Resultados de calibración (30 ratas): 8 brazos 7,6 distintos y 17 brazos 15,7. Tras la pausa: sin cambios 92 % a objetos nuevos y 92 % a brazos nuevos; rotación 92 % y 45 %; transposición alrededor del 50 % en ambas. Errores de más según la elección de la pausa (2, 4, 6, 8, 10): 0,6, 0,9, 1,4, 1,3, 0,7. **Diferencia con el libro:** Cook et al. midieron los errores con otra escala; aquí la forma de U invertida es la misma, pero los valores absolutos no se comparan.
+
 ## Regulación conductual (`src/engine/regulationSession.ts`)
 
 Bouton (2016, pp. 277-284, figs. 7.18-7.20); Premack (1963a, 1971a); Timberlake y Allison (1974); Staddon (1979); Allison (1989). La caja tiene palanca, comedero, bebedero y rueda. Con acceso libre, la rata reparte la sesión entre las actividades según su **punto de felicidad** (`baseline`, proporción del tiempo). Una contingencia ata una actividad instrumental I a una contingente C: cada requisito de I da (acceso) u obliga a hacer (rueda motorizada) una cantidad de C. En segundos, r = segundos de C por segundo de I.
