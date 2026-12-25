@@ -187,6 +187,8 @@ Compara los ensayos en que la muestra anterior fue del mismo color o de otro, co
 > probar: Respuesta abierta. Después de estudiar portugués, al intentar hablar italiano aparecen palabras portuguesas; si se aprende una lista de números de teléfono, la anterior dificulta recordar la nueva.
 :::
 
+Las tres prácticas siguientes usan el laberinto radial de Olton, con la rata en lugar de la paloma.
+
 :::practica laberinto-radial
 Reproduce a Olton (1978) con un laberinto de 8 brazos y otro de 17. El azar es la línea clara.
 > antes: Casi ocho. Las ratas de Olton visitaban unos 7,5 brazos distintos en las 8 primeras elecciones, muy por encima de los 5,3 del azar.
@@ -309,7 +311,7 @@ muestran los puntos de referencia, la geometría de la caja, el laberinto de agu
 :::
 
 :::ejemplo Solo lectura
-El simulador no incluye laberintos; la orientación espacial es un tema de lectura.
+La navegación por estima, los puntos de referencia de las aves, la geometría de la caja (Cheng) y las células de lugar no tienen práctica en el simulador; son temas de lectura. El laberinto de agua y el bloqueo espacial sí: son las dos prácticas anteriores.
 :::
 
 ## Metacognición {pp. 355-359}

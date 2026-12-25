@@ -24,7 +24,7 @@ Cada práctica sigue cuatro momentos; te conviene respetarlos:
 
 ## El simulador en cinco minutos
 
-El simulador funciona en el navegador, sin instalar nada: abre **https://xfrm2008-cpu.github.io/simulador-conducta/** (te conviene guardarla en favoritos). A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque necesitan laberintos, personas u otros aparatos) aparecen igual, marcados «para leer en el libro».
+El simulador funciona en el navegador, sin instalar nada: abre **https://xfrm2008-cpu.github.io/simulador-conducta/** (te conviene guardarla en favoritos). A la izquierda está el **índice del libro**: los 10 capítulos, cada uno con sus experimentos en el orden en que el libro los presenta, con páginas y figuras. Los temas que no se pueden simular (porque se estudiaron con personas o con otros animales, o necesitan aparatos que el simulador no tiene) aparecen igual, marcados «para leer en el libro».
 
 :::figura captura:tour-indice.jpg | El índice del libro a la izquierda y la ficha del experimento a la derecha.
 :::
@@ -68,7 +68,7 @@ Si cierras la página a medias, el experimento se guarda solo y lo retomas con �
 El **Laboratorio libre** (arriba del índice, con el icono 🧪) es el lugar para ver y cambiar los parámetros de un experimento, o para diseñar uno propio, con formularios y sin programar. Puedes llegar de dos maneras:
 
 - Desde la ficha de un experimento, con el botón **⚙ Ver parámetros en el laboratorio**: se abre el laboratorio con ese mismo diseño ya cargado. Las prácticas que lo permiten lo indican en su paso a paso.
-- Directamente, eligiendo en «Partir de» cualquier experimento del libro, o en «O empezar un diseño nuevo» un diseño en blanco (pavloviano, operante, elección entre dos palancas, autocontrol, evitación, bebedero, habituación y sensibilización, o palomas).
+- Directamente, eligiendo en «Partir de» cualquier experimento del libro, o en «O empezar un diseño nuevo» un diseño en blanco (pavloviano, operante, elección entre dos palancas, autocontrol, evitación, bebedero, habituación y sensibilización, regulación conductual, laberintos y corredores, o palomas).
 
 En el formulario cambias los **grupos** (agrégalos o quítalos para tener controles), las **fases** (entrenamiento, extinción, prueba) con su número de ensayos o su duración, los **estímulos** (tono, luz) y los **parámetros**: la saliencia del EC (α), la magnitud del EI (λ), el intervalo entre ensayos, el programa de reforzamiento, la privación, entre otros. Muchos campos muestran una breve explicación al dejar el cursor encima. Luego pulsas **▶ Ejecutar experimento** y los resultados aparecen en las mismas pestañas que en el resto del simulador.
 

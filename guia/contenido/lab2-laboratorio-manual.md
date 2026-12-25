@@ -129,10 +129,12 @@ La rata reparte su conducta entre dos palancas. Cambia el programa, el valor de 
 | **Programa de la palanca izquierda / Programa de la palanca derecha** | La rata reparte sus respuestas casi en la misma proporción en que cada palanca le da comida (ley de igualación). Al hacer más pobre un lado, sus respuestas pasan al otro. Con dos programas de razón termina eligiendo casi solo el más barato. |
 | **Demora de cambio** (de 0 a 20 s) | Tiempo sin comida tras cambiar de palanca. Con 0 la rata salta de una a otra y la preferencia se aplana hacia la mitad; con unos segundos se acerca a la igualación. |
 | **Valor de la comida izquierda / Valor de la comida derecha** (de 0 a 1) | Cada palanca da una comida distinta. Bájalo hacia 0 para devaluar solo una, por ejemplo por malestar: la rata deja de trabajar en esa palanca y sigue en la otra, incluso en extinción. |
+| **La luz y el ruido se alternan e indican qué da cada palanca** | Con la luz, la izquierda da bolitas y la derecha agua azucarada; con el ruido, al revés. Si luego devalúas una consecuencia, la rata deja de presionar solo la palanca que la da con cada estímulo: aprendió relaciones E-(R-C) (Colwill y Rescorla, fig. 10.22). |
+| **Cada estímulo dura** | Cuánto dura la luz o el ruido antes de cambiar al otro. |
 | **Castigar con choque** | El choque sigue solo a las presiones de esa palanca. Al principio bajan las dos, por miedo a la caja; después la rata aprende cuál es la castigada y se pasa a la otra. |
 | **Intensidad del choque** (de 0.02 a 4) | Más intensidad suprime más y hace más rápido el paso a la otra palanca. |
 
-**Qué experimentos reproduce:** Ley de igualación (Herrnstein) (cap. 7); Elección entre programas de razón (cap. 7); La devaluación necesita volver a probar el reforzador (Balleine, Garner y Dickinson, 1995) (cap. 10); Castigo: lo que se aprende sobre la caja y sobre la respuesta (Bolles et al.) (cap. 10); Devaluación del reforzador (Colwill y Rescorla) (cap. 10).
+**Qué experimentos reproduce:** Ley de igualación (Herrnstein) (cap. 7); Elección entre programas de razón (cap. 7); La devaluación necesita volver a probar el reforzador (Balleine, Garner y Dickinson, 1995) (cap. 10); Castigo: lo que se aprende sobre la caja y sobre la respuesta (Bolles et al.) (cap. 10); Devaluación del reforzador (Colwill y Rescorla) (cap. 10); E-(R-C): el estímulo dice qué consecuencia da cada respuesta (Colwill y Rescorla, 1990b) (cap. 10).
 
 ## Montaje: Autocontrol: poco ahora o mucho después
 
@@ -163,13 +165,17 @@ La palanca no da comida: apaga o evita choques. Da tú cada ensayo, con aviso o 
 | Control | Qué cambia en la conducta |
 |---|---|
 | **Aviso antes del choque** (de 1 a 60 s) | Tiempo que la rata tiene para presionar y evitar el choque. Si es muy corto no le da tiempo y solo escapa; si es más largo, evita más. |
-| **La presión apaga el aviso** | Según la teoría de los dos factores, lo que refuerza la presión es que se apague la señal temida. Si el aviso sigue sonando después de presionar, la evitación se aprende bastante menos. |
+| **La respuesta apaga el aviso** | Según la teoría de los dos factores, lo que refuerza la respuesta es que se apague la señal temida. Si el aviso sigue sonando después de responder, la evitación se aprende bastante menos. |
+| **La respuesta evita el choque** | Si lo desmarcas, la respuesta solo apaga el aviso o escapa del choque, pero no lo evita. Bolles comparó así cuánto importa evitar en cada respuesta: en la rueda importa mucho; en la caja de vaivén, menos (fig. 10.5). |
 | **El choque termina solo a los** (de 1 a 60 s) | En evitación y escape, el choque se corta cuando la rata presiona o al llegar a este tiempo. Un límite corto le quita ocasiones de escapar. |
 | **Duración del choque inescapable** (de 1 a 60 s) | Solo para los choques que la rata no puede controlar. Cuantos más reciba, más aprende que nada de lo que hace sirve y más le cuesta escapar después (desamparo aprendido). |
+| **Duración del tono o la luz pavlovianos** | Para los ensayos pavlovianos sin palanca: cuánto dura el tono antes del choque, o el tono y la luz sin choque. |
 | **Intervalo entre ensayos, si das varios** (de 5 a 300 s) | Se usa al pedir más de un ensayo. Con intervalos cortos el miedo a la caja no baja entre un ensayo y otro. |
-| **Evitación de Sidman en marcha (sin aviso)** | Los choques llegan a intervalos regulares y cada presión los aplaza. La rata aprende a presionar sin señal alguna, guiada por el paso del tiempo. |
-| **Cada presión aplaza el choque** (de 1 a 120 s) | Intervalo respuesta-choque. Cuanto más largo es, menos necesita presionar y menor es la tasa. |
-| **Si no presiona, un choque cada** (de 1 a 120 s) | Intervalo choque-choque. Si es más corto que el que gana al presionar, vale la pena responder y aprende antes. |
+| **Lo que corre solo entre ensayos** | Nada; **Evitación de Sidman (sin aviso)**: los choques llegan a intervalos regulares y cada respuesta los aplaza, y la rata aprende a responder guiada por el paso del tiempo; **Congelarse evita el choque** o **Congelarse se castiga**: lo que cuenta es quedarse quieta. Congelarse para evitar se aprende enseguida; castigado, la rata igual se congela mucho, porque es su reacción de defensa ante el miedo (Bolles y Riley, fig. 10.8). |
+| **Cada respuesta aplaza el choque** (de 1 a 120 s) | Intervalo respuesta-choque. Cuanto más largo es, menos necesita responder y menor es la tasa. |
+| **Congelada, el choque llega a los** | En los procedimientos de congelamiento: cuánto aplaza el choque quedarse quieta, o cuánto tiempo congelada hasta el castigo. |
+| **Si no responde, un choque cada** (de 1 a 120 s) | Intervalo choque-choque. Si es más corto que el que gana al responder, vale la pena responder y aprende antes. |
+| **Duración del tono o la luz de prueba** | En las pruebas de transferencia, cuánto dura el estímulo que aparece mientras la rata hace evitación de Sidman. |
 | **Caja** | Una caja nueva no conserva el miedo de la anterior, pero sí lo que la rata aprendió sobre si puede controlar el choque. |
 
 ### Ensayos con un botón
@@ -179,8 +185,11 @@ La palanca no da comida: apaga o evita choques. Da tú cada ensayo, con aviso o 
 | **Ensayo con aviso (evitación)** | Enciende el aviso y, si la rata no presiona a tiempo, llega el choque. Primero escapa y, tras varios ensayos, presiona durante el aviso. |
 | **Choque con escape** | El choque empieza sin aviso y termina cuando la rata presiona. Sirve para enseñar a escapar y como prueba después de choques inescapables. |
 | **Choque inescapable** | Haga lo que haga, el choque dura lo mismo. Muchos seguidos producen desamparo: después casi no intenta escapar. |
+| **Tono seguido de choque (sin palanca)** | Condicionamiento pavloviano con la palanca fuera: el tono se vuelve temible. |
+| **Tono y luz juntos, sin choque** y **Luz sola, sin choque** | Con el tono anunciando choque, la luz que lo acompaña sin choque se vuelve un inhibidor: señal de seguridad. |
+| **Prueba: tono mientras evita** y **Prueba: luz mientras evita** | Con la evitación de Sidman en marcha, el tono hace que la rata responda más y la luz, menos: el miedo pavloviano se transfiere a la evitación (Rescorla y LoLordo, fig. 9.15). |
 
-**Qué experimentos reproduce:** Evitación señalada y teoría de los dos factores (Mowrer y Lamoureaux) (cap. 10); Evitación de Sidman (sin señal) (cap. 10); Desamparo aprendido: diseño triádico (Seligman y Maier) (cap. 10).
+**Qué experimentos reproduce:** Transferencia del miedo pavloviano a la evitación (Rescorla y LoLordo) (cap. 9); Evitación señalada y teoría de los dos factores (Mowrer y Lamoureaux) (cap. 10); Evitación de Sidman (sin señal) (cap. 10); La respuesta de evitación importa (Bolles, Stokes y Younger) (cap. 10); Congelarse para evitar o castigado (Bolles y Riley) (cap. 10); Desamparo aprendido: diseño triádico (Seligman y Maier) (cap. 10).
 
 ## Montaje: Comida periódica: conducta supersticiosa
 
@@ -254,6 +263,51 @@ Cada palanca vende un producto y el precio son presiones. Cambia los precios de 
 | **Empezar un día (1 h)** | La rata trabaja una hora con esos precios. Al terminar se anota cuánto consumió de cada producto; entonces cambia un precio y empieza otro día. |
 
 **Qué experimentos reproduce:** Dos reforzadores: sustitutos, independientes y complementos (cap. 7).
+
+## Montaje: Regulación conductual: palanca, comedero, bebedero y rueda
+
+Primero deja que la rata haga lo que quiera para conocer su punto de felicidad. Luego ata una actividad a otra y mira cuánto cambia la instrumental: refuerzo, castigo o nada.
+
+### Controles
+
+| Control | Qué cambia en la conducta |
+|---|---|
+| **Contingencia** | Sin contingencia, todo está libre y mides la línea base. Con acceso, la rata gana la actividad contingente haciendo la instrumental; con la rueda obligada, la rueda motorizada la hace correr. |
+| **Actividad instrumental** y **Requisito** | Lo que la rata tiene que hacer, y cuánto, para ganar la otra actividad. |
+| **Actividad contingente** y **Cantidad** | Lo que gana. Si la contingencia la deja por debajo de su línea base, la instrumental sube, aunque sea la menos preferida (privación de respuesta). |
+| **Duración de la sesión** | Cuánto dura cada sesión. |
+
+### Ensayos con un botón
+
+| Botón | Qué hace y qué esperar |
+|---|---|
+| **Empezar una sesión** | Corre una sesión con lo que elegiste. Haz primero una de línea base y luego otra con contingencia, y compara el tiempo de cada actividad. |
+
+**Qué experimentos reproduce:** Premack: la preferencia predice el reforzamiento (cap. 7); Premack y el castigo (cap. 7); Privación de respuesta (cap. 7); Distancia mínima (cap. 7).
+
+## Montaje: Laberintos y corredores
+
+Pon a la rata en el laberinto, un ensayo cada vez. El aparato depende del experimento: el de 14 unidades en T, la cruz elevada, el radial, la piscina de Morris o el corredor doble. Los controles cambian según el aparato.
+
+### Controles
+
+| Control | Qué cambia en la conducta |
+|---|---|
+| **Comida en la meta** (14 unidades) | Sin comida la rata igual aprende el camino, pero no lo muestra. En cuanto encuentra comida, usa lo que ya sabía (aprendizaje latente, fig. 7.4). |
+| **La comida sigue a**, **Meta con comida**, **Giro con comida** (cruz) | Un lugar (siempre la misma meta) o una respuesta (siempre el mismo giro). Las ratas aprenden antes el lugar (fig. 7.3). |
+| **Sacar a la rata a mitad del ensayo**, **Duración de la pausa** (radial) | La pausa estorba más cuantos más lugares tenga la rata en la memoria en ese momento: menos al principio y al final, más a la mitad (fig. 8.24A). |
+| **Mientras, los objetos de fuera** (radial) | Si giran 180°, la rata sigue a los objetos y no a los brazos; si se mezclan, elige al azar (fig. 8.23). |
+| **La rata sale de**, **Plataforma escondida** (piscina) | Con la plataforma en el mismo lugar, la rata llega directo aunque salga de un punto nuevo. Si la mueves, busca primero donde estaba (fig. 8.34). Sin plataforma, mide cuánto nada en el cuadrante donde la aprendió. |
+| **Faro junto a la plataforma**, **Sala a la vista** (piscina) | Un faro ya aprendido bloquea el aprendizaje de las claves de la sala (fig. 8.36). Con la cortina cerrada, la rata no puede aprender dónde está la plataforma respecto a la sala. |
+| **Comida en la meta 1**, **Comida en la meta 2** (corredor doble) | Si la rata espera comida en la meta 1 y no la encuentra, corre más rápido por el segundo corredor: la frustración activa la respuesta siguiente (fig. 9.11). |
+
+### Ensayos con un botón
+
+| Botón | Qué hace y qué esperar |
+|---|---|
+| **Poner a la rata en el laberinto** (o en el agua, o en el corredor) | Un ensayo completo. Entre un ensayo y otro la rata está fuera del aparato. |
+
+**Qué experimentos reproduce:** Lugar o respuesta (Tolman, Ritchie y Kalish) (cap. 7); Aprendizaje latente (Tolman y Honzik) (cap. 7); El laberinto radial (Olton) (cap. 8); Rotar o transponer los objetos (Suzuki, Augerinos y Black) (cap. 8); Códigos retrospectivo y prospectivo (Cook, Brown y Riley) (cap. 8); El laberinto de agua (Morris) (cap. 8); Bloqueo en el laberinto de agua (Roberts y Pearce) (cap. 8); Frustración en el corredor doble (Amsel y Roussel; Wagner) (cap. 9).
 
 ## Montaje: Transferencia: señales que mueven la palanca
 

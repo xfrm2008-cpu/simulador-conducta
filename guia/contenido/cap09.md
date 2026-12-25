@@ -214,7 +214,7 @@ muestran el patrón de la reacción emocional, los procesos a y b, y los resulta
 :::
 
 :::ejemplo Solo lectura
-La teoría del proceso oponente, la frustración en el corredor doble y el apego en patitos no tienen práctica en el simulador; son temas de lectura.
+La teoría del proceso oponente y el apego en patitos no tienen práctica en el simulador; son temas de lectura. La frustración en el corredor doble sí tiene su práctica, en la sección «Frustración».
 :::
 
 :::repaso
