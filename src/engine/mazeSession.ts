@@ -16,6 +16,8 @@
  *   going back into an arm already emptied is an error. A trial can stop after
  *   some choices for a while (the rat is taken out), and the objects can be
  *   rotated or transposed meanwhile (Suzuki, Augerinos & Black, 1980).
+ * - "runway": Amsel's double runway (ch. 9, pp. 380-382, fig. 9.11): the goal
+ *   box of the first alley is the start box of the second one.
  * - "pool": Morris's water maze (ch. 8, pp. 347-352, figs. 8.34 and 8.36). The
  *   rat swims in a round pool of milky water until it finds a platform hidden
  *   under the surface. Cues in the room show where it is; a curtain can hide
@@ -72,13 +74,23 @@
  * it; without one (a probe) it is taken out, and the time it spent in the
  * quadrant where it was trained is the measure.
  *
+ * Double runway (frustration, Amsel). The expectancy of food in each goal box
+ * (E1, E2) is learned with the delta rule (`runwayRate`), and a habit H of
+ * running grows with every run (`habitRate`). Speed in an alley is
+ * vMin + (vMax − vMin) · H · (0.4 + 0.6 · E) of its goal box. Getting nothing
+ * in goal box 1 when food was expected gives a primary frustration
+ * F = max(0, E1 − food), which energizes the next response: the speed in
+ * alley 2 gains `frustrationGain` · F (Amsel & Roussel, 1952; Wagner, 1959).
+ * Rats that were never fed in goal box 1 expect nothing there and are not
+ * frustrated.
+ *
  * Determinism: all randomness uses the seeded Rng.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { Rng } from './rng';
 
-export type MazeApparatus = 'multiT' | 'plus' | 'radial' | 'pool';
+export type MazeApparatus = 'multiT' | 'plus' | 'radial' | 'pool' | 'runway';
 /** Water maze: the start points on the wall and the quadrants of the pool. */
 export type PoolStart = 'N' | 'E' | 'S' | 'W';
 export type PoolQuadrant = 'NE' | 'NW' | 'SE' | 'SW';
@@ -90,6 +102,7 @@ export const MAZE_LABEL: Record<MazeApparatus, string> = {
   plus: 'Laberinto en cruz elevado (Tolman, Ritchie y Kalish)',
   radial: 'Laberinto radial (Olton)',
   pool: 'Piscina de Morris (laberinto de agua)',
+  runway: 'Corredor doble (Amsel)',
 };
 
 export type CueChange = 'none' | 'rotate' | 'transpose';
@@ -122,6 +135,9 @@ export interface MazePhaseDef {
   beacon?: boolean;
   room?: boolean;
   swimS?: number;
+  /** Double runway: probability of food in goal box 1, and food in goal box 2. */
+  reward1Prob?: number;
+  reward2?: boolean;
 }
 
 export interface MazeParams {
@@ -154,6 +170,12 @@ export interface MazeParams {
   beaconRate: number;
   swimSpeed: number;
   giveUpS: number;
+  /** Double runway: learning of the expectancy of food, growth of the habit of running, extra speed per unit of frustration (ft/s), slowest and fastest speeds (ft/s). */
+  runwayRate: number;
+  habitRate: number;
+  frustrationGain: number;
+  minSpeed: number;
+  maxSpeed: number;
 }
 
 export const DEFAULT_MAZE_PARAMS: MazeParams = {
@@ -176,6 +198,11 @@ export const DEFAULT_MAZE_PARAMS: MazeParams = {
   beaconRate: 0.06,
   swimSpeed: 0.27,
   giveUpS: 8,
+  runwayRate: 0.08,
+  habitRate: 0.04,
+  frustrationGain: 1.5,
+  minSpeed: 0.5,
+  maxSpeed: 2.5,
 };
 
 export interface MazeProtocol {
@@ -215,6 +242,12 @@ export interface MazeTrial {
   quadrantS?: number;
   trainedQuadrant?: PoolQuadrant;
   path?: [number, number][];
+  /** Double runway: food in each goal box, speed in each alley (ft/s) and frustration after goal box 1. */
+  food1?: boolean;
+  food2?: boolean;
+  speed1?: number;
+  speed2?: number;
+  frustration?: number;
 }
 
 export interface MazeSnapshot {
@@ -256,6 +289,11 @@ export interface MazeSnapshot {
   roomOn?: boolean;
   vRoom?: number;
   vBeacon?: number;
+  /** Double runway: food in each goal box now, the expectancies and the frustration of this trial. */
+  runwayFood?: [boolean, boolean];
+  e1?: number;
+  e2?: number;
+  frustration?: number;
 }
 
 export type MazeEvent =
@@ -298,6 +336,11 @@ export function poolPlatform(q: PoolQuadrant): [number, number] {
   return POOL_QUADRANTS[q];
 }
 
+/** Double runway: x of the start box, goal box 1 (start of alley 2) and goal box 2; length of an alley (ft). */
+export const RUNWAY_X = [0.05, 0.5, 0.95] as const;
+export const RUNWAY_Y = 0.5;
+const RUNWAY_FT = 3.5;
+
 export const PLUS_POS = { C: [0.5, 0.5], S1: [0.5, 0.92], S2: [0.5, 0.08], G1: [0.08, 0.5], G2: [0.92, 0.5] } as const;
 
 /** The goal at the end of a turn from a start (S1 faces north: left is west, G1). */
@@ -310,7 +353,7 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     throw new Error(`Protocolo no válido: ${msg}`);
   };
   if (p.version !== 1 || p.kind !== 'maze') fail('versión o tipo de protocolo no soportado');
-  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus' && p.apparatus !== 'radial' && p.apparatus !== 'pool') fail('laberinto desconocido');
+  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus' && p.apparatus !== 'radial' && p.apparatus !== 'pool' && p.apparatus !== 'runway') fail('laberinto desconocido');
   const k = { ...DEFAULT_MAZE_PARAMS, ...p.params };
   if (!(Number.isInteger(k.arms) && k.arms >= 3 && k.arms <= 24)) fail('el laberinto radial debe tener entre 3 y 24 brazos');
   if (!(k.memoryHalfLifeS > 0)) fail('la vida media de la memoria debe ser mayor que 0');
@@ -327,11 +370,15 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     ['la pérdida por elección', k.itemLoss],
     ['el aprendizaje de las claves de la sala', k.roomRate],
     ['el aprendizaje del faro', k.beaconRate],
+    ['el aprendizaje de la comida en el corredor', k.runwayRate],
+    ['el crecimiento del hábito', k.habitRate],
   ] as const)
     if (!(v >= 0 && v <= 1)) fail(`${name} debe estar entre 0 y 1`);
   if (!(k.choiceBeta > 0)) fail('la precisión de la elección debe ser mayor que 0');
   if (!(k.speed > 0)) fail('la velocidad debe ser mayor que 0');
   if (!(k.swimSpeed > 0)) fail('la velocidad de nado debe ser mayor que 0');
+  if (!(k.maxSpeed > k.minSpeed && k.minSpeed > 0)) fail('la velocidad máxima debe ser mayor que la mínima, y esta mayor que 0');
+  if (!(k.frustrationGain >= 0)) fail('el efecto de la frustración no puede ser negativo');
   if (!(k.giveUpS > 0)) fail('el tiempo para dejar de buscar debe ser mayor que 0');
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
@@ -344,6 +391,7 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     }
     if (ph.pauseAfter !== undefined && !(Number.isInteger(ph.pauseAfter) && ph.pauseAfter >= 1 && ph.pauseAfter < k.arms)) fail(`la pausa de "${ph.name}" debe llegar tras 1 a ${k.arms - 1} elecciones`);
     if (!((ph.pauseS ?? 0) >= 0)) fail(`la pausa de "${ph.name}" no puede ser negativa`);
+    if (!((ph.reward1Prob ?? 0) >= 0 && (ph.reward1Prob ?? 0) <= 1)) fail(`la probabilidad de comida en la meta 1 de "${ph.name}" debe estar entre 0 y 1`);
     if (p.apparatus === 'pool') {
       if (ph.platform !== undefined && ph.platform !== 'none' && !(ph.platform in POOL_QUADRANTS)) fail(`plataforma desconocida en "${ph.name}"`);
       if (ph.start !== undefined && ph.start !== 'random' && ph.start !== 'novel' && !(ph.start in POOL_STARTS)) fail(`salida desconocida en "${ph.name}"`);
@@ -365,6 +413,8 @@ interface Waypoint {
   code?: 'retro' | 'pro';
   /** Seconds to get here from the previous point (instead of the running speed). */
   t?: number;
+  /** Double runway: arriving at a goal box. */
+  runwayEvent?: 'goal1' | 'goal2';
 }
 
 const DEFAULT_ITI_S = 20;
@@ -424,6 +474,13 @@ export class MazeSession implements Steppable {
   private trainedQuadrant: PoolQuadrant | null = null;
   private readonly usedStarts = new Set<PoolStart>();
   private poolRecord: Partial<MazeTrial> = {};
+  // Double runway.
+  private e1 = 0;
+  private e2 = 0;
+  private habit = 0;
+  private runwayRecord: Partial<MazeTrial> = {};
+  private runwayFood: [boolean, boolean] = [false, false];
+  private frustration = 0;
 
   constructor(protocol: MazeProtocol, seed: number) {
     validateMazeProtocol(protocol);
@@ -434,6 +491,7 @@ export class MazeSession implements Steppable {
     this.knowledge = Array.from({ length: this.p.units }, () => 0);
     if (protocol.apparatus === 'plus') [this.x, this.y] = PLUS_POS.S1;
     if (protocol.apparatus === 'pool') [this.x, this.y] = poolToMaze(...POOL_STARTS.W);
+    if (protocol.apparatus === 'runway') [this.x, this.y] = [RUNWAY_X[0], RUNWAY_Y];
     if (protocol.apparatus === 'radial') {
       this.x = 0.5;
       this.y = 0.5;
@@ -494,7 +552,11 @@ export class MazeSession implements Steppable {
     this.running = true;
     this.seg = 0;
     this.segT = 0;
-    if (this.protocol.apparatus === 'pool') {
+    if (this.protocol.apparatus === 'runway') {
+      this.food = null;
+      this.path = this.runwayPath();
+      [this.x, this.y] = [RUNWAY_X[0], RUNWAY_Y];
+    } else if (this.protocol.apparatus === 'pool') {
       this.food = null;
       this.path = this.poolPath();
       [this.x, this.y] = [this.path[0]!.x, this.path[0]!.y];
@@ -619,6 +681,32 @@ export class MazeSession implements Steppable {
       pts.push({ x: ex, y: ey, pause: fresh ? 2 : 0.6, empties: arm }, { x: 0.5, y: 0.5, pause: 0.3 });
     }
     return pts;
+  }
+
+  /** Both runs of the double runway (see the model at the top). */
+  private runwayPath(): Waypoint[] {
+    const ph = this.phase;
+    const k = this.p;
+    const food1 = this.rng.chance(ph.reward1Prob ?? 0);
+    const food2 = ph.reward2 ?? true;
+    const speed = (e: number) => k.minSpeed + (k.maxSpeed - k.minSpeed) * this.habit * (0.4 + 0.6 * e);
+    const jitter = () => Math.exp(this.gauss() * 0.08);
+    const speed1 = speed(this.e1) * jitter();
+    const frustration = Math.max(0, this.e1 - (food1 ? 1 : 0));
+    const speed2 = (speed(this.e2) + k.frustrationGain * frustration) * jitter();
+    this.runwayFood = [food1, food2];
+    this.frustration = 0;
+    this.runwayRecord = { food1, food2, speed1: Math.round(speed1 * 100) / 100, speed2: Math.round(speed2 * 100) / 100, frustration: Math.round(frustration * 100) / 100 };
+    // Learning happens on the way: the expectancies are updated when the rat sees each goal box.
+    this.e1 += k.runwayRate * ((food1 ? 1 : 0) - this.e1);
+    this.e2 += k.runwayRate * ((food2 ? 1 : 0) - this.e2);
+    this.habit += k.habitRate * (1 - this.habit);
+    const [x0, x1, x2] = RUNWAY_X;
+    return [
+      { x: x0, y: RUNWAY_Y, pause: 1 },
+      { x: x1, y: RUNWAY_Y, pause: food1 ? EAT_S : 3, t: RUNWAY_FT / speed1, runwayEvent: 'goal1' },
+      { x: x2, y: RUNWAY_Y, pause: food2 ? EAT_S : 2, t: RUNWAY_FT / speed2, runwayEvent: 'goal2' },
+    ];
   }
 
   /** The whole swim (see the model at the top), one point every quarter of a second. */
@@ -787,6 +875,13 @@ export class MazeSession implements Steppable {
       } else this.eating = false;
       if (this.errorAt.includes(this.seg)) this.errors++;
       const last = this.seg === this.path.length - 1;
+      if (b.runwayEvent) {
+        const i = b.runwayEvent === 'goal1' ? 0 : 1;
+        if (this.runwayFood[i]) {
+          this.eating = true;
+          this.reinforcerTicks.push(this.tick);
+        } else if (i === 0) this.frustration = this.runwayRecord.frustration ?? 0;
+      }
       if (last && this.protocol.apparatus === 'pool' && this.poolRecord.platform !== 'none') {
         // Out of the water: the platform is the reinforcer.
         this.reinforcerTicks.push(this.tick);
@@ -804,7 +899,7 @@ export class MazeSession implements Steppable {
   private endTrial(): void {
     this.running = false;
     this.eating = false;
-    const fed = this.protocol.apparatus === 'pool' ? this.poolRecord.platform !== 'none' : this.protocol.apparatus === 'multiT' ? this.food !== null : this.chosen === this.food;
+    const fed = this.protocol.apparatus === 'runway' ? this.runwayFood.some(Boolean) : this.protocol.apparatus === 'pool' ? this.poolRecord.platform !== 'none' : this.protocol.apparatus === 'multiT' ? this.food !== null : this.chosen === this.food;
     const record: MazeTrial = {
       trial: this.trialNo,
       phaseIndex: this.phaseIdx,
@@ -812,7 +907,9 @@ export class MazeSession implements Steppable {
       reward: fed,
       timeS: ((this.tick - this.trialStart) * TICK_MS) / 1000,
     };
-    if (this.protocol.apparatus === 'pool') {
+    if (this.protocol.apparatus === 'runway') {
+      Object.assign(record, this.runwayRecord);
+    } else if (this.protocol.apparatus === 'pool') {
       Object.assign(record, this.poolRecord);
       const q = this.poolRecord.platform;
       if (q && q !== 'none') {
@@ -861,7 +958,10 @@ export class MazeSession implements Steppable {
     this.trialsLeft--;
     this.awayUntil = this.tick + Math.max(1, secondsToTicks(this.phase.itiS ?? DEFAULT_ITI_S));
     this.hidden = false;
-    if (this.protocol.apparatus === 'pool') {
+    if (this.protocol.apparatus === 'runway') {
+      [this.x, this.y] = [RUNWAY_X[0], RUNWAY_Y];
+      this.frustration = 0;
+    } else if (this.protocol.apparatus === 'pool') {
       // Stays where it was until the next trial (drawn as out of the pool).
     } else if (this.protocol.apparatus === 'radial') {
       this.x = 0.5;
@@ -897,7 +997,14 @@ export class MazeSession implements Steppable {
       foodAt: this.running ? this.food : null,
       ...(this.protocol.apparatus === 'plus'
         ? { start: this.start, placeValues: [...this.place] as [number, number], turnValues: [...this.turn] as [number, number] }
-        : this.protocol.apparatus === 'pool'
+        : this.protocol.apparatus === 'runway'
+          ? {
+              runwayFood: this.running ? ([...this.runwayFood] as [boolean, boolean]) : ([false, false] as [boolean, boolean]),
+              e1: this.e1,
+              e2: this.e2,
+              frustration: this.frustration,
+            }
+          : this.protocol.apparatus === 'pool'
           ? {
               platformAt: this.running && this.poolRecord.platform && this.poolRecord.platform !== 'none' ? poolToMaze(...POOL_QUADRANTS[this.poolRecord.platform]) : null,
               beaconOn: this.running && (this.poolRecord.beacon ?? false),

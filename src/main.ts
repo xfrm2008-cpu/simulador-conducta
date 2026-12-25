@@ -13,7 +13,7 @@ import { EDITABLE_TEMPLATES, Lab } from './ui/lab';
 import { ManualLab } from './ui/manualLab';
 import { COLORS, createGroupView, renderPitBars, type GroupView } from './ui/groupViews';
 import { startTour, tourSeen } from './ui/tour';
-import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, RadialDistinctFigure, RadialCuesFigure, RadialCodingFigure, PoolMorrisFigure, PoolBlockingFigure, MazeErrorsFigure, PlusMazeFigure, SignalOutcomeFigure, AvoidanceFactorialFigure, AvoidanceTransferFigure, FreezingAvoidanceFigure, RegulationChangeFigure, RegulationSchedulesFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
+import { BehaviorSystemFigure, BisectionFigure, DelayInhibitionFigure, DmtsFigure, GeneralizationFigure, PigeonFigure, DrinkFigure, RadialDistinctFigure, RadialCuesFigure, RadialCodingFigure, PoolMorrisFigure, PoolBlockingFigure, RunwayFrustrationFigure, MazeErrorsFigure, PlusMazeFigure, SignalOutcomeFigure, AvoidanceFactorialFigure, AvoidanceTransferFigure, FreezingAvoidanceFigure, RegulationChangeFigure, RegulationSchedulesFigure, PeakFigure, PitFigure, DemandFigure, EscapeTestFigure, HabituationFigure, HerrnsteinFigure,
   MatchingFigure, SuppressionFigure, TestRateFigure, TranspositionFigure, CategorizationFigure, PavlovianTestFigure, OperantRateFigure, PavlovianCurveFigure, ToleranceFigure, PrimingFigure } from './ui/figures';
 import type { FromWorker, RunProgress, Speed, ToWorker } from './worker/messages';
 import { findSaved, forgetRun, sameExperiment, saveRun, simTimeLabel } from './ui/progressStore';
@@ -72,7 +72,7 @@ let watched: number[] = [];
 let catchingUp: boolean[] = [];
 $('subjects').append(subjectsSwitch());
 onSubjectsChange(() => load());
-let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | RegulationChangeFigure | RegulationSchedulesFigure | RadialDistinctFigure | RadialCuesFigure | RadialCodingFigure | PoolMorrisFigure | PoolBlockingFigure | MazeErrorsFigure | PlusMazeFigure | SignalOutcomeFigure | AvoidanceTransferFigure | AvoidanceFactorialFigure | FreezingAvoidanceFigure | null = null;
+let figure: MatchingFigure | HerrnsteinFigure | DemandFigure | SuppressionFigure | EscapeTestFigure | TestRateFigure | HabituationFigure | BehaviorSystemFigure | PeakFigure | BisectionFigure | PitFigure | DrinkFigure | DelayInhibitionFigure | PigeonFigure | GeneralizationFigure | DmtsFigure | TranspositionFigure | CategorizationFigure | PavlovianTestFigure | OperantRateFigure | PavlovianCurveFigure | ToleranceFigure | PrimingFigure | RegulationChangeFigure | RegulationSchedulesFigure | RadialDistinctFigure | RadialCuesFigure | RadialCodingFigure | PoolMorrisFigure | PoolBlockingFigure | RunwayFrustrationFigure | MazeErrorsFigure | PlusMazeFigure | SignalOutcomeFigure | AvoidanceTransferFigure | AvoidanceFactorialFigure | FreezingAvoidanceFigure | null = null;
 let dirty = false;
 
 const DEFAULT_TEMPLATE = 'supresion-condicionada';
@@ -447,6 +447,8 @@ function load(resume?: RunProgress): void {
                       ? new BisectionFigure(groupsBox, names, COLORS)
                       : t.figure === 'pit'
                         ? new PitFigure(groupsBox, names, renderPitBars)
+                        : t.figure === 'runway-frustration'
+                          ? new RunwayFrustrationFigure(groupsBox, names, COLORS)
                         : t.figure === 'pool-morris'
                           ? new PoolMorrisFigure(groupsBox, names, COLORS)
                           : t.figure === 'pool-blocking'

@@ -1595,8 +1595,8 @@ const MAZE_TRIALS = 'trials';
 
 const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
   id: 'laberinto',
-  title: 'Laberintos: Tolman, radial y piscina de Morris',
-  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez. Con el de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros; con el radial, cómo recuerda los brazos que ya vació; con la piscina, cómo encuentra una plataforma escondida.',
+  title: 'Laberintos y corredores',
+  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez. Con el de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros; con el radial, cómo recuerda los brazos que ya vació; con la piscina, cómo encuentra una plataforma escondida; con el corredor doble, la frustración.',
   template: 'aprendizaje-latente',
   matches: isMaze,
   draft: (ph) => structuredClone(ph),
@@ -1671,6 +1671,29 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
       ],
       get: (d) => d.cueChange ?? 'none',
       set: (d, v) => (d.cueChange = v as 'none' | 'rotate' | 'transpose'),
+    },
+    {
+      id: 'food1',
+      type: 'select',
+      label: 'Comida en la meta 1',
+      hint: 'Si la rata aprendió a esperar comida en la meta 1 y no la encuentra, corre más rápido por el segundo corredor: la frustración activa la respuesta siguiente (Amsel y Roussel, 1952).',
+      show: (_d, p) => p.apparatus === 'runway',
+      options: () => [
+        ['1', 'sí'],
+        ['0', 'no'],
+        ['0.5', 'en la mitad de los ensayos, al azar'],
+      ],
+      get: (d) => String(d.reward1Prob ?? 0),
+      set: (d, v) => (d.reward1Prob = Number(v)),
+    },
+    {
+      id: 'food2',
+      type: 'check',
+      label: 'Comida en la meta 2',
+      hint: 'La meta del segundo corredor. Sin comida ahí, la rata deja de correr rápido por él.',
+      show: (_d, p) => p.apparatus === 'runway',
+      get: (d) => d.reward2 ?? true,
+      set: (d, v) => (d.reward2 = v),
     },
     {
       id: 'poolStart',
@@ -1756,7 +1779,7 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
   trials: (p) => [
     {
       id: 'run',
-      label: p.apparatus === 'pool' ? 'Poner a la rata en el agua' : 'Poner a la rata en el laberinto',
+      label: p.apparatus === 'pool' ? 'Poner a la rata en el agua' : p.apparatus === 'runway' ? 'Poner a la rata en el corredor' : 'Poner a la rata en el laberinto',
       hint: p.apparatus === 'pool' ? 'Un ensayo: la rata nada hasta la plataforma (si en 60 s no la encuentra, se la lleva hasta ella). Entre un ensayo y otro está fuera de la piscina.' : 'Un ensayo: la rata sale y recorre el laberinto hasta la meta. Entre un ensayo y otro está fuera del laberinto.',
       build: (d, n) => [{ ...d, trials: n }],
     },
@@ -1768,6 +1791,10 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
     return trials > 0 ? { ...step, trials } : null;
   },
   how(step, p) {
+    if (p.apparatus === 'runway') {
+      const f1 = (step.reward1Prob ?? 0) >= 1 ? 'siempre' : (step.reward1Prob ?? 0) <= 0 ? 'nunca' : `en el ${Math.round(100 * (step.reward1Prob ?? 0))} % de los ensayos`;
+      return `${step.trials} ${step.trials === 1 ? 'ensayo' : 'ensayos'} con comida en la meta 1 ${f1} y ${step.reward2 === false ? 'sin' : 'con'} comida en la meta 2.`;
+    }
     if (p.apparatus === 'pool') {
       const from = { W: 'el oeste', N: 'el norte', E: 'el este', S: 'el sur', random: 'puntos al azar', novel: 'un punto nuevo' }[step.start ?? 'random'];
       const plat = step.platform === 'none' ? 'sin plataforma' : `con la plataforma al ${{ NE: 'noreste', NW: 'noroeste', SE: 'sureste', SW: 'suroeste' }[step.platform ?? 'NE']}`;

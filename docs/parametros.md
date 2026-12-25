@@ -458,6 +458,20 @@ Fases: `start` (N, E, S, O, al azar o un punto nuevo), `platform` (cuadrante o n
 
 Resultados de calibración (30 ratas): Morris, prueba: mismo lugar 3 s, lugar nuevo 27 s (17 s en el cuadrante de antes), control 5 s. Roberts y Pearce, segundos en el cuadrante correcto: bloqueo 10, control de 1 sesión 20, sin entrenamiento 25 (azar 15). **Diferencias con el libro:** el número de ensayos de entrenamiento de Morris no está en el libro (aquí 15). La piscina se dibuja con cuatro claves de sala genéricas.
 
+### Corredor doble (`apparatus: "runway"`)
+
+Amsel y Roussel (1952) y Wagner (1959), fig. 9.11. La meta del primer corredor (A1) es la salida del segundo (A2). La expectativa de comida en cada meta (E1, E2) se aprende con la regla delta y el hábito de correr H crece con cada carrera. Velocidad en un corredor: mín + (máx − mín) · H · (0,4 + 0,6 · E). Si la meta 1 está vacía cuando se esperaba comida, la frustración primaria F = máx(0, E1 − comida) suma `frustrationGain` · F a la velocidad en A2.
+
+| Parámetro | Valor | Qué hace | Fuente |
+|---|---|---|---|
+| `runwayRate` | 0,08 | Aprendizaje de la expectativa de comida en cada meta. | Calibrado con la fig. 9.11 |
+| `habitRate` | 0,04 | Crecimiento del hábito de correr por ensayo. | Calibrado: la velocidad se estabiliza hacia el ensayo 60 |
+| `frustrationGain` | 1,5 | Pies/s de más en A2 por unidad de frustración. | Calibrado: tras A1 vacía unos 3,2 pies/s |
+| `minSpeed`, `maxSpeed` | 0,5 y 2,5 | Velocidades mínima y máxima sin frustración (pies/s). | Fig. 9.11 |
+
+Fases: `reward1Prob` (probabilidad de comida en la meta 1) y `reward2`. Resultados (30 ratas, últimos bloques): experimental tras comida 2,45 pies/s, tras la meta 1 vacía 3,2; control 2,45. **Diferencia con el libro:** el libro no detalla los ensayos de prueba de Wagner; aquí son 8 ensayos sin comida en A1, en los que el efecto se va reduciendo porque la expectativa se extingue.
+
+
 
 ## Regulación conductual (`src/engine/regulationSession.ts`)
 

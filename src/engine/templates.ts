@@ -174,7 +174,8 @@ export interface ExperimentTemplate {
   /** Extra figure drawn across all groups. */
   figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'radial-distinct' | 'radial-cues' | 'radial-coding'
     | 'pool-morris'
-    | 'pool-blocking' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+    | 'pool-blocking'
+    | 'runway-frustration' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2572,6 +2573,31 @@ const RADIAL_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+const RUNWAY_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'frustracion-doble-corredor',
+    title: 'Frustración en el corredor doble (Amsel y Roussel, 1952; Wagner, 1959)',
+    summary:
+      'Dos corredores seguidos: la meta del primero (A1) es la caja de salida del segundo (A2). Al final de A2 siempre hay comida. En el grupo experimental, la meta de A1 tiene comida en la mitad de los ensayos, al azar; en el control, nunca. Se mide la velocidad en el segundo corredor durante 96 ensayos, y luego en 8 ensayos de prueba sin comida en A1.',
+    expected:
+      'Al principio no hay diferencia. A medida que la rata experimental aprende a esperar comida en A1, corre más rápido por A2 en los ensayos en que A1 estuvo vacía que en los que comió: la frustración de no recibir lo esperado activa la respuesta siguiente. Las ratas que nunca comieron en A1 no esperan nada ahí y no corren tan rápido (fig. 9.11).',
+    source: { chapter: 9, pages: '380-382', figures: '9.11' },
+    figure: 'runway-frustration',
+    groups: (
+      [
+        ['Experimental: comida en A1 en la mitad de los ensayos', 0.5],
+        ['Control: nunca comida en A1', 0],
+      ] as const
+    ).map(([name, prob]) => ({
+      name,
+      protocol: mazeProtocol(`Corredor doble: ${name.toLowerCase()}`, 'runway', [
+        { name: `Entrenamiento: comida en A1 ${prob > 0 ? 'en la mitad de los ensayos' : 'nunca'}, siempre en A2`, trials: 96, itiS: 15, reward1Prob: prob, reward2: true },
+        { name: 'Prueba: sin comida en A1', trials: 8, itiS: 15, reward1Prob: 0, reward2: true },
+      ]),
+    })),
+  },
+];
+
 /** Roberts and Pearce (1999): sessions of 4 trials. */
 const RP_SESSION = 4;
 const POOL_TEMPLATES: ExperimentTemplate[] = [
@@ -3561,6 +3587,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...MAZE_TEMPLATES,
   ...RADIAL_TEMPLATES,
   ...POOL_TEMPLATES,
+  ...RUNWAY_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

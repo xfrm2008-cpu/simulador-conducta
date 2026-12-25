@@ -3,7 +3,7 @@
  * in the goal, and the rat running. The engine gives the rat's place; the view
  * only follows it smoothly.
  */
-import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, POOL_PLATFORM_R, radialEnd, type MazeSnapshot } from '../engine';
+import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, POOL_PLATFORM_R, radialEnd, RUNWAY_X, RUNWAY_Y, type MazeSnapshot } from '../engine';
 import { animalLook, drawMark, type AnimalLook } from './animalLook';
 import { canvasSize } from './canvasSize';
 
@@ -105,7 +105,8 @@ export class MazeBoxView {
     ctx.fillStyle = '#e4e8f4';
     ctx.fillRect(0, 0, W, H);
     const kind = s?.apparatus ?? this.apparatus;
-    if (kind === 'pool') this.drawPool(ctx, s);
+    if (kind === 'runway') this.drawRunway(ctx, s);
+    else if (kind === 'pool') this.drawPool(ctx, s);
     else if (kind === 'plus') this.drawPlus(ctx, s);
     else if (kind === 'radial') this.drawRadial(ctx, s);
     else this.drawMultiT(ctx, s);
@@ -215,10 +216,44 @@ export class MazeBoxView {
       const [first, second] = midTrial ? ['Pausa: la rata no está', 'en los brazos; luego sigue'] : ['Entre ensayos: la rata', 'está fuera del laberinto'];
       this.tag(ctx, first, 8, 12, 'left');
       this.tag(ctx, second, 8, 23, 'left');
+    } else if (s?.apparatus === 'runway') {
+      this.tag(ctx, 'Entre ensayos: la rata está fuera del corredor', W / 2 - 100, 14, 'left');
     } else if (s?.apparatus === 'pool') {
       this.tag(ctx, 'Entre ensayos: la rata', 8, 12, 'left');
       this.tag(ctx, 'está fuera de la piscina', 8, 23, 'left');
     } else this.tag(ctx, midTrial ? 'Pausa: la rata está fuera de la vista; luego sigue el ensayo' : 'Entre ensayos: la rata está fuera del laberinto', W / 2, 12);
+  }
+
+  private drawRunway(ctx: CanvasRenderingContext2D, s?: MazeSnapshot): void {
+    const [x0, x1, x2] = RUNWAY_X;
+    const y = RUNWAY_Y;
+    this.lane(ctx, x0, y, x2, y);
+    // Boxes: the start box, goal box 1 (the start of alley 2) and goal box 2.
+    const box = (x: number) => {
+      ctx.fillStyle = WALL;
+      ctx.fillRect(this.px(x) - 17, this.py(y) - 17, 34, 34);
+    };
+    [x0, x1, x2].forEach(box);
+    this.floor(ctx, x0, y, x2, y);
+    for (const x of [x0, x1, x2]) {
+      ctx.fillStyle = FLOOR;
+      ctx.fillRect(this.px(x) - 14, this.py(y) - 14, 28, 28);
+    }
+    const food = s?.runwayFood ?? [false, false];
+    if (food[0]) this.food(ctx, this.px(x1) + 6, this.py(y) + 6);
+    if (food[1]) this.food(ctx, this.px(x2) + 6, this.py(y) + 6);
+    ctx.font = '9px Montserrat, system-ui, sans-serif';
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.fillText('Salida', this.px(x0), this.py(y) + 30);
+    ctx.fillText('Meta 1', this.px(x1), this.py(y) + 30);
+    ctx.fillText('Meta 2', this.px(x2), this.py(y) + 30);
+    ctx.font = 'bold 11px Montserrat, system-ui, sans-serif';
+    ctx.fillText('A1', this.px((x0 + x1) / 2), this.py(y) - 14);
+    ctx.fillText('A2', this.px((x1 + x2) / 2), this.py(y) - 14);
+    ctx.textAlign = 'left';
+    if (s && !s.away && (s.frustration ?? 0) > 0.05) this.tag(ctx, `Meta 1 vacía: frustración ${(s.frustration ?? 0).toFixed(2)}`, this.px(x1) - 40, this.py(y) - 34, 'left');
+    this.tag(ctx, 'Corredor doble visto desde arriba: la meta de A1 es la salida de A2', 8, H - 4, 'left');
   }
 
   private drawPool(ctx: CanvasRenderingContext2D, s?: MazeSnapshot): void {

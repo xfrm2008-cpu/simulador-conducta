@@ -1374,18 +1374,27 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
           ["plus", "Cruz elevada (Tolman, Ritchie y Kalish)"],
           ["radial", "Radial (Olton)"],
           ["pool", "Piscina de Morris (laberinto de agua)"],
+          ["runway", "Corredor doble (Amsel)"],
         ],
         () => p.apparatus,
         (v) =>
           change(() => {
             p.apparatus = v;
-            const first: MazePhaseDef = v === "plus" ? { name: "Entrenamiento", trials: 48, rule: "place", goal: "G1", itiS: 10 } : v === "radial" ? { name: "Ensayos", trials: 10, itiS: 5 } : v === "pool" ? { name: "Entrenamiento", trials: 15, itiS: 20, start: "W", platform: "NE" } : { name: "Ensayos con comida", trials: 17, reward: true };
+            const first: MazePhaseDef = v === "plus" ? { name: "Entrenamiento", trials: 48, rule: "place", goal: "G1", itiS: 10 } : v === "radial" ? { name: "Ensayos", trials: 10, itiS: 5 } : v === "pool" ? { name: "Entrenamiento", trials: 15, itiS: 20, start: "W", platform: "NE" } : v === "runway" ? { name: "Entrenamiento", trials: 96, itiS: 15, reward1Prob: 0.5, reward2: true } : { name: "Ensayos con comida", trials: 17, reward: true };
             p.phases = [first];
           }, true),
       ),
       num("Velocidad (laberintos/s)", () => k.speed, (v) => change(() => (k.speed = v)), { min: 0.01, max: 1, step: 0.01 }),
     ),
-    p.apparatus === "pool"
+    p.apparatus === "runway"
+      ? row(
+          num("Aprendizaje de la comida", () => k.runwayRate, (v) => change(() => (k.runwayRate = v)), { min: 0, max: 1, step: 0.01, hint: "Qué tan rápido aprende a esperar comida en cada meta." }),
+          num("Crecimiento del hábito de correr", () => k.habitRate, (v) => change(() => (k.habitRate = v)), { min: 0, max: 1, step: 0.01 }),
+          num("Efecto de la frustración (pies/s)", () => k.frustrationGain, (v) => change(() => (k.frustrationGain = v)), { min: 0, step: 0.1, hint: "Cuánto más rápido corre por A2 si esperaba comida en la meta 1 y no la hubo. Con 0 no hay efecto de frustración." }),
+          num("Velocidad mínima (pies/s)", () => k.minSpeed, (v) => change(() => (k.minSpeed = v)), { min: 0.1, step: 0.1 }),
+          num("Velocidad máxima sin frustración (pies/s)", () => k.maxSpeed, (v) => change(() => (k.maxSpeed = v)), { min: 0.2, step: 0.1 }),
+        )
+      : p.apparatus === "pool"
       ? row(
           num("Aprendizaje de las claves de la sala", () => k.roomRate, (v) => change(() => (k.roomRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo dónde está la plataforma respecto a la sala." }),
           num("Aprendizaje del faro", () => k.beaconRate, (v) => change(() => (k.beaconRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo que el faro marca la plataforma. El faro y la sala comparten lo que hay que aprender: si uno ya lo sabe todo, el otro no aprende (bloqueo)." }),
@@ -1422,7 +1431,7 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
       const r = row(
         text("Fase", () => ph.name, (v) => change(() => (ph.name = v)), 18),
         num("Ensayos", () => ph.trials, (v) => change(() => (ph.trials = Math.max(1, Math.round(v)))), { min: 1, step: 1 }),
-        num(p.apparatus === "pool" ? "Fuera de la piscina entre ensayos (s)" : "Fuera del laberinto entre ensayos (s)", () => ph.itiS ?? 20, (v) => change(() => (ph.itiS = v)), { min: 0 }),
+        num(p.apparatus === "pool" ? "Fuera de la piscina entre ensayos (s)" : p.apparatus === "runway" ? "Fuera del corredor entre ensayos (s)" : "Fuera del laberinto entre ensayos (s)", () => ph.itiS ?? 20, (v) => change(() => (ph.itiS = v)), { min: 0 }),
         ...phaseButtons(change, p.phases, pi),
       );
       wrap.append(r);
@@ -1447,6 +1456,13 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
           rr.append(select<"G1" | "G2">("Meta con comida", [["G1", "G1 (oeste)"], ["G2", "G2 (este)"]], () => ph.goal ?? "G1", (v) => change(() => (ph.goal = v))));
         else rr.append(select<"left" | "right">("Giro con comida", [["left", "a la izquierda"], ["right", "a la derecha"]], () => ph.turn ?? "left", (v) => change(() => (ph.turn = v))));
         wrap.append(rr);
+      } else if (p.apparatus === "runway") {
+        wrap.append(
+          row(
+            num("Comida en la meta 1 (% de ensayos)", () => (ph.reward1Prob ?? 0) * 100, (v) => change(() => (ph.reward1Prob = Math.max(0, Math.min(100, v)) / 100)), { min: 0, max: 100, step: 5 }),
+            check("Comida en la meta 2", () => ph.reward2 ?? true, (v) => change(() => (ph.reward2 = v))),
+          ),
+        );
       } else if (p.apparatus === "pool") {
         wrap.append(
           row(
@@ -1516,6 +1532,6 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
       } else wrap.append(row(check("Comida en la meta", () => ph.reward ?? false, (v) => change(() => (ph.reward = v)))));
       return wrap;
     },
-    (): MazePhaseDef => (p.apparatus === "pool" ? { name: `Fase ${p.phases.length + 1}`, trials: 1, itiS: 5, start: "novel", platform: "NE" } : p.apparatus === "radial" ? { name: `Fase ${p.phases.length + 1}`, trials: 5, itiS: 5 } : plus ? { name: `Fase ${p.phases.length + 1}`, trials: 24, rule: "place", goal: "G1", itiS: 10 } : { name: `Fase ${p.phases.length + 1}`, trials: 7, reward: true }),
+    (): MazePhaseDef => (p.apparatus === "runway" ? { name: `Fase ${p.phases.length + 1}`, trials: 8, itiS: 15, reward1Prob: 0, reward2: true } : p.apparatus === "pool" ? { name: `Fase ${p.phases.length + 1}`, trials: 1, itiS: 5, start: "novel", platform: "NE" } : p.apparatus === "radial" ? { name: `Fase ${p.phases.length + 1}`, trials: 5, itiS: 5 } : plus ? { name: `Fase ${p.phases.length + 1}`, trials: 24, rule: "place", goal: "G1", itiS: 10 } : { name: `Fase ${p.phases.length + 1}`, trials: 7, reward: true }),
   );
 }

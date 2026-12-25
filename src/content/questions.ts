@@ -546,6 +546,11 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       'Sigue con "Un reforzador condicionado salva la demora" del capítulo 7.',
   },
+  "frustracion-doble-corredor": {
+    predict: "¿Correrá la rata más rápido o más despacio por el segundo corredor después de encontrar vacía la meta del primero?",
+    reflect: "¿Por qué las ratas que nunca comieron en la meta 1 no corren tan rápido por el segundo corredor?",
+    tryIt: "En Ver parámetros, pon en 0 el efecto de la frustración y mira si las dos líneas del grupo experimental se juntan.",
+  },
   "contraste-negativo": {
     predict:
       "Si la rata pasa de recibir mucha comida a poca, ¿responderá como las que siempre recibieron poca?",
