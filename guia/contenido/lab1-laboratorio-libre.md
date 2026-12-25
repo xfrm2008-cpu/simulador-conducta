@@ -68,11 +68,13 @@ Un mismo tipo de diseño reproduce muchos experimentos del libro: lo que cambia 
 | Condicionamiento apetitivo con ratas (entradas al comedero) | **Pavloviano (rata)**, partiendo de Entrada al comedero | Entrada al comedero, Establecimiento de la ocasión, Sistemas de conducta |
 | Automoldeamiento y seguimiento de señales | **Paloma: automoldeamiento** | Automoldeamiento, Seguimiento de señales |
 | Ley del efecto, programas de reforzamiento, extinción operante, motivación, castigo, reforzamiento condicionado, hábitos | **Operante (rata)** | Ley del efecto, Programas de reforzamiento, Extinción operante, Magnitud y demora del reforzador, Contraste de Crespi, Privación y extinción, Reforzamiento parcial, Hipérbola de Herrnstein, Control de estímulos, Reforzamiento condicionado, Cadena de conducta, Clic y demora, Curvas de demanda, Aprendizaje de incentivo, Demora e intensidad del castigo, Sobreentrenamiento y hábito |
-| Elección entre dos respuestas, ley de igualación, devaluación | **Elección entre dos palancas** | Ley de igualación, Elección entre programas de razón, Castigo con dos palancas, Devaluación del reforzador, Ondansetrón y devaluación |
+| Elección entre dos respuestas, ley de igualación, devaluación, relaciones E-(R-C) | **Elección entre dos palancas** | Ley de igualación, Elección entre programas de razón, Castigo con dos palancas, Devaluación del reforzador, Ondansetrón y devaluación, E-(R-C) de Colwill y Rescorla |
 | Impulsividad y autocontrol | **Autocontrol** | Impulsividad y autocontrol (Ainslie-Rachlin) |
-| Evitación, escape y desamparo aprendido | **Evitación y escape** | Evitación señalada, Evitación de Sidman, Desamparo aprendido |
+| Evitación, escape, desamparo aprendido y reacciones de defensa | **Evitación y escape** | Evitación señalada, Evitación de Sidman, Transferencia del miedo pavloviano a la evitación, La respuesta de evitación importa (Bolles), Congelarse para evitar o ser castigado por congelarse, Desamparo aprendido |
 | Aversión al sabor y preparación | **Bebedero: aversión al sabor** | Garcia y Koelling, Aversión en un ensayo, Aversión con demoras de horas |
 | Habituación y sensibilización | **Habituación y sensibilización** | Habituación del sobresalto y de la orientación, Especificidad y deshabituación, Sensibilización, Estímulos masivos y espaciados |
+| Principio de Premack, privación de respuesta, distancia mínima | **Palanca, comedero, bebedero y rueda: regulación conductual** | Premack: la preferencia predice el reforzamiento, Premack y el castigo, Privación de respuesta, Distancia mínima |
+| Aprendizaje de lugares, aprendizaje latente, memoria espacial, puntos de referencia, frustración | **Laberintos y corredores** | Lugar o respuesta, Aprendizaje latente, Laberinto radial, Rotar o transponer los objetos, Códigos retrospectivo y prospectivo, Laberinto de agua de Morris, Bloqueo en el laberinto de agua, Frustración en el corredor doble |
 | Memoria de trabajo de la paloma | **Paloma: igualación a la muestra demorada** | Igualación a la muestra demorada, Interferencia proactiva |
 
 Algunos experimentos no se pueden editar en el laboratorio porque tienen una interfaz propia: el moldeamiento (lo haces tú a mano), la generalización y la discriminación con palomas, la transposición, la categorización, la estimación temporal (pico y bisección), los dos reforzadores de la economía conductual, la transferencia pavloviano-instrumental y la superstición.
@@ -223,6 +225,8 @@ Cada palanca tiene su propio programa, que avanza aunque la rata esté en la otr
 | **Valor del reforzador** (por palanca) | | Devaluar el resultado de una palanca hace que la rata presione menos esa palanca en la prueba. |
 | **Castigo con choque** (por palanca) | La palanca castigada pierde presiones; la otra se recupera después (fig. 10.15). | |
 
+Con **La luz y el ruido indican qué resultado da cada palanca** se arma un experimento E-(R-C): una luz y un ruido se alternan, y cada uno dice qué palanca da bolitas y cuál da sacarosa. Si después devalúas una de las consecuencias, la rata deja de presionar la palanca que la da solo cuando está la señal correspondiente (Colwill y Rescorla, fig. 10.22).
+
 ## Autocontrol
 
 La rata elige en cada ensayo entre una recompensa pequeña y pronta y otra grande y demorada.
@@ -248,6 +252,8 @@ La rata elige en cada ensayo entre una recompensa pequeña y pronta y otra grand
 Cada fase elige un procedimiento: evitación señalada (**Señal antes del choque (s)**, **La presión apaga la señal**), evitación de Sidman (**Choque-choque (s)**: cada cuánto llega un choque si la rata no presiona; **Respuesta-choque (s)**: cuánto aplaza cada presión el próximo choque), choques escapables, choques inescapables (**Duración media del choque (s)**) o tiempo sin choques. Para el **desamparo aprendido**, conviene partir de la plantilla con **⚙ Ver parámetros en el laboratorio**: tiene tres grupos (choques escapables, inescapables y sin choques) y en la prueba, en otra caja, la rata debe aprender una respuesta nueva y el choque termina solo a los 8 s si no la da.
 
 Si la señal no se apaga al presionar, el refuerzo por reducción del miedo se demora y la evitación es peor (Mowrer y Lamoureaux).
+
+La **Respuesta de evitación** puede ser presionar la palanca, cruzar la caja de vaivén o correr en la rueda. Cada una trae su propia facilidad de aprendizaje: según Bolles, las respuestas que se parecen a las reacciones de defensa de la especie (huir) se aprenden mucho antes que presionar una palanca. **Congelamiento por el miedo** dice cuánto se congela la rata, lo que compite con la respuesta, y **Reforzamiento por evitar el choque**, cuánto fortalece la respuesta que el choque no llegue. Con los procedimientos **Congelarse evita el choque** y **Congelarse se castiga** se reproduce a Bolles y Riley. Hay también fases de **condicionamiento pavloviano** (tono con choque, tono y luz sin choque) y de **transferencia**, en las que el tono o la luz aparecen mientras la rata hace evitación de Sidman (Rescorla y LoLordo).
 
 ## Bebedero: aversión al sabor
 
@@ -277,6 +283,31 @@ La rata lame un bebedero cuya agua puede tener sabor, luz y sonido. La medida so
 | **Presentaciones por bloque (gráfica)** | Curvas más suaves (cada punto promedia más presentaciones). | Más detalle, pero más saltos. |
 
 En cada fase eliges el **Estímulo**, cuántas **Presentaciones**, el **Intervalo entre presentaciones (s)** y el **Descanso antes (horas)**: 1 = una hora, 24 = un día. Con intervalos cortos domina la habituación a corto plazo; con intervalos largos, la de largo plazo (Davis, 1970). Para la **deshabituación**, pon una fase de una sola presentación de un estímulo distinto e intenso entre la habituación y la prueba.
+
+## Regulación conductual
+
+La rata tiene a mano una palanca, un comedero, un bebedero y una rueda. Primero se mide su **punto de felicidad**: el porcentaje del tiempo que dedica a cada actividad cuando todo está libre. Después, una **contingencia** liga dos actividades.
+
+| Opción | Qué es | Efecto |
+|---|---|---|
+| **Punto de felicidad** (% del tiempo en cada actividad) | La línea base con acceso libre. | Una actividad es reforzador de otra si la rata la hace más en la línea base (Premack). |
+| **Peso** de cada actividad | Cuánto le importa a la rata alejarse de su nivel en esa actividad. | Con pesos distintos, la rata reparte de otro modo el costo de cumplir la contingencia (modelo de distancia mínima). |
+| **Con contingencia**, **Actividad instrumental**, **Requisito**, **Actividad contingente**, **Cantidad** | Por ejemplo, 1 presión da 5 s de agua. | Si la contingencia priva a la rata de la contingente por debajo de su línea base, la instrumental sube aunque sea la menos preferida (privación de respuesta). |
+| **Modo** de la rueda | Acceso (solo si la gana) u obligada (la rueda motorizada la hace correr). | Correr obligada después de beber castiga la bebida (Premack y el castigo). |
+
+## Laberintos y corredores
+
+Un solo diseño reúne cinco aparatos que se eligen en **Laberinto**. La rata hace ensayos discretos y se ve desde arriba.
+
+| Aparato | Parámetros de la rata | Qué tiene cada fase |
+|---|---|---|
+| **14 unidades en T** (Tolman y Honzik) | **Puntos de elección**, **Aprendizaje del laberinto** (aprende el camino en cada recorrido, haya comida o no), **Aprendizaje de la comida**, **Motivación sin comida** | **Comida en la meta**. Sin comida, la rata aprende el camino pero no lo muestra; cuando aparece la comida, sus errores caen de golpe (aprendizaje latente). |
+| **Cruz elevada** (Tolman, Ritchie y Kalish) | **Aprendizaje de lugares**, **Aprendizaje de giros**, **Precisión de la elección** | **La comida sigue a** un lugar o a una respuesta (giro), con la meta o el giro correspondiente. |
+| **Radial** (Olton) | **Brazos**, **Despistes**, **Olvido de cada lugar por elección**, **Vida media de la memoria fuera del laberinto**, **Cambia a recordar lo que falta a mitad del ensayo** | **Pausa a mitad del ensayo**: tras qué elección, cuánto dura y si mientras tanto los objetos de fuera giran 180° o se mezclan. |
+| **Piscina de Morris** | **Aprendizaje de las claves de la sala**, **Aprendizaje del faro**, **Velocidad de nado**, **Deja de buscar un lugar vacío tras** | **Sale de** (un punto fijo, al azar o uno nuevo), **Plataforma** (un cuadrante o ninguna, para la prueba), **Faro junto a la plataforma**, **Sala a la vista** y **Nado máximo**. |
+| **Corredor doble** (Amsel) | **Aprendizaje de la comida**, **Crecimiento del hábito de correr**, **Efecto de la frustración**, velocidades mínima y máxima | **Comida en la meta 1** (% de ensayos) y **Comida en la meta 2**. |
+
+Algunas recetas: para el **bloqueo espacial**, entrena con el faro y la cortina cerrada, luego con el faro y la sala, y prueba sin faro ni plataforma. Si bajas el aprendizaje del faro, el bloqueo se debilita. En el **corredor doble**, con el efecto de la frustración en 0 la rata corre igual por el segundo corredor haya comido o no en la meta 1. En el **radial**, si desmarcas el cambio de código, la pausa estorba cada vez más cuanto más tarde llega.
 
 ## Palomas
 

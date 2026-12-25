@@ -314,7 +314,7 @@ Compara las ratas devaluadas y no devaluadas en cada cantidad de entrenamiento (
 Los capítulos anteriores se unen en una idea: el aprendizaje pavloviano y el instrumental no son sistemas separados. En casi cualquier situación, el animal aprende qué estímulos anuncian qué consecuencias (E-C, capítulos 3 a 5 y 8), qué respuestas producen qué consecuencias (R-C, capítulo 7), cuándo esas relaciones están vigentes (E-(R-C)) y, con la práctica, hábitos (E-R). Los estados motivacionales actúan a través del valor aprendido de las consecuencias (capítulo 9), y la historia evolutiva determina qué es fácil de aprender (capítulos 2 y 6).
 
 :::ejemplo Solo lectura
-El experimento de Hirsch y Bolles con ratones, el castigo del congelamiento, el modelo perceptivo-defensivo-recuperativo, la "mala conducta" de los Breland y los estudios con humanos de Lovibond no tienen práctica en el simulador; son temas de lectura.
+El experimento de Hirsch y Bolles con ratones, el modelo perceptivo-defensivo-recuperativo, la "mala conducta" de los Breland y los estudios con humanos de Lovibond no tienen práctica en el simulador; son temas de lectura.
 :::
 
 :::repaso
