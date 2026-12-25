@@ -1761,3 +1761,56 @@ export class RadialCodingFigure {
     drawLines(this.canvas, [{ label: 'Errores de más', color: '#2e3192', values: values.filter((v) => !Number.isNaN(v)) }], 'Elección tras la que llegó la pausa', 2, (v) => v.toFixed(1), { minPoints: shown.length, xTicks: shown.map((x) => String(x.k)) });
   }
 }
+
+/** Morris (1981), fig. 8.34: on the test trial, seconds to the platform and seconds in the quadrant where it used to be. */
+export class PoolMorrisFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Ensayo de prueba: segundos hasta la plataforma y segundos en el cuadrante donde estaba antes (fig. 8.34)'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = [];
+    tables.forEach((t, i) => {
+      const test = t.rows.length > 15 ? t.rows.at(-1) : undefined;
+      const color = this.colors[i % this.colors.length] as string;
+      rows.push(
+        { label: `${this.names[i]}: hasta la plataforma`, value: test ? Number(test['latencia_s']) : null, color },
+        { label: `${this.names[i]}: en el cuadrante de antes`, value: test ? Number(test['tiempo_cuadrante_s']) : null, color, opacity: 0.5 },
+      );
+    });
+    drawBars(this.box, rows, { max: () => 60, format: (v) => `${v.toFixed(1)} s`, empty: 'La prueba llega al final, tras los 15 ensayos de entrenamiento.' });
+  }
+}
+
+/** Roberts and Pearce (1999), fig. 8.36B: seconds in the right quadrant in the test without beacon or platform. */
+export class PoolBlockingFigure {
+  private readonly box = el('div', 'test-results');
+
+  constructor(
+    parent: HTMLElement,
+    private readonly names: string[],
+    private readonly colors: string[],
+  ) {
+    const panel = el('article', 'group figure');
+    panel.append(el('h2', undefined, 'Prueba sin faro ni plataforma: segundos en el cuadrante correcto, de 60 (fig. 8.36B)'), this.box);
+    parent.append(panel);
+  }
+
+  render(tables: DataTable[]): void {
+    const rows: BarRow[] = tables.map((t, i) => {
+      const test = t.rows.at(-1);
+      const done = test !== undefined && test['plataforma'] === 'sin plataforma';
+      return { label: this.names[i] as string, value: done ? Number(test['tiempo_cuadrante_s']) : null, color: this.colors[i % this.colors.length] as string };
+    });
+    rows.push({ label: 'Al azar (un cuarto del tiempo)', value: 15, color: '#8a8fa8', opacity: 0.4 });
+    drawBars(this.box, rows, { max: () => 40, format: (v) => `${v.toFixed(1)} s`, empty: 'La prueba llega al final.' });
+  }
+}

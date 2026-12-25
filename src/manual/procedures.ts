@@ -1595,8 +1595,8 @@ const MAZE_TRIALS = 'trials';
 
 const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
   id: 'laberinto',
-  title: 'Laberintos: Tolman y radial',
-  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez. Con el de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros; con el radial, cómo recuerda los brazos que ya vació.',
+  title: 'Laberintos: Tolman, radial y piscina de Morris',
+  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez. Con el de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros; con el radial, cómo recuerda los brazos que ya vació; con la piscina, cómo encuentra una plataforma escondida.',
   template: 'aprendizaje-latente',
   matches: isMaze,
   draft: (ph) => structuredClone(ph),
@@ -1673,6 +1673,60 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
       set: (d, v) => (d.cueChange = v as 'none' | 'rotate' | 'transpose'),
     },
     {
+      id: 'poolStart',
+      type: 'select',
+      label: 'La rata sale de',
+      hint: 'Si aprendió el lugar con las claves de la sala, llega directo a la plataforma aunque salga de un punto nuevo (Morris, 1981).',
+      show: (_d, p) => p.apparatus === 'pool',
+      options: () => [
+        ['W', 'el oeste'],
+        ['N', 'el norte'],
+        ['E', 'el este'],
+        ['S', 'el sur'],
+        ['random', 'un punto al azar'],
+        ['novel', 'un punto donde nunca salió'],
+      ],
+      get: (d) => d.start ?? 'random',
+      set: (d, v) => (d.start = v as NonNullable<MazePhaseDef['start']>),
+    },
+    {
+      id: 'platform',
+      type: 'select',
+      label: 'Plataforma escondida',
+      hint: 'Muévela y la rata buscará primero donde estaba. Sin plataforma (prueba), mide cuánto tiempo nada en el cuadrante donde la aprendió.',
+      show: (_d, p) => p.apparatus === 'pool',
+      options: () => [
+        ['NE', 'al noreste'],
+        ['NW', 'al noroeste'],
+        ['SE', 'al sureste'],
+        ['SW', 'al suroeste'],
+        ['none', 'ninguna (prueba de 60 s)'],
+      ],
+      get: (d) => d.platform ?? 'NE',
+      set: (d, v) => {
+        d.platform = v as NonNullable<MazePhaseDef['platform']>;
+        if (v === 'none') d.beacon = false;
+      },
+    },
+    {
+      id: 'beacon',
+      type: 'check',
+      label: 'Faro junto a la plataforma',
+      hint: 'Un palo que sale del agua y marca la plataforma. Si la rata ya lo aprendió, casi no aprende las claves de la sala (bloqueo, Roberts y Pearce, 1999).',
+      show: (d, p) => p.apparatus === 'pool' && d.platform !== 'none',
+      get: (d) => d.beacon ?? false,
+      set: (d, v) => (d.beacon = v),
+    },
+    {
+      id: 'room',
+      type: 'check',
+      label: 'Sala a la vista (cortina abierta)',
+      hint: 'Con la cortina cerrada, la rata no ve las claves de la sala y no puede aprender dónde está la plataforma respecto a ellas.',
+      show: (_d, p) => p.apparatus === 'pool',
+      get: (d) => d.room ?? true,
+      set: (d, v) => (d.room = v),
+    },
+    {
       id: 'goal',
       type: 'select',
       label: 'Meta con comida',
@@ -1699,11 +1753,11 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
       set: (d, v) => (d.turn = v as 'left' | 'right'),
     },
   ],
-  trials: () => [
+  trials: (p) => [
     {
       id: 'run',
-      label: 'Poner a la rata en el laberinto',
-      hint: 'Un ensayo: la rata sale y recorre el laberinto hasta la meta. Entre un ensayo y otro está fuera del laberinto.',
+      label: p.apparatus === 'pool' ? 'Poner a la rata en el agua' : 'Poner a la rata en el laberinto',
+      hint: p.apparatus === 'pool' ? 'Un ensayo: la rata nada hasta la plataforma (si en 60 s no la encuentra, se la lleva hasta ella). Entre un ensayo y otro está fuera de la piscina.' : 'Un ensayo: la rata sale y recorre el laberinto hasta la meta. Entre un ensayo y otro está fuera del laberinto.',
       build: (d, n) => [{ ...d, trials: n }],
     },
   ],
@@ -1714,6 +1768,11 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
     return trials > 0 ? { ...step, trials } : null;
   },
   how(step, p) {
+    if (p.apparatus === 'pool') {
+      const from = { W: 'el oeste', N: 'el norte', E: 'el este', S: 'el sur', random: 'puntos al azar', novel: 'un punto nuevo' }[step.start ?? 'random'];
+      const plat = step.platform === 'none' ? 'sin plataforma' : `con la plataforma al ${{ NE: 'noreste', NW: 'noroeste', SE: 'sureste', SW: 'suroeste' }[step.platform ?? 'NE']}`;
+      return `${step.trials} ${step.trials === 1 ? 'ensayo' : 'ensayos'} desde ${from}, ${plat}${step.beacon ? ', con faro' : ''}${step.room === false ? ', con la cortina cerrada' : ''}.`;
+    }
     if (p.apparatus === 'radial') {
       const change = step.cueChange === 'rotate' ? ', girando los objetos 180°' : step.cueChange === 'transpose' ? ', mezclando los objetos' : '';
       return `${step.trials} ensayos${step.pauseAfter !== undefined ? ` con una pausa de ${mins(step.pauseS ?? 0)} tras la elección ${step.pauseAfter}${change}` : ''}.`;

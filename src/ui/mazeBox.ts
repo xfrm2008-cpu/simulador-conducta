@@ -3,7 +3,7 @@
  * in the goal, and the rat running. The engine gives the rat's place; the view
  * only follows it smoothly.
  */
-import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, radialEnd, type MazeSnapshot } from '../engine';
+import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, POOL_PLATFORM_R, radialEnd, type MazeSnapshot } from '../engine';
 import { animalLook, drawMark, type AnimalLook } from './animalLook';
 import { canvasSize } from './canvasSize';
 
@@ -24,6 +24,9 @@ export class MazeBoxView {
   private timeS = 0;
   private look: AnimalLook | null = null;
   private arriving = true;
+  /** Water maze: the path swum in this trial. */
+  private trail: [number, number][] = [];
+  private trailTrial = -1;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -102,7 +105,8 @@ export class MazeBoxView {
     ctx.fillStyle = '#e4e8f4';
     ctx.fillRect(0, 0, W, H);
     const kind = s?.apparatus ?? this.apparatus;
-    if (kind === 'plus') this.drawPlus(ctx, s);
+    if (kind === 'pool') this.drawPool(ctx, s);
+    else if (kind === 'plus') this.drawPlus(ctx, s);
     else if (kind === 'radial') this.drawRadial(ctx, s);
     else this.drawMultiT(ctx, s);
     if (s && !s.away) this.drawRat(ctx, this.px(this.x), this.py(this.y), this.heading, s.rat.activity === 'eat');
@@ -211,7 +215,109 @@ export class MazeBoxView {
       const [first, second] = midTrial ? ['Pausa: la rata no está', 'en los brazos; luego sigue'] : ['Entre ensayos: la rata', 'está fuera del laberinto'];
       this.tag(ctx, first, 8, 12, 'left');
       this.tag(ctx, second, 8, 23, 'left');
+    } else if (s?.apparatus === 'pool') {
+      this.tag(ctx, 'Entre ensayos: la rata', 8, 12, 'left');
+      this.tag(ctx, 'está fuera de la piscina', 8, 23, 'left');
     } else this.tag(ctx, midTrial ? 'Pausa: la rata está fuera de la vista; luego sigue el ensayo' : 'Entre ensayos: la rata está fuera del laberinto', W / 2, 12);
+  }
+
+  private drawPool(ctx: CanvasRenderingContext2D, s?: MazeSnapshot): void {
+    const cx = this.px(0.5);
+    const cy = this.py(0.5);
+    const R = 90;
+    const room = s?.roomOn ?? true;
+    if (room) {
+      // Things in the room: a window, a door, a poster and a lamp.
+      ctx.fillStyle = '#a5d8ff';
+      ctx.fillRect(cx - 150, 34, 46, 12);
+      ctx.fillStyle = '#9c6b3e';
+      ctx.fillRect(cx + 122, cy - 40, 12, 44);
+      ctx.fillStyle = '#69db7c';
+      ctx.fillRect(cx + 108, H - 44, 30, 22);
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath();
+      ctx.arc(cx - 128, H - 40, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '8px Montserrat, system-ui, sans-serif';
+      ctx.fillStyle = INK;
+      ctx.fillText('ventana', cx - 146, 56);
+      ctx.fillText('puerta', cx + 112, cy + 16);
+      ctx.fillText('cartel', cx + 111, H - 48);
+      ctx.fillText('lámpara', cx - 145, H - 24);
+    } else {
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      this.tag(ctx, 'Cortina cerrada:', 8, H - 14, 'left');
+      this.tag(ctx, 'la sala no se ve', 8, H - 3, 'left');
+    }
+    ctx.fillStyle = '#d0e4ee';
+    ctx.strokeStyle = '#7d8b99';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Quadrants and the points of the compass.
+    ctx.strokeStyle = 'rgba(91, 93, 120, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx - R, cy);
+    ctx.lineTo(cx + R, cy);
+    ctx.moveTo(cx, cy - R);
+    ctx.lineTo(cx, cy + R);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 8px Montserrat, system-ui, sans-serif';
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.fillText('N', cx, cy - R + 10);
+    ctx.fillText('S', cx, cy + R - 4);
+    ctx.fillText('E', cx + R - 7, cy + 3);
+    ctx.fillText('O', cx - R + 7, cy + 3);
+    ctx.textAlign = 'left';
+    // The platform, just under the surface, and the beacon next to it.
+    if (s?.platformAt) {
+      const [x, y] = s.platformAt;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeStyle = 'rgba(91, 93, 120, 0.6)';
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.arc(this.px(x), this.py(y), POOL_PLATFORM_R * R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (s.beaconOn) {
+        ctx.fillStyle = '#e8590c';
+        ctx.fillRect(this.px(x) + 5, this.py(y) - 14, 3, 14);
+        ctx.beginPath();
+        ctx.arc(this.px(x) + 6.5, this.py(y) - 15, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // The path swum in this trial.
+    if (s) {
+      if (s.trial !== this.trailTrial) {
+        this.trail = [];
+        this.trailTrial = s.trial;
+      }
+      if (!s.away) {
+        const lastPt = this.trail.at(-1);
+        if (!lastPt || Math.hypot(lastPt[0] - this.x, lastPt[1] - this.y) > 0.004) this.trail.push([this.x, this.y]);
+      }
+      if (this.trail.length > 1) {
+        ctx.strokeStyle = 'rgba(46, 49, 146, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        this.trail.forEach(([x, y], i) => (i ? ctx.lineTo(this.px(x), this.py(y)) : ctx.moveTo(this.px(x), this.py(y))));
+        ctx.stroke();
+      }
+    }
+    this.tag(ctx, 'Piscina vista desde arriba;', W - 120, 12, 'left');
+    this.tag(ctx, 'la línea es el recorrido', W - 120, 23, 'left');
   }
 
   private drawRadial(ctx: CanvasRenderingContext2D, s?: MazeSnapshot): void {

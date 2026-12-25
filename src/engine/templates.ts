@@ -172,7 +172,9 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'radial-distinct' | 'radial-cues' | 'radial-coding' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'radial-distinct' | 'radial-cues' | 'radial-coding'
+    | 'pool-morris'
+    | 'pool-blocking' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2570,6 +2572,58 @@ const RADIAL_TEMPLATES: ExperimentTemplate[] = [
   },
 ];
 
+/** Roberts and Pearce (1999): sessions of 4 trials. */
+const RP_SESSION = 4;
+const POOL_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'piscina-morris',
+    title: 'El laberinto de agua: la rata aprende un lugar, no un camino (Morris, 1981)',
+    summary:
+      'Una piscina redonda de agua lechosa con una plataforma escondida bajo la superficie, en el cuadrante noreste; la rata nada hasta encontrarla y subirse. No hay ninguna marca en el agua: solo se ven las cosas de la sala (una ventana, una puerta, un cartel, una lámpara). En 15 ensayos de entrenamiento la rata sale siempre del oeste. En la prueba, el grupo «mismo lugar» sale de un punto nuevo con la plataforma donde siempre; el grupo «lugar nuevo» sale de un punto nuevo y la plataforma se movió al noroeste; el control sale del oeste, como siempre.',
+    expected:
+      'Las ratas del mismo lugar llegan directo a la plataforma aunque salgan de un punto nuevo: aprendieron dónde está respecto a las claves de la sala, no una secuencia de movimientos. Las del lugar nuevo nadan primero al sitio de antes, buscan ahí un rato y luego encuentran la plataforma nueva. El control no tiene sorpresas (fig. 8.34).',
+    source: { chapter: 8, pages: '347-349', figures: '8.34' },
+    figure: 'pool-morris',
+    groups: (
+      [
+        ['Mismo lugar', 'novel', 'NE'],
+        ['Lugar nuevo', 'novel', 'NW'],
+        ['Control', 'W', 'NE'],
+      ] as const
+    ).map(([name, start, platform]) => ({
+      name,
+      protocol: mazeProtocol(`Morris (1981): ${name.toLowerCase()}`, 'pool', [
+        { name: 'Entrenamiento: sale del oeste, plataforma al noreste', trials: 15, itiS: 20, start: 'W', platform: 'NE' },
+        { name: `Prueba: ${name === 'Control' ? 'sale del oeste' : 'sale de un punto nuevo'}, plataforma al ${platform === 'NE' ? 'noreste' : 'noroeste'}`, trials: 1, itiS: 5, start, platform },
+      ]),
+    })),
+  },
+  {
+    id: 'piscina-bloqueo',
+    title: 'Bloqueo en el laberinto de agua: el faro bloquea a las claves de la sala (Roberts y Pearce, 1999)',
+    summary:
+      'Fase 1: con una cortina alrededor de la piscina, que tapa la sala, la rata aprende a nadar a la plataforma escondida junto a un faro (un palo que sale del agua). El grupo de bloqueo recibe 8 sesiones de 4 ensayos; un control, 1 sola sesión; otro control, ninguna. Fase 2: se abre la cortina y todos reciben 4 sesiones con el faro y la sala a la vista. Prueba: se quitan el faro y la plataforma, y se mide cuánto tiempo nada la rata en el cuadrante donde estaba la plataforma (60 s; al azar serían 15).',
+    expected:
+      'El grupo de bloqueo nada casi sin rumbo en la prueba: pasa poco tiempo en el cuadrante correcto. Los controles buscan cerca de donde estaba la plataforma: aprendieron la ubicación con las claves de la sala. El faro aprendido en la fase 1 bloqueó el aprendizaje de las claves de la sala en la fase 2 (fig. 8.36). El aprendizaje espacial sigue las mismas reglas de competencia entre claves que el condicionamiento.',
+    source: { chapter: 8, pages: '350-352', figures: '8.36' },
+    figure: 'pool-blocking',
+    groups: (
+      [
+        ['Bloqueo', 8],
+        ['Control de 1 sesión', 1],
+        ['Control sin entrenamiento', 0],
+      ] as const
+    ).map(([name, sessions]) => ({
+      name,
+      protocol: mazeProtocol(`Roberts y Pearce (1999): ${name.toLowerCase()}`, 'pool', [
+        ...(sessions > 0 ? [{ name: `Fase 1: ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} con faro y cortina cerrada`, trials: sessions * RP_SESSION, itiS: 10, start: 'random' as const, platform: 'NE' as const, beacon: true, room: false }] : []),
+        { name: 'Fase 2: 4 sesiones con faro y la sala a la vista', trials: 4 * RP_SESSION, itiS: 10, start: 'random', platform: 'NE', beacon: true, room: true },
+        { name: 'Prueba: sin faro ni plataforma, 60 s', trials: 1, itiS: 5, start: 'S', platform: 'none', beacon: false, room: true, swimS: 60 },
+      ]),
+    })),
+  },
+];
+
 const REGULATION_TEMPLATES: ExperimentTemplate[] = [
   {
     id: 'premack-preferencia',
@@ -3506,6 +3560,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...REGULATION_TEMPLATES,
   ...MAZE_TEMPLATES,
   ...RADIAL_TEMPLATES,
+  ...POOL_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

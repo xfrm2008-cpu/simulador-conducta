@@ -282,6 +282,20 @@ En el **laberinto de agua de Morris** la rata nada en una piscina opaca hasta en
 
 O'Keefe y Nadel propusieron que el hipocampo construye un **mapa cognitivo** con reglas distintas del condicionamiento. Pero hay evidencia de que los puntos de referencia siguen reglas asociativas conocidas: un faro bien entrenado **bloquea** el aprendizaje de las claves de la habitación (Roberts y Pearce, 1999), y hay ensombrecimiento e inhibición. La geometría parecía escapar al bloqueo, lo que sugería un «módulo geométrico», pero luego se encontró bloqueo cuando la geometría era poco saliente, y Pearce y colaboradores mostraron que las ratas pueden usar claves locales (una pared larga a la izquierda) en lugar de una representación global.
 
+:::practica piscina-morris
+Reproduce a Morris (1981): 15 ensayos saliendo del oeste con la plataforma al noreste, y luego una prueba. Mira el recorrido de cada rata en la pestaña Caja.
+> antes: Directo. Si aprendió dónde está la plataforma respecto a las claves de la sala, el punto de salida no importa.
+> despues: Nada primero al lugar donde estaba la plataforma y busca ahí un rato. Aprendió un lugar en la sala, no una secuencia de movimientos; cuando no encuentra nada, busca más lejos.
+> probar: Con la cortina cerrada no hay claves de la sala: la rata nada pegada a la pared y solo encuentra la plataforma por casualidad, ensayo tras ensayo.
+:::
+
+:::practica piscina-bloqueo
+Reproduce a Roberts y Pearce (1999). La medida es el tiempo, de 60 s, en el cuadrante donde estaba la plataforma; al azar serían 15 s.
+> antes: Poco. El faro ya predice la plataforma, así que las claves de la sala no añaden nada y se aprenden poco: es el bloqueo del capítulo 3.
+> despues: Porque los puntos de referencia compiten entre sí como los estímulos condicionados: lo que uno ya predice no lo aprende el otro. Eso apoya que el aprendizaje espacial sigue reglas asociativas conocidas, no un mapa con reglas propias.
+> probar: Con un faro que se aprende más despacio, la fase 1 deja más por aprender, la sala gana fuerza en la fase 2 y el bloqueo es menor.
+:::
+
 :::concepto Navegación por estima, faro y punto de referencia (dead reckoning, beacon, landmark) | pp. 343-344
 Formas de orientarse: integrar el propio movimiento, acercarse a una clave que marca la meta, o usar claves que indican dónde está la meta.
 :::

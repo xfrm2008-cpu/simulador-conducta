@@ -298,6 +298,16 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     reflect: "¿Por qué la curva baja después de la mitad si la rata ya visitó más brazos?",
     tryIt: "En Ver parámetros, desmarca «Cambia a recordar lo que falta a mitad del ensayo» y mira cómo cambia la curva.",
   },
+  "piscina-morris": {
+    predict: "Si la rata siempre salió del oeste y ahora sale del sur, ¿llegará directo a la plataforma o se perderá?",
+    reflect: "¿Qué hace la rata del grupo lugar nuevo al principio de la prueba, y qué dice eso de lo que aprendió?",
+    tryIt: "En Ver parámetros, cierra la cortina en el entrenamiento y mira si la rata aprende a encontrar la plataforma.",
+  },
+  "piscina-bloqueo": {
+    predict: "Si la rata ya sabe que el faro marca la plataforma, ¿aprenderá también dónde está respecto a la sala?",
+    reflect: "¿Por qué este resultado sugiere que el aprendizaje espacial sigue las mismas reglas que el condicionamiento?",
+    tryIt: "En Ver parámetros, baja el aprendizaje del faro y mira si el bloqueo se debilita.",
+  },
   "interferencia-proactiva": {
     predict:
       "¿Se equivocará más la paloma cuando la muestra anterior fue de otro color?",
