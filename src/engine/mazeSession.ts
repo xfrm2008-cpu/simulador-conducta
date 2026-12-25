@@ -16,6 +16,10 @@
  *   going back into an arm already emptied is an error. A trial can stop after
  *   some choices for a while (the rat is taken out), and the objects can be
  *   rotated or transposed meanwhile (Suzuki, Augerinos & Black, 1980).
+ * - "pool": Morris's water maze (ch. 8, pp. 347-352, figs. 8.34 and 8.36). The
+ *   rat swims in a round pool of milky water until it finds a platform hidden
+ *   under the surface. Cues in the room show where it is; a curtain can hide
+ *   them, and a beacon (a stick next to the platform) can mark it.
  *
  * Model.
  *
@@ -53,13 +57,31 @@
  * the places with them; transposing them breaks the configurations, so the
  * list no longer matches any arm and the rat chooses at random.
  *
+ * Water maze (landmarks follow associative rules). The room cues and the
+ * beacon each gain strength with the Rescorla-Wagner rule on every trial that
+ * ends on the platform: V_i += alpha_i · (1 − sum of V of the cues present),
+ * so a beacon learned first leaves little to learn about the room (blocking,
+ * Roberts & Pearce, 1999). The room cues also keep where the platform was, in
+ * room coordinates. Swimming is a correlated random walk: every quarter of a
+ * second the rat turns toward the beacon (weight V_beacon) and toward the
+ * remembered place (weight V_room), with noise that shrinks as the pull grows;
+ * a rat that knows nothing swims along the wall (thigmotaxis). If it reaches
+ * the remembered place and finds nothing, its trust in it fades within a few
+ * seconds and it searches farther away (Morris, 1981: new place). A trial ends
+ * on the platform, or after `swimS`: with a platform the rat is then guided to
+ * it; without one (a probe) it is taken out, and the time it spent in the
+ * quadrant where it was trained is the measure.
+ *
  * Determinism: all randomness uses the seeded Rng.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { Rng } from './rng';
 
-export type MazeApparatus = 'multiT' | 'plus' | 'radial';
+export type MazeApparatus = 'multiT' | 'plus' | 'radial' | 'pool';
+/** Water maze: the start points on the wall and the quadrants of the pool. */
+export type PoolStart = 'N' | 'E' | 'S' | 'W';
+export type PoolQuadrant = 'NE' | 'NW' | 'SE' | 'SW';
 export type PlusStart = 'S1' | 'S2';
 export type PlusGoal = 'G1' | 'G2';
 
@@ -67,6 +89,7 @@ export const MAZE_LABEL: Record<MazeApparatus, string> = {
   multiT: 'Laberinto de 14 unidades en T (Tolman y Honzik)',
   plus: 'Laberinto en cruz elevado (Tolman, Ritchie y Kalish)',
   radial: 'Laberinto radial (Olton)',
+  pool: 'Piscina de Morris (laberinto de agua)',
 };
 
 export type CueChange = 'none' | 'rotate' | 'transpose';
@@ -91,6 +114,14 @@ export interface MazePhaseDef {
   pauseS?: number;
   /** ...and meanwhile the objects outside the maze are moved. */
   cueChange?: CueChange;
+  /** Water maze: where the rat is put in ("random": any; "novel": one it has not started from)... */
+  start?: PoolStart | 'random' | 'novel';
+  /** ...where the platform is ("none": a probe without it)... */
+  platform?: PoolQuadrant | 'none';
+  /** ...whether a beacon marks it, whether the room cues can be seen, and the longest swim (s). */
+  beacon?: boolean;
+  room?: boolean;
+  swimS?: number;
 }
 
 export interface MazeParams {
@@ -118,6 +149,11 @@ export interface MazeParams {
   itemLoss: number;
   memoryHalfLifeS: number;
   dualCode: boolean;
+  /** Water maze: learning rates of the room cues and of the beacon; swimming speed (pool radii per second); seconds of finding nothing before the rat gives up a place. */
+  roomRate: number;
+  beaconRate: number;
+  swimSpeed: number;
+  giveUpS: number;
 }
 
 export const DEFAULT_MAZE_PARAMS: MazeParams = {
@@ -136,6 +172,10 @@ export const DEFAULT_MAZE_PARAMS: MazeParams = {
   itemLoss: 0.02,
   memoryHalfLifeS: 2400,
   dualCode: true,
+  roomRate: 0.12,
+  beaconRate: 0.06,
+  swimSpeed: 0.27,
+  giveUpS: 8,
 };
 
 export interface MazeProtocol {
@@ -165,6 +205,16 @@ export interface MazeTrial {
   cues?: number[];
   pauseAfter?: number;
   cueChange?: CueChange;
+  /** Water maze: start, platform, beacon and room cues, whether it found the platform, seconds to find it, seconds in the quadrant where it was trained, and its path (pool coordinates, one point a second). */
+  poolStart?: PoolStart;
+  platform?: PoolQuadrant | 'none';
+  beacon?: boolean;
+  room?: boolean;
+  found?: boolean;
+  latencyS?: number;
+  quadrantS?: number;
+  trainedQuadrant?: PoolQuadrant;
+  path?: [number, number][];
 }
 
 export interface MazeSnapshot {
@@ -200,6 +250,12 @@ export interface MazeSnapshot {
   cueAt?: number[];
   emptied?: boolean[];
   code?: 'retro' | 'pro';
+  /** Water maze: the platform (maze coordinates; null in a probe), the beacon, the room cues, and what the rat has learned. */
+  platformAt?: [number, number] | null;
+  beaconOn?: boolean;
+  roomOn?: boolean;
+  vRoom?: number;
+  vBeacon?: number;
 }
 
 export type MazeEvent =
@@ -225,6 +281,23 @@ export function radialEnd(i: number, n: number, r = 0.4): [number, number] {
 }
 
 /** Plus maze: positions of the center, starts and goals. */
+/** Water maze: the pool in the drawing, in maze coordinates (a circle of 90 px in a 372 x 192 area). */
+export const POOL_RX = 90 / 372;
+export const POOL_RY = 90 / 192;
+export const POOL_PLATFORM_R = 0.09;
+const POOL_STARTS: Record<PoolStart, [number, number]> = { N: [0, 0.95], E: [0.95, 0], S: [0, -0.95], W: [-0.95, 0] };
+const POOL_QUADRANTS: Record<PoolQuadrant, [number, number]> = { NE: [0.35, 0.35], NW: [-0.35, 0.35], SE: [0.35, -0.35], SW: [-0.35, -0.35] };
+/** Pool coordinates (center 0, radius 1, north up) to maze coordinates. */
+export function poolToMaze(u: number, v: number): [number, number] {
+  return [0.5 + u * POOL_RX, 0.5 - v * POOL_RY];
+}
+export function poolQuadrantOf(u: number, v: number): PoolQuadrant {
+  return v >= 0 ? (u >= 0 ? 'NE' : 'NW') : u >= 0 ? 'SE' : 'SW';
+}
+export function poolPlatform(q: PoolQuadrant): [number, number] {
+  return POOL_QUADRANTS[q];
+}
+
 export const PLUS_POS = { C: [0.5, 0.5], S1: [0.5, 0.92], S2: [0.5, 0.08], G1: [0.08, 0.5], G2: [0.92, 0.5] } as const;
 
 /** The goal at the end of a turn from a start (S1 faces north: left is west, G1). */
@@ -237,7 +310,7 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     throw new Error(`Protocolo no válido: ${msg}`);
   };
   if (p.version !== 1 || p.kind !== 'maze') fail('versión o tipo de protocolo no soportado');
-  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus' && p.apparatus !== 'radial') fail('laberinto desconocido');
+  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus' && p.apparatus !== 'radial' && p.apparatus !== 'pool') fail('laberinto desconocido');
   const k = { ...DEFAULT_MAZE_PARAMS, ...p.params };
   if (!(Number.isInteger(k.arms) && k.arms >= 3 && k.arms <= 24)) fail('el laberinto radial debe tener entre 3 y 24 brazos');
   if (!(k.memoryHalfLifeS > 0)) fail('la vida media de la memoria debe ser mayor que 0');
@@ -252,10 +325,14 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     ['el aprendizaje de giros', k.responseRate],
     ['la tasa de despistes', k.slipRate],
     ['la pérdida por elección', k.itemLoss],
+    ['el aprendizaje de las claves de la sala', k.roomRate],
+    ['el aprendizaje del faro', k.beaconRate],
   ] as const)
     if (!(v >= 0 && v <= 1)) fail(`${name} debe estar entre 0 y 1`);
   if (!(k.choiceBeta > 0)) fail('la precisión de la elección debe ser mayor que 0');
   if (!(k.speed > 0)) fail('la velocidad debe ser mayor que 0');
+  if (!(k.swimSpeed > 0)) fail('la velocidad de nado debe ser mayor que 0');
+  if (!(k.giveUpS > 0)) fail('el tiempo para dejar de buscar debe ser mayor que 0');
   if (p.phases.length === 0) fail('debe tener al menos una fase');
   for (const ph of p.phases) {
     if (!(Number.isInteger(ph.trials) && ph.trials >= 1)) fail(`los ensayos de "${ph.name}" deben ser un entero ≥ 1`);
@@ -267,6 +344,12 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     }
     if (ph.pauseAfter !== undefined && !(Number.isInteger(ph.pauseAfter) && ph.pauseAfter >= 1 && ph.pauseAfter < k.arms)) fail(`la pausa de "${ph.name}" debe llegar tras 1 a ${k.arms - 1} elecciones`);
     if (!((ph.pauseS ?? 0) >= 0)) fail(`la pausa de "${ph.name}" no puede ser negativa`);
+    if (p.apparatus === 'pool') {
+      if (ph.platform !== undefined && ph.platform !== 'none' && !(ph.platform in POOL_QUADRANTS)) fail(`plataforma desconocida en "${ph.name}"`);
+      if (ph.start !== undefined && ph.start !== 'random' && ph.start !== 'novel' && !(ph.start in POOL_STARTS)) fail(`salida desconocida en "${ph.name}"`);
+      if (!((ph.swimS ?? 60) >= 5)) fail(`el nado de "${ph.name}" debe durar al menos 5 s`);
+      if (ph.beacon && (ph.platform ?? 'NE') === 'none') fail(`"${ph.name}": el faro marca la plataforma; sin plataforma no hay faro`);
+    }
   }
 }
 
@@ -280,6 +363,8 @@ interface Waypoint {
   empties?: number;
   cueAt?: number[];
   code?: 'retro' | 'pro';
+  /** Seconds to get here from the previous point (instead of the running speed). */
+  t?: number;
 }
 
 const DEFAULT_ITI_S = 20;
@@ -332,6 +417,13 @@ export class MazeSession implements Steppable {
   private radialArms: number[] = [];
   private radialCues: number[] = [];
   private hidden = false;
+  // Water maze.
+  private vRoom = 0;
+  private vBeacon = 0;
+  private roomGoal: [number, number] | null = null;
+  private trainedQuadrant: PoolQuadrant | null = null;
+  private readonly usedStarts = new Set<PoolStart>();
+  private poolRecord: Partial<MazeTrial> = {};
 
   constructor(protocol: MazeProtocol, seed: number) {
     validateMazeProtocol(protocol);
@@ -341,6 +433,7 @@ export class MazeSession implements Steppable {
     this.rng = new Rng(seed);
     this.knowledge = Array.from({ length: this.p.units }, () => 0);
     if (protocol.apparatus === 'plus') [this.x, this.y] = PLUS_POS.S1;
+    if (protocol.apparatus === 'pool') [this.x, this.y] = poolToMaze(...POOL_STARTS.W);
     if (protocol.apparatus === 'radial') {
       this.x = 0.5;
       this.y = 0.5;
@@ -401,7 +494,11 @@ export class MazeSession implements Steppable {
     this.running = true;
     this.seg = 0;
     this.segT = 0;
-    if (this.protocol.apparatus === 'radial') {
+    if (this.protocol.apparatus === 'pool') {
+      this.food = null;
+      this.path = this.poolPath();
+      [this.x, this.y] = [this.path[0]!.x, this.path[0]!.y];
+    } else if (this.protocol.apparatus === 'radial') {
       this.food = 'goal';
       this.x = 0.5;
       this.y = 0.5;
@@ -524,6 +621,122 @@ export class MazeSession implements Steppable {
     return pts;
   }
 
+  /** The whole swim (see the model at the top), one point every quarter of a second. */
+  private poolPath(): Waypoint[] {
+    const ph = this.phase;
+    const k = this.p;
+    const room = ph.room ?? true;
+    const platformQ = ph.platform ?? 'NE';
+    const platform = platformQ === 'none' ? null : POOL_QUADRANTS[platformQ];
+    const beacon = (ph.beacon ?? false) && platform !== null;
+    if (platformQ !== 'none' && this.trainedQuadrant === null) this.trainedQuadrant = platformQ;
+    const starts: PoolStart[] = ['N', 'E', 'S', 'W'];
+    let start: PoolStart;
+    if (ph.start === 'random' || ph.start === undefined) start = starts[this.rng.int(0, 3)] as PoolStart;
+    else if (ph.start === 'novel') {
+      const fresh = starts.filter((s) => !this.usedStarts.has(s));
+      const from = fresh.length ? fresh : starts;
+      start = from[this.rng.int(0, from.length - 1)] as PoolStart;
+    } else start = ph.start;
+    this.usedStarts.add(start);
+    const dt = 0.25;
+    const swimS = ph.swimS ?? 60;
+    let [u, v] = POOL_STARTS[start];
+    // Facing the center, as a rat put in against the wall.
+    let heading = Math.atan2(-v, -u);
+    let trust = 1;
+    let t = 0;
+    let quadrantS = 0;
+    let found = false;
+    const toMaze = (a: number, b: number, pause: number, extra: Partial<Waypoint> = {}): Waypoint => {
+      const [x, y] = poolToMaze(a, b);
+      return { x, y, pause, t: dt, ...extra };
+    };
+    const pts: Waypoint[] = [{ ...toMaze(u, v, 1), t: undefined }];
+    const path: [number, number][] = [[u, v]];
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    while (t < swimS) {
+      let dx = 0;
+      let dy = 0;
+      let w = 0;
+      if (room && this.roomGoal && this.vRoom > 0) {
+        const [gx, gy] = this.roomGoal;
+        const d = Math.hypot(gx - u, gy - v);
+        const pull = this.vRoom * trust;
+        if (d > 1e-6) {
+          dx += (pull * (gx - u)) / d;
+          dy += (pull * (gy - v)) / d;
+        }
+        w += pull;
+        // Nothing where it should be: the place is given up for a while.
+        if (d < 0.2) trust *= Math.exp(-dt / k.giveUpS);
+        else trust += (1 - trust) * (dt / 20);
+      }
+      if (beacon && platform && this.vBeacon > 0) {
+        const d = Math.hypot(platform[0] - u, platform[1] - v);
+        if (d > 1e-6) {
+          dx += (this.vBeacon * (platform[0] - u)) / d;
+          dy += (this.vBeacon * (platform[1] - v)) / d;
+        }
+        w += this.vBeacon;
+      }
+      const strength = Math.min(1, w);
+      // With little to go by, the rat swims along the wall.
+      const r = Math.hypot(u, v);
+      if (strength < 1 && r > 1e-6) {
+        const tangent = Math.atan2(v, u) + Math.PI / 2 * (Math.cos(heading - Math.atan2(v, u) - Math.PI / 2) >= 0 ? 1 : -1);
+        const out = r < 0.75 ? 0.6 : 0;
+        const tw = (1 - strength) * 0.8;
+        dx += tw * (Math.cos(tangent) + (out * u) / r);
+        dy += tw * (Math.sin(tangent) + (out * v) / r);
+      }
+      const desired = Math.atan2(dy, dx);
+      const noise = 0.8 * (1 - 0.75 * strength);
+      heading = wrap(heading + 0.5 * wrap(desired - heading) + this.gauss() * noise);
+      u += k.swimSpeed * dt * Math.cos(heading);
+      v += k.swimSpeed * dt * Math.sin(heading);
+      const rr = Math.hypot(u, v);
+      if (rr > 0.95) {
+        u *= 0.95 / rr;
+        v *= 0.95 / rr;
+        heading = wrap(Math.atan2(-v, -u) + (this.rng.chance(0.5) ? 1 : -1) * (Math.PI / 2 - 0.4 + this.gauss() * 0.2));
+      }
+      t += dt;
+      if (this.trainedQuadrant && poolQuadrantOf(u, v) === this.trainedQuadrant) quadrantS += dt;
+      if (Math.abs(t - Math.round(t)) < 1e-6) path.push([Math.round(u * 100) / 100, Math.round(v * 100) / 100]);
+      if (platform && Math.hypot(platform[0] - u, platform[1] - v) < POOL_PLATFORM_R) {
+        found = true;
+        pts.push(toMaze(u, v, 0));
+        break;
+      }
+      pts.push(toMaze(u, v, 0));
+    }
+    const last = pts[pts.length - 1] as Waypoint;
+    if (platform) {
+      // On the platform for a while (guided there if it did not find it).
+      if (!found) pts.push({ ...toMaze(platform[0], platform[1], 0), t: 3 });
+      (pts[pts.length - 1] as Waypoint).pause = 5;
+    } else last.pause = 0.5;
+    this.poolRecord = {
+      poolStart: start,
+      platform: platformQ,
+      beacon,
+      room,
+      found,
+      latencyS: Math.round(t * 100) / 100,
+      quadrantS: Math.round(quadrantS * 100) / 100,
+      path,
+      ...(this.trainedQuadrant ? { trainedQuadrant: this.trainedQuadrant } : {}),
+    };
+    return pts;
+  }
+
+  /** A standard normal number (Box-Muller). */
+  private gauss(): number {
+    const a = Math.max(1e-12, this.rng.next());
+    return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * this.rng.next());
+  }
+
   private shuffle<T>(xs: T[]): T[] {
     const a = [...xs];
     for (let i = a.length - 1; i > 0; i--) {
@@ -554,7 +767,7 @@ export class MazeSession implements Steppable {
       return;
     }
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    this.segT += len > 0 ? (this.p.speed * dt) / len : 1;
+    this.segT += b.t !== undefined ? dt / b.t : len > 0 ? (this.p.speed * dt) / len : 1;
     this.heading = Math.atan2(b.y - a.y, b.x - a.x);
     if (this.segT >= 1) {
       this.seg++;
@@ -574,6 +787,10 @@ export class MazeSession implements Steppable {
       } else this.eating = false;
       if (this.errorAt.includes(this.seg)) this.errors++;
       const last = this.seg === this.path.length - 1;
+      if (last && this.protocol.apparatus === 'pool' && this.poolRecord.platform !== 'none') {
+        // Out of the water: the platform is the reinforcer.
+        this.reinforcerTicks.push(this.tick);
+      }
       if (last && this.food !== null && this.protocol.apparatus !== 'radial' && (this.protocol.apparatus === 'multiT' || this.chosen === this.food)) {
         this.eating = true;
         this.reinforcerTicks.push(this.tick);
@@ -587,7 +804,7 @@ export class MazeSession implements Steppable {
   private endTrial(): void {
     this.running = false;
     this.eating = false;
-    const fed = this.protocol.apparatus === 'multiT' ? this.food !== null : this.chosen === this.food;
+    const fed = this.protocol.apparatus === 'pool' ? this.poolRecord.platform !== 'none' : this.protocol.apparatus === 'multiT' ? this.food !== null : this.chosen === this.food;
     const record: MazeTrial = {
       trial: this.trialNo,
       phaseIndex: this.phaseIdx,
@@ -595,7 +812,22 @@ export class MazeSession implements Steppable {
       reward: fed,
       timeS: ((this.tick - this.trialStart) * TICK_MS) / 1000,
     };
-    if (this.protocol.apparatus === 'radial') {
+    if (this.protocol.apparatus === 'pool') {
+      Object.assign(record, this.poolRecord);
+      const q = this.poolRecord.platform;
+      if (q && q !== 'none') {
+        // Rescorla-Wagner over the cues present when the rat got out of the water.
+        const room = this.poolRecord.room ?? true;
+        const beacon = this.poolRecord.beacon ?? false;
+        const err = 1 - (room ? this.vRoom : 0) - (beacon ? this.vBeacon : 0);
+        if (room) {
+          this.vRoom += this.p.roomRate * err;
+          const target = POOL_QUADRANTS[q];
+          this.roomGoal = this.roomGoal ? [this.roomGoal[0] + (target[0] - this.roomGoal[0]) * 0.5, this.roomGoal[1] + (target[1] - this.roomGoal[1]) * 0.5] : [...target];
+        }
+        if (beacon) this.vBeacon += this.p.beaconRate * err;
+      }
+    } else if (this.protocol.apparatus === 'radial') {
       const seen = new Set<number>();
       record.errors = this.radialArms.filter((a) => (seen.has(a) ? true : (seen.add(a), false))).length;
       record.arms = [...this.radialArms];
@@ -629,7 +861,9 @@ export class MazeSession implements Steppable {
     this.trialsLeft--;
     this.awayUntil = this.tick + Math.max(1, secondsToTicks(this.phase.itiS ?? DEFAULT_ITI_S));
     this.hidden = false;
-    if (this.protocol.apparatus === 'radial') {
+    if (this.protocol.apparatus === 'pool') {
+      // Stays where it was until the next trial (drawn as out of the pool).
+    } else if (this.protocol.apparatus === 'radial') {
       this.x = 0.5;
       this.y = 0.5;
       this.cueAt = Array.from({ length: this.p.arms }, (_, i) => i);
@@ -663,7 +897,15 @@ export class MazeSession implements Steppable {
       foodAt: this.running ? this.food : null,
       ...(this.protocol.apparatus === 'plus'
         ? { start: this.start, placeValues: [...this.place] as [number, number], turnValues: [...this.turn] as [number, number] }
-        : this.protocol.apparatus === 'radial'
+        : this.protocol.apparatus === 'pool'
+          ? {
+              platformAt: this.running && this.poolRecord.platform && this.poolRecord.platform !== 'none' ? poolToMaze(...POOL_QUADRANTS[this.poolRecord.platform]) : null,
+              beaconOn: this.running && (this.poolRecord.beacon ?? false),
+              roomOn: this.running ? (this.poolRecord.room ?? true) : (this.phase.room ?? true),
+              vRoom: this.vRoom,
+              vBeacon: this.vBeacon,
+            }
+          : this.protocol.apparatus === 'radial'
           ? { arms: this.p.arms, cueAt: [...this.cueAt], emptied: [...this.emptied], code: this.code }
           : { knowledge: [...this.knowledge], expectancy: this.expectancy }),
     };

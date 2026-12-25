@@ -426,3 +426,32 @@ describe('Radial maze working memory (Olton, 1978; Suzuki et al., 1980; Cook, Br
     expect(at6).toBeGreaterThan(at10 + 0.3);
   });
 });
+
+describe('The water maze (Morris, 1981, fig. 8.34; Roberts & Pearce, 1999, fig. 8.36)', () => {
+  const lastOf = (p: MazeProtocol, f: (t: MazeTrial) => number) => avg(Array.from({ length: 20 }, (_, s) => f(mazeRun(p, s + 1).at(-1) as MazeTrial)));
+  it('rats learn a place: a new start costs nothing, a moved platform sends them to the old place first', () => {
+    const [same, moved, control] = mazeGroups('piscina-morris') as [MazeProtocol, MazeProtocol, MazeProtocol];
+    const first = avg(Array.from({ length: 20 }, (_, s) => mazeRun(control, s + 1)[0]!.latencyS!));
+    const sameLat = lastOf(same, (t) => t.latencyS!);
+    expect(first).toBeGreaterThan(40);
+    expect(sameLat).toBeLessThan(12);
+    expect(lastOf(control, (t) => t.latencyS!)).toBeLessThan(12);
+    expect(lastOf(moved, (t) => t.latencyS!)).toBeGreaterThan(sameLat + 10);
+    expect(lastOf(moved, (t) => t.quadrantS!)).toBeGreaterThan(8);
+    // They do find the new platform in the end.
+    expect(lastOf(moved, (t) => (t.found ? 1 : 0))).toBeGreaterThan(0.7);
+  });
+  it('a beacon learned first blocks learning about the room', () => {
+    const [block, oneSession, none] = mazeGroups('piscina-bloqueo') as [MazeProtocol, MazeProtocol, MazeProtocol];
+    const q = (p: MazeProtocol) => lastOf(p, (t) => t.quadrantS!);
+    expect(q(block)).toBeLessThan(15);
+    expect(q(oneSession)).toBeGreaterThan(q(block) + 5);
+    expect(q(none)).toBeGreaterThan(q(block) + 8);
+  });
+  it('one row per swim, with the path', () => {
+    const t = mazeTrialsTable(mazeRun((mazeGroups('piscina-bloqueo')[2] as MazeProtocol), 1));
+    expect(t.columns).toContain('tiempo_cuadrante_s');
+    expect(t.rows.at(-1)!['plataforma']).toBe('sin plataforma');
+    expect(String(t.rows[0]!['recorrido']).split(' ').length).toBeGreaterThan(2);
+  });
+});

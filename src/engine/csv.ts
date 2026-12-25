@@ -448,6 +448,23 @@ export function errorsAfter(arms: readonly number[], k: number): number {
 const CUE_CHANGE_LABEL = { none: 'ninguno', rotate: 'rotación', transpose: 'transposición' } as const;
 
 export function mazeTrialsTable(trials: readonly MazeTrial[]): DataTable {
+  if (trials.some((t) => t.latencyS !== undefined)) {
+    const columns = ['ensayo', 'fase', 'salida', 'plataforma', 'faro', 'claves_sala', 'encontro', 'latencia_s', 'cuadrante_entrenado', 'tiempo_cuadrante_s', 'recorrido'];
+    const rows = trials.map((t) => ({
+      ensayo: t.trial,
+      fase: t.phaseName,
+      salida: t.poolStart,
+      plataforma: t.platform === 'none' ? 'sin plataforma' : t.platform,
+      faro: t.beacon ? 'sí' : 'no',
+      claves_sala: t.room ? 'sí' : 'no',
+      encontro: t.platform === 'none' ? undefined : t.found ? 1 : 0,
+      latencia_s: t.latencyS,
+      cuadrante_entrenado: t.trainedQuadrant,
+      tiempo_cuadrante_s: t.quadrantS,
+      recorrido: (t.path ?? []).map(([u, v]) => `${u}:${v}`).join(' '),
+    }));
+    return { columns, rows };
+  }
   if (trials.some((t) => t.arms !== undefined)) {
     const n = Math.max(...trials.map((t) => new Set(t.arms).size));
     const columns = ['ensayo', 'fase', 'elecciones', 'errores', 'distintos_primeras', 'pausa_tras', 'cambio_objetos', 'errores_tras_pausa', 'objetos_nuevos_tras_pausa', 'brazos_nuevos_tras_pausa', 'brazos', 'objetos', 'tiempo_s'];

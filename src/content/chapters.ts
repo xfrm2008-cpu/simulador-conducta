@@ -587,11 +587,6 @@ export const CHAPTERS: BookChapter[] = [
         templates: ['laberinto-radial', 'radial-rotacion', 'radial-codigo'],
       },
       {
-        title: 'Laberinto de agua de Morris',
-        pages: '343-355',
-        status: 'reading',
-      },
-      {
         title: 'Temporización de intervalos: procedimiento de pico y bisección temporal',
         pages: '336-340',
         status: 'available',
@@ -604,6 +599,13 @@ export const CHAPTERS: BookChapter[] = [
         status: 'available',
         figures: '8.29A',
         templates: ['inhibicion-demora'],
+      },
+      {
+        title: 'Laberinto de agua de Morris: aprender un lugar y bloqueo entre claves espaciales',
+        pages: '347-352',
+        status: 'available',
+        figures: '8.34, 8.36',
+        templates: ['piscina-morris', 'piscina-bloqueo'],
       },
     ],
     summary: 'Control de estímulos y cognición animal: generalización, memoria y temporización.',

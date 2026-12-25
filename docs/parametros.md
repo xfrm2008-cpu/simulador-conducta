@@ -443,6 +443,22 @@ Fases: `pauseAfter` (elección tras la que la rata sale), `pauseS` y `cueChange`
 
 Resultados de calibración (30 ratas): 8 brazos 7,6 distintos y 17 brazos 15,7. Tras la pausa: sin cambios 92 % a objetos nuevos y 92 % a brazos nuevos; rotación 92 % y 45 %; transposición alrededor del 50 % en ambas. Errores de más según la elección de la pausa (2, 4, 6, 8, 10): 0,6, 0,9, 1,4, 1,3, 0,7. **Diferencia con el libro:** Cook et al. midieron los errores con otra escala; aquí la forma de U invertida es la misma, pero los valores absolutos no se comparan.
 
+### Piscina de Morris (`apparatus: "pool"`)
+
+Morris (1981) y Roberts y Pearce (1999). La rata nada en una piscina redonda hasta una plataforma escondida. Las claves de la sala y el faro ganan fuerza con Rescorla-Wagner en cada ensayo que termina en la plataforma (comparten λ = 1, así que compiten). La sala además guarda dónde estaba la plataforma. El nado es un paseo aleatorio orientado: cada 0,25 s gira hacia el faro (peso V_faro) y hacia el lugar recordado (peso V_sala), con un ruido que baja cuanto más tira; sin nada que la guíe nada pegada a la pared.
+
+| Parámetro | Valor | Qué hace | Fuente |
+|---|---|---|---|
+| `roomRate` | 0,12 | Aprendizaje de las claves de la sala por ensayo. | Calibrado: de 59 s a unos 5 s en 15 ensayos |
+| `beaconRate` | 0,06 | Aprendizaje del faro por ensayo. Bajo, para que 1 sesión (4 ensayos) deje casi todo por aprender, como suponen Roberts y Pearce. | Calibrado con la fig. 8.36B |
+| `swimSpeed` | 0,27 | Radios de la piscina por segundo (unos 20 cm/s en una piscina de 1,5 m). | Morris (1981) |
+| `giveUpS` | 8 | Segundos sin encontrar nada en el lugar recordado antes de buscar más lejos. | Calibrado: el grupo lugar nuevo encuentra la plataforma nueva |
+
+Fases: `start` (N, E, S, O, al azar o un punto nuevo), `platform` (cuadrante o ninguna, para la prueba), `beacon`, `room` (cortina abierta) y `swimS` (60 s; si no la encuentra, se la guía).
+
+Resultados de calibración (30 ratas): Morris, prueba: mismo lugar 3 s, lugar nuevo 27 s (17 s en el cuadrante de antes), control 5 s. Roberts y Pearce, segundos en el cuadrante correcto: bloqueo 10, control de 1 sesión 20, sin entrenamiento 25 (azar 15). **Diferencias con el libro:** el número de ensayos de entrenamiento de Morris no está en el libro (aquí 15). La piscina se dibuja con cuatro claves de sala genéricas.
+
+
 ## Regulación conductual (`src/engine/regulationSession.ts`)
 
 Bouton (2016, pp. 277-284, figs. 7.18-7.20); Premack (1963a, 1971a); Timberlake y Allison (1974); Staddon (1979); Allison (1989). La caja tiene palanca, comedero, bebedero y rueda. Con acceso libre, la rata reparte la sesión entre las actividades según su **punto de felicidad** (`baseline`, proporción del tiempo). Una contingencia ata una actividad instrumental I a una contingente C: cada requisito de I da (acceso) u obliga a hacer (rueda motorizada) una cantidad de C. En segundos, r = segundos de C por segundo de I.

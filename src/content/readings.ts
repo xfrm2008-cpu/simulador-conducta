@@ -198,6 +198,14 @@ export const READINGS: Record<string, ChartReading> = {
     read: 'Eje horizontal: elección tras la que llegó la pausa; eje vertical: errores después de la pausa, por encima de los del control en el mismo punto.',
     book: 'Fig. 8.24A: la curva sube hasta la mitad del ensayo y baja después. La pausa estorba más cuando la lista que hay que recordar es más larga: los brazos visitados al principio, los que faltan al final.',
   },
+  'piscina-morris': {
+    read: 'Para cada grupo, la barra oscura son los segundos que tardó en llegar a la plataforma en el ensayo de prueba, y la clara, los segundos que nadó en el cuadrante noreste, donde estaba la plataforma en el entrenamiento. En la pestaña Caja, la línea azul es el recorrido de la rata.',
+    book: 'Fig. 8.34: el libro dibuja los recorridos. El mismo lugar y el control van casi en línea recta a la plataforma; el lugar nuevo da vueltas primero donde estaba antes.',
+  },
+  'piscina-bloqueo': {
+    read: 'Cada barra son los segundos, de 60, que la rata nadó en el cuadrante donde estaba la plataforma, en la prueba sin faro ni plataforma. La barra gris es el azar: un cuarto del tiempo.',
+    book: 'Fig. 8.36B: el grupo de bloqueo queda cerca del azar y los dos controles muy por encima, con unos 20 a 25 s.',
+  },
   'interferencia-proactiva': {
     read: 'Cada par de barras es el porcentaje de aciertos cuando la muestra anterior fue igual o distinta.',
     book: 'Sin figura (pp. 327-328): con intervalos cortos se acierta menos cuando la muestra anterior fue distinta; con intervalos largos la diferencia desaparece.',
