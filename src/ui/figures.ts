@@ -1269,7 +1269,10 @@ export class PavlovianCurveFigure {
       const label = this.ratio || new Set(this.cueNames).size === 1 ? (this.names[i] ?? '') : `${this.names[i] ?? ''} (${cueName})`;
       return { label, color: this.colors[i % this.colors.length] as string, values };
     });
-    drawLines(this.canvas, series, this.ratio ? 'Bloques de 2 ensayos' : 'Ensayos', this.ratio ? 0.6 : 1, (v) => v.toFixed(2), (this.lastPhases[0]?.length ?? 0) > 1 ? { phases } : {});
+    drawLines(this.canvas, series, this.ratio ? 'Bloques de 2 ensayos' : 'Ensayos', this.ratio ? 0.6 : 1, (v) => v.toFixed(2), {
+      ...((this.lastPhases[0]?.length ?? 0) > 1 ? { phases } : {}),
+      ...(this.ratio ? { minPoints: 5 } : {}),
+    });
     this.legend.innerHTML = series.map((s) => `<span style="color:${esc(s.color)}">━ ${esc(s.label)}</span>`).join(' &nbsp; ');
   }
 }
@@ -1853,7 +1856,7 @@ export class RunwayFrustrationFigure {
       } else series.push({ label: `${short}: nunca comida en A1`, color, values: mean(null) });
     });
     this.legend.innerHTML = series.map((x) => `<span style="color:${esc(x.color)}">━ ${esc(x.label)}</span>`).join(' &nbsp; ');
-    drawLines(this.canvas, series, 'Bloques de 8 ensayos', 3, (v) => v.toFixed(1), { minPoints: 13, phases });
+    drawLines(this.canvas, series, 'Bloques de 8 ensayos', 3, (v) => v.toFixed(1), { minPoints: 14, phases });
   }
 }
 

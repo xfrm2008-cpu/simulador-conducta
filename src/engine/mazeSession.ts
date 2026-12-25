@@ -67,7 +67,8 @@
  * room coordinates. Swimming is a correlated random walk: every quarter of a
  * second the rat turns toward the beacon (weight V_beacon) and toward the
  * remembered place (weight V_room), with noise that shrinks as the pull grows;
- * a rat that knows nothing swims along the wall (thigmotaxis). If it reaches
+ * a rat that knows nothing goes round along the wall (thigmotaxis), turning
+ * back now and then. If it reaches
  * the remembered place and finds nothing, its trust in it fades within a few
  * seconds and it searches farther away (Morris, 1981: new place). A trial ends
  * on the platform, or after `swimS`: with a platform the rat is then guided to
@@ -195,12 +196,12 @@ export const DEFAULT_MAZE_PARAMS: MazeParams = {
   memoryHalfLifeS: 2400,
   dualCode: true,
   roomRate: 0.12,
-  beaconRate: 0.06,
+  beaconRate: 0.035,
   swimSpeed: 0.27,
   giveUpS: 8,
   runwayRate: 0.08,
   habitRate: 0.04,
-  frustrationGain: 1.5,
+  frustrationGain: 0.7,
   minSpeed: 0.5,
   maxSpeed: 2.5,
 };
@@ -418,6 +419,8 @@ interface Waypoint {
 }
 
 const DEFAULT_ITI_S = 20;
+/** Water maze: mean time a rat that goes round the wall keeps the same direction (s). */
+const WALL_TURN_S = 30;
 const RECENT_ARMS = 3;
 const EAT_S = 4;
 
@@ -732,7 +735,10 @@ export class MazeSession implements Steppable {
     let [u, v] = POOL_STARTS[start];
     // Facing the center, as a rat put in against the wall.
     let heading = Math.atan2(-v, -u);
+    /** Which way round it goes when it swims along the wall. */
+    let side = this.rng.chance(0.5) ? 1 : -1;
     let trust = 1;
+    const known = Math.min(1, this.vRoom + this.vBeacon);
     let t = 0;
     let quadrantS = 0;
     let found = false;
@@ -772,8 +778,10 @@ export class MazeSession implements Steppable {
       // With little to go by, the rat swims along the wall.
       const r = Math.hypot(u, v);
       if (strength < 1 && r > 1e-6) {
-        const tangent = Math.atan2(v, u) + Math.PI / 2 * (Math.cos(heading - Math.atan2(v, u) - Math.PI / 2) >= 0 ? 1 : -1);
-        const out = r < 0.75 ? 0.6 : 0;
+        if (this.rng.chance(dt / WALL_TURN_S)) side = -side;
+        const tangent = Math.atan2(v, u) + (Math.PI / 2) * side;
+        // A trained rat knows the platform is away from the wall, and looks for it at that distance.
+        const out = r < 0.75 - 0.25 * known ? 0.6 : r > 0.75 ? -0.6 * known : 0;
         const tw = (1 - strength) * 0.8;
         dx += tw * (Math.cos(tangent) + (out * u) / r);
         dy += tw * (Math.sin(tangent) + (out * v) / r);
@@ -787,7 +795,8 @@ export class MazeSession implements Steppable {
       if (rr > 0.95) {
         u *= 0.95 / rr;
         v *= 0.95 / rr;
-        heading = wrap(Math.atan2(-v, -u) + (this.rng.chance(0.5) ? 1 : -1) * (Math.PI / 2 - 0.4 + this.gauss() * 0.2));
+        // Slide along the wall in the direction of its round.
+        heading = wrap(Math.atan2(v, u) + side * (Math.PI / 2 + 0.4 + this.gauss() * 0.2));
       }
       t += dt;
       if (this.trainedQuadrant && poolQuadrantOf(u, v) === this.trainedQuadrant) quadrantS += dt;

@@ -156,6 +156,18 @@ function niceStep(span: number, width: number, minPx = 38): number {
   return Math.max(1, 10 * mag);
 }
 
+/**
+ * Step between the horizontal grid lines of an axis from 0 to `max`: a round
+ * number (1, 2, 2.5, 5, 10…) that gives 3 to 6 lines and that `format` writes
+ * exactly, so no label is rounded to a number its line is not at.
+ */
+export function yStep(max: number, format: (v: number) => string = String): number {
+  const mag = 10 ** Math.floor(Math.log10(Math.max(max, 1e-9)));
+  const steps = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map((m) => m * mag).filter((s) => max / s >= 2 - 1e-9 && max / s <= 6 + 1e-9);
+  const exact = (s: number) => Math.abs(Number.parseFloat(format(s)) - s) < 1e-9 * Math.max(1, s) || Math.abs(Number.parseFloat(format(s)) - 100 * s) < 1e-6;
+  return steps.find(exact) ?? (steps[0] as number);
+}
+
 /** Numbers along the x axis at whole values (trial, minute or block numbers). */
 function drawXTicks(
   ctx: CanvasRenderingContext2D,
@@ -345,7 +357,9 @@ export function drawStrengthChart(canvas: HTMLCanvasElement, records: readonly T
   ctx.lineWidth = 1;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for (let v = yMin; v <= yMax + 1e-9; v += 0.2) {
+  // Counted in whole steps, so that zero is never written as "-0.0".
+  for (let k = Math.round(yMin / 0.2); k * 0.2 <= yMax + 1e-9; k++) {
+    const v = k * 0.2;
     ctx.beginPath();
     ctx.moveTo(P.left, y(v));
     ctx.lineTo(w - P.right, y(v));
@@ -821,18 +835,16 @@ export function drawLines(
   ]);
   let yMax = yMaxMin;
   for (const v of extremes) if (v > yMax) yMax = v;
-  if (yMax > yMaxMin && series.some((s) => s.sem)) {
-    // Means and errors have decimals: round the axis up so its four steps are round.
-    const unit = (4 * 10 ** Math.floor(Math.log10(yMax))) / 10;
-    yMax = Math.ceil(yMax / unit - 1e-9) * unit;
-  }
+  // The top of the axis is a grid line too.
+  const step = yStep(yMax, yFormat);
+  const above = Math.ceil(yMax / step - 1e-9);
+  yMax = above * step;
   const n = Math.max(opts.minPoints ?? 10, ...series.map((s) => s.values.length));
   const axis = xAxis(canvas, P.left, plotW, P.top, plotH, 0, n);
   // Negative values (e.g. an inhibitor's V) extend the axis below 0.
   let yMin = 0;
   for (const v of extremes) if (v < yMin) yMin = v;
   // Keep 0 on a grid line: the negative part uses whole steps of the positive one.
-  const step = yMax / 4;
   const below = yMin < 0 ? Math.ceil(-yMin / step - 1e-9) : 0;
   yMin = -below * step;
   const x = (i: number) => axis.x(i + 0.5);
@@ -841,7 +853,7 @@ export function drawLines(
   ctx.fillStyle = '#5b5d78';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for (let k = -below; k <= 4; k++) {
+  for (let k = -below; k <= above; k++) {
     const v = step * k;
     ctx.beginPath();
     ctx.moveTo(P.left, y(v));
@@ -960,31 +972,30 @@ export function drawScatter(
   const plotW = w - PAD.left - PAD.right;
   const plotH = h - PAD.top - PAD.bottom;
   const all = points.flatMap((p) => [p, ...(p.animals ?? [])]);
-  const niceMax = (v: number) => {
-    const step = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
-    return Math.ceil(v / step) * step;
-  };
-  const xMax = opts.xMax ?? niceMax(Math.max(10, ...all.map((p) => p.x)) * 1.05);
-  const yRaw = Math.max(10, ...all.map((p) => p.y)) * 1.1;
-  const yStep = 2 * 10 ** Math.floor(Math.log10(yRaw));
-  const yMax = opts.yMax ?? Math.ceil(yRaw / yStep) * yStep; // four round ticks
+  const xRaw = opts.xMax ?? Math.max(10, ...all.map((p) => p.x)) * 1.05;
+  const yRaw = opts.yMax ?? Math.max(10, ...all.map((p) => p.y)) * 1.1;
+  const whole = (v: number) => String(Math.round(v));
+  const xGap = yStep(xRaw, whole);
+  const yGap = yStep(yRaw, whole);
+  const xMax = Math.ceil(xRaw / xGap - 1e-9) * xGap;
+  const yMax = Math.ceil(yRaw / yGap - 1e-9) * yGap;
   const x = (v: number) => PAD.left + (plotW * v) / xMax;
   const y = (v: number) => PAD.top + plotH * (1 - v / yMax);
   ctx.strokeStyle = '#ece4d4';
   ctx.fillStyle = '#5b5d78';
-  for (let k = 0; k <= 4; k++) {
-    const vy = (yMax * k) / 4;
+  for (let vy = 0; vy <= yMax + 1e-9; vy += yGap) {
     ctx.beginPath();
     ctx.moveTo(PAD.left, y(vy));
     ctx.lineTo(w - PAD.right, y(vy));
     ctx.stroke();
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(Math.round(vy)), PAD.left - 4, y(vy));
-    const vx = (xMax * k) / 4;
+    ctx.fillText(whole(vy), PAD.left - 4, y(vy));
+  }
+  for (let vx = 0; vx <= xMax + 1e-9; vx += xGap) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(String(Math.round(vx)), x(vx), h - PAD.bottom + 3);
+    ctx.fillText(whole(vx), x(vx), h - PAD.bottom + 3);
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -1022,11 +1033,51 @@ export function drawScatter(
     }
   }
   ctx.globalAlpha = 1;
-  for (const p of points) {
+  const spots = labelSpots(
+    points.map((p) => ({ x: x(p.x), y: y(p.y), w: ctx.measureText(p.label).width })),
+    { left: PAD.left, right: w, bottom: PAD.top + plotH },
+  );
+  points.forEach((p, i) => {
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(x(p.x), y(p.y), 5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillText(p.label, x(p.x) + 7, y(p.y) - 3);
-  }
+    const spot = spots[i] as { x: number; y: number };
+    // A light edge keeps the label readable over the curve.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(p.label, spot.x, spot.y);
+    ctx.restore();
+    ctx.fillText(p.label, spot.x, spot.y);
+  });
+}
+
+const LABEL_H = 12;
+
+/**
+ * Where to write each point's label (left end and baseline of the text): beside the
+ * point, on the first corner where it stays inside the plot and covers neither
+ * another point nor an earlier label.
+ */
+export function labelSpots(
+  points: readonly { x: number; y: number; w: number }[],
+  area: { left: number; right: number; bottom: number },
+): { x: number; y: number }[] {
+  const placed: { x: number; y: number; w: number }[] = [];
+  return points.map((p, i) => {
+    const corners = [
+      { x: p.x + 7, y: p.y - 3 },
+      { x: p.x - 7 - p.w, y: p.y - 3 },
+      { x: p.x + 7, y: p.y + 3 + LABEL_H },
+      { x: p.x - 7 - p.w, y: p.y + 3 + LABEL_H },
+    ];
+    const inside = (c: { x: number; y: number }) => c.x >= area.left && c.x + p.w <= area.right && c.y <= area.bottom;
+    const free = (c: { x: number; y: number }) =>
+      points.every((o, j) => j === i || o.x + 6 < c.x || o.x - 6 > c.x + p.w || o.y + 6 < c.y - LABEL_H || o.y - 6 > c.y) &&
+      placed.every((o) => o.x + o.w < c.x || o.x > c.x + p.w || o.y < c.y - LABEL_H || o.y - LABEL_H > c.y);
+    const spot = corners.find((c) => inside(c) && free(c)) ?? corners.find(inside) ?? (corners[0] as { x: number; y: number });
+    placed.push({ ...spot, w: p.w });
+    return spot;
+  });
 }

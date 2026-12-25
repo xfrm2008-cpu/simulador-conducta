@@ -1092,7 +1092,7 @@ class ChoiceView extends AnimalView {
       const cue = s.activeCues[0] === 'L' ? ' · luz encendida' : s.activeCues[0] === 'N' ? ' · suena el ruido' : '';
       this.status.textContent = `${s.phaseName} · izquierda: ${s.schedules[0]} · derecha: ${s.schedules[1]}${cue} · t = ${(s.timeS / 60).toFixed(1)} min`;
       this.counters.textContent =
-        `Rata: ${ACTIVITY_LABEL[s.rat.activity]} en la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}` +
+        `Rata: ${s.rat.activity === 'press' ? 'presionando' : `${ACTIVITY_LABEL[s.rat.activity]}, junto a`} la palanca ${s.side === 0 ? 'izquierda' : 'derecha'} · presiones izq./der.: ${b[0]} / ${b[1]} · reforzadores izq./der.: ${r[0]} / ${r[1]}` +
         (s.punishment
           ? ` · choques ${s.shocks ?? 0} · miedo a la caja (E-C) ${s.punishment.fear.toFixed(2)} · presión-choque (R-C) izq./der. ${s.punishment.ro[0].toFixed(2)} / ${s.punishment.ro[1].toFixed(2)}`
           : '');

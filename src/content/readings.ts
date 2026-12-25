@@ -204,7 +204,7 @@ export const READINGS: Record<string, ChartReading> = {
   },
   'piscina-bloqueo': {
     read: 'Cada barra son los segundos, de 60, que la rata nadó en el cuadrante donde estaba la plataforma, en la prueba sin faro ni plataforma. La barra gris es el azar: un cuarto del tiempo.',
-    book: 'Fig. 8.36B: el grupo de bloqueo queda cerca del azar y los dos controles muy por encima, con unos 20 a 25 s.',
+    book: 'Fig. 8.36B: el grupo de bloqueo queda cerca del azar y los dos controles muy por encima, con unos 24 a 26 s.',
   },
   'interferencia-proactiva': {
     read: 'Cada par de barras es el porcentaje de aciertos cuando la muestra anterior fue igual o distinta.',
@@ -350,8 +350,8 @@ export const READINGS: Record<string, ChartReading> = {
     book: 'Fig. 2.15A: el libro dibuja el aprendizaje según la demora. Aquí, la línea sin demora sube primero, la de 4 s más tarde y la de 16 s apenas despega.',
   },
   'frustracion-doble-corredor': {
-    read: 'Eje horizontal: bloques de 8 ensayos (los dos últimos son la prueba); eje vertical: velocidad en el segundo corredor, en pies por segundo. El grupo experimental tiene dos líneas, según haya comido o no en la meta 1; el control, una.',
-    book: 'Fig. 9.11: tras la meta 1 vacía, el grupo experimental llega a unos 3 pies/s; tras comer ahí, y en el control que nunca comió en A1, se queda en unos 2,3.',
+    read: 'Eje horizontal: bloques de 8 ensayos (los cuatro últimos son la prueba); eje vertical: velocidad en el segundo corredor, en pies por segundo. En la prueba, el grupo experimental tiene dos líneas, según haya comido o no en la meta 1; el control, una.',
+    book: 'Fig. 9.11: tras la meta 1 vacía, el grupo experimental llega a unos 3 pies/s; tras comer ahí, y en el control que nunca comió en A1, se queda en unos 2,5.',
   },
   'contraste-negativo': {
     read: RATE_BLOCKS,

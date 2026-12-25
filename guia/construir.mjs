@@ -28,6 +28,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GUIA = join(ROOT, 'guia');
 const BUILD = join(GUIA, '.build');
 const SHOTS = join(GUIA, '.capturas');
+// Practices whose picture is taken with 30 subjects per group (same list as capturas.mjs).
+const THIRTY = new Set(['radial-codigo']);
 const OUT = resolve(process.argv[2] ?? join(GUIA, 'salida'));
 mkdirSync(BUILD, { recursive: true });
 mkdirSync(OUT, { recursive: true });
@@ -186,7 +188,7 @@ function practice(id, body, ctx, tutor) {
   if (editable.has(id)) steps.push('Para ver o cambiar los parámetros de este experimento (grupos, fases, estímulos, duración), pulsa <strong>⚙ Ver parámetros en el laboratorio</strong> en la ficha: se abre el Laboratorio libre con este diseño cargado.');
   if (VARIABLE.has(id)) steps.push('Este efecto aparece en la gran mayoría de las corridas, pero no en todas, como con animales reales: repite con las semillas 2 y 3, o con <strong>30 por grupo</strong> en <strong>Sujetos en cada grupo</strong> y mira la media.');
 
-  const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1.</figcaption></figure>` : '';
+  const shot = existsSync(join(SHOTS, `${id}.jpg`)) ? `<figure class="shot"><img src="${pathToFileURL(join(SHOTS, `${id}.jpg`)).href}" alt=""><figcaption>Resultado en el simulador con la semilla 1${THIRTY.has(id) ? ' y 30 ratas por grupo' : ''}.</figcaption></figure>` : '';
   const groups = t.groups.map((g) => esc(g.name)).join(' · ');
   const extra = f.rest.join('\n').trim();
   return `<section class="practice" id="prac-${id}"><div class="practice-top">

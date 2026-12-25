@@ -68,3 +68,31 @@ describe("feeder click in the operant session", () => {
     expect(snap.clicks).toBeGreaterThanOrEqual(snap.reinforcers);
   });
 });
+
+describe("mazes and the water maze", () => {
+  it("a swimming rat splashes, and getting onto the platform has its own sound", () => {
+    expect(soundEvents(undefined, { activeCues: [], swimming: true, platforms: 0 }, []).sustained).toEqual(["swim:0"]);
+    const r = soundEvents({ activeCues: [], swimming: true, platforms: 0 }, { activeCues: [], swimming: false, platforms: 1 }, []);
+    expect(r).toEqual({ events: ["platform"], sustained: [] });
+  });
+  it("the maze view reports food, swimming and the end of the session to the player", async () => {
+    const { MazeBoxView } = await import("../src/ui/mazeBox");
+    const { soundFx } = await import("../src/ui/sound");
+    const { MazeSession, TEMPLATES } = await import("../src/engine");
+    for (const [id, want] of [["laberinto-radial", ["pellet", "end"]], ["piscina-morris", ["platform", "swim:0", "end"]], ["frustracion-doble-corredor", ["pellet", "phase", "end"]]] as const) {
+      const heard = new Set<string>();
+      const report = soundFx.report.bind(soundFx);
+      soundFx.report = (_s, events, sustained) => [...events, ...sustained].forEach((e) => heard.add(e));
+      const p = TEMPLATES.find((x) => x.id === id)!.groups[0]!.protocol;
+      const s = new MazeSession(p as never, 1);
+      const view = new MazeBoxView({ getContext: () => null } as never, 14, s.snapshot().apparatus);
+      view.update(s.snapshot());
+      while (!s.done) {
+        for (let i = 0; i < 3 && !s.done; i++) s.step();
+        view.update(s.snapshot());
+      }
+      soundFx.report = report;
+      expect([...heard]).toEqual(expect.arrayContaining([...want]));
+    }
+  });
+});

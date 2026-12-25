@@ -6,6 +6,7 @@
 import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, POOL_PLATFORM_R, radialEnd, RUNWAY_X, RUNWAY_Y, type MazeSnapshot } from '../engine';
 import { animalLook, drawMark, type AnimalLook } from './animalLook';
 import { canvasSize } from './canvasSize';
+import { soundEvents, soundFx, type SoundState } from './sound';
 
 const W = 400;
 const H = 220;
@@ -27,6 +28,7 @@ export class MazeBoxView {
   /** Water maze: the path swum in this trial. */
   private trail: [number, number][] = [];
   private trailTrial = -1;
+  private soundState?: SoundState;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -42,6 +44,7 @@ export class MazeBoxView {
     this.y = prev.y;
     this.heading = prev.heading;
     this.timeS = prev.timeS;
+    this.soundState = prev.soundState;
   }
 
   label(animal: number): void {
@@ -59,6 +62,17 @@ export class MazeBoxView {
 
   update(snapshot: MazeSnapshot): void {
     this.snapshot = snapshot;
+    // In the water maze the reinforcer is the platform, not food.
+    const pool = snapshot.apparatus === 'pool';
+    const state: SoundState = {
+      activeCues: [],
+      ...(pool ? { platforms: snapshot.rat.pellets, swimming: !snapshot.away && snapshot.rat.activity === 'explore' } : { pellets: snapshot.rat.pellets }),
+      phase: snapshot.phaseName,
+      done: snapshot.done,
+    };
+    const { events, sustained } = soundEvents(this.soundState, state, []);
+    this.soundState = state;
+    soundFx.report(this, events, sustained);
   }
 
   /** Maze coordinates (0-1) to the drawing. */
