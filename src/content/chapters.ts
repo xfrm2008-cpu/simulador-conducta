@@ -580,8 +580,15 @@ export const CHAPTERS: BookChapter[] = [
         templates: ['igualacion-demorada', 'interferencia-proactiva'],
       },
       {
-        title: 'Laberinto radial, laberinto de agua',
-        pages: '328-355',
+        title: 'Laberinto radial: memoria de trabajo espacial y códigos retrospectivo y prospectivo',
+        pages: '328-331',
+        status: 'available',
+        figures: '8.23, 8.24A',
+        templates: ['laberinto-radial', 'radial-rotacion', 'radial-codigo'],
+      },
+      {
+        title: 'Laberinto de agua de Morris',
+        pages: '343-355',
         status: 'reading',
       },
       {

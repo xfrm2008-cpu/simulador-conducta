@@ -1372,18 +1372,27 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
         [
           ["multiT", "14 unidades en T (Tolman y Honzik)"],
           ["plus", "Cruz elevada (Tolman, Ritchie y Kalish)"],
+          ["radial", "Radial (Olton)"],
         ],
         () => p.apparatus,
         (v) =>
           change(() => {
             p.apparatus = v;
-            const first: MazePhaseDef = v === "plus" ? { name: "Entrenamiento", trials: 48, rule: "place", goal: "G1", itiS: 10 } : { name: "Ensayos con comida", trials: 17, reward: true };
+            const first: MazePhaseDef = v === "plus" ? { name: "Entrenamiento", trials: 48, rule: "place", goal: "G1", itiS: 10 } : v === "radial" ? { name: "Ensayos", trials: 10, itiS: 5 } : { name: "Ensayos con comida", trials: 17, reward: true };
             p.phases = [first];
           }, true),
       ),
       num("Velocidad (laberintos/s)", () => k.speed, (v) => change(() => (k.speed = v)), { min: 0.01, max: 1, step: 0.01 }),
     ),
-    plus
+    p.apparatus === "radial"
+      ? row(
+          num("Brazos", () => k.arms, (v) => change(() => (k.arms = Math.max(3, Math.min(24, Math.round(v)))), true), { min: 3, max: 24, step: 1 }),
+          num("Despistes (elecciones al azar)", () => k.slipRate, (v) => change(() => (k.slipRate = v)), { min: 0, max: 1, step: 0.01 }),
+          num("Olvido de cada lugar por elección", () => k.itemLoss, (v) => change(() => (k.itemLoss = v)), { min: 0, max: 1, step: 0.01 }),
+          num("Vida media de la memoria fuera del laberinto (min)", () => k.memoryHalfLifeS, (v) => change(() => (k.memoryHalfLifeS = v)), { min: 0.5, scale: 1 / 60, hint: "Con una pausa así de larga, la rata pierde la mitad de los lugares que tenía en la lista." }),
+          check("Cambia a recordar lo que falta a mitad del ensayo", () => k.dualCode, (v) => change(() => (k.dualCode = v))),
+        )
+      : plus
       ? row(
           num("Aprendizaje de lugares", () => k.placeRate, (v) => change(() => (k.placeRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo sobre dónde estuvo la comida." }),
           num("Aprendizaje de giros", () => k.responseRate, (v) => change(() => (k.responseRate = v)), { min: 0, max: 1, step: 0.01, hint: "Cuánto aprende por ensayo sobre qué giro dio comida. Más bajo que el de lugares: según Tolman, a la rata le cuesta más aprender respuestas." }),
@@ -1430,9 +1439,38 @@ export function mazeEditor(box: HTMLElement, p: MazeProtocol, change: Change): v
           rr.append(select<"G1" | "G2">("Meta con comida", [["G1", "G1 (oeste)"], ["G2", "G2 (este)"]], () => ph.goal ?? "G1", (v) => change(() => (ph.goal = v))));
         else rr.append(select<"left" | "right">("Giro con comida", [["left", "a la izquierda"], ["right", "a la derecha"]], () => ph.turn ?? "left", (v) => change(() => (ph.turn = v))));
         wrap.append(rr);
+      } else if (p.apparatus === "radial") {
+        const rr = row(
+          check("Pausa a mitad del ensayo", () => ph.pauseAfter !== undefined, (v) => change(() => {
+            if (v) {
+              ph.pauseAfter = Math.min(4, k.arms - 1);
+              ph.pauseS ??= 60;
+            } else {
+              delete ph.pauseAfter;
+              delete ph.pauseS;
+              delete ph.cueChange;
+            }
+          }, true)),
+        );
+        if (ph.pauseAfter !== undefined)
+          rr.append(
+            num("Tras la elección", () => ph.pauseAfter ?? 4, (v) => change(() => (ph.pauseAfter = Math.max(1, Math.min(k.arms - 1, Math.round(v))))), { min: 1, step: 1 }),
+            num("Duración de la pausa (min)", () => ph.pauseS ?? 60, (v) => change(() => (ph.pauseS = v)), { min: 0, scale: 1 / 60 }),
+            select<"none" | "rotate" | "transpose">(
+              "Mientras, los objetos de fuera",
+              [
+                ["none", "no cambian"],
+                ["rotate", "giran 180° (rotación)"],
+                ["transpose", "se mezclan (transposición)"],
+              ],
+              () => ph.cueChange ?? "none",
+              (v) => change(() => (ph.cueChange = v)),
+            ),
+          );
+        wrap.append(rr);
       } else wrap.append(row(check("Comida en la meta", () => ph.reward ?? false, (v) => change(() => (ph.reward = v)))));
       return wrap;
     },
-    (): MazePhaseDef => (plus ? { name: `Fase ${p.phases.length + 1}`, trials: 24, rule: "place", goal: "G1", itiS: 10 } : { name: `Fase ${p.phases.length + 1}`, trials: 7, reward: true }),
+    (): MazePhaseDef => (p.apparatus === "radial" ? { name: `Fase ${p.phases.length + 1}`, trials: 5, itiS: 5 } : plus ? { name: `Fase ${p.phases.length + 1}`, trials: 24, rule: "place", goal: "G1", itiS: 10 } : { name: `Fase ${p.phases.length + 1}`, trials: 7, reward: true }),
   );
 }

@@ -172,7 +172,7 @@ export interface ExperimentTemplate {
   source: { chapter: number; pages: string; figures?: string };
   groups: ExperimentGroup[];
   /** Extra figure drawn across all groups. */
-  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
+  figure?: 'tolerance' | 'priming' | 'herrnstein' | 'demand' | 'suppression' | 'escape-test' | 'test-rate' | 'habituation' | 'behavior-system' | 'peak' | 'bisection' | 'pit' | 'drink-bars' | 'drink-lines' | 'drink-test-lines' | 'regulation-change' | 'regulation-schedules' | 'avoidance-transfer' | 'avoidance-factorial' | 'freezing-avoidance' | 'signal-outcome' | 'maze-errors' | 'plus-maze' | 'radial-distinct' | 'radial-cues' | 'radial-coding' | 'delay-inhibition' | 'autoshaping' | 'sign-tracking' | 'generalization' | 'generalization-pct' | 'dmts-retention' | 'dmts-interference' | 'transposition' | 'categorization';
 }
 
 const TONE: StimulusDef = { id: 'T', label: 'Tono', kind: 'tone', alpha: 0.3 };
@@ -2466,14 +2466,17 @@ const LEVER_LEVEL = 0.02;
 /** Allison (1989), fig. 7.20: ratio schedules from rich to lean. */
 export const MIN_DISTANCE_RATIOS = [1, 2, 4, 8, 16, 32];
 
-const mazeProtocol = (name: string, apparatus: MazeProtocol['apparatus'], phases: MazePhaseDef[]): MazeProtocol => ({
+const mazeProtocol = (name: string, apparatus: MazeProtocol['apparatus'], phases: MazePhaseDef[], params: Partial<MazeProtocol['params']> = {}): MazeProtocol => ({
   version: 1,
   kind: 'maze',
   name,
   apparatus,
-  params: { ...DEFAULT_MAZE_PARAMS },
+  params: { ...DEFAULT_MAZE_PARAMS, ...params },
   phases,
 });
+
+/** Cook, Brown and Riley (1985): a 15-min stop after choice 2, 4, 6, 8 or 10 of 12. */
+const COOK_POINTS = [2, 4, 6, 8, 10];
 
 const MAZE_TEMPLATES: ExperimentTemplate[] = [
   {
@@ -2509,6 +2512,60 @@ const MAZE_TEMPLATES: ExperimentTemplate[] = [
           { name: 'Ensayos 11-17 con comida en la meta', trials: 7, reward: true },
         ]),
       },
+    ],
+  },
+];
+
+const RADIAL_TEMPLATES: ExperimentTemplate[] = [
+  {
+    id: 'laberinto-radial',
+    title: 'El laberinto radial: memoria de trabajo de los lugares (Olton)',
+    summary:
+      'Un laberinto con brazos que salen de una plataforma central, cada uno con un poco de comida al final; alrededor del laberinto hay objetos distintos frente a cada brazo. La rata recoge la comida libremente; un brazo ya vaciado queda vacío hasta el ensayo siguiente, así que volver a entrar en él es un error. Un grupo trabaja en un laberinto de 8 brazos y otro en uno de 17.',
+    expected:
+      'La rata se vuelve muy eficiente: en las primeras 8 elecciones entra en unos 7.5 brazos distintos (Olton, 1978); en el de 17 brazos, en más de 14 distintos de las primeras 17 (Olton, Collison y Werz, 1977). Al azar serían unos 5 y unos 11. No recorre los brazos en orden ni se guía por su olor: recuerda los lugares, definidos por los objetos de fuera del laberinto (p. 329).',
+    source: { chapter: 8, pages: '328-329', figures: '8.23' },
+    figure: 'radial-distinct',
+    groups: [
+      { name: '8 brazos', protocol: mazeProtocol('Laberinto radial de 8 brazos', 'radial', [{ name: '10 ensayos', trials: 10, itiS: 5 }], { arms: 8 }) },
+      { name: '17 brazos', protocol: mazeProtocol('Laberinto radial de 17 brazos', 'radial', [{ name: '10 ensayos', trials: 10, itiS: 5 }], { arms: 17 }) },
+    ],
+  },
+  {
+    id: 'radial-rotacion',
+    title: 'Rotar o transponer los objetos del laberinto radial (Suzuki, Augerinos y Black, 1980)',
+    summary:
+      'Una cortina negra rodea el laberinto de 8 brazos y frente a cada brazo cuelga un objeto distinto (un pájaro de juguete, una tarjeta amarilla, unas luces...). En cada ensayo, la rata hace 4 elecciones y queda encerrada un minuto en el centro. Mientras tanto, en un grupo no se cambia nada; en otro, la cortina gira 180° con todos los objetos (rotación); en el tercero, los objetos se mezclan entre sí (transposición). Después la rata sigue eligiendo.',
+    expected:
+      'Sin cambios, la rata va casi siempre a brazos nuevos. Con la rotación, sus elecciones también rotan: va a los objetos que todavía no visitó, aunque eso la lleve a brazos que ya recorrió. Con la transposición, sus elecciones caen al azar (fig. 8.23). La rata recuerda los lugares definidos por una configuración de varios objetos, no los brazos ni el olor que dejó en ellos.',
+    source: { chapter: 8, pages: '329-330', figures: '8.23' },
+    figure: 'radial-cues',
+    groups: (
+      [
+        ['none', 'Sin cambios'],
+        ['rotate', 'Rotación de 180°'],
+        ['transpose', 'Transposición'],
+      ] as const
+    ).map(([cueChange, name]) => ({
+      name,
+      protocol: mazeProtocol(`Suzuki et al.: ${name.toLowerCase()}`, 'radial', [{ name: `8 ensayos: 4 elecciones, 1 min encerrada en el centro (${name.toLowerCase()}) y el resto`, trials: 8, itiS: 5, pauseAfter: 4, pauseS: 60, cueChange }], { arms: 8 }),
+    })),
+  },
+  {
+    id: 'radial-codigo',
+    title: 'Recordar los lugares visitados o los que faltan (Cook, Brown y Riley, 1985)',
+    summary:
+      'Ratas ya entrenadas en un laberinto radial de 12 brazos. En los ensayos de prueba se saca a la rata del laberinto durante 15 minutos después de la elección 2, 4, 6, 8 o 10, y luego vuelve para hacer el resto; cada grupo recibe la pausa en un punto distinto. El grupo control hace los ensayos sin pausa. La medida es cuántos errores más que el control comete la rata después de la pausa.',
+    expected:
+      'La pausa casi no estorba después de las primeras ni de las últimas elecciones; estorba más a mitad del ensayo, tras la sexta (fig. 8.24A). Al principio la rata recuerda los lugares que ya visitó (código retrospectivo) y a mitad del ensayo cambia a recordar los que le faltan (código prospectivo). Así nunca tiene que recordar más de 6 lugares a la vez.',
+    source: { chapter: 8, pages: '330-331', figures: '8.24A' },
+    figure: 'radial-coding',
+    groups: [
+      { name: 'Control: sin pausa', protocol: mazeProtocol('Cook et al.: control', 'radial', [{ name: '12 ensayos sin pausa', trials: 12, itiS: 5 }], { arms: 12 }) },
+      ...COOK_POINTS.map((k) => ({
+        name: `Pausa tras la elección ${k}`,
+        protocol: mazeProtocol(`Cook et al.: pausa tras ${k}`, 'radial', [{ name: `12 ensayos con 15 min fuera tras la elección ${k}`, trials: 12, itiS: 5, pauseAfter: k, pauseS: 900 }], { arms: 12 }),
+      })),
     ],
   },
 ];
@@ -3448,6 +3505,7 @@ export const TEMPLATES: ExperimentTemplate[] = [
   ...ECONOMY_TEMPLATES,
   ...REGULATION_TEMPLATES,
   ...MAZE_TEMPLATES,
+  ...RADIAL_TEMPLATES,
   ...INCENTIVE_TEMPLATES,
   ...PIT_TEMPLATES,
   ...TIMING_TEMPLATES,

@@ -283,6 +283,21 @@ export const QUESTIONS: Record<string, ExperimentQuestions> = {
     tryIt:
       "Cambia la semilla y mira si la diferencia entre 1 y 15 picotazos se mantiene.",
   },
+  "laberinto-radial": {
+    predict: "Con ocho brazos y comida que no se repone, ¿cuántos brazos distintos crees que visitará la rata en sus ocho primeras elecciones?",
+    reflect: "¿Por qué con 17 brazos la rata comete más repeticiones que con 8, aunque siga muy por encima del azar?",
+    tryIt: "En Ver parámetros, sube el olvido de cada lugar por elección y mira cómo se acerca al azar.",
+  },
+  "radial-rotacion": {
+    predict: "Si giras los objetos de fuera 180° durante la pausa, ¿la rata irá a los brazos que no recorrió o a los objetos que no visitó?",
+    reflect: "¿Qué dice la transposición sobre cómo reconoce la rata cada lugar?",
+    tryIt: "Alarga la pausa a 30 minutos en el grupo sin cambios y mira si las elecciones nuevas bajan.",
+  },
+  "radial-codigo": {
+    predict: "¿En qué momento del ensayo crees que una pausa le hace más daño a la rata: al principio, a la mitad o al final?",
+    reflect: "¿Por qué la curva baja después de la mitad si la rata ya visitó más brazos?",
+    tryIt: "En Ver parámetros, desmarca «Cambia a recordar lo que falta a mitad del ensayo» y mira cómo cambia la curva.",
+  },
   "interferencia-proactiva": {
     predict:
       "¿Se equivocará más la paloma cuando la muestra anterior fue de otro color?",

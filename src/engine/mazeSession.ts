@@ -1,8 +1,8 @@
 /**
- * Mazes: what the rat learns about places (Bouton, 2016, ch. 7, pp. 249-252;
- * figs. 7.3-7.4).
+ * Mazes: what the rat learns about places (Bouton, 2016, ch. 7, pp. 249-252,
+ * figs. 7.3-7.4; ch. 8, pp. 328-331, figs. 8.23-8.24).
  *
- * Two apparatus, run in discrete trials:
+ * Three apparatus, run in discrete trials:
  *
  * - "multiT": Tolman and Honzik's (1930) maze of 14 T units. At each choice
  *   point one way goes on and the other ends in a blind alley; entering a blind
@@ -11,6 +11,11 @@
  * - "plus": the elevated plus maze of Tolman, Ritchie and Kalish (1946b), with
  *   two starts (S1 south, S2 north) and two goals (G1 west, G2 east). The food
  *   follows a place (always G1) or a response (always the same turn).
+ * - "radial": Olton's radial maze, with food at the end of every arm and an
+ *   object outside the maze at the end of each one. The rat collects the food;
+ *   going back into an arm already emptied is an error. A trial can stop after
+ *   some choices for a while (the rat is taken out), and the objects can be
+ *   rotated or transposed meanwhile (Suzuki, Augerinos & Black, 1980).
  *
  * Model.
  *
@@ -33,20 +38,38 @@
  * values toward the west)). Places are learned faster than turns, as Tolman
  * thought ("it is easier for rats to learn about places than about responses").
  *
+ * Radial maze (working memory). The rat knows each place by the objects
+ * around it (a configuration of landmarks) and keeps a list in working memory.
+ * In the first half of the trial the list holds the places it has visited
+ * (retrospective code); halfway, it switches to the places it still has to
+ * visit (prospective code), as Cook, Brown and Riley (1985) found. So it never
+ * holds more than half of the places. At each choice it picks at random among
+ * the arms whose places are not marked as done, except for a small slip rate.
+ * Every item on the list can be lost: a little at each choice (interference)
+ * and, if the rat is taken out of the maze, with probability
+ * 1 − 2^(−pause / memoryHalfLifeS). A lost visited place may be entered again
+ * (an error); a lost place to visit is skipped, and when the list runs out
+ * with food still left the rat searches at random. Rotating the objects moves
+ * the places with them; transposing them breaks the configurations, so the
+ * list no longer matches any arm and the rat chooses at random.
+ *
  * Determinism: all randomness uses the seeded Rng.
  */
 import { secondsToTicks, TICK_MS, type Steppable } from './fixedStep';
 import type { BehaviorSnapshot, RatActivity } from './ratBehavior';
 import { Rng } from './rng';
 
-export type MazeApparatus = 'multiT' | 'plus';
+export type MazeApparatus = 'multiT' | 'plus' | 'radial';
 export type PlusStart = 'S1' | 'S2';
 export type PlusGoal = 'G1' | 'G2';
 
 export const MAZE_LABEL: Record<MazeApparatus, string> = {
   multiT: 'Laberinto de 14 unidades en T (Tolman y Honzik)',
   plus: 'Laberinto en cruz elevado (Tolman, Ritchie y Kalish)',
+  radial: 'Laberinto radial (Olton)',
 };
+
+export type CueChange = 'none' | 'rotate' | 'transpose';
 
 export interface MazePhaseDef {
   name: string;
@@ -62,6 +85,12 @@ export interface MazePhaseDef {
   turn?: 'left' | 'right';
   /** Seconds out of the maze between trials (the original: a day). */
   itiS?: number;
+  /** Radial maze: the rat is taken out after this many choices... */
+  pauseAfter?: number;
+  /** ...for this long (s)... */
+  pauseS?: number;
+  /** ...and meanwhile the objects outside the maze are moved. */
+  cueChange?: CueChange;
 }
 
 export interface MazeParams {
@@ -83,6 +112,12 @@ export interface MazeParams {
   choiceBeta: number;
   /** Running speed (maze lengths per second; the maze is 1 long). */
   speed: number;
+  /** Radial maze: arms; slips (a choice at random); loss of each item of the list per choice; half-life of the list out of the maze (s); whether the rat switches to the places still to visit halfway. */
+  arms: number;
+  slipRate: number;
+  itemLoss: number;
+  memoryHalfLifeS: number;
+  dualCode: boolean;
 }
 
 export const DEFAULT_MAZE_PARAMS: MazeParams = {
@@ -96,6 +131,11 @@ export const DEFAULT_MAZE_PARAMS: MazeParams = {
   responseRate: 0.025,
   choiceBeta: 6,
   speed: 0.1,
+  arms: 8,
+  slipRate: 0.05,
+  itemLoss: 0.02,
+  memoryHalfLifeS: 2400,
+  dualCode: true,
 };
 
 export interface MazeProtocol {
@@ -120,6 +160,11 @@ export interface MazeTrial {
   correct?: boolean;
   reward: boolean;
   timeS: number;
+  /** Radial maze: arms entered in order, the object at each one, and where the pause came. */
+  arms?: number[];
+  cues?: number[];
+  pauseAfter?: number;
+  cueChange?: CueChange;
 }
 
 export interface MazeSnapshot {
@@ -150,6 +195,11 @@ export interface MazeSnapshot {
   /** Plus maze: values of the places [G1, G2] and of the turns [left, right]. */
   placeValues?: [number, number];
   turnValues?: [number, number];
+  /** Radial maze: arms, the object at each arm, arms already emptied, the code in use. */
+  arms?: number;
+  cueAt?: number[];
+  emptied?: boolean[];
+  code?: 'retro' | 'pro';
 }
 
 export type MazeEvent =
@@ -167,6 +217,13 @@ export function multiTLayout(units: number): { x: number[]; blindUp: boolean[] }
 export const MULTI_T_Y = 0.5;
 export const MULTI_T_BLIND = 0.28;
 
+/** Radial maze: the end of arm i of n (arm 0 points north; maze coordinates, drawn on a 400 × 220 box). */
+export const RADIAL_ASPECT = 192 / 372;
+export function radialEnd(i: number, n: number, r = 0.4): [number, number] {
+  const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+  return [0.5 + r * Math.cos(a) * RADIAL_ASPECT, 0.5 + r * Math.sin(a)];
+}
+
 /** Plus maze: positions of the center, starts and goals. */
 export const PLUS_POS = { C: [0.5, 0.5], S1: [0.5, 0.92], S2: [0.5, 0.08], G1: [0.08, 0.5], G2: [0.92, 0.5] } as const;
 
@@ -180,8 +237,10 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     throw new Error(`Protocolo no válido: ${msg}`);
   };
   if (p.version !== 1 || p.kind !== 'maze') fail('versión o tipo de protocolo no soportado');
-  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus') fail('laberinto desconocido');
+  if (p.apparatus !== 'multiT' && p.apparatus !== 'plus' && p.apparatus !== 'radial') fail('laberinto desconocido');
   const k = { ...DEFAULT_MAZE_PARAMS, ...p.params };
+  if (!(Number.isInteger(k.arms) && k.arms >= 3 && k.arms <= 24)) fail('el laberinto radial debe tener entre 3 y 24 brazos');
+  if (!(k.memoryHalfLifeS > 0)) fail('la vida media de la memoria debe ser mayor que 0');
   if (!(Number.isInteger(k.units) && k.units >= 2 && k.units <= 30)) fail('el laberinto debe tener entre 2 y 30 unidades');
   for (const [name, v] of [
     ['el aprendizaje del laberinto', k.mapRate],
@@ -191,6 +250,8 @@ export function validateMazeProtocol(p: MazeProtocol): void {
     ['el acierto tras un callejón', k.returnCorrect],
     ['el aprendizaje de lugares', k.placeRate],
     ['el aprendizaje de giros', k.responseRate],
+    ['la tasa de despistes', k.slipRate],
+    ['la pérdida por elección', k.itemLoss],
   ] as const)
     if (!(v >= 0 && v <= 1)) fail(`${name} debe estar entre 0 y 1`);
   if (!(k.choiceBeta > 0)) fail('la precisión de la elección debe ser mayor que 0');
@@ -204,6 +265,8 @@ export function validateMazeProtocol(p: MazeProtocol): void {
       if (ph.rule === 'place' && ph.goal !== 'G1' && ph.goal !== 'G2') fail(`meta desconocida en "${ph.name}"`);
       if (ph.rule === 'response' && ph.turn !== 'left' && ph.turn !== 'right') fail(`giro desconocido en "${ph.name}"`);
     }
+    if (ph.pauseAfter !== undefined && !(Number.isInteger(ph.pauseAfter) && ph.pauseAfter >= 1 && ph.pauseAfter < k.arms)) fail(`la pausa de "${ph.name}" debe llegar tras 1 a ${k.arms - 1} elecciones`);
+    if (!((ph.pauseS ?? 0) >= 0)) fail(`la pausa de "${ph.name}" no puede ser negativa`);
   }
 }
 
@@ -212,9 +275,15 @@ interface Waypoint {
   y: number;
   /** Seconds to stay there after arriving. */
   pause: number;
+  /** Radial maze: out of the maze during the pause; arm emptied on arrival; objects as from arrival; code as from arrival. */
+  hidden?: boolean;
+  empties?: number;
+  cueAt?: number[];
+  code?: 'retro' | 'pro';
 }
 
 const DEFAULT_ITI_S = 20;
+const RECENT_ARMS = 3;
 const EAT_S = 4;
 
 export class MazeSession implements Steppable {
@@ -256,6 +325,13 @@ export class MazeSession implements Steppable {
   private start: PlusStart = 'S1';
   private chosen: PlusGoal = 'G1';
   private food: PlusGoal | 'goal' | null = null;
+  // Radial maze.
+  private cueAt: number[] = [];
+  private emptied: boolean[] = [];
+  private code: 'retro' | 'pro' = 'retro';
+  private radialArms: number[] = [];
+  private radialCues: number[] = [];
+  private hidden = false;
 
   constructor(protocol: MazeProtocol, seed: number) {
     validateMazeProtocol(protocol);
@@ -265,6 +341,12 @@ export class MazeSession implements Steppable {
     this.rng = new Rng(seed);
     this.knowledge = Array.from({ length: this.p.units }, () => 0);
     if (protocol.apparatus === 'plus') [this.x, this.y] = PLUS_POS.S1;
+    if (protocol.apparatus === 'radial') {
+      this.x = 0.5;
+      this.y = 0.5;
+      this.cueAt = Array.from({ length: this.p.arms }, (_, i) => i);
+      this.emptied = Array.from({ length: this.p.arms }, () => false);
+    }
     this.enterPhase(0);
   }
 
@@ -319,7 +401,12 @@ export class MazeSession implements Steppable {
     this.running = true;
     this.seg = 0;
     this.segT = 0;
-    if (this.protocol.apparatus === 'multiT') {
+    if (this.protocol.apparatus === 'radial') {
+      this.food = 'goal';
+      this.x = 0.5;
+      this.y = 0.5;
+      this.path = this.radialPath();
+    } else if (this.protocol.apparatus === 'multiT') {
       this.food = this.phase.reward ? 'goal' : null;
       this.path = this.multiTPath();
       this.x = 0.03;
@@ -363,6 +450,89 @@ export class MazeSession implements Steppable {
     return pts;
   }
 
+  /** The whole radial trial, choice by choice (see the model at the top). */
+  private radialPath(): Waypoint[] {
+    const n = this.p.arms;
+    const ph = this.phase;
+    let cueAt = Array.from({ length: n }, (_, i) => i);
+    this.cueAt = cueAt;
+    this.emptied = Array.from({ length: n }, () => false);
+    this.code = 'retro';
+    this.radialArms = [];
+    this.radialCues = [];
+    const emptied = new Set<number>();
+    /** Places on the list: visited ones (retro) or still to visit (pro). */
+    let list = new Set<number>();
+    let code: 'retro' | 'pro' = 'retro';
+    let scrambled = false;
+    /** The last few arms, held for a moment apart from the list. */
+    const recent: number[] = [];
+    let pendingErrors = 0;
+    const pts: Waypoint[] = [{ x: 0.5, y: 0.5, pause: 1, cueAt: [...cueAt], code }];
+    const lose = (pLoss: number) => {
+      for (const c of [...list]) if (this.rng.chance(pLoss)) list.delete(c);
+    };
+    for (let choice = 0; choice < 2 * n && emptied.size < n; choice++) {
+      if (ph.pauseAfter !== undefined && choice === ph.pauseAfter) {
+        // Each place on the list may be lost out of the maze; each one lost costs a
+        // wrong arm later in the trial, whichever the code (Cook et al., 1985).
+        const pLoss = 1 - 2 ** (-(ph.pauseS ?? 0) / this.p.memoryHalfLifeS);
+        for (let i = 0; i < list.size; i++) if (this.rng.chance(pLoss)) pendingErrors++;
+        if (ph.cueChange === 'rotate') cueAt = cueAt.map((_, a) => cueAt[(a + n - Math.floor(n / 2)) % n] as number);
+        else if (ph.cueChange === 'transpose') {
+          cueAt = this.shuffle(cueAt);
+          scrambled = true;
+        }
+        pts.push({ x: 0.5, y: 0.5, pause: Math.max(1, ph.pauseS ?? 0), hidden: true, cueAt: [...cueAt] }, { x: 0.5, y: 0.5, pause: 0.5 });
+      }
+      if (this.p.dualCode && code === 'retro' && choice === Math.floor(n / 2)) {
+        // From the places visited to the places still to visit.
+        list = new Set(Array.from({ length: n }, (_, c) => c).filter((c) => !list.has(c)));
+        code = 'pro';
+        pts[pts.length - 1]!.code = code;
+      }
+      lose(this.p.itemLoss);
+      const done = (a: number) => {
+        const c = cueAt[a] as number;
+        return code === 'retro' ? list.has(c) : !list.has(c);
+      };
+      const all = Array.from({ length: n }, (_, a) => a);
+      // Transposed objects: no arm looks like a remembered place.
+      let open = scrambled ? all : all.filter((a) => !done(a));
+      // The list ran out with food left: search, avoiding only the last few arms.
+      if (open.length === 0) open = all.filter((a) => !recent.includes(a));
+      // A place lost out of the maze: now and then, an arm already emptied.
+      const visitedArms = all.filter((a) => emptied.has(a) && !recent.includes(a));
+      const remaining = n - emptied.size;
+      if (pendingErrors > 0 && visitedArms.length > 0 && (remaining <= 1 || this.rng.chance(pendingErrors / (pendingErrors + remaining)))) {
+        pendingErrors--;
+        open = visitedArms;
+      }
+      const arm = this.rng.chance(this.p.slipRate) || open.length === 0 ? this.rng.int(0, n - 1) : (open[this.rng.int(0, open.length - 1)] as number);
+      recent.push(arm);
+      if (recent.length > RECENT_ARMS) recent.shift();
+      const cue = cueAt[arm] as number;
+      if (code === 'retro') list.add(cue);
+      else list.delete(cue);
+      this.radialArms.push(arm);
+      this.radialCues.push(cue);
+      const [ex, ey] = radialEnd(arm, n);
+      const fresh = !emptied.has(arm);
+      emptied.add(arm);
+      pts.push({ x: ex, y: ey, pause: fresh ? 2 : 0.6, empties: arm }, { x: 0.5, y: 0.5, pause: 0.3 });
+    }
+    return pts;
+  }
+
+  private shuffle<T>(xs: T[]): T[] {
+    const a = [...xs];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = this.rng.int(0, i);
+      [a[i], a[j]] = [a[j] as T, a[i] as T];
+    }
+    return a;
+  }
+
   private plusChoice(): PlusGoal {
     // Turn toward the west (G1): left from S1, right from S2.
     const westTurn = this.start === 'S1' ? 0 : 1;
@@ -392,9 +562,19 @@ export class MazeSession implements Steppable {
       this.x = b.x;
       this.y = b.y;
       this.pauseLeft = b.pause;
+      this.hidden = b.hidden ?? false;
+      if (b.cueAt) this.cueAt = b.cueAt;
+      if (b.code) this.code = b.code;
+      if (b.empties !== undefined) {
+        if (!this.emptied[b.empties]) {
+          this.reinforcerTicks.push(this.tick);
+          this.eating = true;
+        }
+        this.emptied[b.empties] = true;
+      } else this.eating = false;
       if (this.errorAt.includes(this.seg)) this.errors++;
       const last = this.seg === this.path.length - 1;
-      if (last && this.food !== null && (this.protocol.apparatus === 'multiT' || this.chosen === this.food)) {
+      if (last && this.food !== null && this.protocol.apparatus !== 'radial' && (this.protocol.apparatus === 'multiT' || this.chosen === this.food)) {
         this.eating = true;
         this.reinforcerTicks.push(this.tick);
       }
@@ -415,7 +595,16 @@ export class MazeSession implements Steppable {
       reward: fed,
       timeS: ((this.tick - this.trialStart) * TICK_MS) / 1000,
     };
-    if (this.protocol.apparatus === 'multiT') {
+    if (this.protocol.apparatus === 'radial') {
+      const seen = new Set<number>();
+      record.errors = this.radialArms.filter((a) => (seen.has(a) ? true : (seen.add(a), false))).length;
+      record.arms = [...this.radialArms];
+      record.cues = [...this.radialCues];
+      if (this.phase.pauseAfter !== undefined) {
+        record.pauseAfter = this.phase.pauseAfter;
+        record.cueChange = this.phase.cueChange ?? 'none';
+      }
+    } else if (this.protocol.apparatus === 'multiT') {
       record.errors = this.errors;
       // Going through the maze teaches its layout, food or not.
       for (let i = 0; i < this.knowledge.length; i++) this.knowledge[i]! += this.p.mapRate * (1 - this.knowledge[i]!);
@@ -439,8 +628,16 @@ export class MazeSession implements Steppable {
     this.events.push({ type: 'maze_trial', tick: this.tick, record });
     this.trialsLeft--;
     this.awayUntil = this.tick + Math.max(1, secondsToTicks(this.phase.itiS ?? DEFAULT_ITI_S));
-    this.x = this.protocol.apparatus === 'multiT' ? 0.03 : PLUS_POS[this.trialNo % 2 === 0 ? 'S1' : 'S2'][0];
-    this.y = this.protocol.apparatus === 'multiT' ? MULTI_T_Y : PLUS_POS[this.trialNo % 2 === 0 ? 'S1' : 'S2'][1];
+    this.hidden = false;
+    if (this.protocol.apparatus === 'radial') {
+      this.x = 0.5;
+      this.y = 0.5;
+      this.cueAt = Array.from({ length: this.p.arms }, (_, i) => i);
+      this.emptied = Array.from({ length: this.p.arms }, () => false);
+    } else {
+      this.x = this.protocol.apparatus === 'multiT' ? 0.03 : PLUS_POS[this.trialNo % 2 === 0 ? 'S1' : 'S2'][0];
+      this.y = this.protocol.apparatus === 'multiT' ? MULTI_T_Y : PLUS_POS[this.trialNo % 2 === 0 ? 'S1' : 'S2'][1];
+    }
     this.food = null;
   }
 
@@ -460,11 +657,15 @@ export class MazeSession implements Steppable {
       x: this.x,
       y: this.y,
       heading: this.heading,
-      away: !this.running,
+      away: !this.running || this.hidden,
       trial: this.trialNo,
       errors: this.errors,
       foodAt: this.running ? this.food : null,
-      ...(this.protocol.apparatus === 'plus' ? { start: this.start, placeValues: [...this.place] as [number, number], turnValues: [...this.turn] as [number, number] } : { knowledge: [...this.knowledge], expectancy: this.expectancy }),
+      ...(this.protocol.apparatus === 'plus'
+        ? { start: this.start, placeValues: [...this.place] as [number, number], turnValues: [...this.turn] as [number, number] }
+        : this.protocol.apparatus === 'radial'
+          ? { arms: this.p.arms, cueAt: [...this.cueAt], emptied: [...this.emptied], code: this.code }
+          : { knowledge: [...this.knowledge], expectancy: this.expectancy }),
     };
   }
 }

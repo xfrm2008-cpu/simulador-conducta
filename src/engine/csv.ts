@@ -434,7 +434,48 @@ export function habituationTrialsTable(trials: readonly HabituationTrial[]): Dat
 const GOAL_LABEL = { G1: 'G1 (oeste)', G2: 'G2 (este)' } as const;
 
 /** Mazes: one row per trial. */
+/** Radial maze: repeated arms after the first k choices of a trial. */
+export function errorsAfter(arms: readonly number[], k: number): number {
+  const seen = new Set(arms.slice(0, k));
+  let e = 0;
+  for (const a of arms.slice(k)) {
+    if (seen.has(a)) e++;
+    seen.add(a);
+  }
+  return e;
+}
+
+const CUE_CHANGE_LABEL = { none: 'ninguno', rotate: 'rotación', transpose: 'transposición' } as const;
+
 export function mazeTrialsTable(trials: readonly MazeTrial[]): DataTable {
+  if (trials.some((t) => t.arms !== undefined)) {
+    const n = Math.max(...trials.map((t) => new Set(t.arms).size));
+    const columns = ['ensayo', 'fase', 'elecciones', 'errores', 'distintos_primeras', 'pausa_tras', 'cambio_objetos', 'errores_tras_pausa', 'objetos_nuevos_tras_pausa', 'brazos_nuevos_tras_pausa', 'brazos', 'objetos', 'tiempo_s'];
+    const rows = trials.map((t) => {
+      const arms = t.arms ?? [];
+      const cues = t.cues ?? [];
+      const k = t.pauseAfter;
+      // The next four choices after the pause: to objects (places) or arms not visited before it.
+      const next = k === undefined ? [] : arms.slice(k, k + 4).map((a, i) => ({ arm: a, cue: cues[k + i] as number }));
+      const pct = (xs: boolean[]) => (xs.length ? (100 * xs.filter(Boolean).length) / xs.length : undefined);
+      return {
+        ensayo: t.trial,
+        fase: t.phaseName,
+        elecciones: arms.length,
+        errores: t.errors,
+        distintos_primeras: new Set(arms.slice(0, n)).size,
+        pausa_tras: k,
+        cambio_objetos: t.cueChange ? CUE_CHANGE_LABEL[t.cueChange] : undefined,
+        errores_tras_pausa: k === undefined ? undefined : errorsAfter(arms, k),
+        objetos_nuevos_tras_pausa: k === undefined ? undefined : pct(next.map((x) => !cues.slice(0, k).includes(x.cue))),
+        brazos_nuevos_tras_pausa: k === undefined ? undefined : pct(next.map((x) => !arms.slice(0, k).includes(x.arm))),
+        brazos: arms.map((a) => a + 1).join('-'),
+        objetos: cues.map((c) => String.fromCharCode(65 + c)).join('-'),
+        tiempo_s: Math.round(t.timeS * 10) / 10,
+      };
+    });
+    return { columns, rows };
+  }
   const plus = trials.some((t) => t.start !== undefined);
   const columns = plus ? ['ensayo', 'fase', 'salida', 'meta_elegida', 'correcto', 'comida', 'tiempo_s'] : ['ensayo', 'fase', 'errores', 'comida', 'tiempo_s'];
   const rows = trials.map((t) => ({

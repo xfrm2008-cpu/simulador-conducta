@@ -137,7 +137,7 @@ export const BLANK_DESIGNS: { label: string; template: string; title: string; pi
   { label: 'Bebedero: aversión al sabor', template: 'garcia-koelling', title: 'Mi experimento de aversión al sabor' },
   { label: 'Habituación y sensibilización', template: 'habituacion-sobresalto', title: 'Mi experimento de habituación' },
   { label: 'Palanca, comedero, bebedero y rueda: regulación conductual', template: 'premack-castigo', title: 'Mi experimento de regulación conductual' },
-  { label: 'Laberintos: 14 unidades en T y cruz elevada', template: 'aprendizaje-latente', title: 'Mi experimento en el laberinto' },
+  { label: 'Laberintos: 14 unidades en T, cruz elevada y radial', template: 'aprendizaje-latente', title: 'Mi experimento en el laberinto' },
   { label: 'Paloma: automoldeamiento', template: 'automoldeamiento', title: 'Mi experimento con palomas', pigeon: true },
   { label: 'Paloma: igualación a la muestra demorada', template: 'igualacion-demorada', title: 'Mi experimento de memoria', pigeon: true },
 ];

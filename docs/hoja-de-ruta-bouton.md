@@ -146,7 +146,8 @@ Muchos experimentos son con palomas; quedan para la fase 2.
 | Gradientes excitatorios e inhibitorios | 308-309, fig. 8.10 | Generalización de la excitación y de la inhibición | ✅ entrega 34 (`gradientes-excitatorio-inhibitorio`) |
 | Desplazamiento del máximo (peak shift) y transposición | 309-313, fig. 8.11-8.13 | Generalización (Spence) | ✅ desplazamiento del máximo, entrega 34 (`desplazamiento-maximo`); transposición, entrega 42 (`transposicion`) |
 | Igualación a la muestra demorada (memoria de trabajo) | 326-328, fig. 8.21 | Huella que se desvanece + detección de señales; interferencia proactiva | ✅ entrega 35 (`igualacion-demorada`, `interferencia-proactiva`) |
-| Laberinto radial, laberinto de agua | 328-355 | — | ⛔ |
+| Laberinto radial (Olton; Suzuki et al.; Cook, Brown y Riley) | 328-331, fig. 8.23-8.24A | Lista de lugares en la memoria de trabajo, con cambio de código retrospectivo a prospectivo | ✅ entrega 92 (`laberinto-radial`, `radial-rotacion`, `radial-codigo`) |
+| Laberinto de agua de Morris | 343-355, fig. 8.34-8.36 | — | ⛔ |
 | **Temporización de intervalos: procedimiento de pico** y bisección temporal | 336-340, fig. 8.28 | Expectativa escalar (reloj, memoria y comparación, fig. 8.30) | ✅ `procedimiento-pico`, `biseccion-temporal` · ✅ inhibición de la demora (fig. 8.29A, `inhibicion-demora`, entrega 32) |
 
 ## Capítulo 9. The Motivation of Instrumental Action (pp. 363-409)

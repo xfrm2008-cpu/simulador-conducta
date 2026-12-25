@@ -3,7 +3,7 @@
  * in the goal, and the rat running. The engine gives the rat's place; the view
  * only follows it smoothly.
  */
-import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, type MazeSnapshot } from '../engine';
+import { MULTI_T_BLIND, MULTI_T_Y, multiTLayout, PLUS_POS, radialEnd, type MazeSnapshot } from '../engine';
 import { animalLook, drawMark, type AnimalLook } from './animalLook';
 import { canvasSize } from './canvasSize';
 
@@ -28,6 +28,8 @@ export class MazeBoxView {
   constructor(
     readonly canvas: HTMLCanvasElement,
     private readonly units: number,
+    private readonly apparatus: MazeSnapshot['apparatus'] = 'multiT',
+    private readonly arms = 8,
   ) {
     this.ctx = canvas.getContext('2d');
   }
@@ -99,7 +101,9 @@ export class MazeBoxView {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#e4e8f4';
     ctx.fillRect(0, 0, W, H);
-    if ((s?.apparatus ?? 'multiT') === 'plus') this.drawPlus(ctx, s);
+    const kind = s?.apparatus ?? this.apparatus;
+    if (kind === 'plus') this.drawPlus(ctx, s);
+    else if (kind === 'radial') this.drawRadial(ctx, s);
     else this.drawMultiT(ctx, s);
     if (s && !s.away) this.drawRat(ctx, this.px(this.x), this.py(this.y), this.heading, s.rat.activity === 'eat');
     else if (s) this.drawAway(ctx);
@@ -200,7 +204,60 @@ export class MazeBoxView {
   }
 
   private drawAway(ctx: CanvasRenderingContext2D): void {
-    this.tag(ctx, 'Entre ensayos: la rata está fuera del laberinto', W / 2, 14);
+    const s = this.snapshot;
+    const midTrial = s?.apparatus === 'radial' && s.emptied?.some(Boolean);
+    if (s?.apparatus === 'radial') {
+      // Two short lines in the corner, clear of the object over the top arm.
+      const [first, second] = midTrial ? ['Pausa: la rata no está', 'en los brazos; luego sigue'] : ['Entre ensayos: la rata', 'está fuera del laberinto'];
+      this.tag(ctx, first, 8, 12, 'left');
+      this.tag(ctx, second, 8, 23, 'left');
+    } else this.tag(ctx, midTrial ? 'Pausa: la rata está fuera de la vista; luego sigue el ensayo' : 'Entre ensayos: la rata está fuera del laberinto', W / 2, 12);
+  }
+
+  private drawRadial(ctx: CanvasRenderingContext2D, s?: MazeSnapshot): void {
+    const n = s?.arms ?? this.arms;
+    const ends = Array.from({ length: n }, (_, i) => radialEnd(i, n));
+    for (const [x, y] of ends) this.lane(ctx, 0.5, 0.5, x, y);
+    ctx.fillStyle = WALL;
+    ctx.beginPath();
+    ctx.arc(this.px(0.5), this.py(0.5), 15, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [x, y] of ends) this.floor(ctx, 0.5, 0.5, x, y);
+    ctx.fillStyle = FLOOR;
+    ctx.beginPath();
+    ctx.arc(this.px(0.5), this.py(0.5), 12, 0, Math.PI * 2);
+    ctx.fill();
+    // Food left at the end of each arm, and the object outside the maze in front of it.
+    const cueAt = s?.cueAt ?? Array.from({ length: n }, (_, i) => i);
+    ends.forEach(([x, y], i) => {
+      if (s && !s.away && !(s.emptied?.[i] ?? false)) this.food(ctx, this.px(x), this.py(y));
+      const [ox, oy] = radialEnd(i, n, 0.49);
+      this.object(ctx, this.px(ox), this.py(oy), cueAt[i] ?? i);
+    });
+    this.tag(ctx, 'Laberinto radial, visto desde arriba;', 8, H - 14, 'left');
+    this.tag(ctx, 'afuera, un objeto frente a cada brazo', 8, H - 3, 'left');
+  }
+
+  /** The object outside the maze: a coloured shape with its letter. */
+  private object(ctx: CanvasRenderingContext2D, x: number, y: number, cue: number): void {
+    const colors = ['#e8590c', '#2b6cb0', '#2f9e44', '#c2255c', '#7048e8', '#b8860b', '#0b7285', '#5c940d', '#d6336c', '#495057', '#f08c00', '#1971c2'];
+    ctx.fillStyle = colors[cue % colors.length] as string;
+    ctx.beginPath();
+    const shape = Math.floor(cue / colors.length) % 3;
+    if (shape === 0) ctx.arc(x, y, 6, 0, Math.PI * 2);
+    else if (shape === 1) ctx.rect(x - 5.5, y - 5.5, 11, 11);
+    else {
+      ctx.moveTo(x, y - 7);
+      ctx.lineTo(x + 6.5, y + 5);
+      ctx.lineTo(x - 6.5, y + 5);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.font = 'bold 7px Montserrat, system-ui, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.fillText(String.fromCharCode(65 + cue), x, y + 2.5);
+    ctx.textAlign = 'left';
   }
 
   private drawRat(ctx: CanvasRenderingContext2D, x: number, y: number, heading: number, eating: boolean): void {

@@ -1595,8 +1595,8 @@ const MAZE_TRIALS = 'trials';
 
 const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
   id: 'laberinto',
-  title: 'Laberintos de Tolman',
-  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez, y decide si encuentra comida al final. Con el laberinto de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros.',
+  title: 'Laberintos: Tolman y radial',
+  blurb: 'Pon a la rata en el laberinto, un ensayo cada vez. Con el de 14 unidades verás el aprendizaje latente; con la cruz, si aprende lugares o giros; con el radial, cómo recuerda los brazos que ya vació.',
   template: 'aprendizaje-latente',
   matches: isMaze,
   draft: (ph) => structuredClone(ph),
@@ -1606,7 +1606,7 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
       type: 'check',
       label: 'Comida en la meta',
       hint: 'Sin comida la rata igual aprende el camino, pero no lo muestra: no tiene motivo para llegar rápido. En cuanto encuentra comida, usa lo que ya sabía (aprendizaje latente, fig. 7.4).',
-      show: (d) => d.rule === undefined,
+      show: (d, p) => d.rule === undefined && p.apparatus === 'multiT',
       get: (d) => d.reward ?? false,
       set: (d, v) => (d.reward = v),
     },
@@ -1626,6 +1626,51 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
         if (v === 'place') d.goal ??= 'G1';
         else d.turn ??= 'left';
       },
+    },
+    {
+      id: 'pause',
+      type: 'select',
+      label: 'Sacar a la rata a mitad del ensayo',
+      hint: 'Tras unas cuantas elecciones, la rata sale del laberinto un rato y luego sigue. Cuantos más lugares tenga en la memoria en ese momento, más errores comete después: los mínimos están al principio y al final (Cook et al., 1985).',
+      show: (_d, p) => p.apparatus === 'radial',
+      options: (p) => [['', 'no'], ...Array.from({ length: p.params.arms - 1 }, (_, i): [string, string] => [String(i + 1), `tras la elección ${i + 1}`])],
+      get: (d) => (d.pauseAfter === undefined ? '' : String(d.pauseAfter)),
+      set: (d, v) => {
+        if (v === '') {
+          delete d.pauseAfter;
+          delete d.cueChange;
+        } else {
+          d.pauseAfter = Number(v);
+          d.pauseS ??= 60;
+        }
+      },
+    },
+    {
+      id: 'pauseMin',
+      type: 'number',
+      unit: 'min',
+      label: 'Duración de la pausa',
+      hint: 'Más tiempo fuera, más lugares olvidados.',
+      show: (d) => d.pauseAfter !== undefined,
+      min: 0,
+      max: 240,
+      step: 1,
+      get: (d) => (d.pauseS ?? 60) / 60,
+      set: (d, v) => (d.pauseS = v * 60),
+    },
+    {
+      id: 'cueChange',
+      type: 'select',
+      label: 'Mientras, los objetos de fuera',
+      hint: 'Si giran todos juntos, la rata sigue a los objetos y no a los brazos. Si se mezclan, ya no reconoce ningún lugar y elige al azar (Suzuki et al., 1980).',
+      show: (d) => d.pauseAfter !== undefined,
+      options: () => [
+        ['none', 'no cambian'],
+        ['rotate', 'giran 180° (rotación)'],
+        ['transpose', 'se mezclan (transposición)'],
+      ],
+      get: (d) => d.cueChange ?? 'none',
+      set: (d, v) => (d.cueChange = v as 'none' | 'rotate' | 'transpose'),
     },
     {
       id: 'goal',
@@ -1669,6 +1714,10 @@ const maze: Procedure<MazePhaseDef, MazePhaseDef, MazeProtocol> = {
     return trials > 0 ? { ...step, trials } : null;
   },
   how(step, p) {
+    if (p.apparatus === 'radial') {
+      const change = step.cueChange === 'rotate' ? ', girando los objetos 180°' : step.cueChange === 'transpose' ? ', mezclando los objetos' : '';
+      return `${step.trials} ensayos${step.pauseAfter !== undefined ? ` con una pausa de ${mins(step.pauseS ?? 0)} tras la elección ${step.pauseAfter}${change}` : ''}.`;
+    }
     if (p.apparatus === 'plus') return `${step.trials} ensayos con la comida ${step.rule === 'response' ? `siempre tras girar a la ${step.turn === 'right' ? 'derecha' : 'izquierda'}` : `siempre en ${step.goal}`}.`;
     return `${step.trials} ensayos ${step.reward ? 'con comida' : 'sin comida'} en la meta.`;
   },

@@ -391,3 +391,38 @@ describe('Place versus response learning (Tolman, Ritchie & Kalish, 1946b; fig. 
     for (const x of t) expect(x.correct).toBe(x.goal === (x.start === 'S1' ? 'G1' : 'G2'));
   });
 });
+
+import { errorsAfter } from '../src/engine';
+describe('Radial maze working memory (Olton, 1978; Suzuki et al., 1980; Cook, Brown & Riley, 1985)', () => {
+  const col = (p: MazeProtocol, c: string, seeds = 12) =>
+    avg(Array.from({ length: seeds }, (_, s) => mazeTrialsTable(mazeRun(p, s + 1)).rows.map((r) => r[c]).filter((v) => v !== '' && v !== undefined).map(Number)).flat());
+  it('rats rarely repeat an arm, with 8 arms and with 17', () => {
+    const [eight, seventeen] = mazeGroups('laberinto-radial') as [MazeProtocol, MazeProtocol];
+    expect(col(eight, 'distintos_primeras')).toBeGreaterThan(7.2);
+    expect(col(seventeen, 'distintos_primeras')).toBeGreaterThan(14);
+  });
+  it('rats follow the objects when they rotate and choose by chance when they are scrambled (fig. 8.23)', () => {
+    const [same, rotate, transpose] = mazeGroups('radial-rotacion') as [MazeProtocol, MazeProtocol, MazeProtocol];
+    expect(col(same, 'objetos_nuevos_tras_pausa')).toBeGreaterThan(80);
+    expect(col(same, 'brazos_nuevos_tras_pausa')).toBeGreaterThan(80);
+    expect(col(rotate, 'objetos_nuevos_tras_pausa')).toBeGreaterThan(80);
+    expect(col(rotate, 'brazos_nuevos_tras_pausa')).toBeLessThan(60);
+    for (const c of ['objetos_nuevos_tras_pausa', 'brazos_nuevos_tras_pausa']) {
+      expect(col(transpose, c)).toBeGreaterThan(30);
+      expect(col(transpose, c)).toBeLessThan(70);
+    }
+  });
+  it('a pause hurts most in the middle of the trial (fig. 8.24A)', () => {
+    const groups = mazeGroups('radial-codigo');
+    const control = groups[0] as MazeProtocol;
+    const extra = (g: number, k: number) => {
+      const after = (p: MazeProtocol) => avg(Array.from({ length: 12 }, (_, s) => mazeRun(p, s + 1).map((t) => errorsAfter(t.arms ?? [], k))).flat());
+      return after(groups[g] as MazeProtocol) - after(control);
+    };
+    const at2 = extra(1, 2);
+    const at6 = extra(3, 6);
+    const at10 = extra(5, 10);
+    expect(at6).toBeGreaterThan(at2 + 0.3);
+    expect(at6).toBeGreaterThan(at10 + 0.3);
+  });
+});
