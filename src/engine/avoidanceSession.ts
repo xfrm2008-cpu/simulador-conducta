@@ -643,7 +643,12 @@ export class AversiveSession implements Steppable {
     const total = (ph.probes ?? []).reduce((a, t) => a + t.count, 0);
     const cs = ph.csS ?? 30;
     const gap = Math.max(2 * cs, (ph.durationS ?? 600) / (total + 1) - cs);
-    return Math.max(1, secondsToTicks(this.rng.uniform(0.75 * gap, 1.25 * gap)));
+    const drawn = secondsToTicks(this.rng.uniform(0.75 * gap, 1.25 * gap));
+    // Several long gaps in a row must not push the last probe past the end of the session:
+    // leave room for the probes still to come, each after at least the shortest gap.
+    const left = this.probeQueue.length;
+    const latest = this.phaseEndTick - this.tick - secondsToTicks(left * cs + (left - 1) * 0.75 * gap) - 2;
+    return Math.max(1, Math.min(drawn, Math.max(secondsToTicks(0.75 * gap), latest)));
   }
 
   /** 'pavlovian' and 'transfer': start, end and learning of the cues. */

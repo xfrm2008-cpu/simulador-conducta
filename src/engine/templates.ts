@@ -2558,7 +2558,7 @@ const RADIAL_TEMPLATES: ExperimentTemplate[] = [
     id: 'radial-codigo',
     title: 'Recordar los lugares visitados o los que faltan (Cook, Brown y Riley, 1985)',
     summary:
-      'Ratas ya entrenadas en un laberinto radial de 12 brazos. En los ensayos de prueba se saca a la rata del laberinto durante 15 minutos después de la elección 2, 4, 6, 8 o 10, y luego vuelve para hacer el resto; cada grupo recibe la pausa en un punto distinto. El grupo control hace los ensayos sin pausa. La medida es cuántos errores más que el control comete la rata después de la pausa.',
+      'Ratas ya entrenadas en un laberinto radial de 12 brazos. En los ensayos de prueba se saca a la rata del laberinto durante 15 minutos después de la elección 2, 4, 6, 8 o 10, y luego vuelve para hacer el resto; cada grupo recibe la pausa en un punto distinto. El grupo control hace los ensayos sin pausa. La medida es cuántos errores más que el control comete la rata después de la pausa. Son pocos errores por rata: con un solo sujeto la curva sale irregular, así que conviene ver 30 por grupo.',
     expected:
       'La pausa casi no estorba después de las primeras ni de las últimas elecciones; estorba más a mitad del ensayo, tras la sexta (fig. 8.24A). Al principio la rata recuerda los lugares que ya visitó (código retrospectivo) y a mitad del ensayo cambia a recordar los que le faltan (código prospectivo). Así nunca tiene que recordar más de 6 lugares a la vez.',
     source: { chapter: 8, pages: '330-331', figures: '8.24A' },
@@ -2578,21 +2578,21 @@ const RUNWAY_TEMPLATES: ExperimentTemplate[] = [
     id: 'frustracion-doble-corredor',
     title: 'Frustración en el corredor doble (Amsel y Roussel, 1952; Wagner, 1959)',
     summary:
-      'Dos corredores seguidos: la meta del primero (A1) es la caja de salida del segundo (A2). Al final de A2 siempre hay comida. En el grupo experimental, la meta de A1 tiene comida en la mitad de los ensayos, al azar; en el control, nunca. Se mide la velocidad en el segundo corredor durante 96 ensayos, y luego en 8 ensayos de prueba sin comida en A1.',
+      'Dos corredores seguidos: la meta del primero (A1) es la caja de salida del segundo (A2). Al final de A2 siempre hay comida. En el grupo experimental, la meta de A1 también tiene comida en los 80 ensayos de entrenamiento; en el control, nunca. Después vienen 32 ensayos de prueba en que la meta de A1 del grupo experimental tiene comida solo la mitad de las veces, al azar. Se mide la velocidad en el segundo corredor.',
     expected:
-      'Al principio no hay diferencia. A medida que la rata experimental aprende a esperar comida en A1, corre más rápido por A2 en los ensayos en que A1 estuvo vacía que en los que comió: la frustración de no recibir lo esperado activa la respuesta siguiente. Las ratas que nunca comieron en A1 no esperan nada ahí y no corren tan rápido (fig. 9.11).',
+      'En el entrenamiento los dos grupos corren cada vez más rápido por A2, casi igual. En la prueba, cuando la rata experimental encuentra vacía la meta de A1, corre por A2 más rápido que cuando come ahí: la frustración de no recibir lo esperado activa la respuesta siguiente. Las ratas que nunca comieron en A1 no esperan nada ahí y no corren tan rápido (fig. 9.11).',
     source: { chapter: 9, pages: '380-382', figures: '9.11' },
     figure: 'runway-frustration',
     groups: (
       [
-        ['Experimental: comida en A1 en la mitad de los ensayos', 0.5],
-        ['Control: nunca comida en A1', 0],
+        ['Experimental: comida en A1 en el entrenamiento', true],
+        ['Control: nunca comida en A1', false],
       ] as const
-    ).map(([name, prob]) => ({
+    ).map(([name, fed]) => ({
       name,
       protocol: mazeProtocol(`Corredor doble: ${name.toLowerCase()}`, 'runway', [
-        { name: `Entrenamiento: comida en A1 ${prob > 0 ? 'en la mitad de los ensayos' : 'nunca'}, siempre en A2`, trials: 96, itiS: 15, reward1Prob: prob, reward2: true },
-        { name: 'Prueba: sin comida en A1', trials: 8, itiS: 15, reward1Prob: 0, reward2: true },
+        { name: fed ? 'Entrenamiento: comida siempre en A1 y en A2' : 'Entrenamiento: comida solo en A2', trials: 80, itiS: 15, reward1Prob: fed ? 1 : 0, reward2: true },
+        { name: fed ? 'Prueba: comida en A1 en la mitad de los ensayos' : 'Prueba: comida solo en A2', trials: 32, itiS: 15, reward1Prob: fed ? 0.5 : 0, reward2: true },
       ]),
     })),
   },

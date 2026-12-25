@@ -43,7 +43,7 @@ Para moldear conviene un solo sujeto: con 30, la comida cae para todos a la vez 
 
 ### En qué se diferencia de la versión programada
 
-**Los 97 experimentos se pueden hacer a mano**, con tres diferencias:
+**Los 119 experimentos se pueden hacer a mano**, con tres diferencias:
 
 - El **moldeamiento** se hace en la caja libre, con la rata nueva: tú decides qué acercamiento premiar.
 - Se lleva **un grupo a la vez**. La gráfica que compara los grupos está en la versión programada.

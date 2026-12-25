@@ -285,3 +285,11 @@ Pedido del docente: poder correr cualquier experimento con muchos animales por g
 - La simulación se vuelve a cargar con cada cambio solo si no se ha iniciado. Si ya hay datos, decide el estudiante.
 - Elegir otro diseño es inmediato, sin confirmación, porque el que estaba se guarda en «Mis diseños» (los 8 últimos) si tenía cambios.
 - Las listas «Montaje» y «Experimento» son las del Laboratorio manual. Los capítulos salen de `source.chapter`, así que una plantilla nueva de un tipo editable aparece sola. La figura de comparación se conserva solo si los grupos y las fases son los del libro.
+
+## 18. Revisión antes del lanzamiento
+
+- **Corredor doble (fig. 9.11).** El diseño sigue el del libro: 80 ensayos de entrenamiento con comida siempre en la primera meta (grupo experimental) o nunca (control), y 32 de prueba con comida en la mitad de los ensayos del grupo experimental.
+- **Piscina.** Una rata sin saber dónde buscar da la vuelta a toda la piscina junto a la pared. Antes podía quedarse en un tramo, y el grupo de bloqueo caía por debajo del azar.
+- **Ejes.** Cada línea de la cuadrícula cae en un número redondo, el mismo que muestra su etiqueta. En los diagramas de puntos, la etiqueta busca una esquina libre dentro de la gráfica.
+- **Capturas de la guía.** Ninguna se corta: si las gráficas de un experimento no caben, se deja la que corresponde a la figura del libro. La del laberinto radial de Cook usa 30 ratas, porque con una la curva sale irregular.
+- **Transferencia a la evitación.** Los estímulos de prueba dejan sitio para los que faltan; antes, con algunas semillas, el último no llegaba a presentarse.

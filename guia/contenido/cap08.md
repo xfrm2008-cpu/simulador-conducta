@@ -204,7 +204,7 @@ Reproduce a Suzuki, Augerinos y Black (1980): tras 4 elecciones, la rata queda e
 :::
 
 :::practica radial-codigo
-Reproduce a Cook, Brown y Riley (1985) con 12 brazos: la pausa de 15 minutos llega tras la elección 2, 4, 6, 8 o 10.
+Reproduce a Cook, Brown y Riley (1985) con 12 brazos: la pausa de 15 minutos llega tras la elección 2, 4, 6, 8 o 10. Usa **30 por grupo**: con una sola rata son tan pocos errores que la curva sale irregular.
 > antes: A la mitad. Al principio la rata recuerda los pocos brazos que ya visitó; al final, los pocos que le faltan. A la mitad cualquiera de las dos listas es larga.
 > despues: Porque la rata cambia de código: a partir de la mitad deja de recordar lo visitado y pasa a recordar lo que falta, que es cada vez menos. Siempre lleva la lista más corta.
 > probar: Sin el cambio de código, la rata recuerda solo lo visitado y la curva sube sin parar: la pausa hace más daño cuanto más tarde llega.

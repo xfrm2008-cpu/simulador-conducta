@@ -23,6 +23,21 @@ if (!existsSync(join(DIST, 'index.html'))) throw new Error('Falta dist/: ejecute
 // plots (reviewed chapter by chapter with the author of the guide).
 const CHART_SHOTS = new Set(['supresion-condicionada']);
 
+// Experiments without a comparison tab whose charts do not fit in one picture: keep
+// only the ones that match the book, so that no chart or legend is cut in half.
+const KEEP_CHARTS = {
+  'castigo-dos-palancas': /en cada palanca/,
+  'devaluacion-reforzador': /en cada palanca/,
+  'ondansetron-devaluacion': /en cada palanca/,
+  'discriminacion-luz': /Registro acumulativo|fig\. 7\.5/,
+  'sustitutos-complementos': /./,
+  'evitacion-senalada': /./,
+  'habituacion-orientacion': /./,
+};
+// One animal is too noisy for the figure to show: take these with 30 subjects per group.
+const THIRTY = new Set(['radial-codigo']);
+const MAX_HEIGHT = 1000;
+
 const ids = process.argv.slice(2).length
   ? process.argv.slice(2)
   : [...readFileSync(join(ROOT, 'src/engine/templates.ts'), 'utf8').matchAll(/^\s+id: '([a-z0-9-]+)'/gm)].map((m) => m[1]);
@@ -102,6 +117,10 @@ async function groupsBox() {
 for (const id of ids) {
   await page.evaluate((x) => { location.hash = x; }, id);
   await page.waitForTimeout(300);
+  if (THIRTY.has(id)) {
+    await page.locator('button[data-subjects="30"]:visible').click();
+    await page.waitForTimeout(300);
+  }
   const comparison = page.locator('[role=tab][data-tab="comparacion"]');
   if (id === 'moldeamiento') {
     await page.locator('[role=tab][data-tab="caja"]').click();
@@ -138,9 +157,24 @@ for (const id of ids) {
   }
   else if (await comparison.isVisible()) await comparison.click();
   else await page.locator('[role=tab][data-tab="graficas"]').click();
+  if (KEEP_CHARTS[id]) {
+    await page.evaluate((keep) => {
+      const re = new RegExp(keep);
+      for (const n of document.querySelectorAll('#groups .group > .lamps, #groups .group > .status')) n.style.display = 'none';
+      for (const charts of document.querySelectorAll('#groups .charts')) {
+        let on = true;
+        for (const c of charts.children) {
+          if (c.tagName === 'H3') on = re.test(c.textContent);
+          if (!on) c.style.display = 'none';
+        }
+      }
+    }, KEEP_CHARTS[id].source);
+  }
   await page.waitForTimeout(500);
   const box = await groupsBox();
-  await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 80, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 760) } });
+  if (box.height > MAX_HEIGHT) console.warn(`\n${id}: la captura sale cortada (${Math.round(box.height)} px)`);
+  await page.screenshot({ path: join(OUT, `${id}.jpg`), type: 'jpeg', quality: 80, fullPage: true, clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, MAX_HEIGHT) } });
+  if (THIRTY.has(id)) await page.locator('button[data-subjects="1"]:visible').click();
   process.stdout.write(`\r${id}                         `);
 }
 process.stdout.write('\n');

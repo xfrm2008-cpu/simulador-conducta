@@ -445,18 +445,18 @@ Resultados de calibración (30 ratas): 8 brazos 7,6 distintos y 17 brazos 15,7. 
 
 ### Piscina de Morris (`apparatus: "pool"`)
 
-Morris (1981) y Roberts y Pearce (1999). La rata nada en una piscina redonda hasta una plataforma escondida. Las claves de la sala y el faro ganan fuerza con Rescorla-Wagner en cada ensayo que termina en la plataforma (comparten λ = 1, así que compiten). La sala además guarda dónde estaba la plataforma. El nado es un paseo aleatorio orientado: cada 0,25 s gira hacia el faro (peso V_faro) y hacia el lugar recordado (peso V_sala), con un ruido que baja cuanto más tira; sin nada que la guíe nada pegada a la pared.
+Morris (1981) y Roberts y Pearce (1999). La rata nada en una piscina redonda hasta una plataforma escondida. Las claves de la sala y el faro ganan fuerza con Rescorla-Wagner en cada ensayo que termina en la plataforma (comparten λ = 1, así que compiten). La sala además guarda dónde estaba la plataforma. El nado es un paseo aleatorio orientado: cada 0,25 s gira hacia el faro (peso V_faro) y hacia el lugar recordado (peso V_sala), con un ruido que baja cuanto más tira; sin nada que la guíe da vueltas pegada a la pared y cambia de sentido cada 30 s en promedio; cuanto más aprendió, más lejos de la pared busca.
 
 | Parámetro | Valor | Qué hace | Fuente |
 |---|---|---|---|
 | `roomRate` | 0,12 | Aprendizaje de las claves de la sala por ensayo. | Calibrado: de 59 s a unos 5 s en 15 ensayos |
-| `beaconRate` | 0,06 | Aprendizaje del faro por ensayo. Bajo, para que 1 sesión (4 ensayos) deje casi todo por aprender, como suponen Roberts y Pearce. | Calibrado con la fig. 8.36B |
+| `beaconRate` | 0,035 | Aprendizaje del faro por ensayo. Bajo, para que 1 sesión (4 ensayos) deje casi todo por aprender, como suponen Roberts y Pearce. | Calibrado con la fig. 8.36B |
 | `swimSpeed` | 0,27 | Radios de la piscina por segundo (unos 20 cm/s en una piscina de 1,5 m). | Morris (1981) |
 | `giveUpS` | 8 | Segundos sin encontrar nada en el lugar recordado antes de buscar más lejos. | Calibrado: el grupo lugar nuevo encuentra la plataforma nueva |
 
 Fases: `start` (N, E, S, O, al azar o un punto nuevo), `platform` (cuadrante o ninguna, para la prueba), `beacon`, `room` (cortina abierta) y `swimS` (60 s; si no la encuentra, se la guía).
 
-Resultados de calibración (30 ratas): Morris, prueba: mismo lugar 3 s, lugar nuevo 27 s (17 s en el cuadrante de antes), control 5 s. Roberts y Pearce, segundos en el cuadrante correcto: bloqueo 10, control de 1 sesión 20, sin entrenamiento 25 (azar 15). **Diferencias con el libro:** el número de ensayos de entrenamiento de Morris no está en el libro (aquí 15). La piscina se dibuja con cuatro claves de sala genéricas.
+Resultados de calibración (30 ratas): Morris, prueba: mismo lugar 3 s, lugar nuevo 28 s (17 s en el cuadrante de antes; el 87 % encuentra la plataforma nueva en 60 s), control 5 s. Roberts y Pearce, segundos en el cuadrante correcto: bloqueo 15, control de 1 sesión 23, sin entrenamiento 26 (azar 15; en el libro, unos 14, 24 y 26). **Diferencias con el libro:** el número de ensayos de entrenamiento de Morris no está en el libro (aquí 15). La piscina se dibuja con cuatro claves de sala genéricas.
 
 ### Corredor doble (`apparatus: "runway"`)
 
@@ -466,10 +466,10 @@ Amsel y Roussel (1952) y Wagner (1959), fig. 9.11. La meta del primer corredor (
 |---|---|---|---|
 | `runwayRate` | 0,08 | Aprendizaje de la expectativa de comida en cada meta. | Calibrado con la fig. 9.11 |
 | `habitRate` | 0,04 | Crecimiento del hábito de correr por ensayo. | Calibrado: la velocidad se estabiliza hacia el ensayo 60 |
-| `frustrationGain` | 1,5 | Pies/s de más en A2 por unidad de frustración. | Calibrado: tras A1 vacía unos 3,2 pies/s |
+| `frustrationGain` | 0,7 | Pies/s de más en A2 por unidad de frustración. | Calibrado: tras A1 vacía unos 3 pies/s, como en la fig. 9.11 |
 | `minSpeed`, `maxSpeed` | 0,5 y 2,5 | Velocidades mínima y máxima sin frustración (pies/s). | Fig. 9.11 |
 
-Fases: `reward1Prob` (probabilidad de comida en la meta 1) y `reward2`. Resultados (30 ratas, últimos bloques): experimental tras comida 2,45 pies/s, tras la meta 1 vacía 3,2; control 2,45. **Diferencia con el libro:** el libro no detalla los ensayos de prueba de Wagner; aquí son 8 ensayos sin comida en A1, en los que el efecto se va reduciendo porque la expectativa se extingue.
+Fases: `reward1Prob` (probabilidad de comida en la meta 1) y `reward2`. Diseño de la fig. 9.11: 80 ensayos de entrenamiento (el grupo experimental come siempre en A1; el control, nunca) y 32 de prueba, en los que el experimental come en A1 la mitad de las veces. Resultados en la prueba (30 ratas): experimental tras comida 2,5 pies/s, tras la meta 1 vacía 3,1 a 2,9; control 2,5.
 
 
 

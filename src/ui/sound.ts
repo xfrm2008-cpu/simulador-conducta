@@ -11,10 +11,10 @@
  */
 import type { StimulusDef } from "../engine";
 
-export type SoundEvent = "press" | "pellet" | "click" | "lightOn" | "lightOff" | "peck" | "hopper" | "phase" | "end";
+export type SoundEvent = "press" | "pellet" | "click" | "lightOn" | "lightOff" | "peck" | "hopper" | "platform" | "phase" | "end";
 
 /** A sound that lasts while its stimulus is on, e.g. "tone:1000". */
-export type SustainedSound = `${"tone" | "noise" | "shock" | "lick" | "wheel"}:${number}`;
+export type SustainedSound = `${"tone" | "noise" | "shock" | "lick" | "wheel" | "swim"}:${number}`;
 
 /** What a box shows that can make a sound; rat and pigeon boxes both map to it. */
 export interface SoundState {
@@ -32,6 +32,9 @@ export interface SoundState {
   phase?: string;
   /** Pigeon keys or screen lit outside the stimulus list (generalization, matching, pictures). */
   lit?: number;
+  /** Water maze: the rat is swimming; times it got onto the platform. */
+  swimming?: boolean;
+  platforms?: number;
   /** Session finished: a closing chime. */
   done?: boolean;
 }
@@ -64,6 +67,7 @@ export function soundEvents(
   if (next.shock) sustained.push("shock:0");
   if (next.activity === "drink") sustained.push("lick:0");
   if (next.activity === "wheel") sustained.push("wheel:0");
+  if (next.swimming) sustained.push("swim:0");
   if (!prev) return { events, sustained };
 
   const wasOn = new Set(prev.activeCues);
@@ -78,6 +82,7 @@ export function soundEvents(
   if ((next.pellets ?? 0) > (prev.pellets ?? 0)) events.push("pellet");
   if ((next.pecks ?? 0) > (prev.pecks ?? 0)) events.push("peck");
   if (next.hopperUp && !prev.hopperUp) events.push("hopper");
+  if ((next.platforms ?? 0) > (prev.platforms ?? 0)) events.push("platform");
   if ((next.clicks ?? 0) > (prev.clicks ?? 0)) events.push("click");
   if (next.done && !prev.done) events.push("end");
   else if (next.phase !== undefined && prev.phase !== undefined && next.phase !== prev.phase) events.push("phase");
@@ -261,6 +266,10 @@ class SoundFx {
         this.burst(4000, 6, 0.6, 0.015);
         this.beep("square", 2400, 2000, 0.06, 0.02);
         break;
+      case "platform": // out of the water: a drip and a soft rising note
+        this.burst(900, 1, 0.3, 0.12);
+        this.beep("sine", 520, 780, 0.14, 0.18, 0.05);
+        break;
       case "phase": // a new phase begins: two soft rising notes
         this.beep("sine", 523, 523, 0.1, 0.18);
         this.beep("sine", 784, 784, 0.1, 0.25, 0.15);
@@ -275,10 +284,10 @@ class SoundFx {
 
   private startSustained(key: SustainedSound): { stop: () => void } {
     const ctx = this.ctx!;
-    const [kind, value] = key.split(":") as ["tone" | "noise" | "shock" | "lick" | "wheel", string];
+    const [kind, value] = key.split(":") as ["tone" | "noise" | "shock" | "lick" | "wheel" | "swim", string];
     const out = ctx.createGain();
     out.gain.setValueAtTime(0, ctx.currentTime);
-    const level = { tone: 0.08, noise: 0.12, shock: 0.07, lick: 0.25, wheel: 0.18 }[kind];
+    const level = { tone: 0.08, noise: 0.12, shock: 0.07, lick: 0.25, wheel: 0.18, swim: 0.16 }[kind];
     out.gain.linearRampToValueAtTime(level, ctx.currentTime + 0.02);
     out.connect(this.master!);
     const nodes: AudioScheduledSourceNode[] = [];
@@ -296,21 +305,21 @@ class SoundFx {
       f.frequency.value = 4000;
       src.connect(f).connect(out);
       nodes.push(src);
-    } else if (kind === "lick" || kind === "wheel") {
-      // Licking the spout (fast taps) or the wheel turning (slower rattle):
+    } else if (kind === "lick" || kind === "wheel" || kind === "swim") {
+      // Licking the spout (fast taps), the wheel turning (slower rattle) or paddling (slow, low splashes):
       // filtered noise switched on and off by a low-frequency oscillator.
       const src = ctx.createBufferSource();
       src.buffer = this.noise();
       src.loop = true;
       const f = ctx.createBiquadFilter();
       f.type = "bandpass";
-      f.frequency.value = kind === "lick" ? 2200 : 700;
-      f.Q.value = kind === "lick" ? 5 : 2;
+      f.frequency.value = { lick: 2200, wheel: 700, swim: 450 }[kind];
+      f.Q.value = { lick: 5, wheel: 2, swim: 1 }[kind];
       const gate = ctx.createGain();
       gate.gain.value = 0.5;
       const lfo = ctx.createOscillator();
       lfo.type = kind === "lick" ? "square" : "triangle";
-      lfo.frequency.value = kind === "lick" ? 7 : 3;
+      lfo.frequency.value = { lick: 7, wheel: 3, swim: 2 }[kind];
       const depth = ctx.createGain();
       depth.gain.value = 0.5;
       lfo.connect(depth).connect(gate.gain);

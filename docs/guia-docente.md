@@ -17,7 +17,7 @@ Al cargar un experimento aparece una ficha con:
   - *Después de ver los resultados*: una pregunta para interpretar lo que se vio con la teoría del capítulo.
   - *Para probar*: una variación (otra semilla, otro grupo, un cambio en el laboratorio libre) que pone a prueba la explicación.
 
-Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los 97 experimentos del recorrido.
+Las preguntas están en `src/content/questions.ts`; hay una para cada uno de los 119 experimentos del recorrido.
 
 ## Una secuencia de clase en cuatro pasos
 
